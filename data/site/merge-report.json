@@ -1,0 +1,82 @@
+{
+ "today": "2026-12-24",
+ "sources": [
+  {
+   "key": "accounts-main",
+   "kind": "accounts",
+   "verified": false,
+   "status": "ok",
+   "kept": 16,
+   "dropped": 0
+  },
+  {
+   "key": "accounts-more",
+   "kind": "accounts",
+   "verified": false,
+   "status": "ok",
+   "kept": 21,
+   "dropped": 0
+  },
+  {
+   "key": "cards-foreign",
+   "kind": "cards",
+   "verified": false,
+   "status": "ok",
+   "kept": 20,
+   "dropped": 0
+  },
+  {
+   "key": "cards-fubon",
+   "kind": "cards",
+   "verified": false,
+   "status": "ok",
+   "kept": 28,
+   "dropped": 0
+  },
+  {
+   "key": "cards-others",
+   "kind": "cards",
+   "verified": false,
+   "status": "ok",
+   "kept": 21,
+   "dropped": 0
+  },
+  {
+   "key": "invest",
+   "kind": "invest",
+   "verified": false,
+   "status": "ok",
+   "kept": 48,
+   "dropped": 0
+  }
+ ],
+ "dropped": [],
+ "blockedHosts": [
+  "card.rakuten.com.tw",
+  "event.esunbank.com.tw",
+  "event.hncb.com.tw",
+  "img.linebank.com.tw",
+  "law.banking.gov.tw",
+  "law.moj.gov.tw",
+  "newnewbank.com.tw",
+  "www.bankee.com.tw",
+  "www.bli.gov.tw",
+  "www.card.rakuten.com.tw",
+  "www.etax.nat.gov.tw",
+  "www.fsc.gov.tw",
+  "www.mof.gov.tw",
+  "www.nhi.gov.tw",
+  "www.ntbt.gov.tw",
+  "www.sitca.org.tw",
+  "www.tdcc.com.tw",
+  "www.twse.com.tw",
+  "wwwfile.megabank.com.tw"
+ ],
+ "counts": {
+  "cards": 18,
+  "accounts": 15,
+  "payments": 0,
+  "merchants": 0,
+  "invest": 12
+ }
+}

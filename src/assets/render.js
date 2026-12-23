@@ -1,0 +1,116 @@
+// 省錢羅盤｜共用版面片段（建置時與瀏覽器端用同一份，確保兩邊顯示一致）
+import { validity, fmtDate, fmtMoney, fmtRate, daysBetween, estimate } from './engine.js';
+
+export function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+const PERIOD = { month: '每月', quarter: '每季', half: '每半年', year: '每年', campaign: '活動期間', statement: '每期帳單' };
+
+export function capText(cap) {
+  if (!cap) return '上限：官方未載明';
+  if (cap.text) return cap.text;
+  if (cap.type === 'none') return '無回饋上限';
+  if (cap.type === 'unknown') return '上限：官方未載明';
+  const p = PERIOD[cap.period] || '';
+  return cap.type === 'reward' ? `${p}回饋上限 ${cap.amount.toLocaleString('en-US')}` : `${p}適用消費上限 ${fmtMoney(cap.amount)}`;
+}
+
+export function confidenceLabel(src) {
+  if (!src) return { cls: 'low', text: '待確認' };
+  if (src.confidence === 'low') return { cls: 'low', text: '待確認，請以官方為準' };
+  if (src.method === 'search') return { cls: 'mid', text: '依官方資訊的搜尋摘要整理' };
+  if (src.confidence === 'medium') return { cls: 'mid', text: '已讀官方頁面，部分條件待複核' };
+  return { cls: 'high', text: '已對照官方頁面' };
+}
+
+export function validityBadge(rec, today) {
+  const v = validity(rec, today);
+  const attrs = `data-validity data-from="${esc(rec.validFrom || '')}" data-until="${esc(rec.validUntil || '')}"`;
+  if (v === 'expired') return `<span class="badge expired" ${attrs}>已過期</span>`;
+  if (v === 'upcoming') return `<span class="badge upcoming" ${attrs}>${esc(fmtDate(rec.validFrom))} 起生效</span>`;
+  if (v === 'ending') {
+    const d = daysBetween(today, rec.validUntil);
+    return `<span class="badge ending" ${attrs}>${d <= 0 ? '今天到期' : `剩 ${d} 天`}</span>`;
+  }
+  return `<span class="badge active" ${attrs}>有效</span>`;
+}
+
+export function sourceLine(rec) {
+  const s = rec.source;
+  if (!s) return '';
+  const c = confidenceLabel(s);
+  const period = rec.validFrom || rec.validUntil
+    ? `${rec.validFrom ? esc(fmtDate(rec.validFrom)) : ''}–${rec.validUntil ? esc(fmtDate(rec.validUntil)) : '未載明'}`
+    : '官方未載明期限';
+  return `<p class="src"><span class="conf ${c.cls}">${esc(c.text)}</span>` +
+    `<span>期間 ${period}</span><span>查核 ${esc(fmtDate(s.verifiedAt))}</span>` +
+    `<a href="${esc(s.url)}" target="_blank" rel="noopener nofollow">官方來源：${esc(s.title)} ↗</a></p>`;
+}
+
+export function reqChips(r) {
+  const chips = [];
+  if (r.audience === 'new') chips.push('<span class="chip warn">限新戶</span>');
+  if (r.needRegistration) chips.push('<span class="chip warn">需登錄</span>');
+  if (r.audience === 'condition') chips.push('<span class="chip">需達成條件</span>');
+  return chips.join('');
+}
+
+export function rewardDetail(r) {
+  const li = [];
+  li.push(`<li>${esc(capText(r.cap))}</li>`);
+  if (r.minSpend) li.push(`<li>單筆或累積需滿 ${esc(fmtMoney(r.minSpend))}</li>`);
+  for (const q of r.requirements || []) li.push(`<li>${esc(q)}</li>`);
+  if (r.paymentNote) li.push(`<li>付款方式：${esc(r.paymentNote)}</li>`);
+  if (r.exclusions) li.push(`<li>不適用：${esc(r.exclusions)}</li>`);
+  return `<ul class="detail">${li.join('')}</ul>`;
+}
+
+const LEVEL = ['指名此通路', '同類別通路適用', '一般消費回饋', '一般消費回饋', '一般消費回饋'];
+
+/** 排行結果清單。ctx：{ today, amount, ownerHref(id), kind: 'card'|'payment' } */
+export function resultsList(list, ctx) {
+  if (!list.length) {
+    return '<p class="empty">目前沒有查到適用此通路的現行回饋資料。這不代表沒有優惠，請以各發卡機構官方公告為準。</p>';
+  }
+  return `<ol class="results">${list.map((e, i) => resultItem(e, i, ctx)).join('')}</ol>`;
+}
+
+function resultItem(e, i, ctx) {
+  const r = e.reward;
+  const o = e.owner;
+  const top = i === 0 && r.source?.confidence !== 'low' && e.est.value > 0;
+  const name = ctx.kind === 'payment' ? esc(o.name) : `${esc(o.issuer)} ${esc(o.name)}`;
+  const href = ctx.ownerHref ? ctx.ownerHref(o.id) : null;
+  const est = e.est.belowMin
+    ? `<span class="est muted">未達最低消費 ${esc(fmtMoney(r.minSpend))}</span>`
+    : `<span class="est">約回饋 <strong>${esc(fmtMoney(e.est.value))}</strong>${e.est.capped ? '（已達上限）' : ''}</span>`;
+  const alts = (e.alternatives || []).slice(0, 2).map((a) => `<li>${esc(a.reward.title)}：${esc(fmtRate(a.reward.rate))}</li>`).join('');
+  return `<li class="result${top ? ' top' : ''}">
+  <div class="result-head">
+    <div class="rate"><b>${esc(fmtRate(r.rate))}</b><small>${esc(LEVEL[e.level] || '')}</small></div>
+    <div class="who">
+      <h3>${href ? `<a href="${esc(href)}">${name}</a>` : name}${top ? '<span class="pick">估算最高</span>' : ''}</h3>
+      <p class="title">${esc(r.title)} ${reqChips(r)} ${validityBadge(r, ctx.today)}</p>
+      <p>${est}<span class="muted">　以消費 ${esc(fmtMoney(ctx.amount))} 估算，實際有效回饋率 ${esc(fmtRate(e.est.effective))}</span></p>
+    </div>
+  </div>
+  ${rewardDetail(r)}
+  ${alts ? `<details class="alts"><summary>這張卡在此通路的其他方案</summary><ul>${alts}</ul></details>` : ''}
+  ${sourceLine(r)}
+</li>`;
+}
+
+/** 單筆回饋列（卡片詳情頁、支付頁使用）。 */
+export function rewardRow(r, ctx) {
+  const chNames = (r.channels || []).map((id) => ctx.channelName(id)).filter(Boolean);
+  return `<li class="reward" data-reward>
+  <div class="reward-head"><span class="rate-sm">${esc(fmtRate(r.rate))}</span>
+    <div><h3>${esc(r.title)} ${reqChips(r)} ${validityBadge(r, ctx.today)}</h3>
+    <p class="muted">適用：${chNames.map(esc).join('、') || '—'}</p></div></div>
+  ${rewardDetail(r)}
+  ${sourceLine(r)}
+</li>`;
+}
+
+export { estimate };

@@ -1,0 +1,193 @@
+# 省錢羅盤｜資料規格（research 檔）
+
+所有研究檔放在 `data/research/<key>.json`，查核後另存 `data/research/<key>.verified.json`。
+寫完一定要執行 `node scripts/validate-research.mjs <檔案>`，通過才算完成。
+
+## 共通原則（務必遵守）
+
+1. **只收官方一手來源查得到的事實**：銀行、支付業者、商家、政府機關的官方頁面或官方 PDF。
+   部落格、比較網站、新聞只能拿來「找線索」，不能當 `source`。不要爬取或照抄任何整理站的表格。
+2. **讀不到官方頁就降級或不收**：`source.method` 如實填寫。
+   - `page`：你親自用 curl／Playwright／WebFetch 讀到官方頁面，且 `quote` 是頁面上的原文短句。
+   - `pdf`：親自讀到官方 PDF。
+   - `search`：只從 WebSearch 摘要得知（官方網域被擋或頁面讀不到）。此時 `confidence` 最高只能填 `medium`，數字有疑慮就填 `low`。
+3. **不臆造**：查不到的欄位填 `null`，不要猜。回饋率、上限、期限三者任何一項沒把握，就把 `confidence` 降為 `low` 並在 `note` 說明。
+4. **文字自行改寫**，不要整段貼官方文案。`quote` 是唯一可逐字引用的欄位，最多 80 個字，只放能佐證數字或期限的那一句。
+5. **日期**一律 `YYYY-MM-DD`。今天是 2026-12-23。很多權益在 2026-12-31 到期：
+   - 目前有效的權益照實填 `validUntil`。
+   - 官方若已公告 2027 年新權益，**另外新增一筆** reward（`validFrom: "2027-01-01"`），不要覆蓋現行那筆。
+   - 官方未載明期限填 `null`。
+6. **回饋率 `rate` 是「總回饋率」**（含基本回饋），單位 %，數字型別。分級或有條件時填「一般人做得到的最高檔」，並在 `requirements` 寫清楚條件。
+7. `channels` 只能用 `data/channels.json` 內的 id（通路 id 或 `cat-*` 類別 id）。找不到對應通路時，放進檔案最上層的 `newChannels`（`{id,name,category,aliases}`），並照樣在 reward 使用該 id。
+   - 「國內一般消費」基本回饋用 `cat-general`；「海外消費」基本回饋用 `cat-overseas`。
+8. 被網路政策擋下、但你認為是官方來源的網域，列在最上層 `blockedHosts`。
+
+## source 物件（每筆 reward／tier／promo／fact 都必填）
+
+```json
+{
+  "url": "https://官方頁面的穩定網址",
+  "title": "頁面或公告名稱",
+  "type": "official | gov | merchant",
+  "method": "page | pdf | search",
+  "verifiedAt": "2026-12-23",
+  "confidence": "high | medium | low",
+  "quote": "頁面原文短句（method 為 page／pdf 時必填，≤80 字）",
+  "note": "補充說明（可省略）"
+}
+```
+
+## kind = "cards"
+
+```json
+{
+  "kind": "cards",
+  "cards": [
+    {
+      "id": "cathay-cube",
+      "issuer": "國泰世華銀行",
+      "name": "CUBE 卡",
+      "networks": ["Visa", "Mastercard", "JCB"],
+      "annualFee": "年費規則的自寫摘要",
+      "rewardCurrency": "小樹點（1 點折 1 元）",
+      "summary": "一句話定位（自寫，≤40 字）",
+      "officialUrl": "https://…",
+      "notes": ["重要注意事項（自寫）"],
+      "rewards": [
+        {
+          "id": "cathay-cube-digital",
+          "title": "玩數位 3%",
+          "channels": ["momo", "shopee", "cat-streaming"],
+          "rate": 3.0,
+          "baseRate": 0.3,
+          "cap": {"type": "reward | spend | none | unknown", "amount": 500, "period": "month | quarter | half | year | campaign | statement", "text": "每月回饋上限 500 點（自寫）"},
+          "minSpend": null,
+          "requirements": ["需在 App 切換到該方案"],
+          "needRegistration": false,
+          "paymentNote": "限實體卡或綁定 Apple Pay；綁 LINE Pay 不適用（沒有就填 null）",
+          "exclusions": "排除項目摘要（沒有就填 null）",
+          "audience": "all | new | condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": { "…": "…" }
+        }
+      ]
+    }
+  ],
+  "newChannels": [],
+  "blockedHosts": [],
+  "researchNotes": "研究過程的限制與沒收錄的原因"
+}
+```
+
+- `cap.type`：`reward`＝回饋金額／點數上限；`spend`＝可享優惠的消費金額上限；`none`＝官方明載無上限；`unknown`＝沒寫或查不到。`amount` 是數字（元或點）。
+- `audience`：`all` 所有持卡人；`new` 限新戶；`condition` 需達成特定條件（帳戶自扣、指定等級等，條件寫在 `requirements`）。
+- 每張卡至少要有一筆 `cat-general` 的基本回饋；有海外回饋的卡加一筆 `cat-overseas`。
+- 每家銀行只收「主流、現行可申辦」的卡，寧少勿錯。停發卡不收。
+
+## kind = "accounts"（數位帳戶／高利活存）
+
+```json
+{
+  "kind": "accounts",
+  "accounts": [
+    {
+      "id": "taishin-richart",
+      "bank": "台新銀行",
+      "name": "Richart 數位帳戶",
+      "summary": "一句話（自寫）",
+      "officialUrl": "https://…",
+      "tiers": [
+        {
+          "rate": 2.0,
+          "from": 0,
+          "upTo": 300000,
+          "audience": "all | new | condition",
+          "condition": "條件（自寫；沒有就填 null）",
+          "validFrom": null,
+          "validUntil": "2026-12-31",
+          "source": { "…": "…" }
+        }
+      ],
+      "perks": {"freeTransfers": "跨行轉帳每月 5 次免手續費", "freeWithdrawals": "跨行提款每月 5 次免手續費", "other": []},
+      "notes": []
+    }
+  ],
+  "blockedHosts": [],
+  "researchNotes": ""
+}
+```
+
+- `rate` 是年利率 %；`from`／`upTo` 是適用的存款金額級距（元），`upTo: null` 表示無上限。
+- 活動利率與基本（牌告）利率分開成不同 tier。
+
+## kind = "payments"（行動支付／電子支付／點數）
+
+```json
+{
+  "kind": "payments",
+  "payments": [
+    {
+      "id": "linepay",
+      "name": "LINE Pay",
+      "operator": "連加網路商業（LINE Pay）",
+      "type": "epay | wallet | stored-value | points",
+      "summary": "一句話（自寫）",
+      "pointsCurrency": "LINE POINTS（1 點＝1 元）",
+      "howItStacks": "與信用卡回饋如何疊加的說明（自寫）",
+      "officialUrl": "https://…",
+      "rewards": [ "與 cards 的 reward 相同結構" ],
+      "notes": []
+    }
+  ],
+  "blockedHosts": [],
+  "researchNotes": ""
+}
+```
+
+## kind = "merchants"（通路會員制度與省錢攻略）
+
+```json
+{
+  "kind": "merchants",
+  "merchants": [
+    {
+      "channelId": "pxmart",
+      "program": "會員制度與點數規則摘要（自寫）",
+      "ownPay": "自有支付（例如 PX Pay／全支付）與特色",
+      "tips": [
+        {"text": "一條可執行的省錢作法（自寫）", "validFrom": null, "validUntil": null, "source": { "…": "…" }}
+      ],
+      "stacking": ["步驟 1：…", "步驟 2：…"]
+    }
+  ],
+  "blockedHosts": [],
+  "researchNotes": ""
+}
+```
+
+- `stacking` 是「疊加順序」：商家會員／點數 → 支付工具 → 信用卡 → 導購平台，各寫一句。只寫一般性作法，不寫特定卡的回饋率（卡的回饋率由 cards 資料計算）。
+- `tips` 每條都要有官方 `source`。
+
+## kind = "invest"（理財資訊：只放一般性知識與官方數字）
+
+```json
+{
+  "kind": "invest",
+  "items": [
+    {
+      "id": "deposit-insurance",
+      "section": "safety | deposit | tax | broker | basics",
+      "title": "存款保險保障額度",
+      "body": "2～4 句白話說明（自寫）",
+      "facts": [
+        {"label": "每家要保機構最高保額", "value": "新臺幣 300 萬元", "asOf": "2026-12-23", "source": { "…": "…" }}
+      ]
+    }
+  ],
+  "blockedHosts": [],
+  "researchNotes": ""
+}
+```
+
+- **嚴禁**個股、個別基金或 ETF 的買賣建議、目標價、推薦標的；也不寫保險商品推介。只能是制度、費用、利率、稅務門檻等事實。

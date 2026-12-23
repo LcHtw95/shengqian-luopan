@@ -1,0 +1,501 @@
+{
+  "kind": "payments",
+  "payments": [
+    {
+      "id": "icash-pay",
+      "name": "icash Pay",
+      "operator": "愛金卡股份有限公司（統一集團）",
+      "type": "epay",
+      "summary": "統一集團電子支付，回饋以 OPENPOINT 點數發放",
+      "pointsCurrency": "OPENPOINT（統一超商發行；累兌規則以 OPENPOINT 官方公告為準）",
+      "howItStacks": "icash Pay 可用帳戶餘額、連結銀行帳戶或綁定信用卡付款。通路本身的 OPENPOINT 基本累點、icash Pay 自家活動加碼、以及綁定信用卡的銀行回饋各自計算；但官方活動常限定付款方式（例如週日 7% 只限帳戶餘額或連結銀行帳戶，7-ELEVEN 10% 只限指定銀行的卡或帳戶），參加前要先確認自己的付款方式是否符合。活動多設有每月總贈點上限，月中就額滿的情況很常見。",
+      "officialUrl": "https://www.icashpay.com.tw/",
+      "rewards": [
+        {
+          "id": "icash-pay-openpoint-base",
+          "title": "指定合作通路累積 OPENPOINT 0.33%",
+          "channels": [
+            "seven-eleven",
+            "cosmed",
+            "starbucks",
+            "books",
+            "uni-ustyle"
+          ],
+          "rate": 0.33,
+          "baseRate": 0.33,
+          "cap": {
+            "type": "unknown",
+            "text": "官方頁未載明上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "icash Pay 需先綁定 uniopen 會員",
+            "限官方列出的點數合作通路"
+          ],
+          "needRegistration": false,
+          "paymentNote": "以 icash Pay 支付才會同步累點",
+          "exclusions": null,
+          "audience": "all",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.icashpay.com.tw/Points",
+            "title": "icash Pay 點數說明／點數合作通路",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "回饋0.33%",
+            "note": "頁面在 7-ELEVEN 等通路卡片下標示「回饋0.33%」，同頁並列康是美、星巴克、博客來、統一時代百貨、夢時代等；換算方式（幾元累 1 點）頁面未說明。"
+          }
+        },
+        {
+          "id": "icash-pay-711-bank-10",
+          "title": "7-ELEVEN 實體門市指定銀行加碼 10%",
+          "channels": [
+            "seven-eleven"
+          ],
+          "rate": 10,
+          "baseRate": null,
+          "cap": {
+            "type": "reward",
+            "amount": 100,
+            "period": "month",
+            "text": "每一用戶每月回饋上限 100 點（各指定銀行分別計算）；另有各銀行每月總贈點上限，額滿即止"
+          },
+          "minSpend": 150,
+          "requirements": [
+            "單筆消費滿 150 元",
+            "付款方式限：國泰世華 icash 聯名卡、元大信用卡、滙豐信用卡（不含公司卡及商務卡）、兆豐信用卡（不含商務卡）、第一銀行 icash 聯名卡（不含宜蘭認同卡）、合作金庫信用卡（不含商務卡）、陽信信用卡，或連結台中銀行存款帳戶直扣",
+            "需單筆全額以指定支付工具付款"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限 icash Pay 綁定上述指定銀行信用卡或連結台中銀行帳戶；不適用 TWQR 交易",
+          "exclusions": "加值與儲值類交易、禮物卡、菸品、繳費與代收代售、機台交易、X store 無人店不適用",
+          "audience": "condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.icashpay.com.tw/Activity/Detail/2292",
+            "title": "[2026.07.01-12.31]7-ELEVEN實體門市10%活動",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "單筆消費150元(含)以上，加碼贈10% OPENPOINT回饋，每一icash Pay用戶每月回饋上限100點",
+            "note": "10% 為加碼，7-ELEVEN 基本點數另計。頁面揭露多家銀行每月中下旬即額滿（例如滙豐 12 月份於 12/18 額滿、一銀 12/20 額滿）。"
+          }
+        },
+        {
+          "id": "icash-pay-sunday-7",
+          "title": "週日全通路單筆滿 200 元 7%",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 7,
+          "baseRate": null,
+          "cap": {
+            "type": "reward",
+            "amount": 200,
+            "period": "month",
+            "text": "每月每戶回饋上限 200 點；活動每月總贈點上限 100 萬點，額滿即止"
+          },
+          "minSpend": 200,
+          "requirements": [
+            "限每週日消費",
+            "限 icash Pay 帳戶餘額或連結銀行帳戶付款",
+            "單筆滿 200 元",
+            "限可使用 icash Pay 的通路"
+          ],
+          "needRegistration": false,
+          "paymentNote": "綁定信用卡付款不適用",
+          "exclusions": "自動加值、現金加值、儲值類交易、自助加油、先買後付、菸品、代收代售不適用",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.icashpay.com.tw/Activity/Detail/2316",
+            "title": "週日最好Pay 全通路消費滿額回饋7%",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "單筆滿200元(含)，享交易金額之7% OPENPOINT回饋，活動期間每月/戶回饋上限200點OPENPOINT",
+            "note": "頁面揭露 8～11 月皆在月中前後額滿（11 月份於 11/8 額滿），月初的週日較有機會拿到。"
+          }
+        },
+        {
+          "id": "icash-pay-starbucks-5",
+          "title": "星巴克週一、週四 5%",
+          "channels": [
+            "starbucks"
+          ],
+          "rate": 5,
+          "baseRate": null,
+          "cap": {
+            "type": "reward",
+            "amount": 100,
+            "period": "month",
+            "text": "每月每戶回饋上限 100 點"
+          },
+          "minSpend": null,
+          "requirements": [
+            "限每週一、週四",
+            "不限金額"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": null,
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.icashpay.com.tw/Activity/Detail/2377",
+            "title": "icash Pay 天天輕鬆賺5%",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "週一、週四使用icash Pay不限金額消費享5% OPENPOINT(每月每戶回饋上限100點)",
+            "note": "本頁未標示活動期間；期間 7/1～12/31 取自官方「2026下半年uniopen 聯名卡x ICP疊加攻略」頁（Activity/Detail/2294）。"
+          }
+        },
+        {
+          "id": "icash-pay-cosmed-mon-5",
+          "title": "康是美門市週一 5%",
+          "channels": [
+            "cosmed"
+          ],
+          "rate": 5,
+          "baseRate": null,
+          "cap": {
+            "type": "reward",
+            "amount": 200,
+            "period": "month",
+            "text": "每月每戶回饋上限 200 點"
+          },
+          "minSpend": null,
+          "requirements": [
+            "限每週一",
+            "限康是美門市",
+            "不限金額"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": null,
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.icashpay.com.tw/Activity/Detail/2377",
+            "title": "icash Pay 天天輕鬆賺5%",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "週一使用icash Pay不限金額消費享5% OPENPOINT(每月每戶回饋上限200點)",
+            "note": "活動期間 7/1～12/31 每週一，取自官方疊加攻略頁（Activity/Detail/2294）。"
+          }
+        },
+        {
+          "id": "icash-pay-kfc-sunday-5",
+          "title": "肯德基線上訂餐週日滿 399 元 5%",
+          "channels": [
+            "kfc"
+          ],
+          "rate": 5,
+          "baseRate": null,
+          "cap": {
+            "type": "reward",
+            "amount": 100,
+            "period": "campaign",
+            "text": "活動期間每戶上限 100 點；總回饋上限 8 萬點，送完為止"
+          },
+          "minSpend": 399,
+          "requirements": [
+            "限每週日",
+            "限肯德基線上訂餐（含 PK 雙饗卡 App）",
+            "單筆滿 399 元"
+          ],
+          "needRegistration": false,
+          "paymentNote": "icash Pay 帳戶、連結銀行帳戶、綁定信用卡付款皆可",
+          "exclusions": "門市櫃台付款不適用",
+          "audience": "all",
+          "validFrom": "2026-11-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.icashpay.com.tw/Activity/Detail/2271",
+            "title": "icash Pay週日PAY你吃，單筆滿額享回饋5%OPENPOINT",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "單筆滿399元(含)以上，即可享交易金額5% OPENPOINT點數回饋，活動期間每戶上限100點"
+          }
+        }
+      ],
+      "notes": [
+        "多數加碼活動於 2026-12-31 到期，查核時官方尚未公告 2027 年版本。",
+        "回饋點數通常在消費後次次月底前入帳。",
+        "同頁另有「享鑽生活 11%」等需登錄且每月限額 200 名的活動，名額極少，未收錄。"
+      ]
+    },
+    {
+      "id": "easy-wallet",
+      "name": "悠遊付",
+      "operator": "悠遊卡股份有限公司",
+      "type": "epay",
+      "summary": "悠遊卡公司的電子支付，可管理悠遊卡並自動加值",
+      "pointsCurrency": "回饋金（直接入悠遊付帳戶）",
+      "howItStacks": "悠遊付自家活動多半只計入「悠遊付錢包」或「綁定銀行帳戶」扣款，回饋金直接入帳戶；以綁定信用卡付款時通常不在這類活動範圍內，回饋改看發卡銀行對悠遊付的規定。",
+      "officialUrl": "https://www.easycard.com.tw/easywallet/",
+      "rewards": [
+        {
+          "id": "easy-wallet-xmas-2",
+          "title": "聖誕跨年慶：錢包／帳戶扣款單筆滿百 2%",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 2,
+          "baseRate": null,
+          "cap": {
+            "type": "reward",
+            "amount": 1000,
+            "period": "campaign",
+            "text": "每日每會員回饋上限 100 元（活動共 10 天，合計最多 1,000 元）；每日總回饋 45 萬元，額滿即止"
+          },
+          "minSpend": 100,
+          "requirements": [
+            "限悠遊付錢包或綁定銀行帳戶扣款",
+            "單筆滿 100 元，不同筆不可合併",
+            "每日總回饋額滿即止"
+          ],
+          "needRegistration": false,
+          "paymentNote": "綁定信用卡付款不計入",
+          "exclusions": "菸品、基金申購、儲值、轉帳、提領不計入；生活繳費、地方稅、自動加值悠遊卡、乘車碼等扣款可計入",
+          "audience": "all",
+          "validFrom": "2026-12-22",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.easycard.com.tw/offer?cls=1506473503,1506473490,&id=1795415019",
+            "title": "聖誕跨年慶 悠遊付全通路錢包/帳戶滿百享2%回饋",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "單筆扣款滿100元(含)以上享2%回饋金，每日每會員回饋上限100元"
+          }
+        }
+      ],
+      "notes": [
+        "新光三越 2026-12-18～2027-01-03 有悠遊付滿額贈 skm points 的限量活動（非百分比回饋，未列為 reward）。",
+        "官方頁註明 iOS 尚未開放「嗶乘車」功能。"
+      ]
+    },
+    {
+      "id": "linepay",
+      "name": "LINE Pay",
+      "operator": "連加網路商業股份有限公司",
+      "type": "wallet",
+      "summary": "綁信用卡付款的行動支付，活動回饋以 LINE POINTS 發放",
+      "pointsCurrency": "LINE POINTS",
+      "howItStacks": "LINE Pay 綁定信用卡付款時，主要回饋來自發卡銀行（各卡對 LINE Pay 交易的回饋規定不同，請看該卡條款）；LINE Pay 自己的通路活動則另外送 LINE POINTS，兩者分開計算。官方活動的門檻與上限都寫在各活動頁，使用 LINE POINTS 或優惠券折抵的金額通常不計入回饋。",
+      "officialUrl": "https://pay.line.me/portal/tw/main",
+      "rewards": [],
+      "notes": [
+        "官方活動頁（web-tw-pay.line.me）在本次查核環境被擋，無法逐一讀取條款，因此未收錄個別通路活動。",
+        "官方入口網站的活動訊息頁註明：各回饋門檻與限制請詳見活動頁面說明。"
+      ]
+    },
+    {
+      "id": "linepay-money",
+      "name": "LINE Pay Money",
+      "operator": "連加電子支付股份有限公司",
+      "type": "epay",
+      "summary": "LINE 的電子支付帳戶，可儲值、轉帳、繳費與乘車碼",
+      "pointsCurrency": "LINE POINTS",
+      "howItStacks": "LINE Pay Money 是用帳戶餘額或銀行帳戶付款，不經過信用卡，因此沒有信用卡回饋可疊；回饋來自 LINE Pay Money 自己的活動（例如乘車碼）。",
+      "officialUrl": "https://pay.line.me/portal/tw-lpm",
+      "rewards": [
+        {
+          "id": "linepay-money-transit-30",
+          "title": "乘車碼搭乘最高 30% LINE POINTS",
+          "channels": [
+            "transit"
+          ],
+          "rate": 30,
+          "baseRate": null,
+          "cap": {
+            "type": "unknown",
+            "text": "回饋點數上限未能確認"
+          },
+          "minSpend": null,
+          "requirements": [
+            "限 LINE Pay Money 乘車碼",
+            "適用範圍為台北捷運、新北捷運環狀線、雙北公車等指定運具（以官方活動頁為準）",
+            "需同意行銷資訊提供政策"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限 LINE Pay Money 付款",
+          "exclusions": null,
+          "audience": "condition",
+          "validFrom": "2026-09-30",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://web-tw-pay.line.me/cms/event/template1.3/6e2f1143-fdd5-4a01-9583-611668f4e733",
+            "title": "【LINE Pay Money】使用乘車碼搭乘，月月最高享LINE POINTS 30%回饋！",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "low",
+            "note": "官方活動網域被擋，僅由搜尋摘要得知：期間 2026/9/30～12/31；上一檔結構為每月前 10 趟 10%、單月累計滿 30 筆再享 20%，本檔是否沿用及上限均未能確認。"
+          }
+        }
+      ],
+      "notes": [
+        "官方頁說明用戶之間轉帳免手續費。"
+      ]
+    },
+    {
+      "id": "jkopay",
+      "name": "街口支付",
+      "operator": "街口電子支付股份有限公司",
+      "type": "epay",
+      "summary": "電子支付，回饋以街口幣發放，可綁帳戶或信用卡",
+      "pointsCurrency": "街口幣（1 街口幣＝1 元；當年度取得者於隔年 5/31 到期，依搜尋摘要）",
+      "howItStacks": "街口支付可用街口帳戶餘額、連結銀行帳戶或綁定信用卡付款。街口幣回饋主要給街口帳戶與銀行帳戶付款；綁信用卡付款時，官方常見問題指出信用卡帳單會顯示為「街口-信用卡儲值」，銀行是否給回饋要看該卡條款。",
+      "officialUrl": "https://www.jkopay.com/",
+      "rewards": [
+        {
+          "id": "jkopay-account-1",
+          "title": "街口帳戶付款最高 1% 街口幣",
+          "channels": [
+            "jkopay"
+          ],
+          "rate": 1,
+          "baseRate": null,
+          "cap": {
+            "type": "none",
+            "text": "官方標示無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "限街口帳戶餘額付款",
+            "回饋比例依會員等級而定，1% 為最高"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限街口帳戶付款",
+          "exclusions": "四大超商、公益捐款、繳費專區、保險支付等不適用（依搜尋摘要）",
+          "audience": "condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://mkt.jkopay.com/en/event/jkopayment",
+            "title": "街口支付 等級權益",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官方活動網域被擋，依搜尋摘要：「2026/7/1 - 12/31 街口帳戶｜付款最高 1% 街口幣無上限」；各等級的實際百分比未能確認，1% 為最高等級。"
+          }
+        }
+      ],
+      "notes": [
+        "街口幣單筆可折抵比例，搜尋到的官方頁摘要有 30% 與 100% 兩種說法，未能讀取原頁確認，請以 App 顯示為準。",
+        "官方合作銀行頁註明：最新合作銀行以 App 內「新增支付工具」列表為準。"
+      ]
+    },
+    {
+      "id": "pxpay-plus",
+      "name": "全支付",
+      "operator": "全支付電子支付股份有限公司（全聯集團）",
+      "type": "epay",
+      "summary": "全聯集團電子支付，回饋以全點發放",
+      "pointsCurrency": "全點",
+      "howItStacks": "全支付可用全支付帳戶、連結銀行帳戶或綁定信用卡付款。全聯門市的銀行活動多以「PX Pay／全支付綁定指定銀行卡」為條件，由全聯公告；信用卡本身的回饋則依發卡銀行規定另計。",
+      "officialUrl": "https://www.pxpayplus.com/",
+      "rewards": [
+        {
+          "id": "pxpay-plus-pxmart-weekend-3",
+          "title": "全聯卡友日：PX Pay／全支付週六日最高 3%",
+          "channels": [
+            "pxmart"
+          ],
+          "rate": 3,
+          "baseRate": null,
+          "cap": {
+            "type": "unknown",
+            "text": "上限寫在活動圖片內，未能讀取"
+          },
+          "minSpend": null,
+          "requirements": [
+            "限週六、週日",
+            "適用銀行與滿額門檻請看全聯官方活動頁"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限 PX Pay 或全支付付款",
+          "exclusions": "儲值交易不適用",
+          "audience": "condition",
+          "validFrom": "2026-12-04",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.pxmart.com.tw/campaign/pxpay-card/2026Q4%E5%85%A8%E8%81%AF%E5%8D%A1%E5%8F%8B%E6%97%A5%20PX%20Pay.%E5%85%A8%E6%94%AF%E4%BB%98%20%E9%80%B1%E5%85%AD%E6%97%A5%E6%B6%88%E8%B2%BB%E6%9C%80%E9%AB%983%25%E6%B4%BB%E5%8B%95",
+            "title": "2026Q4全聯卡友日 PX Pay.全支付 週六日消費最高3%活動",
+            "type": "merchant",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "low",
+            "quote": "2026Q4全聯卡友日 PX Pay.全支付 週六日消費最高3%活動",
+            "note": "頁面文字僅有活動名稱、日期（2026-12-04 ~ 2026-12-31）與「本活動不含儲值交易」；適用銀行、門檻與上限在圖片中未能讀取，3% 為標題所示最高值。"
+          }
+        }
+      ],
+      "notes": [
+        "全支付官方活動網域（marketing.pxpayplus.com）被擋，銀行帳戶付款回饋、新戶活動等未能確認期間與上限，未收錄。"
+      ]
+    },
+    {
+      "id": "pi-wallet",
+      "name": "Pi 拍錢包",
+      "operator": "拍付國際資訊股份有限公司",
+      "type": "wallet",
+      "summary": "綁信用卡或簽帳卡付款的行動支付，回饋以 P幣發放",
+      "pointsCurrency": "P幣",
+      "howItStacks": "Pi 拍錢包綁定信用卡或簽帳金融卡後以付款碼結帳，信用卡回饋依發卡銀行規定計算，Pi 的通路活動另外回饋 P幣。",
+      "officialUrl": "https://www.piapp.com.tw/",
+      "rewards": [],
+      "notes": [
+        "官方活動頁（web.piapp.com.tw）被擋，個別活動的回饋率與上限未能確認，未收錄。",
+        "官網首頁標示可用於停車費、水電費、信用卡費、電信費等生活繳費。"
+      ]
+    },
+    {
+      "id": "apple-google-pay",
+      "name": "Apple Pay／Google Pay",
+      "operator": "Apple／Google",
+      "type": "wallet",
+      "summary": "把信用卡放進手機的感應載具，本身不提供回饋",
+      "pointsCurrency": null,
+      "howItStacks": "Apple Pay 與 Google Pay 只是把實體信用卡轉成手機感應付款，本身不發點數也不設回饋；回饋完全取決於綁定的那張信用卡，以及該卡是否把手機感應付款列入加碼或排除範圍。",
+      "officialUrl": "https://www.apple.com/tw/apple-pay/",
+      "rewards": [],
+      "notes": [
+        "官方網域在本次查核環境被擋，此項僅為一般性說明，未收錄任何數字。"
+      ]
+    }
+  ],
+  "newChannels": [],
+  "blockedHosts": [
+    "mkt.jkopay.com",
+    "www.jkos.com",
+    "web-tw-pay.line.me",
+    "points.line.me",
+    "marketing.pxpayplus.com",
+    "web.piapp.com.tw",
+    "www.taiwanpay.com.tw",
+    "www.i-pass.com.tw",
+    "www.pluspay.com.tw",
+    "www.apple.com"
+  ],
+  "researchNotes": "親自讀到官方頁的只有 icash Pay（www.icashpay.com.tw）、悠遊付（www.easycard.com.tw）、全聯（www.pxmart.com.tw）以及 LINE Pay、街口、全支付、Pi 的官網首頁與說明頁；這四家的活動頁都放在另一個被擋的子網域，所以活動回饋只能依搜尋摘要收錄 2 筆（街口帳戶 1%、LINE Pay Money 乘車碼），並標為 search。www.piapp.com.tw 的子頁回 403，全支付最新消息頁顯示 Network Error。台灣 Pay、一卡通 iPASS MONEY、全盈+PAY 的官方網域全部被擋，找不到可讀的官方依據，未收錄。全支付的銀行帳戶付款回饋、新戶 5% 等搜尋摘要無法確認活動期間與對應網址，未收錄。PX Pay 福利點、全家 Fa 點、OPENPOINT 的點數價值未讀到官方明文，未填數字。多數活動於 2026-12-31 到期，查核時未見 2027 年公告。"
+}

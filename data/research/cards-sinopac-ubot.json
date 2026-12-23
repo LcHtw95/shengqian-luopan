@@ -1,0 +1,1741 @@
+{
+  "kind": "cards",
+  "cards": [
+    {
+      "id": "sinopac-dawho",
+      "issuer": "永豐銀行",
+      "name": "大戶 DAWHO 現金回饋信用卡",
+      "networks": [],
+      "annualFee": "正卡年費 3,000 元；首年免年費，使用電子或行動帳單期間免年費，或前 12 個月消費滿 15 萬元／消費 12 次免次年年費。不提供附卡。",
+      "rewardCurrency": "現金回饋（折抵帳單／入帳）",
+      "summary": "依 DAWHO 帳戶等級加碼，大戶國內 3.5%、大戶Plus 國內 5%",
+      "officialUrl": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWHO.html",
+      "notes": [
+        "限已持有永豐 DAWHO 數位帳戶者申請。",
+        "大大等級只有基本回饋（國內 1%、國外 2%），沒有任務加碼。",
+        "新開戶成功後至次月底前享「大戶」等級。",
+        "官網已公告 2027/1/1–6/30 權益，內容與 2026 下半年相同。",
+        "發行卡別（國際組織）在官網以圖片呈現，本次未能核對，networks 留空。"
+      ],
+      "rewards": [
+        {
+          "id": "sinopac-dawho-general-2026h2",
+          "title": "國內一般消費 1%（2026 下半年）",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+          "audience": "all",
+          "validFrom": null,
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://dawho.tw/hot/2026h2dawhoplus/",
+            "title": "DAWHO信用卡免切換最高6%回饋（大戶 DAWHO 2026 下半年活動頁）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "一般消費(國內)：1%無上限",
+            "note": "頁面為 2026 下半年權益頁，未逐字載明權益迄日；迄日依半年期別與銀行官網公告 2027/1/1 起新期別推定。"
+          }
+        },
+        {
+          "id": "sinopac-dawho-overseas-2026h2",
+          "title": "國外一般消費 2%（2026 下半年）",
+          "channels": [
+            "cat-overseas"
+          ],
+          "rate": 2.0,
+          "baseRate": 2.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+          "audience": "all",
+          "validFrom": null,
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://dawho.tw/hot/2026h2dawhoplus/",
+            "title": "DAWHO信用卡免切換最高6%回饋（大戶 DAWHO 2026 下半年活動頁）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "一般消費(國外)：2%無上限",
+            "note": "頁面為 2026 下半年權益頁，未逐字載明權益迄日；迄日依半年期別與銀行官網公告 2027/1/1 起新期別推定。"
+          }
+        },
+        {
+          "id": "sinopac-dawho-dahu-general-2026h2",
+          "title": "大戶等級：國內一般消費 3.5%（2026 下半年）",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 3.5,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "reward",
+            "amount": 400,
+            "period": "statement",
+            "text": "加碼 2.5% 部分每月帳單週期上限 400 元（國內外合併），超過後回到基本 1%"
+          },
+          "minSpend": null,
+          "requirements": [
+            "DAWHO 數位帳戶為「大戶」等級（當月平均財富達 30 萬元以上）",
+            "設定永豐帳戶自動扣繳信用卡款",
+            "設定電子或行動帳單"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計；保費代繳不適用加碼",
+          "audience": "condition",
+          "validFrom": null,
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://dawho.tw/hot/2026h2dawhoplus/",
+            "title": "DAWHO信用卡免切換最高6%回饋（大戶 DAWHO 2026 下半年活動頁）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "國內/國外一般消費+2.5% (每月帳單上限400元)",
+            "note": "頁面為 2026 下半年權益頁，未逐字載明權益迄日；迄日依半年期別與銀行官網公告 2027/1/1 起新期別推定。"
+          }
+        },
+        {
+          "id": "sinopac-dawho-dahu-overseas-2026h2",
+          "title": "大戶等級：國外一般消費 4.5%（2026 下半年）",
+          "channels": [
+            "cat-overseas"
+          ],
+          "rate": 4.5,
+          "baseRate": 2.0,
+          "cap": {
+            "type": "reward",
+            "amount": 400,
+            "period": "statement",
+            "text": "加碼 2.5% 部分每月帳單週期上限 400 元（國內外合併），超過後回到基本 2%"
+          },
+          "minSpend": null,
+          "requirements": [
+            "DAWHO 數位帳戶為「大戶」等級（當月平均財富達 30 萬元以上）",
+            "設定永豐帳戶自動扣繳信用卡款",
+            "設定電子或行動帳單"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+          "audience": "condition",
+          "validFrom": null,
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://dawho.tw/hot/2026h2dawhoplus/",
+            "title": "DAWHO信用卡免切換最高6%回饋（大戶 DAWHO 2026 下半年活動頁）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "國內/國外一般消費+2.5% (每月帳單上限400元)",
+            "note": "頁面為 2026 下半年權益頁，未逐字載明權益迄日；迄日依半年期別與銀行官網公告 2027/1/1 起新期別推定。"
+          }
+        },
+        {
+          "id": "sinopac-dawho-plus-general-2026h2",
+          "title": "大戶Plus 等級：國內一般消費 5%（2026 下半年）",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 5.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "reward",
+            "amount": 1000,
+            "period": "statement",
+            "text": "加碼 4% 部分每月帳單週期上限 1,000 元（國內外合併）"
+          },
+          "minSpend": null,
+          "requirements": [
+            "「大戶Plus」等級：當月平均財富達 100 萬元以上，且完成單筆 5,000 元以上換匯或以交割戶成交任一筆台股",
+            "設定永豐帳戶自動扣繳信用卡款",
+            "設定電子或行動帳單"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計；保費代繳不適用加碼",
+          "audience": "condition",
+          "validFrom": null,
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://dawho.tw/hot/2026h2dawhoplus/",
+            "title": "DAWHO信用卡免切換最高6%回饋（大戶 DAWHO 2026 下半年活動頁）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "國內/國外一般消費 +4% (每月帳單上限1,000元)",
+            "note": "頁面為 2026 下半年權益頁，未逐字載明權益迄日；迄日依半年期別與銀行官網公告 2027/1/1 起新期別推定。"
+          }
+        },
+        {
+          "id": "sinopac-dawho-plus-overseas-2026h2",
+          "title": "大戶Plus 等級：國外一般消費 6%（2026 下半年）",
+          "channels": [
+            "cat-overseas"
+          ],
+          "rate": 6.0,
+          "baseRate": 2.0,
+          "cap": {
+            "type": "reward",
+            "amount": 1000,
+            "period": "statement",
+            "text": "加碼 4% 部分每月帳單週期上限 1,000 元（國內外合併）"
+          },
+          "minSpend": null,
+          "requirements": [
+            "「大戶Plus」等級：當月平均財富達 100 萬元以上，且完成單筆 5,000 元以上換匯或以交割戶成交任一筆台股",
+            "設定永豐帳戶自動扣繳信用卡款",
+            "設定電子或行動帳單"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+          "audience": "condition",
+          "validFrom": null,
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://dawho.tw/hot/2026h2dawhoplus/",
+            "title": "DAWHO信用卡免切換最高6%回饋（大戶 DAWHO 2026 下半年活動頁）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "國內/國外一般消費 +4% (每月帳單上限1,000元)",
+            "note": "頁面為 2026 下半年權益頁，未逐字載明權益迄日；迄日依半年期別與銀行官網公告 2027/1/1 起新期別推定。"
+          }
+        },
+        {
+          "id": "sinopac-dawho-dahu-easycard-2026h2",
+          "title": "大戶等級：悠遊卡自動加值 3%（2026 下半年）",
+          "channels": [
+            "transit"
+          ],
+          "rate": 3.0,
+          "baseRate": 0.0,
+          "cap": {
+            "type": "reward",
+            "amount": 100,
+            "period": "statement",
+            "text": "每月帳單週期回饋上限 100 元"
+          },
+          "minSpend": null,
+          "requirements": [
+            "「大戶」等級",
+            "設定永豐帳戶自動扣繳信用卡款",
+            "設定電子或行動帳單"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限悠遊卡自動加值交易；此回饋不另計基本回饋與任務加碼",
+          "exclusions": null,
+          "audience": "condition",
+          "validFrom": null,
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://dawho.tw/hot/2026h2dawhoplus/",
+            "title": "DAWHO信用卡免切換最高6%回饋（大戶 DAWHO 2026 下半年活動頁）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "悠遊卡自動加值+3% (每月帳單上限100元)",
+            "note": "頁面為 2026 下半年權益頁，未逐字載明權益迄日；迄日依半年期別與銀行官網公告 2027/1/1 起新期別推定。"
+          }
+        },
+        {
+          "id": "sinopac-dawho-plus-easycard-2026h2",
+          "title": "大戶Plus 等級：悠遊卡自動加值 5%（2026 下半年）",
+          "channels": [
+            "transit"
+          ],
+          "rate": 5.0,
+          "baseRate": 0.0,
+          "cap": {
+            "type": "reward",
+            "amount": 500,
+            "period": "statement",
+            "text": "每月帳單週期回饋上限 500 元"
+          },
+          "minSpend": null,
+          "requirements": [
+            "「大戶Plus」等級",
+            "設定永豐帳戶自動扣繳信用卡款",
+            "設定電子或行動帳單"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限悠遊卡自動加值交易；此回饋不另計基本回饋與任務加碼",
+          "exclusions": null,
+          "audience": "condition",
+          "validFrom": null,
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://dawho.tw/hot/2026h2dawhoplus/",
+            "title": "DAWHO信用卡免切換最高6%回饋（大戶 DAWHO 2026 下半年活動頁）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "悠遊卡自動加值 +5% (每月帳單上限500元)",
+            "note": "頁面為 2026 下半年權益頁，未逐字載明權益迄日；迄日依半年期別與銀行官網公告 2027/1/1 起新期別推定。"
+          }
+        },
+        {
+          "id": "sinopac-dawho-general-2027h1",
+          "title": "國內一般消費 1%（2027 上半年）",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+          "audience": "all",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWHO.html",
+            "title": "DAWHO現金回饋信用卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "【一般消費】國內1%、國外2% 現金回饋無上限！"
+          }
+        },
+        {
+          "id": "sinopac-dawho-overseas-2027h1",
+          "title": "國外一般消費 2%（2027 上半年）",
+          "channels": [
+            "cat-overseas"
+          ],
+          "rate": 2.0,
+          "baseRate": 2.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+          "audience": "all",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWHO.html",
+            "title": "DAWHO現金回饋信用卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "【一般消費】國內1%、國外2% 現金回饋無上限！"
+          }
+        },
+        {
+          "id": "sinopac-dawho-dahu-general-2027h1",
+          "title": "大戶等級：國內一般消費 3.5%（2027 上半年）",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 3.5,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "reward",
+            "amount": 400,
+            "period": "statement",
+            "text": "加碼 2.5% 部分每月帳單週期上限 400 元（國內外合併），超過後回到基本 1%"
+          },
+          "minSpend": null,
+          "requirements": [
+            "DAWHO 數位帳戶為「大戶」等級（當月平均財富達 30 萬元以上）",
+            "設定永豐帳戶自動扣繳信用卡款",
+            "設定電子或行動帳單"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計；保費代繳不適用加碼",
+          "audience": "condition",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWHO.html",
+            "title": "DAWHO現金回饋信用卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "大戶等級加碼2.5%，回饋上限NT$400/月帳單週期"
+          }
+        },
+        {
+          "id": "sinopac-dawho-dahu-overseas-2027h1",
+          "title": "大戶等級：國外一般消費 4.5%（2027 上半年）",
+          "channels": [
+            "cat-overseas"
+          ],
+          "rate": 4.5,
+          "baseRate": 2.0,
+          "cap": {
+            "type": "reward",
+            "amount": 400,
+            "period": "statement",
+            "text": "加碼 2.5% 部分每月帳單週期上限 400 元（國內外合併），超過後回到基本 2%"
+          },
+          "minSpend": null,
+          "requirements": [
+            "DAWHO 數位帳戶為「大戶」等級（當月平均財富達 30 萬元以上）",
+            "設定永豐帳戶自動扣繳信用卡款",
+            "設定電子或行動帳單"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+          "audience": "condition",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWHO.html",
+            "title": "DAWHO現金回饋信用卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "大戶等級加碼2.5%，回饋上限NT$400/月帳單週期"
+          }
+        },
+        {
+          "id": "sinopac-dawho-plus-general-2027h1",
+          "title": "大戶Plus 等級：國內一般消費 5%（2027 上半年）",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 5.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "reward",
+            "amount": 1000,
+            "period": "statement",
+            "text": "加碼 4% 部分每月帳單週期上限 1,000 元（國內外合併）"
+          },
+          "minSpend": null,
+          "requirements": [
+            "「大戶Plus」等級：當月平均財富達 100 萬元以上，且完成單筆 5,000 元以上換匯或以交割戶成交任一筆台股",
+            "設定永豐帳戶自動扣繳信用卡款",
+            "設定電子或行動帳單"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計；保費代繳不適用加碼",
+          "audience": "condition",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWHO.html",
+            "title": "DAWHO現金回饋信用卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "大戶Plus等級加碼4%，回饋上限NT$1,000/月帳單週期"
+          }
+        },
+        {
+          "id": "sinopac-dawho-plus-overseas-2027h1",
+          "title": "大戶Plus 等級：國外一般消費 6%（2027 上半年）",
+          "channels": [
+            "cat-overseas"
+          ],
+          "rate": 6.0,
+          "baseRate": 2.0,
+          "cap": {
+            "type": "reward",
+            "amount": 1000,
+            "period": "statement",
+            "text": "加碼 4% 部分每月帳單週期上限 1,000 元（國內外合併）"
+          },
+          "minSpend": null,
+          "requirements": [
+            "「大戶Plus」等級：當月平均財富達 100 萬元以上，且完成單筆 5,000 元以上換匯或以交割戶成交任一筆台股",
+            "設定永豐帳戶自動扣繳信用卡款",
+            "設定電子或行動帳單"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+          "audience": "condition",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWHO.html",
+            "title": "DAWHO現金回饋信用卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "大戶Plus等級加碼4%，回饋上限NT$1,000/月帳單週期"
+          }
+        },
+        {
+          "id": "sinopac-dawho-dahu-easycard-2027h1",
+          "title": "大戶等級：悠遊卡自動加值 3%（2027 上半年）",
+          "channels": [
+            "transit"
+          ],
+          "rate": 3.0,
+          "baseRate": 0.0,
+          "cap": {
+            "type": "reward",
+            "amount": 100,
+            "period": "statement",
+            "text": "每月帳單週期回饋上限 100 元"
+          },
+          "minSpend": null,
+          "requirements": [
+            "「大戶」等級",
+            "設定永豐帳戶自動扣繳信用卡款",
+            "設定電子或行動帳單"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限悠遊卡自動加值交易；此回饋不另計基本回饋與任務加碼",
+          "exclusions": null,
+          "audience": "condition",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWHO.html",
+            "title": "DAWHO現金回饋信用卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "大戶等級回饋3%，回饋上限NT$100/月帳單週期"
+          }
+        },
+        {
+          "id": "sinopac-dawho-plus-easycard-2027h1",
+          "title": "大戶Plus 等級：悠遊卡自動加值 5%（2027 上半年）",
+          "channels": [
+            "transit"
+          ],
+          "rate": 5.0,
+          "baseRate": 0.0,
+          "cap": {
+            "type": "reward",
+            "amount": 500,
+            "period": "statement",
+            "text": "每月帳單週期回饋上限 500 元"
+          },
+          "minSpend": null,
+          "requirements": [
+            "「大戶Plus」等級",
+            "設定永豐帳戶自動扣繳信用卡款",
+            "設定電子或行動帳單"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限悠遊卡自動加值交易；此回饋不另計基本回饋與任務加碼",
+          "exclusions": null,
+          "audience": "condition",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWHO.html",
+            "title": "DAWHO現金回饋信用卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "大戶Plus等級回饋5%，回饋上限NT$500/月帳單週期"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sinopac-daway",
+      "issuer": "永豐銀行",
+      "name": "DAWAY 卡",
+      "networks": [
+        "Visa"
+      ],
+      "annualFee": "申請電子或行動帳單並取消實體帳單期間，正附卡免年費。",
+      "rewardCurrency": "LINE POINTS（1 點折 1 元）",
+      "summary": "回饋 LINE POINTS，綁 LINE Pay 達 GO 等級國內 2%",
+      "officialUrl": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWAY.html",
+      "notes": [
+        "基礎回饋：國內 0.5%、國外 2.5% 無上限；LINE Pay 加碼與新戶加碼以帳單週期計算，次月底前入點。",
+        "新戶綁 LINE Pay 的國外消費最高 10%（2.5%＋1.5%＋6%），上限同國內。",
+        "LINE POINTS 效期為最後一次獲點起 180 日。",
+        "現行權益到 2026/12/31；本次查核時官網卡片頁尚未列出 2027 年權益。",
+        "另有韓國、酷澎週三、路易莎等 LINE Pay 限量加碼活動（至 2026/12/31），名額與上限各異，未逐筆收錄。"
+      ],
+      "rewards": [
+        {
+          "id": "sinopac-daway-general",
+          "title": "國內一般消費 0.5% LINE POINTS",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 0.5,
+          "baseRate": 0.5,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "須先綁定 LINE Pay 才能收到點數"
+          ],
+          "needRegistration": false,
+          "paymentNote": "未綁定 LINE Pay 前的交易無法取得點數；單筆四捨五入，未滿 100 元不回饋",
+          "exclusions": null,
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWAY.html",
+            "title": "DAWAY卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "【基礎回饋之國內一般消費0.5%回饋和國外消費2.5%回饋】LINE POINTS點數將於商店請款後5個營業日撥入"
+          }
+        },
+        {
+          "id": "sinopac-daway-overseas",
+          "title": "國外一般消費 2.5% LINE POINTS",
+          "channels": [
+            "cat-overseas"
+          ],
+          "rate": 2.5,
+          "baseRate": 2.5,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "須先綁定 LINE Pay 才能收到點數"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": null,
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWAY.html",
+            "title": "DAWAY卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "【基礎回饋之國內一般消費0.5%回饋和國外消費2.5%回饋】LINE POINTS點數將於商店請款後5個營業日撥入"
+          }
+        },
+        {
+          "id": "sinopac-daway-linepay",
+          "title": "LINE Pay 國內消費 2%（DAWAY GO）",
+          "channels": [
+            "linepay"
+          ],
+          "rate": 2.0,
+          "baseRate": 0.5,
+          "cap": {
+            "type": "reward",
+            "amount": 300,
+            "period": "statement",
+            "text": "LINE Pay 加碼 1.5% 部分每帳單週期上限 300 點"
+          },
+          "minSpend": null,
+          "requirements": [
+            "當月帳單結帳月底前達成 DAWAY GO 等級：永豐／京城帳戶自動扣繳卡費、設定電子或行動帳單、成為永豐網銀會員並完成投資屬性問卷",
+            "刷卡前須先把卡片綁定 LINE Pay"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限以 LINE Pay 綁定 DAWAY 卡支付之一般消費",
+          "exclusions": null,
+          "audience": "condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWAY.html",
+            "title": "DAWAY卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "DAWAY卡LINE Pay加碼｜②DAWAY GO等級｜1.5%｜上限300點/帳單週期",
+            "note": "quote 為頁面回饋表格同一列各欄文字；活動期間 2026/7/1~2026/12/31 載於同頁。"
+          }
+        },
+        {
+          "id": "sinopac-daway-linepay-new",
+          "title": "新戶 LINE Pay 國內消費最高 8%",
+          "channels": [
+            "linepay"
+          ],
+          "rate": 8.0,
+          "baseRate": 0.5,
+          "cap": {
+            "type": "reward",
+            "amount": 800,
+            "period": "statement",
+            "text": "LINE Pay 加碼 1.5% 上限 300 點＋新戶再加碼 6% 上限 500 點，皆以帳單週期計"
+          },
+          "minSpend": null,
+          "requirements": [
+            "當月帳單結帳月底前達成 DAWAY GO 等級：永豐／京城帳戶自動扣繳卡費、設定電子或行動帳單、成為永豐網銀會員並完成投資屬性問卷",
+            "刷卡前須先把卡片綁定 LINE Pay",
+            "永豐信用卡新戶（從未持卡或停卡滿 6 個月），且於 2026/7/1–12/31 申請並核卡"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限以 LINE Pay 綁定 DAWAY 卡支付之一般消費",
+          "exclusions": null,
+          "audience": "new",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWAY.html",
+            "title": "DAWAY卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "升等DAWAY  GO等級，一般消費綁定LINE Pay國內最高享LINE POINTS 8%；國外最高享 LINE POINTS 10%"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sinopac-green",
+      "issuer": "永豐銀行",
+      "name": "現金回饋 Green 卡",
+      "networks": [],
+      "annualFee": "正卡 3,000 元、附卡 1,500 元；首年免年費，電子或行動帳單期間免年費，或前 12 個月消費滿 15 萬元／消費 12 次免次年年費。",
+      "rewardCurrency": "現金回饋（折抵帳單）",
+      "summary": "國內 1%、國外 2% 無上限，精選綠色通路最高 5%",
+      "officialUrl": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcard.html",
+      "notes": [
+        "每卡戶限持有 1 張；2026/10/29 起改發 miffy 新卡面。",
+        "2026/9/1 起精選綠色通路新增健身（World Gym、健身工廠等）與電競（App Store、Google Play、Nintendo、PlayStation、Steam 等）類指定商店。",
+        "精選綠色通路完整清單請以官網列表為準。",
+        "發行卡別（國際組織）在官網以圖片呈現，本次未能核對，networks 留空。"
+      ],
+      "rewards": [
+        {
+          "id": "sinopac-green-general-2026h2",
+          "title": "國內一般消費 1%（2026 下半年）",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcard.html",
+            "title": "現金回饋Green卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "活動期間：2026/07/01-2026/12/31 活動內容：刷永豐現金回饋卡新增一般消費尊享。國內一般消費1%"
+          }
+        },
+        {
+          "id": "sinopac-green-overseas-2026h2",
+          "title": "國外一般消費 2%（2026 下半年）",
+          "channels": [
+            "cat-overseas"
+          ],
+          "rate": 2.0,
+          "baseRate": 2.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcard.html",
+            "title": "現金回饋Green卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "活動內容：刷永豐現金回饋卡新增一般消費尊享。國內一般消費1% 國外一般消費2%",
+            "note": "活動期間 2026/07/01-2026/12/31 載於同段標題下。"
+          }
+        },
+        {
+          "id": "sinopac-green-select-2026h2",
+          "title": "精選綠色通路最高 5%（2026 下半年）",
+          "channels": [
+            "apple-services",
+            "google-play",
+            "steam"
+          ],
+          "rate": 5.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "unknown",
+            "amount": null,
+            "period": null,
+            "text": "現行期別的回饋上限未在頁面載明（2027 上半年為加碼部分每期帳單 300 元）"
+          },
+          "minSpend": null,
+          "requirements": [
+            "帳單設為電子或行動帳單",
+            "設定本人永豐帳戶自動扣繳永豐信用卡款"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+          "audience": "condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcard.html",
+            "title": "現金回饋Green卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "現行 Green 卡精選國內綠色通路最高5%現金回饋活動期間為 2026/7/1~2026/12/31。",
+            "note": "精選綠色通路完整清單在官網另一份列表，本次未能讀取；此處只對應同頁公告的 Green 電競新增通路（App Store、Google Play、Steam 等），健身類等其他通路未對應。任務條件係依同頁 2027 上半年辦法與常見問答填寫。"
+          }
+        },
+        {
+          "id": "sinopac-green-general-2027h1",
+          "title": "國內一般消費 1%（2027 上半年）",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+          "audience": "all",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcard.html",
+            "title": "現金回饋Green卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "刷現金回饋Green卡一般消費享國內1%現金回饋、國外2%現金回饋。"
+          }
+        },
+        {
+          "id": "sinopac-green-overseas-2027h1",
+          "title": "國外一般消費 2%（2027 上半年）",
+          "channels": [
+            "cat-overseas"
+          ],
+          "rate": 2.0,
+          "baseRate": 2.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+          "audience": "all",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcard.html",
+            "title": "現金回饋Green卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "刷現金回饋Green卡一般消費享國內1%現金回饋、國外2%現金回饋。"
+          }
+        },
+        {
+          "id": "sinopac-green-select-2027h1",
+          "title": "精選綠色通路最高 5%（2027 上半年）",
+          "channels": [
+            "apple-services",
+            "google-play",
+            "steam"
+          ],
+          "rate": 5.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "reward",
+            "amount": 300,
+            "period": "statement",
+            "text": "加碼 4% 部分每期帳單上限 300 元"
+          },
+          "minSpend": null,
+          "requirements": [
+            "帳單設為電子或行動帳單",
+            "設定本人永豐帳戶自動扣繳永豐信用卡款"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+          "audience": "condition",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcard.html",
+            "title": "現金回饋Green卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "享精選綠色通路消費最高5%現金回饋（含一般消費基本回饋1%，當期帳單消費，次期帳單回饋）。",
+            "note": "精選綠色通路完整清單在官網另一份列表，本次未能讀取；此處只對應同頁公告的 Green 電競新增通路（App Store、Google Play、Steam 等），健身類等其他通路未對應。上限原文：「加碼4%回饋，每期帳單上限300元」。"
+          }
+        },
+        {
+          "id": "sinopac-green-insurance-2027h1",
+          "title": "保費代扣繳 1%（2027 上半年）",
+          "channels": [
+            "insurance-premium"
+          ],
+          "rate": 1.0,
+          "baseRate": null,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含富邦人壽、玉山人壽保費；已分期之保費不適用",
+          "audience": "all",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcard.html",
+            "title": "現金回饋Green卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "以永豐現金回饋Green卡代扣繳任一【壽險】及【產險】保險費用，無須登錄，享1%回饋無上限。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sinopac-cash-jcb",
+      "issuer": "永豐銀行",
+      "name": "永豐現金回饋 JCB 卡",
+      "networks": [
+        "JCB"
+      ],
+      "annualFee": "正卡 3,000 元、附卡 1,500 元；首年免年費，電子帳單期間免年費，或前 12 個月消費滿 15 萬元／消費 12 次免次年年費。",
+      "rewardCurrency": "現金回饋（折抵帳單）",
+      "summary": "國內 1%、國外 2%，網購百貨全支付 4%、日本 5%",
+      "officialUrl": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcardJCB.html",
+      "notes": [
+        "特選通路：蝦皮、momo、PChome、淘寶、東森購物、Yahoo 購物中心、friDay 購物、台灣樂天、生活市集、Amazon、酷澎；漢神巨蛋、漢神百貨、遠東 SOGO、遠東百貨；日本日幣消費；全支付綁卡一般消費。",
+        "2026/10/1–12/31 新申辦並登錄者，另有綁街口支付／Apple Pay／Google Pay／Uber Eats／foodpanda 國內加碼 6%（每期上限新戶 150 元、新卡 50 元，限量 6 萬名，回饋至 2027/3/31），未列為獨立回饋。",
+        "2027 上半年另有日本／韓國／泰國實體消費每季滿 2 萬元加碼 5%（每季上限 1,000 元，需登錄、每季限量 5,000 名）。",
+        "永豐現金回饋卡（Visa）已自 2026/7/1 起停止受理新申辦，故不收。"
+      ],
+      "rewards": [
+        {
+          "id": "sinopac-jcb-general-2026",
+          "title": "國內一般消費 1%（至 2026 年底）",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "頁首載明現金回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+          "audience": "all",
+          "validFrom": null,
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcardJCB.html",
+            "title": "永豐現金回饋JCB卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "刷永豐現金回饋JCB卡新增一般消費享國內1%現金回饋、國外2%現金回饋。",
+            "note": "此句同時出現在消費回饋期間 2026/10/1~2027/3/31 的活動與 2027/1/1~6/30 的活動辦法；頁首另載「國外2%、國內1%現金回饋無上限」。"
+          }
+        },
+        {
+          "id": "sinopac-jcb-overseas-2026",
+          "title": "國外一般消費 2%（至 2026 年底）",
+          "channels": [
+            "cat-overseas"
+          ],
+          "rate": 2.0,
+          "baseRate": 2.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "頁首載明現金回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+          "audience": "all",
+          "validFrom": null,
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcardJCB.html",
+            "title": "永豐現金回饋JCB卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "刷永豐現金回饋JCB卡新增一般消費享國內1%現金回饋、國外2%現金回饋。",
+            "note": "同上。"
+          }
+        },
+        {
+          "id": "sinopac-jcb-select-domestic-2026",
+          "title": "特選通路（網購／百貨／全支付）4%（2026/12 消費）",
+          "channels": [
+            "shopee",
+            "momo",
+            "pchome",
+            "yahoo-shopping",
+            "coupang",
+            "amazon",
+            "sogo",
+            "feds",
+            "pxpay-plus"
+          ],
+          "rate": 4.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "reward",
+            "amount": 300,
+            "period": "statement",
+            "text": "特選通路加碼 3% 部分每卡戶每期帳單上限 300 元（2026/12 與 2027/1 消費併入 2027/1 月帳單計算）"
+          },
+          "minSpend": null,
+          "requirements": [
+            "帳單設為電子或行動帳單",
+            "設定永豐帳戶自動扣繳永豐信用卡款"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易不計；全支付於全聯、大全聯、超商及繳稅費等非一般消費不計",
+          "audience": "condition",
+          "validFrom": null,
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcardJCB.html",
+            "title": "永豐現金回饋JCB卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "2027/1月信用卡帳單(含2026/12月+2027/1月一般消費合併計算)…享加碼3%現金回饋，回饋上限300元",
+            "note": "頁面現行只列 2027 上半年辦法；2026 年底前之適用依跨月回饋說明推定，quote 中間有節略。Amazon 若屬國外消費，基本回饋為 2%、合計 5%。"
+          }
+        },
+        {
+          "id": "sinopac-jcb-general-2027h1",
+          "title": "國內一般消費 1%（2027 上半年）",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "頁首載明現金回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+          "audience": "all",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcardJCB.html",
+            "title": "永豐現金回饋JCB卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "刷永豐現金回饋JCB卡新增一般消費享國內1%現金回饋、國外2%現金回饋。"
+          }
+        },
+        {
+          "id": "sinopac-jcb-overseas-2027h1",
+          "title": "國外一般消費 2%（2027 上半年）",
+          "channels": [
+            "cat-overseas"
+          ],
+          "rate": 2.0,
+          "baseRate": 2.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "頁首載明現金回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+          "audience": "all",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcardJCB.html",
+            "title": "永豐現金回饋JCB卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "刷永豐現金回饋JCB卡新增一般消費享國內1%現金回饋、國外2%現金回饋。"
+          }
+        },
+        {
+          "id": "sinopac-jcb-select-domestic-2027h1",
+          "title": "特選通路（網購／百貨／全支付）4%（2027 上半年）",
+          "channels": [
+            "shopee",
+            "momo",
+            "pchome",
+            "yahoo-shopping",
+            "coupang",
+            "amazon",
+            "sogo",
+            "feds",
+            "pxpay-plus"
+          ],
+          "rate": 4.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "reward",
+            "amount": 300,
+            "period": "statement",
+            "text": "特選通路加碼 3% 部分每卡戶每期帳單上限 300 元（與日本、淘寶等特選通路合併）"
+          },
+          "minSpend": null,
+          "requirements": [
+            "帳單設為電子或行動帳單",
+            "設定永豐帳戶自動扣繳永豐信用卡款"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易不計；全支付於全聯、大全聯、超商及繳稅費等非一般消費不計",
+          "audience": "condition",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcardJCB.html",
+            "title": "永豐現金回饋JCB卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "特選通路消費享最高5%現金回饋。（含一般消費基本回饋國內1%、國外2%，特選通路加碼3%",
+            "note": "國內特選通路＝基本 1%＋加碼 3%。上限原文：「每卡戶每期帳單回饋上限300元」。Amazon 若屬國外消費，合計 5%。"
+          }
+        },
+        {
+          "id": "sinopac-jcb-select-japan-2027h1",
+          "title": "日本消費／淘寶 5%（2027 上半年）",
+          "channels": [
+            "japan",
+            "taobao"
+          ],
+          "rate": 5.0,
+          "baseRate": 2.0,
+          "cap": {
+            "type": "reward",
+            "amount": 300,
+            "period": "statement",
+            "text": "特選通路加碼 3% 部分每卡戶每期帳單上限 300 元（與國內特選通路合併）"
+          },
+          "minSpend": null,
+          "requirements": [
+            "帳單設為電子或行動帳單",
+            "設定永豐帳戶自動扣繳永豐信用卡款",
+            "日本：交易地為日本且以日幣交易之一般消費",
+            "淘寶：帳單交易名稱顯示 Taobao 且消費國別非台灣"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易不計",
+          "audience": "condition",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcardJCB.html",
+            "title": "永豐現金回饋JCB卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "特選通路消費享最高5%現金回饋。（含一般消費基本回饋國內1%、國外2%，特選通路加碼3%",
+            "note": "國外特選通路＝基本 2%＋加碼 3%。"
+          }
+        },
+        {
+          "id": "sinopac-jcb-insurance-2027h1",
+          "title": "保費代扣繳 1%（2027 上半年）",
+          "channels": [
+            "insurance-premium"
+          ],
+          "rate": 1.0,
+          "baseRate": null,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含富邦人壽、玉山人壽保費；已分期之保費不適用",
+          "audience": "all",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcardJCB.html",
+            "title": "永豐現金回饋JCB卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "以永豐現金回饋JCB卡代扣繳任一【壽險】及【產險】保險費用，無須登錄，享1%回饋無上限。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sinopac-dual-currency",
+      "issuer": "永豐銀行",
+      "name": "幣倍卡",
+      "networks": [],
+      "annualFee": "正卡 3,000 元、附卡 1,500 元；首年免年費，電子帳單期間免年費，或前 12 個月消費滿 36,000 元／消費 12 次免次年年費。",
+      "rewardCurrency": "現金回饋（國外消費回饋存入外幣帳戶）",
+      "summary": "雙幣卡，國外 2% 無上限，達條件國外實體消費 6%",
+      "officialUrl": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/dual-currency-card.html",
+      "notes": [
+        "可選美元、日圓或歐元其中一種約定外幣，國外消費以外幣帳戶扣繳。",
+        "精選通路另含日本三大交通卡儲值、大國藥妝、Sugi 藥妝、Rakuten、Mercari、iHerb、Gmarket、Olive Young 等。",
+        "活動期間新申辦者，Apple Pay／Google Pay 消費再加碼 2%（每消費月份上限 200 元）。",
+        "現行權益到 2026/12/31；本次查核時官網卡片頁尚未列出 2027 年權益。",
+        "發行卡別（國際組織）在官網以圖片呈現，本次未能核對，networks 留空。"
+      ],
+      "rewards": [
+        {
+          "id": "sinopac-dual-general",
+          "title": "國內一般消費 1%",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易不計；保費另計",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/dual-currency-card.html",
+            "title": "幣倍卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "幣倍卡新增一般消費享國內1%、國外2%現金回饋無上限！"
+          }
+        },
+        {
+          "id": "sinopac-dual-overseas",
+          "title": "國外一般消費 2%",
+          "channels": [
+            "cat-overseas"
+          ],
+          "rate": 2.0,
+          "baseRate": 2.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "國外消費須以永豐外幣帳戶自動扣繳外幣帳款"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易不計",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/dual-currency-card.html",
+            "title": "幣倍卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "幣倍卡新增一般消費享國內1%、國外2%現金回饋無上限！"
+          }
+        },
+        {
+          "id": "sinopac-dual-select-overseas",
+          "title": "國外實體商店消費 6%",
+          "channels": [
+            "japan",
+            "korea",
+            "overseas-other"
+          ],
+          "rate": 6.0,
+          "baseRate": 2.0,
+          "cap": {
+            "type": "reward",
+            "amount": 800,
+            "period": "statement",
+            "text": "精選通路加碼 4% 部分每帳單週期上限 800 元（各精選通路合併）"
+          },
+          "minSpend": null,
+          "requirements": [
+            "設定永豐銀行臺外幣帳戶自動扣繳並綁定電子／行動帳單",
+            "前月永豐往來資產月平均餘額達 10 萬元以上，或當月為大戶／大戶Plus 等級",
+            "交易地區非臺灣且非新臺幣之實體商店一般消費"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易不計",
+          "audience": "condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/dual-currency-card.html",
+            "title": "幣倍卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "於活動期間內享精選通路加碼4%現金回饋（上限800元/帳單週期）",
+            "note": "國外 2%＋精選通路加碼 4%。"
+          }
+        },
+        {
+          "id": "sinopac-dual-select-travel",
+          "title": "旅遊與指定網購精選通路至少 5%",
+          "channels": [
+            "cat-airline",
+            "travel-agency",
+            "booking",
+            "agoda",
+            "hotels-com",
+            "trip-com",
+            "airbnb",
+            "klook",
+            "kkday",
+            "amazon",
+            "taobao"
+          ],
+          "rate": 5.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "reward",
+            "amount": 800,
+            "period": "statement",
+            "text": "精選通路加碼 4% 部分每帳單週期上限 800 元（各精選通路合併）"
+          },
+          "minSpend": null,
+          "requirements": [
+            "設定永豐銀行臺外幣帳戶自動扣繳並綁定電子／行動帳單",
+            "前月永豐往來資產月平均餘額達 10 萬元以上，或當月為大戶／大戶Plus 等級"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易不計",
+          "audience": "condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/dual-currency-card.html",
+            "title": "幣倍卡－永豐銀行",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "於活動期間內享精選通路加碼4%現金回饋（上限800元/帳單週期）",
+            "note": "以國內基本 1%＋加碼 4% 計；若該筆屬國外消費，基本回饋為 2%，合計 6%。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ubot-jiho",
+      "issuer": "聯邦銀行",
+      "name": "吉鶴卡",
+      "networks": [
+        "JCB"
+      ],
+      "annualFee": "正卡 1,000 元；首年免年費，使用電子化帳單或年消費滿 1 萬元／消費 10 次可免次年年費（搜尋摘要，待複核）。",
+      "rewardCurrency": "刷卡金回饋（折抵帳單消費）",
+      "summary": "日本旅遊取向，日幣消費 2.5% 無上限",
+      "officialUrl": "https://activity.ubot.com.tw/2026JiHoCard/index.htm",
+      "notes": [
+        "本卡資料僅來自搜尋摘要，官方頁面未能親自讀取。",
+        "另有前月帳單滿 3 萬元再加碼 1%、日本熱門商店加碼 3%、新戶日本實體加碼 3% 等活動，條件與上限未能核對，未收錄。",
+        "2027 年權益本次未查到官方公告。"
+      ],
+      "rewards": [
+        {
+          "id": "ubot-jiho-general",
+          "title": "國內一般消費 1%",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "搜尋摘要載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "帳單以新台幣請款之國內一般消費"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": null,
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://activity.ubot.com.tw/2026JiHoCard/domestic.htm",
+            "title": "聯邦吉鶴卡國內消費權益頁",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "聯邦銀行官方網域在本環境無法讀取，僅由搜尋摘要取得，數字與期限待人工複核。"
+          }
+        },
+        {
+          "id": "ubot-jiho-japan",
+          "title": "日幣消費 2.5%",
+          "channels": [
+            "japan"
+          ],
+          "rate": 2.5,
+          "baseRate": 2.5,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "搜尋摘要載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "帳單「消費地金額及幣別」以日幣請款之一般消費"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "日本交通卡儲值等非一般消費是否適用請以官網為準",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://activity.ubot.com.tw/2026JiHoCard/japan.htm",
+            "title": "聯邦吉鶴卡日本消費權益頁",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "聯邦銀行官方網域在本環境無法讀取，僅由搜尋摘要取得，數字與期限待人工複核。"
+          }
+        },
+        {
+          "id": "ubot-jiho-japan-mobilepay",
+          "title": "日本實體店 Apple Pay／Google Pay 4%",
+          "channels": [
+            "japan"
+          ],
+          "rate": 4.0,
+          "baseRate": 2.5,
+          "cap": {
+            "type": "reward",
+            "amount": 600,
+            "period": "month",
+            "text": "登錄加碼 1.5% 部分每月歸戶上限 600 元"
+          },
+          "minSpend": null,
+          "requirements": [
+            "完成活動登錄",
+            "日本實體商店以 Apple Pay／Google Pay 單筆感應支付滿新台幣 100 元"
+          ],
+          "needRegistration": true,
+          "paymentNote": "限綁定 Apple Pay／Google Pay 感應支付；不含網路交易、交通類交易，QUICPay 不適用",
+          "exclusions": null,
+          "audience": "condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://activity.ubot.com.tw/2026JiHoCard/japan.htm",
+            "title": "聯邦吉鶴卡日本消費權益頁",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "聯邦銀行官方網域在本環境無法讀取，僅由搜尋摘要取得，數字與期限待人工複核。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ubot-laidian",
+      "issuer": "聯邦銀行",
+      "name": "賴點卡",
+      "networks": [],
+      "annualFee": "本次未能讀取官方年費規定，請以聯邦銀行官網為準。",
+      "rewardCurrency": "LINE POINTS（1 點折 1 元）",
+      "summary": "回饋 LINE POINTS，國內 1%、國外 3% 無上限",
+      "officialUrl": "https://activity.ubot.com.tw/2026LaiDianCard/index.htm",
+      "notes": [
+        "本卡資料僅來自搜尋摘要，官方頁面未能親自讀取。",
+        "另有新戶國內加碼 4%（核卡次月起 6 個月、每月上限 300 點）、偶數日指定通路、指定 IP 商店／售票／影城加碼 5% 等活動，未能逐項核對，未收錄。",
+        "官網活動列表標示賴點卡優惠期間 2026/04/22–2027/04/30，與權益頁的 2026/7/1–12/31 不一致；此處採較保守的 2026/12/31。",
+        "發行卡別未能核對，networks 留空。"
+      ],
+      "rewards": [
+        {
+          "id": "ubot-laidian-general",
+          "title": "國內一般消費 1% LINE POINTS",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "搜尋摘要載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "須申請電子化帳單",
+            "卡片須綁定台灣 LINE Pay 帳號才能取得 LINE POINTS"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": null,
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://activity.ubot.com.tw/2026LaiDianCard/index.htm",
+            "title": "聯邦賴點卡 2026 下半年權益活動頁",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "聯邦銀行官方網域在本環境無法讀取，僅由搜尋摘要取得，數字與期限待人工複核。"
+          }
+        },
+        {
+          "id": "ubot-laidian-overseas",
+          "title": "國外消費 3% LINE POINTS",
+          "channels": [
+            "cat-overseas"
+          ],
+          "rate": 3.0,
+          "baseRate": 3.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "搜尋摘要載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "須申請電子化帳單",
+            "卡片須綁定台灣 LINE Pay 帳號才能取得 LINE POINTS",
+            "帳單「消費地金額及幣別」以外幣請款之一般消費"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": null,
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://activity.ubot.com.tw/2026LaiDianCard/index.htm",
+            "title": "聯邦賴點卡 2026 下半年權益活動頁",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "聯邦銀行官方網域在本環境無法讀取，僅由搜尋摘要取得，數字與期限待人工複核。"
+          }
+        },
+        {
+          "id": "ubot-laidian-linepay",
+          "title": "LINE Pay 國內消費 2%",
+          "channels": [
+            "linepay"
+          ],
+          "rate": 2.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "reward",
+            "amount": 200,
+            "period": "month",
+            "text": "LINE Pay 加碼 1% 部分每月歸戶上限 200 點"
+          },
+          "minSpend": 100,
+          "requirements": [
+            "須申請電子化帳單",
+            "卡片須綁定台灣 LINE Pay 帳號才能取得 LINE POINTS",
+            "LINE Pay 單筆消費滿 100 元"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限以 LINE Pay 綁定賴點卡支付",
+          "exclusions": null,
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://activity.ubot.com.tw/2026LaiDianCard/index.htm",
+            "title": "聯邦賴點卡 2026 下半年權益活動頁",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "聯邦銀行官方網域在本環境無法讀取，僅由搜尋摘要取得，數字與期限待人工複核。"
+          }
+        }
+      ]
+    }
+  ],
+  "newChannels": [],
+  "blockedHosts": [
+    "activity.ubot.com.tw",
+    "card.ubot.com.tw",
+    "www.ubot.com.tw"
+  ],
+  "researchNotes": "永豐：bank.sinopac.com 與 dawho.tw 皆以無頭瀏覽器親自讀取。多張卡的官網頁面已換成 2027/1/1–6/30 權益；DAWHO 卡的 2026 下半年權益改由 dawho.tw 2026 下半年活動頁佐證（未逐字載明迄日，confidence 降為 medium）。Green 卡精選綠色通路清單為另一份列表，未讀到，只對應同頁公告的電競類通路。未收錄：永豐 SPORT 卡（官網公告 2027/1/1 起停止受理新申辦，且頁面只列 2027 上半年權益、回饋級距與上限在圖片中）、永豐現金回饋卡 Visa（2026/7/1 起停止申辦）、保倍卡（不在指定範圍，未查）。聯邦：activity.ubot.com.tw 被本環境網路政策擋下（403／ENOTFOUND），card.ubot.com.tw 連線被重置（WebFetch 503），www.ubot.com.tw 回 403（Cloudflare 防護，未嘗試繞過），因此吉鶴卡、賴點卡只能用限定官方網域的 WebSearch 摘要，全部標 method=search、confidence=medium，且只收基本回饋與最單純的加碼。聯邦綠卡、M 卡未收：搜尋摘要查不到綠卡基本回饋的活動期間，M 卡查不到明確的國內基本回饋率，無法滿足逐筆有期限與 cat-general 的要求。聯邦 2027 年權益未查到官方公告。"
+}

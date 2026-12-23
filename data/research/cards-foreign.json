@@ -1,0 +1,834 @@
+{
+  "kind": "cards",
+  "cards": [
+    {
+      "id": "hsbc-cashback-signature",
+      "issuer": "滙豐（台灣）銀行",
+      "name": "現金回饋御璽卡",
+      "networks": [
+        "Visa"
+      ],
+      "annualFee": "首年免年費；使用電子或行動帳單終身免年費，或前一年消費滿 8 萬元或 12 次可免次年年費。",
+      "rewardCurrency": "現金積點（1 點折抵帳單 1 元，也可 1 點換 2 哩航空哩程）",
+      "summary": "國內 1.22%、海外 2.22%，免門檻且回饋無上限",
+      "officialUrl": "https://www.hsbc.com.tw/credit-cards/products/cashback-signature/",
+      "notes": [
+        "海外消費需為非台灣商店且帳單列有國外交易手續費才算海外回饋。",
+        "歐盟各國與英國的實體商店交易不計回饋。",
+        "現行活動辦法到 2026-12-31，官方已公告 2027-01-01 至 2027-03-31 內容不變。"
+      ],
+      "rewards": [
+        {
+          "id": "hsbc-cashback-signature-general",
+          "title": "國內一般消費 1.22%",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 1.22,
+          "baseRate": 1.22,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方明載現金積點回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "交易商店國別為台灣且以新台幣交易"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含稅款、學費、各項公共事業代扣繳、公務機關與醫療院所繳費平台、特約商店分期，以及 icash Pay、FamiPay 等超商自有支付綁卡消費",
+          "audience": "all",
+          "validFrom": "2026-10-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.hsbc.com.tw/credit-cards/products/cashback-signature/",
+            "title": "滙豐現金回饋御璽卡｜現金積點活動辦法",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "新增國內消費（見2.1）享現金積點基本回饋比率為1.22%，新增海外消費（見2.2）享現金積點基本回饋比率為2.22%",
+            "note": "活動辦法載明優惠期間 2026-10-01 至 2026-12-31。"
+          }
+        },
+        {
+          "id": "hsbc-cashback-signature-overseas",
+          "title": "海外消費 2.22%",
+          "channels": [
+            "cat-overseas"
+          ],
+          "rate": 2.22,
+          "baseRate": 2.22,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方明載現金積點回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "交易商店國別非台灣，且帳單列有國外交易手續費"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "歐盟 27 國與英國的實體商店交易不給回饋；不含稅款、學費、各項公共事業代扣繳、公務機關與醫療院所繳費平台、特約商店分期，以及 icash Pay、FamiPay 等超商自有支付綁卡消費",
+          "audience": "all",
+          "validFrom": "2026-10-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.hsbc.com.tw/credit-cards/products/cashback-signature/",
+            "title": "滙豐現金回饋御璽卡｜現金積點活動辦法",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "新增國內消費（見2.1）享現金積點基本回饋比率為1.22%，新增海外消費（見2.2）享現金積點基本回饋比率為2.22%",
+            "note": "活動辦法載明優惠期間 2026-10-01 至 2026-12-31。"
+          }
+        },
+        {
+          "id": "hsbc-cashback-signature-insurance",
+          "title": "保費 1.22%",
+          "channels": [
+            "insurance-premium"
+          ],
+          "rate": 1.22,
+          "baseRate": 1.22,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方寫不限金額"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": null,
+          "audience": "all",
+          "validFrom": "2026-01-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.hsbc.com.tw/credit-cards/products/cashback-signature/",
+            "title": "滙豐現金回饋御璽卡｜保費分期優惠",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "現金回饋御璽卡刷保費享不限金額1.22%回饋",
+            "note": "同區塊載明活動期間 2026-01-01 至 2026-12-31；2027 年是否延續未見公告。"
+          }
+        },
+        {
+          "id": "hsbc-cashback-signature-general-2027",
+          "title": "國內一般消費 1.22%（2027 年第一季）",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 1.22,
+          "baseRate": 1.22,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方公告新辦法維持不變（回饋無上限）"
+          },
+          "minSpend": null,
+          "requirements": [
+            "交易商店國別為台灣且以新台幣交易"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含稅款、學費、各項公共事業代扣繳、公務機關與醫療院所繳費平台、特約商店分期，以及 icash Pay、FamiPay 等超商自有支付綁卡消費",
+          "audience": "all",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-03-31",
+          "source": {
+            "url": "https://www.hsbc.com.tw/credit-cards/products/cashback-signature/",
+            "title": "滙豐現金回饋御璽卡｜權益說明公告",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "本行提前通知新活動辦法維持不變，有效期間為2027年1月1日至2027年3月31日"
+          }
+        },
+        {
+          "id": "hsbc-cashback-signature-overseas-2027",
+          "title": "海外消費 2.22%（2027 年第一季）",
+          "channels": [
+            "cat-overseas"
+          ],
+          "rate": 2.22,
+          "baseRate": 2.22,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方公告新辦法維持不變（回饋無上限）"
+          },
+          "minSpend": null,
+          "requirements": [
+            "交易商店國別非台灣，且帳單列有國外交易手續費"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "歐盟 27 國與英國的實體商店交易不給回饋；不含稅款、學費、各項公共事業代扣繳、公務機關與醫療院所繳費平台、特約商店分期，以及 icash Pay、FamiPay 等超商自有支付綁卡消費",
+          "audience": "all",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-03-31",
+          "source": {
+            "url": "https://www.hsbc.com.tw/credit-cards/products/cashback-signature/",
+            "title": "滙豐現金回饋御璽卡｜權益說明公告",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "本行提前通知新活動辦法維持不變，有效期間為2027年1月1日至2027年3月31日"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hsbc-diamond",
+      "issuer": "滙豐（台灣）銀行",
+      "name": "匯鑽卡",
+      "networks": [
+        "Mastercard"
+      ],
+      "annualFee": "首年免年費；使用電子或行動帳單終身免年費，或前一年消費滿 8 萬元或 12 次可免次年年費。",
+      "rewardCurrency": "現金積點（1 點折抵帳單 1 元，效期 24 個月）",
+      "summary": "街口、momo、訂房與影音等指定通路 3%，其餘 1%",
+      "officialUrl": "https://www.hsbc.com.tw/credit-cards/products/cashback-titanium/",
+      "notes": [
+        "指定通路須直接刷匯鑽卡，或透過街口支付、PayPal 付款；用其他第三方支付只算 1%。",
+        "帳單明細的商店名稱須與銀行系統設定相符才給 3%，不符只給 1%。",
+        "官方所稱最高 6%，是指累積 5,000 點且完成帳戶滿額等指定任務後，把 5,000 點換成 10,000 元刷卡金，每活動年度限換 2 份。",
+        "指定通路另含 PayPal、Nintendo 與 ASOS、eBay 等海外購物網站，本站未逐一列入通路。"
+      ],
+      "rewards": [
+        {
+          "id": "hsbc-diamond-general",
+          "title": "一般通路 1%",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方明載 1% 回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含稅款、學費、各項公共事業代扣繳、公務機關與醫療院所繳費平台、特約商店分期，以及 icash Pay、FamiPay 等超商自有支付綁卡消費",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://www.hsbc.com.tw/credit-cards/products/cashback-titanium/",
+            "title": "滙豐匯鑽卡｜現金積點活動辦法",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "新增一般通路消費(註1)享現金積點基本回饋比率為 1%，新增指定通路消費(註2)享現金積點回饋比率為 3%",
+            "note": "活動辦法載明優惠期間 2026-07-01 至 2027-06-30。"
+          }
+        },
+        {
+          "id": "hsbc-diamond-designated",
+          "title": "指定通路 3%",
+          "channels": [
+            "jkopay",
+            "momo",
+            "ubereats",
+            "amazon",
+            "agoda",
+            "booking",
+            "netflix",
+            "disney-plus",
+            "youtube-premium",
+            "spotify"
+          ],
+          "rate": 3.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "reward",
+            "amount": 2000,
+            "period": "statement",
+            "text": "指定通路 3% 每期帳單回饋上限 2,000 點，超過部分改以 1% 計"
+          },
+          "minSpend": null,
+          "requirements": [
+            "帳單明細的商店名稱須與銀行設定相符",
+            "Amazon 限海外交易；agoda、Booking.com 限在訂房網站線上完成交易"
+          ],
+          "needRegistration": false,
+          "paymentNote": "須直接刷匯鑽卡，或經街口支付、PayPal 付款；以其他第三方支付在指定通路結帳只算 1%",
+          "exclusions": "momo 不含富昇旅行社；Amazon 不含 Amazon Web Services；不含稅款、學費、各項公共事業代扣繳、公務機關與醫療院所繳費平台、特約商店分期，以及 icash Pay、FamiPay 等超商自有支付綁卡消費",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://www.hsbc.com.tw/credit-cards/products/cashback-titanium/",
+            "title": "滙豐匯鑽卡｜現金積點活動辦法",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "指定通路3%回饋每期上限$2,000，超過以1%回饋計，1%回饋無上限!",
+            "note": "指定通路名單與優惠期間（2026-07-01 至 2027-06-30）取自同頁活動辦法。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hsbc-liveplus",
+      "issuer": "滙豐（台灣）銀行",
+      "name": "Live+ 現金回饋卡",
+      "networks": [
+        "Visa"
+      ],
+      "annualFee": "本次在官方產品頁未查得年費規則，請以滙豐官網公告為準。",
+      "rewardCurrency": "現金積點（1 點折抵帳單 1 元）",
+      "summary": "餐飲、購物、娛樂 3.88%，其餘一般消費 0.88%",
+      "officialUrl": "https://www.hsbc.com.tw/credit-cards/products/liveplus/",
+      "notes": [
+        "設定滙豐帳戶自動扣繳卡費可再加碼 1%，每期上限 200 點，設定後約 45 個工作天生效。",
+        "日本、新加坡、馬來西亞、越南、菲律賓、印度、斯里蘭卡的精選餐飲通路另加碼 1%，每期上限 200 點。",
+        "現行活動辦法到 2026-12-31，官方已公告 2027-01-01 至 2027-03-31 內容不變。",
+        "卡片所屬國際組織未在本次讀到的官方文字中載明，networks 欄位為研究者認知，待查核。"
+      ],
+      "rewards": [
+        {
+          "id": "hsbc-liveplus-general",
+          "title": "一般通路 0.88%",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 0.88,
+          "baseRate": 0.88,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方明載一般通路回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含稅款、學費、各項公共事業代扣繳、公務機關與醫療院所繳費平台、特約商店分期，以及 icash Pay、FamiPay 等超商自有支付綁卡消費",
+          "audience": "all",
+          "validFrom": "2026-10-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.hsbc.com.tw/content/dam/hsbc/tw/docs/credit-cards/live-plus/cashback-cash-points-method.pdf",
+            "title": "滙豐 Live+ 現金回饋卡現金積點活動辦法（PDF）",
+            "type": "official",
+            "method": "pdf",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "新增一般通路消費(註 1)享現金積點基本回饋比率 0.88%",
+            "note": "PDF 載明優惠期間 2026-10-01 至 2026-12-31。"
+          }
+        },
+        {
+          "id": "hsbc-liveplus-three",
+          "title": "餐飲／購物／娛樂 3.88%",
+          "channels": [
+            "cat-dining",
+            "cat-department",
+            "shopee",
+            "pchome",
+            "coupang",
+            "amazon",
+            "vieshow"
+          ],
+          "rate": 3.88,
+          "baseRate": 0.88,
+          "cap": {
+            "type": "reward",
+            "amount": 888,
+            "period": "statement",
+            "text": "餐飲、購物、娛樂三類加碼 3% 合計每期帳單上限 888 點；基本 0.88% 無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "依收單機構登錄的 MCC 判定：餐飲 5441、5499、5812、5813、5814；購物 5311、5944、5948 及蝦皮；娛樂 7832、7996、7998"
+          ],
+          "needRegistration": false,
+          "paymentNote": "綁定街口支付、LINE Pay、Apple Pay 等第三方或行動支付可能無法被判定為加碼通路，官方建議刷實體卡",
+          "exclusions": "餐飲類排除 foodpanda、Uber Eats 等外送平台；不含稅款、學費、各項公共事業代扣繳、公務機關與醫療院所繳費平台、特約商店分期，以及 icash Pay、FamiPay 等超商自有支付綁卡消費",
+          "audience": "all",
+          "validFrom": "2026-10-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.hsbc.com.tw/credit-cards/products/liveplus/",
+            "title": "滙豐 Live+ 現金回饋卡｜產品頁",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "精選餐飲通路，包含百貨公司美食街、連鎖餐廳等加碼3%，享3.88%回饋（額外3%每期回饋上限888元）",
+            "note": "三類共用 888 點上限與期間見同頁回饋表及活動辦法 PDF。"
+          }
+        },
+        {
+          "id": "hsbc-liveplus-general-2027",
+          "title": "一般通路 0.88%（2027 年第一季）",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 0.88,
+          "baseRate": 0.88,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方公告新辦法維持不變（一般通路無上限）"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含稅款、學費、各項公共事業代扣繳、公務機關與醫療院所繳費平台、特約商店分期，以及 icash Pay、FamiPay 等超商自有支付綁卡消費",
+          "audience": "all",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-03-31",
+          "source": {
+            "url": "https://www.hsbc.com.tw/credit-cards/products/liveplus/",
+            "title": "滙豐 Live+ 現金回饋卡｜權益說明公告",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "本行提前通知新活動辦法維持不變，有效期間為2027年1月1日至2027年3月31日"
+          }
+        },
+        {
+          "id": "hsbc-liveplus-three-2027",
+          "title": "餐飲／購物／娛樂 3.88%（2027 年第一季）",
+          "channels": [
+            "cat-dining",
+            "cat-department",
+            "shopee",
+            "pchome",
+            "coupang",
+            "amazon",
+            "vieshow"
+          ],
+          "rate": 3.88,
+          "baseRate": 0.88,
+          "cap": {
+            "type": "reward",
+            "amount": 888,
+            "period": "statement",
+            "text": "餐飲、購物、娛樂三類加碼 3% 合計每期帳單上限 888 點；基本 0.88% 無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "依收單機構登錄的 MCC 判定：餐飲 5441、5499、5812、5813、5814；購物 5311、5944、5948 及蝦皮；娛樂 7832、7996、7998"
+          ],
+          "needRegistration": false,
+          "paymentNote": "綁定街口支付、LINE Pay、Apple Pay 等第三方或行動支付可能無法被判定為加碼通路，官方建議刷實體卡",
+          "exclusions": "餐飲類排除 foodpanda、Uber Eats 等外送平台；不含稅款、學費、各項公共事業代扣繳、公務機關與醫療院所繳費平台、特約商店分期，以及 icash Pay、FamiPay 等超商自有支付綁卡消費",
+          "audience": "all",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-03-31",
+          "source": {
+            "url": "https://www.hsbc.com.tw/credit-cards/products/liveplus/",
+            "title": "滙豐 Live+ 現金回饋卡｜權益說明公告",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "本行提前通知新活動辦法維持不變，有效期間為2027年1月1日至2027年3月31日"
+          }
+        }
+      ]
+    },
+    {
+      "id": "dbs-eco",
+      "issuer": "星展（台灣）銀行",
+      "name": "eco 永續卡",
+      "networks": [
+        "Mastercard"
+      ],
+      "annualFee": "正卡年費 3,000 元，首年免年費；當年刷滿 12 次、累積消費滿 3 萬元或全年使用電子帳單，三者擇一即免次年年費。附卡免年費。",
+      "rewardCurrency": "現金積點（1 點＝1 元，以 300 點為單位折抵帳單，效期 18 個月）",
+      "summary": "國內外 1% 無上限，日韓等地實體消費最高 5%",
+      "officialUrl": "https://www.dbs.com.tw/personal-zh/cards/dbs_eco/index.html",
+      "notes": [
+        "5% 適用日本、韓國、泰國、新加坡、美洲、歐洲的實體商店面對面刷卡，須以非新台幣交易且帳單列有國外交易手續費。",
+        "在當地為 Suica、PASMO 等電子票證儲值不適用加碼。",
+        "官方頁面所列權益期間到 2026-12-31，2027 年內容本次未見公告，跨年後請重新確認。",
+        "另有 Tesla、Gogoro 等 eco 消費最高 10% 與多項需登錄的限時活動，本次未逐一查核，未收錄。"
+      ],
+      "rewards": [
+        {
+          "id": "dbs-eco-general",
+          "title": "國內一般消費 1%",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方明載無上限、無門檻"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含各繳費平台代扣繳、公用事業費、學雜費、醫療院所費用、停車費、特約商店分期等官方排除項目",
+          "audience": "all",
+          "validFrom": "2026-01-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.dbs.com.tw/personal-zh/cards/dbs_eco/index.html",
+            "title": "星展 eco 永續卡｜產品頁",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "星展 eco 永續卡提供國內外一般消費1%現金積點回饋，無上限、無門檻，所有一般消費皆適用（含保費代扣繳）",
+            "note": "同頁注意事項載明活動期間 2026-01-01 至 2026-12-31；2027 年權益本次未見公告。"
+          }
+        },
+        {
+          "id": "dbs-eco-overseas",
+          "title": "海外一般消費 1%",
+          "channels": [
+            "cat-overseas"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方明載無上限、無門檻"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含各繳費平台代扣繳、公用事業費、學雜費、醫療院所費用、停車費、特約商店分期等官方排除項目",
+          "audience": "all",
+          "validFrom": "2026-01-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.dbs.com.tw/personal-zh/cards/dbs_eco/index.html",
+            "title": "星展 eco 永續卡｜產品頁",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "星展 eco 永續卡提供國內外一般消費1%現金積點回饋，無上限、無門檻，所有一般消費皆適用（含保費代扣繳）",
+            "note": "同頁注意事項載明活動期間 2026-01-01 至 2026-12-31；2027 年權益本次未見公告。"
+          }
+        },
+        {
+          "id": "dbs-eco-insurance",
+          "title": "保費 1%",
+          "channels": [
+            "insurance-premium"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方明載無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "保費代扣繳視為一般消費"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": null,
+          "audience": "all",
+          "validFrom": "2026-01-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.dbs.com.tw/personal-zh/cards/dbs_eco/index.html",
+            "title": "星展 eco 永續卡｜產品頁",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "星展 eco 永續卡提供國內外一般消費1%現金積點回饋，無上限、無門檻，所有一般消費皆適用（含保費代扣繳）",
+            "note": "同頁注意事項載明活動期間 2026-01-01 至 2026-12-31；2027 年權益本次未見公告。"
+          }
+        },
+        {
+          "id": "dbs-eco-japan-korea",
+          "title": "日本、韓國等指定地區實體消費 5%",
+          "channels": [
+            "japan",
+            "korea"
+          ],
+          "rate": 5.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "reward",
+            "amount": 600,
+            "period": "statement",
+            "text": "加碼 4% 每期帳單上限 600 點（約當期 15,000 元消費），超過部分仍有 1%"
+          },
+          "minSpend": null,
+          "requirements": [
+            "在日本、韓國、泰國、新加坡、美洲或歐洲的實體商店面對面刷卡",
+            "交易幣別非新台幣，且帳單列有國外交易手續費"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限實體卡或 Apple Pay／Samsung Pay 在當地實體門市感應",
+          "exclusions": "當地電子票證儲值（如 Suica、PASMO）與郵輪上消費儲值不適用加碼",
+          "audience": "all",
+          "validFrom": "2026-01-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.dbs.com.tw/personal-zh/cards/dbs_eco/index.html",
+            "title": "星展 eco 永續卡｜國外指定地區加碼注意事項",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "國外指定地區4%加碼回饋每期帳單回饋上限為600點",
+            "note": "產品頁載明活動期間 2026-01-01 至 2026-12-31；2027 年權益本次未見公告。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sc-cashback-signature",
+      "issuer": "渣打國際商業銀行",
+      "name": "現金回饋御璽卡",
+      "networks": [
+        "Visa"
+      ],
+      "annualFee": "本次在官方產品頁未查得年費規則，請以渣打官網與信用卡合約書為準。",
+      "rewardCurrency": "現金回饋（累積每滿 200 元可兌換折抵消費款或年費，無使用期限）",
+      "summary": "一般消費 1% 現金回饋，保費與學費不計",
+      "officialUrl": "https://www.sc.com/tw/credit-cards/signature-card/",
+      "notes": [
+        "現金回饋以每月淨新增消費計算，須累積滿 200 元才能透過行動銀行或網銀申請折抵。",
+        "保險費 1% 回饋僅限資產達 300 萬元的優先理財／優先私人理財貴賓。",
+        "現行活動到 2026-12-31；官方已公告 2027-01-01 至 2027-06-30 續享 1%。",
+        "官方頁未載明回饋上限，僅說明回饋以信用額度內消費為限。"
+      ],
+      "rewards": [
+        {
+          "id": "sc-cashback-signature-general",
+          "title": "一般消費 1%",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "unknown",
+            "amount": null,
+            "period": null,
+            "text": "官方頁未載明上限（回饋以信用額度內消費為限）"
+          },
+          "minSpend": null,
+          "requirements": [
+            "消費日與入帳日都須在活動期間內"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含保險費、學費（含補習班、健身與線上課程）、公用事業等代扣繳費用、特店分期交易等",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.sc.com/tw/credit-cards/signature-card/",
+            "title": "渣打現金回饋御璽卡｜產品頁注意事項",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "活動期間：2026/7/1~2026/12/31止，限消費日與入帳日皆在活動期間內之新增消費適用本活動。",
+            "note": "同段載明每月淨新增消費享基本 1% 現金回饋。"
+          }
+        },
+        {
+          "id": "sc-cashback-signature-general-2027",
+          "title": "一般消費 1%（2027 上半年）",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "unknown",
+            "amount": null,
+            "period": null,
+            "text": "官方頁未載明上限（回饋以信用額度內消費為限）"
+          },
+          "minSpend": null,
+          "requirements": [
+            "消費日與入帳日都須在活動期間內"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含保險費、學費（含補習班、健身與線上課程）、公用事業等代扣繳費用、特店分期交易等",
+          "audience": "all",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://www.sc.com/tw/credit-cards/signature-card/",
+            "title": "渣打現金回饋御璽卡｜產品頁",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "2027/1/1~2027/6/30刷渣打現金回饋御璽卡均享1%現金回饋(不含保險費與學費)"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sc-linebank",
+      "issuer": "渣打國際商業銀行",
+      "name": "LINE Bank 聯名卡",
+      "networks": [
+        "Mastercard"
+      ],
+      "annualFee": "首年免年費；持續使用電子月結單即免次年年費，改為紙本帳單則收年費 2,400 元。",
+      "rewardCurrency": "現金回饋（次月 10 日前回饋至現金點數帳戶）",
+      "summary": "國內、國外消費都 1% 現金回饋無上限",
+      "officialUrl": "https://www.sc.com/tw/credit-cards/linebank-coband-card/",
+      "notes": [
+        "卡別為萬事達卡世界卡，由渣打銀行發行；LINE Bank 聯名卡另有聯邦銀行版本，權益不同。",
+        "首次申辦且核卡後 180 天內用 LINE Bank 主帳戶自動扣繳卡費，每次享扣款金額 5% 回饋，每次上限 200 元，限 3 次。",
+        "回饋以每月淨新增消費計算，小數點以下無條件捨去。"
+      ],
+      "rewards": [
+        {
+          "id": "sc-linebank-general",
+          "title": "國內一般消費 1%",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方明載現金回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "消費日與入帳日都須在活動期間內"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含學費（含補習班、才藝、健身與線上課程）、特店分期交易、各項代扣繳費用等",
+          "audience": "all",
+          "validFrom": "2026-08-01",
+          "validUntil": "2027-07-31",
+          "source": {
+            "url": "https://www.sc.com/tw/credit-cards/linebank-coband-card/",
+            "title": "渣打 LINE Bank 聯名卡｜產品頁",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "一般刷卡無腦消費，筆筆皆享超優惠現金回饋，國內1%(不含學費)、國外1%無上限",
+            "note": "同頁載明活動期間 2026/8/1~2027/7/31，限消費日與入帳日皆在期間內。"
+          }
+        },
+        {
+          "id": "sc-linebank-overseas",
+          "title": "國外消費 1%",
+          "channels": [
+            "cat-overseas"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方明載現金回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "消費日與入帳日都須在活動期間內"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含學費（含補習班、才藝、健身與線上課程）、特店分期交易、各項代扣繳費用等",
+          "audience": "all",
+          "validFrom": "2026-08-01",
+          "validUntil": "2027-07-31",
+          "source": {
+            "url": "https://www.sc.com/tw/credit-cards/linebank-coband-card/",
+            "title": "渣打 LINE Bank 聯名卡｜產品頁",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "一般刷卡無腦消費，筆筆皆享超優惠現金回饋，國內1%(不含學費)、國外1%無上限",
+            "note": "同頁載明活動期間 2026/8/1~2027/7/31，限消費日與入帳日皆在期間內。"
+          }
+        },
+        {
+          "id": "sc-linebank-insurance",
+          "title": "國內保費 1%",
+          "channels": [
+            "insurance-premium"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "unknown",
+            "amount": null,
+            "period": null,
+            "text": "活動辦法未就保費另列上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "限國內保費",
+            "消費日與入帳日都須在活動期間內"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": null,
+          "audience": "all",
+          "validFrom": "2026-08-01",
+          "validUntil": "2027-07-31",
+          "source": {
+            "url": "https://www.sc.com/tw/credit-cards/linebank-coband-card/",
+            "title": "渣打 LINE Bank 聯名卡｜現金回饋注意事項",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "可享有國內保費1%、國內消費1%、國外消費1%之現金回饋",
+            "note": "同頁載明活動期間 2026/8/1~2027/7/31，限消費日與入帳日皆在期間內。保費是否另有上限或其他限制未逐條確認，故信心列 medium。"
+          }
+        }
+      ]
+    }
+  ],
+  "newChannels": [],
+  "blockedHosts": [],
+  "researchNotes": "四家官方網域（www.hsbc.com.tw、www.dbs.com.tw、www.sc.com、www.americanexpress.com）本次皆可直接讀取，全部紀錄皆取自官方產品頁或官方 PDF。受時間限制只收 6 張現金回饋型主流卡。未收錄：（1）滙豐旅人卡系列、星展飛行世界卡、美國運通長榮航空簽帳白金卡等哩程卡——官方只載明每多少元累積 1 點或 1 哩（例如星展飛行世界商務卡國內每 22 元、海外每 18 元 1 點飛行積金；運通長榮簽帳白金卡每 25 元 1 哩、海外與長榮機票加碼 50%），沒有官方的百分比回饋率，換算需自行假設哩程價值，故不填；滙豐旅人輕旅卡頁面另有每 20 元與每 15 元 1 積分兩種寫法，未釐清前不收。（2）美國運通信用白金卡、簽帳白金卡、耀金卡：本次未讀到可換算為回饋率的官方規則。（3）渣打昇利卡（一般消費千分之 2.5、特定通路千分之 5，至 2026-12-31）非任務指定卡，未收。（4）星展 eco 永續卡的 eco 消費 10%、海外餐飲與國旅等需登錄的限時活動未逐條查核，未收。（5）滙豐匯鑽卡保費 1% 的適用期間未確認，未收。待查核事項：滙豐 Live+ 與匯鑽卡的國際組織別未在本次讀到的官方文字中直接佐證；滙豐 Live+ 與渣打現金回饋御璽卡的年費未查得；星展 eco 永續卡 2027 年權益官方尚未公告。"
+}

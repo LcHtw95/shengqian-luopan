@@ -1,0 +1,1114 @@
+{
+ "categories": [
+  {
+   "id": "cat-general",
+   "name": "國內一般消費",
+   "icon": "🧾",
+   "fallback": []
+  },
+  {
+   "id": "cat-online",
+   "name": "網購",
+   "icon": "🛒",
+   "fallback": [
+    "cat-general"
+   ]
+  },
+  {
+   "id": "cat-mobilepay",
+   "name": "行動支付",
+   "icon": "📱",
+   "fallback": [
+    "cat-general"
+   ]
+  },
+  {
+   "id": "cat-convenience",
+   "name": "超商",
+   "icon": "🏪",
+   "fallback": [
+    "cat-general"
+   ]
+  },
+  {
+   "id": "cat-supermarket",
+   "name": "超市量販",
+   "icon": "🧺",
+   "fallback": [
+    "cat-general"
+   ]
+  },
+  {
+   "id": "cat-department",
+   "name": "百貨購物中心",
+   "icon": "🏬",
+   "fallback": [
+    "cat-general"
+   ]
+  },
+  {
+   "id": "cat-dining",
+   "name": "餐飲",
+   "icon": "🍜",
+   "fallback": [
+    "cat-general"
+   ]
+  },
+  {
+   "id": "cat-delivery",
+   "name": "外送",
+   "icon": "🛵",
+   "fallback": [
+    "cat-general"
+   ]
+  },
+  {
+   "id": "cat-drugstore",
+   "name": "藥妝",
+   "icon": "💊",
+   "fallback": [
+    "cat-general"
+   ]
+  },
+  {
+   "id": "cat-transport",
+   "name": "交通",
+   "icon": "🚄",
+   "fallback": [
+    "cat-general"
+   ]
+  },
+  {
+   "id": "cat-fuel",
+   "name": "加油充電",
+   "icon": "⛽",
+   "fallback": [
+    "cat-general"
+   ]
+  },
+  {
+   "id": "cat-travel",
+   "name": "旅遊訂房",
+   "icon": "🧳",
+   "fallback": [
+    "cat-general"
+   ]
+  },
+  {
+   "id": "cat-airline",
+   "name": "航空機票",
+   "icon": "✈️",
+   "fallback": [
+    "cat-travel",
+    "cat-general"
+   ]
+  },
+  {
+   "id": "cat-overseas",
+   "name": "海外消費",
+   "icon": "🌏",
+   "fallback": []
+  },
+  {
+   "id": "cat-streaming",
+   "name": "影音與數位訂閱",
+   "icon": "🎬",
+   "fallback": [
+    "cat-online",
+    "cat-general"
+   ]
+  },
+  {
+   "id": "cat-entertainment",
+   "name": "娛樂售票遊戲",
+   "icon": "🎟️",
+   "fallback": [
+    "cat-general"
+   ]
+  },
+  {
+   "id": "cat-home",
+   "name": "居家 3C 服飾",
+   "icon": "🛋️",
+   "fallback": [
+    "cat-general"
+   ]
+  },
+  {
+   "id": "cat-telecom",
+   "name": "電信費",
+   "icon": "📶",
+   "fallback": []
+  },
+  {
+   "id": "cat-insurance",
+   "name": "保費",
+   "icon": "🛡️",
+   "fallback": []
+  },
+  {
+   "id": "cat-tax",
+   "name": "繳稅",
+   "icon": "🏛️",
+   "fallback": []
+  },
+  {
+   "id": "cat-utility",
+   "name": "水電瓦斯",
+   "icon": "💡",
+   "fallback": []
+  },
+  {
+   "id": "cat-tuition",
+   "name": "學費",
+   "icon": "🎓",
+   "fallback": []
+  },
+  {
+   "id": "cat-medical",
+   "name": "醫療",
+   "icon": "🏥",
+   "fallback": [
+    "cat-general"
+   ]
+  }
+ ],
+ "channels": [
+  {
+   "id": "seven-eleven",
+   "name": "7-ELEVEN",
+   "category": "cat-convenience",
+   "kind": "physical",
+   "aliases": [
+    "7-11",
+    "小七",
+    "統一超商",
+    "seven"
+   ]
+  },
+  {
+   "id": "familymart",
+   "name": "全家便利商店",
+   "category": "cat-convenience",
+   "kind": "physical",
+   "aliases": [
+    "全家",
+    "FamilyMart"
+   ]
+  },
+  {
+   "id": "hilife",
+   "name": "萊爾富",
+   "category": "cat-convenience",
+   "kind": "physical",
+   "aliases": [
+    "Hi-Life"
+   ]
+  },
+  {
+   "id": "okmart",
+   "name": "OK mart",
+   "category": "cat-convenience",
+   "kind": "physical",
+   "aliases": [
+    "OK超商",
+    "OK便利店"
+   ]
+  },
+  {
+   "id": "pxmart",
+   "name": "全聯福利中心",
+   "category": "cat-supermarket",
+   "kind": "physical",
+   "aliases": [
+    "全聯",
+    "PX Mart",
+    "大全聯",
+    "大潤發"
+   ]
+  },
+  {
+   "id": "carrefour",
+   "name": "家樂福",
+   "category": "cat-supermarket",
+   "kind": "physical",
+   "aliases": [
+    "Carrefour"
+   ]
+  },
+  {
+   "id": "costco",
+   "name": "好市多 Costco",
+   "category": "cat-supermarket",
+   "kind": "physical",
+   "aliases": [
+    "好市多",
+    "Costco"
+   ]
+  },
+  {
+   "id": "amart",
+   "name": "愛買",
+   "category": "cat-supermarket",
+   "kind": "physical",
+   "aliases": [
+    "a.mart"
+   ]
+  },
+  {
+   "id": "simplemart",
+   "name": "美廉社",
+   "category": "cat-supermarket",
+   "kind": "physical",
+   "aliases": [
+    "Simple Mart"
+   ]
+  },
+  {
+   "id": "watsons",
+   "name": "屈臣氏",
+   "category": "cat-drugstore",
+   "kind": "both",
+   "aliases": [
+    "Watsons"
+   ]
+  },
+  {
+   "id": "cosmed",
+   "name": "康是美",
+   "category": "cat-drugstore",
+   "kind": "both",
+   "aliases": [
+    "COSMED"
+   ]
+  },
+  {
+   "id": "poya",
+   "name": "寶雅",
+   "category": "cat-drugstore",
+   "kind": "both",
+   "aliases": [
+    "POYA"
+   ]
+  },
+  {
+   "id": "skm",
+   "name": "新光三越",
+   "category": "cat-department",
+   "kind": "physical",
+   "aliases": [
+    "SKM"
+   ]
+  },
+  {
+   "id": "sogo",
+   "name": "遠東 SOGO",
+   "category": "cat-department",
+   "kind": "physical",
+   "aliases": [
+    "SOGO",
+    "太平洋崇光"
+   ]
+  },
+  {
+   "id": "feds",
+   "name": "遠東百貨",
+   "category": "cat-department",
+   "kind": "physical",
+   "aliases": [
+    "遠百",
+    "大遠百"
+   ]
+  },
+  {
+   "id": "breeze",
+   "name": "微風廣場",
+   "category": "cat-department",
+   "kind": "physical",
+   "aliases": [
+    "微風"
+   ]
+  },
+  {
+   "id": "taipei101",
+   "name": "台北 101",
+   "category": "cat-department",
+   "kind": "physical",
+   "aliases": [
+    "101"
+   ]
+  },
+  {
+   "id": "mitsui",
+   "name": "三井 LaLaport／Outlet",
+   "category": "cat-department",
+   "kind": "physical",
+   "aliases": [
+    "LaLaport",
+    "三井Outlet",
+    "Mitsui"
+   ]
+  },
+  {
+   "id": "uni-ustyle",
+   "name": "統一時代／夢時代",
+   "category": "cat-department",
+   "kind": "physical",
+   "aliases": [
+    "統一時代百貨",
+    "夢時代"
+   ]
+  },
+  {
+   "id": "mcdonalds",
+   "name": "麥當勞",
+   "category": "cat-dining",
+   "kind": "physical",
+   "aliases": [
+    "McDonald's",
+    "麥當當"
+   ]
+  },
+  {
+   "id": "starbucks",
+   "name": "星巴克",
+   "category": "cat-dining",
+   "kind": "physical",
+   "aliases": [
+    "Starbucks"
+   ]
+  },
+  {
+   "id": "louisa",
+   "name": "路易莎",
+   "category": "cat-dining",
+   "kind": "physical",
+   "aliases": [
+    "Louisa"
+   ]
+  },
+  {
+   "id": "kfc",
+   "name": "肯德基",
+   "category": "cat-dining",
+   "kind": "physical",
+   "aliases": [
+    "KFC"
+   ]
+  },
+  {
+   "id": "mos",
+   "name": "摩斯漢堡",
+   "category": "cat-dining",
+   "kind": "physical",
+   "aliases": [
+    "MOS"
+   ]
+  },
+  {
+   "id": "restaurants",
+   "name": "一般餐廳",
+   "category": "cat-dining",
+   "kind": "physical",
+   "aliases": [
+    "餐廳",
+    "吃飯",
+    "聚餐"
+   ]
+  },
+  {
+   "id": "ubereats",
+   "name": "Uber Eats",
+   "category": "cat-delivery",
+   "kind": "online",
+   "aliases": [
+    "UberEats",
+    "優食"
+   ]
+  },
+  {
+   "id": "foodpanda",
+   "name": "foodpanda",
+   "category": "cat-delivery",
+   "kind": "online",
+   "aliases": [
+    "熊貓",
+    "富胖達"
+   ]
+  },
+  {
+   "id": "thsr",
+   "name": "台灣高鐵",
+   "category": "cat-transport",
+   "kind": "both",
+   "aliases": [
+    "高鐵",
+    "THSR"
+   ]
+  },
+  {
+   "id": "tra",
+   "name": "台鐵",
+   "category": "cat-transport",
+   "kind": "both",
+   "aliases": [
+    "臺鐵",
+    "火車"
+   ]
+  },
+  {
+   "id": "transit",
+   "name": "捷運公車（電子票證自動加值）",
+   "category": "cat-transport",
+   "kind": "physical",
+   "aliases": [
+    "捷運",
+    "公車",
+    "悠遊卡自動加值",
+    "一卡通自動加值",
+    "TPASS"
+   ]
+  },
+  {
+   "id": "uber",
+   "name": "Uber",
+   "category": "cat-transport",
+   "kind": "online",
+   "aliases": [
+    "優步"
+   ]
+  },
+  {
+   "id": "taxi",
+   "name": "計程車（55688 等）",
+   "category": "cat-transport",
+   "kind": "both",
+   "aliases": [
+    "台灣大車隊",
+    "55688",
+    "yoxi",
+    "LINE TAXI"
+   ]
+  },
+  {
+   "id": "parking",
+   "name": "停車費",
+   "category": "cat-transport",
+   "kind": "physical",
+   "aliases": [
+    "停車",
+    "車麻吉",
+    "嘟嘟房"
+   ]
+  },
+  {
+   "id": "cpc",
+   "name": "台灣中油",
+   "category": "cat-fuel",
+   "kind": "physical",
+   "aliases": [
+    "中油",
+    "CPC"
+   ]
+  },
+  {
+   "id": "formosa-fuel",
+   "name": "台塑／台亞加油站",
+   "category": "cat-fuel",
+   "kind": "physical",
+   "aliases": [
+    "台塑石油",
+    "台亞"
+   ]
+  },
+  {
+   "id": "npc",
+   "name": "全國加油站",
+   "category": "cat-fuel",
+   "kind": "physical",
+   "aliases": [
+    "全國加油"
+   ]
+  },
+  {
+   "id": "ev-charging",
+   "name": "電動車充電",
+   "category": "cat-fuel",
+   "kind": "physical",
+   "aliases": [
+    "充電",
+    "Tesla 充電",
+    "U-POWER",
+    "Gogoro 電池資費"
+   ]
+  },
+  {
+   "id": "momo",
+   "name": "momo 購物網",
+   "category": "cat-online",
+   "kind": "online",
+   "aliases": [
+    "momo",
+    "富邦媒"
+   ]
+  },
+  {
+   "id": "shopee",
+   "name": "蝦皮購物",
+   "category": "cat-online",
+   "kind": "online",
+   "aliases": [
+    "蝦皮",
+    "Shopee"
+   ]
+  },
+  {
+   "id": "pchome",
+   "name": "PChome 24h 購物",
+   "category": "cat-online",
+   "kind": "online",
+   "aliases": [
+    "PChome",
+    "網家"
+   ]
+  },
+  {
+   "id": "coupang",
+   "name": "酷澎 Coupang",
+   "category": "cat-online",
+   "kind": "online",
+   "aliases": [
+    "酷澎",
+    "Coupang"
+   ]
+  },
+  {
+   "id": "yahoo-shopping",
+   "name": "Yahoo 購物中心",
+   "category": "cat-online",
+   "kind": "online",
+   "aliases": [
+    "Yahoo購物",
+    "Yahoo奇摩購物"
+   ]
+  },
+  {
+   "id": "books",
+   "name": "博客來",
+   "category": "cat-online",
+   "kind": "online",
+   "aliases": [
+    "books.com.tw"
+   ]
+  },
+  {
+   "id": "taobao",
+   "name": "淘寶／天貓",
+   "category": "cat-online",
+   "kind": "online",
+   "aliases": [
+    "淘寶",
+    "天貓",
+    "Taobao"
+   ]
+  },
+  {
+   "id": "amazon",
+   "name": "Amazon",
+   "category": "cat-online",
+   "kind": "online",
+   "aliases": [
+    "亞馬遜",
+    "Amazon JP",
+    "日亞"
+   ]
+  },
+  {
+   "id": "apple-store",
+   "name": "Apple 官網與直營店",
+   "category": "cat-home",
+   "kind": "both",
+   "aliases": [
+    "Apple Store",
+    "蘋果官網"
+   ]
+  },
+  {
+   "id": "agoda",
+   "name": "Agoda",
+   "category": "cat-travel",
+   "kind": "online",
+   "aliases": []
+  },
+  {
+   "id": "booking",
+   "name": "Booking.com",
+   "category": "cat-travel",
+   "kind": "online",
+   "aliases": [
+    "Booking"
+   ]
+  },
+  {
+   "id": "klook",
+   "name": "Klook",
+   "category": "cat-travel",
+   "kind": "online",
+   "aliases": [
+    "客路"
+   ]
+  },
+  {
+   "id": "kkday",
+   "name": "KKday",
+   "category": "cat-travel",
+   "kind": "online",
+   "aliases": []
+  },
+  {
+   "id": "trip-com",
+   "name": "Trip.com",
+   "category": "cat-travel",
+   "kind": "online",
+   "aliases": [
+    "Trip",
+    "攜程"
+   ]
+  },
+  {
+   "id": "airbnb",
+   "name": "Airbnb",
+   "category": "cat-travel",
+   "kind": "online",
+   "aliases": []
+  },
+  {
+   "id": "hotels-com",
+   "name": "Hotels.com／Expedia",
+   "category": "cat-travel",
+   "kind": "online",
+   "aliases": [
+    "Hotels.com",
+    "Expedia"
+   ]
+  },
+  {
+   "id": "travel-agency",
+   "name": "旅行社（雄獅、易遊網等）",
+   "category": "cat-travel",
+   "kind": "both",
+   "aliases": [
+    "雄獅",
+    "易遊網",
+    "ezTravel",
+    "可樂旅遊",
+    "東南旅遊"
+   ]
+  },
+  {
+   "id": "china-airlines",
+   "name": "中華航空",
+   "category": "cat-airline",
+   "kind": "online",
+   "aliases": [
+    "華航"
+   ]
+  },
+  {
+   "id": "eva-air",
+   "name": "長榮航空",
+   "category": "cat-airline",
+   "kind": "online",
+   "aliases": [
+    "長榮",
+    "EVA"
+   ]
+  },
+  {
+   "id": "starlux",
+   "name": "星宇航空",
+   "category": "cat-airline",
+   "kind": "online",
+   "aliases": [
+    "星宇",
+    "STARLUX"
+   ]
+  },
+  {
+   "id": "tigerair",
+   "name": "台灣虎航",
+   "category": "cat-airline",
+   "kind": "online",
+   "aliases": [
+    "虎航"
+   ]
+  },
+  {
+   "id": "japan",
+   "name": "日本當地消費",
+   "category": "cat-overseas",
+   "kind": "physical",
+   "aliases": [
+    "日本",
+    "東京",
+    "大阪",
+    "日幣"
+   ]
+  },
+  {
+   "id": "korea",
+   "name": "韓國當地消費",
+   "category": "cat-overseas",
+   "kind": "physical",
+   "aliases": [
+    "韓國",
+    "首爾",
+    "韓元"
+   ]
+  },
+  {
+   "id": "overseas-other",
+   "name": "其他國家實體消費",
+   "category": "cat-overseas",
+   "kind": "physical",
+   "aliases": [
+    "歐洲",
+    "美國",
+    "泰國",
+    "海外刷卡",
+    "出國"
+   ]
+  },
+  {
+   "id": "overseas-online",
+   "name": "海外網站（外幣計價）",
+   "category": "cat-overseas",
+   "kind": "online",
+   "aliases": [
+    "海外網購",
+    "外幣網購"
+   ]
+  },
+  {
+   "id": "netflix",
+   "name": "Netflix",
+   "category": "cat-streaming",
+   "kind": "online",
+   "aliases": [
+    "網飛"
+   ]
+  },
+  {
+   "id": "spotify",
+   "name": "Spotify",
+   "category": "cat-streaming",
+   "kind": "online",
+   "aliases": []
+  },
+  {
+   "id": "youtube-premium",
+   "name": "YouTube Premium",
+   "category": "cat-streaming",
+   "kind": "online",
+   "aliases": [
+    "YouTube"
+   ]
+  },
+  {
+   "id": "disney-plus",
+   "name": "Disney+",
+   "category": "cat-streaming",
+   "kind": "online",
+   "aliases": [
+    "迪士尼"
+   ]
+  },
+  {
+   "id": "apple-services",
+   "name": "Apple 服務（App Store／iCloud）",
+   "category": "cat-streaming",
+   "kind": "online",
+   "aliases": [
+    "App Store",
+    "iCloud",
+    "Apple Music"
+   ]
+  },
+  {
+   "id": "google-play",
+   "name": "Google Play",
+   "category": "cat-streaming",
+   "kind": "online",
+   "aliases": [
+    "Google One"
+   ]
+  },
+  {
+   "id": "ai-subscription",
+   "name": "AI 訂閱（ChatGPT、Claude 等）",
+   "category": "cat-streaming",
+   "kind": "online",
+   "aliases": [
+    "ChatGPT",
+    "Claude",
+    "Gemini",
+    "AI"
+   ]
+  },
+  {
+   "id": "steam",
+   "name": "Steam／遊戲平台",
+   "category": "cat-entertainment",
+   "kind": "online",
+   "aliases": [
+    "Steam",
+    "PlayStation",
+    "Nintendo",
+    "MyCard"
+   ]
+  },
+  {
+   "id": "vieshow",
+   "name": "威秀影城",
+   "category": "cat-entertainment",
+   "kind": "both",
+   "aliases": [
+    "威秀",
+    "電影"
+   ]
+  },
+  {
+   "id": "ticketing",
+   "name": "售票（拓元、KKTIX 等）",
+   "category": "cat-entertainment",
+   "kind": "online",
+   "aliases": [
+    "拓元",
+    "KKTIX",
+    "演唱會"
+   ]
+  },
+  {
+   "id": "ikea",
+   "name": "IKEA",
+   "category": "cat-home",
+   "kind": "both",
+   "aliases": [
+    "宜家"
+   ]
+  },
+  {
+   "id": "home-improvement",
+   "name": "特力屋／宜得利等居家",
+   "category": "cat-home",
+   "kind": "both",
+   "aliases": [
+    "特力屋",
+    "宜得利",
+    "HOLA"
+   ]
+  },
+  {
+   "id": "electronics",
+   "name": "3C 家電通路（燦坤、全國電子）",
+   "category": "cat-home",
+   "kind": "both",
+   "aliases": [
+    "燦坤",
+    "全國電子",
+    "順發"
+   ]
+  },
+  {
+   "id": "uniqlo",
+   "name": "UNIQLO／服飾",
+   "category": "cat-home",
+   "kind": "both",
+   "aliases": [
+    "UNIQLO",
+    "GU",
+    "無印良品",
+    "ZARA"
+   ]
+  },
+  {
+   "id": "telecom-bill",
+   "name": "電信費（中華、台灣大、遠傳）",
+   "category": "cat-telecom",
+   "kind": "online",
+   "aliases": [
+    "中華電信",
+    "台灣大哥大",
+    "遠傳",
+    "手機費"
+   ]
+  },
+  {
+   "id": "insurance-premium",
+   "name": "保費",
+   "category": "cat-insurance",
+   "kind": "online",
+   "aliases": [
+    "保險費",
+    "壽險",
+    "產險",
+    "車險"
+   ]
+  },
+  {
+   "id": "income-tax",
+   "name": "綜合所得稅",
+   "category": "cat-tax",
+   "kind": "online",
+   "aliases": [
+    "綜所稅",
+    "報稅",
+    "所得稅"
+   ]
+  },
+  {
+   "id": "local-tax",
+   "name": "牌照稅／房屋稅／地價稅",
+   "category": "cat-tax",
+   "kind": "online",
+   "aliases": [
+    "牌照稅",
+    "房屋稅",
+    "地價稅",
+    "燃料費"
+   ]
+  },
+  {
+   "id": "utility-bill",
+   "name": "水費電費瓦斯費",
+   "category": "cat-utility",
+   "kind": "online",
+   "aliases": [
+    "水費",
+    "電費",
+    "瓦斯費",
+    "台電",
+    "自來水"
+   ]
+  },
+  {
+   "id": "tuition",
+   "name": "學雜費",
+   "category": "cat-tuition",
+   "kind": "online",
+   "aliases": [
+    "學費",
+    "i繳費"
+   ]
+  },
+  {
+   "id": "hospital",
+   "name": "醫院診所",
+   "category": "cat-medical",
+   "kind": "physical",
+   "aliases": [
+    "醫院",
+    "醫療費",
+    "診所",
+    "牙醫"
+   ]
+  },
+  {
+   "id": "linepay",
+   "name": "LINE Pay 付款",
+   "category": "cat-mobilepay",
+   "kind": "both",
+   "aliases": [
+    "LINE Pay"
+   ]
+  },
+  {
+   "id": "jkopay",
+   "name": "街口支付付款",
+   "category": "cat-mobilepay",
+   "kind": "both",
+   "aliases": [
+    "街口"
+   ]
+  },
+  {
+   "id": "pxpay-plus",
+   "name": "全支付付款",
+   "category": "cat-mobilepay",
+   "kind": "both",
+   "aliases": [
+    "全支付",
+    "PX Pay Plus"
+   ]
+  },
+  {
+   "id": "apple-pay",
+   "name": "Apple Pay／Google Pay 感應",
+   "category": "cat-mobilepay",
+   "kind": "both",
+   "aliases": [
+    "Apple Pay",
+    "Google Pay",
+    "Samsung Pay",
+    "手機感應"
+   ]
+  },
+  {
+   "id": "thailand",
+   "name": "泰國當地消費",
+   "category": "cat-overseas",
+   "kind": "both",
+   "aliases": [
+    "泰國",
+    "曼谷",
+    "Thailand"
+   ]
+  },
+  {
+   "id": "japan-transit-ic",
+   "name": "日本交通卡儲值（Suica／PASMO／ICOCA）",
+   "category": "cat-overseas",
+   "kind": "both",
+   "aliases": [
+    "Suica",
+    "西瓜卡",
+    "PASMO",
+    "ICOCA",
+    "日本交通卡"
+   ]
+  },
+  {
+   "id": "costco-online",
+   "name": "Costco 線上購物",
+   "category": "cat-online",
+   "kind": "both",
+   "aliases": [
+    "好市多線上購物",
+    "Costco 官網"
+   ]
+  },
+  {
+   "id": "costco-gas",
+   "name": "Costco 自助加油站",
+   "category": "cat-fuel",
+   "kind": "both",
+   "aliases": [
+    "好市多加油站",
+    "Costco 加油"
+   ]
+  },
+  {
+   "id": "pet-care",
+   "name": "寵物用品店／動物醫院",
+   "category": "cat-general",
+   "kind": "both",
+   "aliases": [
+    "寵物店",
+    "動物醫院",
+    "寵物醫院",
+    "寵物公園",
+    "東森寵物"
+   ]
+  }
+ ]
+}
