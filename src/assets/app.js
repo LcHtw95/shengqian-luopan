@@ -6,7 +6,10 @@ const body = document.body;
 const BASE = body.dataset.base || './';
 const EXPLICIT = body.dataset.explicit === '1';
 const TODAY = todayTaipei();
-const href = (p) => BASE + p + (EXPLICIT && (p === '' || p.endsWith('/')) ? 'index.html' : '');
+const SPA = body.dataset.spa === '1';
+// 單頁模式（只能用 #name 的代管環境）：路徑 channels/pxmart/ ↔ #channels--pxmart
+const routeName = (p) => (p === '' ? 'home' : p.split('/').filter(Boolean).join('--'));
+const href = (p) => (SPA ? '#' + routeName(p) : BASE + p + (EXPLICIT && (p === '' || p.endsWith('/')) ? 'index.html' : ''));
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -43,10 +46,9 @@ function refreshValidity(rootEl = document) {
     if (host) host.classList.toggle('is-expired', v === 'expired');
   }
 }
-refreshValidity();
-
 const built = body.dataset.built;
-if (built && daysBetween(built, TODAY) > 30) {
+function staleNotice() {
+  if (!(built && daysBetween(built, TODAY) > 30) || $('main > .stale')) return;
   const n = document.createElement('p');
   n.className = 'stale';
   n.setAttribute('role', 'status');
@@ -55,7 +57,8 @@ if (built && daysBetween(built, TODAY) > 30) {
 }
 
 // ----- 清單篩選 -----
-for (const input of $$('#chan-filter, #card-filter')) {
+function initFilters() {
+ for (const input of $$('#chan-filter, #card-filter')) {
   input.addEventListener('input', () => {
     const q = input.value.trim().toLowerCase();
     for (const g of $$('[data-filter-group]')) {
@@ -68,16 +71,19 @@ for (const input of $$('#chan-filter, #card-filter')) {
       g.hidden = !any;
     }
   });
+ }
 }
 
 // ----- 我有的卡 -----
 const owned = new Set(store.get('luopan.owned', []));
-for (const cb of $$('[data-own]')) {
+function initOwned() {
+ for (const cb of $$('[data-own]')) {
   cb.checked = owned.has(cb.dataset.own);
   cb.addEventListener('change', () => {
     if (cb.checked) owned.add(cb.dataset.own); else owned.delete(cb.dataset.own);
     store.set('luopan.owned', [...owned]);
   });
+ }
 }
 
 // ----- 資料載入（查詢器與帳戶試算共用） -----
@@ -85,14 +91,16 @@ let dataPromise;
 const loadData = () => (dataPromise ||= fetch(BASE + 'data/site-data.json').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }));
 
 // ----- 查詢器 -----
-const finder = $('#finder');
-if (finder) initFinder().catch((e) => {
-  console.error(e);
-  const box = $('#results');
-  if (box && !finder.dataset.channel) box.innerHTML = '<p class="empty">資料載入失敗，請重新整理頁面，或改從「通路」頁進入。</p>';
-});
+function startFinder() {
+  const finder = $('#finder');
+  if (finder) initFinder(finder).catch((e) => {
+    console.error(e);
+    const box = $('#results');
+    if (box && !finder.dataset.channel) box.innerHTML = '<p class="empty">資料載入失敗，請重新整理頁面，或改從「通路」頁進入。</p>';
+  });
+}
 
-async function initFinder() {
+async function initFinder(finder) {
   const data = await loadData();
   const index = buildIndex(data.channels);
   const q = $('#f-q'), sel = $('#f-channel'), amt = $('#f-amount'), own = $('#f-owned'), neu = $('#f-new'), sug = $('#f-suggest');
@@ -174,8 +182,9 @@ async function initFinder() {
 }
 
 // ----- 數位帳戶試算 -----
-const calc = $('#acct-calc');
-if (calc) loadData().then((data) => {
+function startCalc() {
+ const calc = $('#acct-calc');
+ if (calc) loadData().then((data) => {
   const bal = $('#a-balance'), neu = $('#a-new'), tbody = $('#acct-table tbody');
   const byId = new Map(data.accounts.map((a) => [a.id, a]));
   calc.addEventListener('submit', (e) => e.preventDefault());
@@ -195,4 +204,57 @@ if (calc) loadData().then((data) => {
   };
   bal.addEventListener('input', run); neu.addEventListener('input', run);
   run();
-}).catch((e) => console.error(e));
+ }).catch((e) => console.error(e));
+}
+
+function initPage() {
+  refreshValidity();
+  staleNotice();
+  initFilters();
+  initOwned();
+  startFinder();
+  startCalc();
+}
+
+// ----- 單頁模式的路由 -----
+const SECTIONS = ['home', 'channels', 'cards', 'accounts', 'payments', 'guides', 'invest', 'deadlines', 'about'];
+const pageCache = new Map();
+function loadSection(section) {
+  if (!pageCache.has(section)) {
+    pageCache.set(section, fetch(BASE + 'data/pages/' + section + '.json')
+      .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then((list) => new Map(list.map((p) => [p.path, p]))));
+  }
+  return pageCache.get(section);
+}
+async function route(focus) {
+  const name = location.hash.slice(1);
+  const parts = name.split('--');
+  // 頁內錨點（例如 #main）不是路由，交給瀏覽器處理
+  if (!name || !SECTIONS.includes(parts[0]) || parts.length > 2) return;
+  const path = name === 'home' ? '' : parts.join('/') + '/';
+  const main = $('main');
+  try {
+    const page = (await loadSection(parts[0])).get(path);
+    if (!page) throw new Error('not found');
+    main.innerHTML = page.main;
+    document.title = page.title;
+  } catch (e) {
+    console.error(e);
+    main.innerHTML = '<h1>找不到這個頁面</h1><p>內容可能已經更新。</p><p><a href="#home">回首頁</a></p>';
+  }
+  for (const a of $$('#site-nav a')) {
+    if (a.getAttribute('href') === '#' + parts[0]) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+  $('#site-nav').classList.remove('open');
+  navBtn?.setAttribute('aria-expanded', 'false');
+  initPage();
+  if (focus) { window.scrollTo(0, 0); main.setAttribute('tabindex', '-1'); main.focus({ preventScroll: true }); }
+}
+
+if (SPA) {
+  addEventListener('hashchange', () => route(true));
+  if (location.hash && location.hash !== '#home') route(false); else initPage();
+} else {
+  initPage();
+}

@@ -11,6 +11,9 @@ const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, process.env.OUT_DIR || 'dist');
 const SITE_URL = (process.env.SITE_URL || 'https://shengqian-luopan.vercel.app').replace(/\/$/, '');
 const EXPLICIT = (process.env.LINK_STYLE || 'clean') === 'explicit';
+// SPA=1：輸出單一 index.html，其餘頁面內容放在 data/pages/*.json，以 #name 切換（供只支援 hash 的代管環境）
+const SPA = process.env.SPA === '1';
+const routeName = (p) => (p === '' ? 'home' : p.split('/').filter(Boolean).join('--'));
 const TODAY = process.env.BUILD_DATE || todayTaipei();
 const REPO_URL = process.env.REPO_URL || 'https://github.com/LcHtw95/shengqian-luopan';
 const BASE_PATH = new URL(SITE_URL + '/').pathname;
@@ -37,12 +40,15 @@ const NAV = [
   ['guides/', '攻略'], ['invest/', '理財'], ['deadlines/', '到期清單'], ['about/', '關於'],
 ];
 const pages = [];
+// 代管環境重新發布時會重載頁面；這段依該環境的規範保留使用者已輸入的欄位值
+const HOT_SNIPPET = existsSync(join(root, 'src/hot-snippet.html')) ? readFileSync(join(root, 'src/hot-snippet.html'), 'utf8').trim() : '';
 
 function mk(path) {
   const segs = path === '' ? [] : path.replace(/\/$/, '').split('/');
   const depth = path.endsWith('.html') ? segs.length - 1 : segs.length;
   // 404 頁會在任意深度的網址被送出，資產與連結必須用站台根路徑
   const base = path === '404.html' ? BASE_PATH : depth === 0 ? './' : '../'.repeat(depth);
+  if (SPA) return { path, base: './', href: (p) => '#' + routeName(p) };
   const href = (p) => base + p + (EXPLICIT && (p === '' || p.endsWith('/')) ? 'index.html' : '');
   return { path, base, href };
 }
@@ -55,7 +61,7 @@ function layout(path, { title, description, body, jsonld, noindex }) {
     const cur = p === '' ? path === '' : path.startsWith(p);
     return `<a href="${href(p)}"${cur ? ' aria-current="page"' : ''}>${t}</a>`;
   }).join('');
-  return `<!DOCTYPE html>
+  const html = `<!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
@@ -77,7 +83,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : ''}
 <script>try{var t=localStorage.getItem('luopan.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
-<body data-base="${base}" data-built="${TODAY}" data-explicit="${EXPLICIT ? '1' : ''}">
+<body data-base="${base}" data-built="${TODAY}" data-explicit="${EXPLICIT ? '1' : ''}" data-spa="${SPA ? '1' : ''}">
 <a class="skip" href="#main">跳到主要內容</a>
 <header class="site-header">
   <div class="wrap bar">
@@ -98,12 +104,15 @@ ${body}
   </div>
 </footer>
 <script type="module" src="${base}assets/app.js"></script>
+${SPA ? HOT_SNIPPET : ''}
 </body>
 </html>`;
+  return { html, full };
 }
 
 function page(path, opts) {
-  pages.push({ path, html: layout(path, opts), noindex: !!opts.noindex });
+  const { html, full } = layout(path, opts);
+  pages.push({ path, html, title: full, main: opts.body, noindex: !!opts.noindex });
 }
 
 const crumbs = (ctx, items) => `<nav class="crumbs" aria-label="目前位置">${items.map(([p, t]) => (p === null ? `<span>${esc(t)}</span>` : `<a href="${ctx.href(p)}">${esc(t)}</a>`)).join('<span aria-hidden="true">›</span>')}</nav>`;
@@ -147,8 +156,8 @@ function channelResults(ctx, target) {
   return `<section id="results" aria-live="polite">
   <h2 id="r-cards">信用卡回饋排行</h2>
   <p class="muted" id="r-note">依消費 ${fmtMoney(REF_AMOUNT)} 估算，共 ${cardList.length} 張卡有資料。排序只看估算回饋金額，標示「待確認」的資料不列為首選。</p>
-  <div id="r-card-list">${resultsList(cardList.slice(0, 12), rctx)}${cardList.length > 12 ? `<details class="more"><summary>顯示其餘 ${cardList.length - 12} 張</summary>${resultsList(cardList.slice(12), rctx)}</details>` : ''}</div>
-  ${payList.length ? `<h2>支付工具本身的回饋</h2><p class="muted">行動支付的回饋通常可以和信用卡回饋疊加，但部分卡片綁定行動支付後回饋會變動，請看各卡的付款方式說明。</p><div id="r-pay-list">${resultsList(payList, pctx)}</div>` : '<div id="r-pay-list"></div>'}
+  <div id="r-card-list">${SPA ? '<p class="hint">排行計算中…</p>' : resultsList(cardList.slice(0, 12), rctx) + (cardList.length > 12 ? `<p class="muted">另有 ${cardList.length - 12} 張卡的資料，頁面載入完成後會顯示完整排行。</p>` : '')}</div>
+  ${payList.length ? `<h2>支付工具本身的回饋</h2><p class="muted">行動支付的回饋通常可以和信用卡回饋疊加，但部分卡片綁定行動支付後回饋會變動，請看各卡的付款方式說明。</p><div id="r-pay-list">${SPA ? '' : resultsList(payList, pctx)}</div>` : '<div id="r-pay-list"></div>'}
   ${soon.length ? `<h2>已公告、尚未生效</h2><ul class="plain">${soon.slice(0, 8).map((e) => `<li><strong>${esc(e.owner.issuer ? e.owner.issuer + ' ' : '')}${esc(e.owner.name)}</strong>：${esc(e.reward.title)}（${esc(fmtRate(e.reward.rate))}）${validityBadge(e.reward, TODAY)}</li>`).join('')}</ul>` : ''}
   ${m ? merchantBlock(m) : ''}
 </section>`;
@@ -489,10 +498,23 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(join(dist, 'assets'), { recursive: true });
 mkdirSync(join(dist, 'data'), { recursive: true });
 cpSync(join(root, 'src/assets'), join(dist, 'assets'), { recursive: true });
-for (const p of pages) {
-  const file = p.path.endsWith('.html') ? join(dist, p.path) : join(dist, p.path, 'index.html');
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, p.html);
+if (SPA) {
+  writeFileSync(join(dist, 'index.html'), pages.find((p) => p.path === '').html);
+  mkdirSync(join(dist, 'data/pages'), { recursive: true });
+  const bySection = new Map();
+  for (const p of pages) {
+    if (p.path.endsWith('.html')) continue;
+    const section = p.path === '' ? 'home' : p.path.split('/')[0];
+    if (!bySection.has(section)) bySection.set(section, []);
+    bySection.get(section).push(JSON.stringify({ path: p.path, title: p.title, main: p.main }));
+  }
+  for (const [section, list] of bySection) writeFileSync(join(dist, 'data/pages', `${section}.json`), `[\n${list.join(',\n')}\n]\n`);
+} else {
+  for (const p of pages) {
+    const file = p.path.endsWith('.html') ? join(dist, p.path) : join(dist, p.path, 'index.html');
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, p.html);
+  }
 }
 const slimReward = (r) => r;
 const siteData = {
@@ -503,7 +525,9 @@ const siteData = {
   accounts: accounts.map((a) => ({ id: a.id, tiers: a.tiers.map((t) => ({ rate: t.rate, from: t.from, upTo: t.upTo, audience: t.audience, validFrom: t.validFrom, validUntil: t.validUntil })) })),
 };
 writeFileSync(join(dist, 'data/site-data.json'), JSON.stringify(siteData));
+if (!SPA) {
 const urls = pages.filter((p) => !p.noindex).map((p) => `<url><loc>${SITE_URL}/${p.path}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n');
 writeFileSync(join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
 writeFileSync(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);
-console.log(`built ${pages.length} pages → ${dist}（cards ${cards.length}, accounts ${accounts.length}, payments ${payments.length}, merchants ${merchants.length}, invest ${invest.length}; date ${TODAY}; links ${EXPLICIT ? 'explicit' : 'clean'}）`);
+}
+console.log(`built ${pages.length} pages → ${dist}（cards ${cards.length}, accounts ${accounts.length}, payments ${payments.length}, merchants ${merchants.length}, invest ${invest.length}; date ${TODAY}; links ${SPA ? 'spa' : EXPLICIT ? 'explicit' : 'clean'}）`);

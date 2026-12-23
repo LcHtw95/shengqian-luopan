@@ -1,0 +1,785 @@
+{
+  "kind": "merchants",
+  "merchants": [
+    {
+      "channelId": "seven-eleven",
+      "program": "uniopen（OPENPOINT）會員：結帳報手機或出示會員條碼累點，愛金卡官網列 7-ELEVEN 的回饋為 0.33%；點數可在門市折抵消費（OPENPOINT 官方點數說明為 1 點折 1 元，本次僅由搜尋摘要得知）。其他銀行或通路點數可依官方兌換表轉入 OPENPOINT。",
+      "ownPay": "icash Pay（電子支付，可綁信用卡或連結存款帳戶）、icash 2.0（儲值卡，聯名卡可自動加值）、OPEN 錢包（OPENPOINT App 內綁信用卡）。icash Pay 綁定會員後付款可同步累 OPENPOINT。",
+      "tips": [
+        {
+          "text": "先在 icash Pay 完成 uniopen 會員綁定，之後在 7-ELEVEN 用 icash Pay 付款就會同步累 OPENPOINT（官網通路表列 7-ELEVEN 回饋 0.33%），發票也自動存入會員載具，點數可直接折抵。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.icashpay.com.tw/Points",
+            "title": "icash Pay 點數專區｜點數說明",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "於7-ELEVEN 或指定合作通路以icash Pay支付消費，可同步累積 uniopen 會員點數",
+            "note": "同頁「點數合作通路」表列「7-ELEVEN 回饋0.33%」。頁面未載期限；搜尋摘要顯示 OPENPOINT 官方公告的 0.33% 倍率期間為 2022/01/01–2026/12/31，2027 年倍率尚未查得。"
+          }
+        },
+        {
+          "text": "icash Pay 綁指定銀行信用卡（官網表列國泰 icash 聯名卡、元大、滙豐、兆豐、一銀 icash 聯名卡、合庫、陽信）在 7-ELEVEN 單筆滿 150 元享 10% OPENPOINT，每戶每月上限 100 點，各銀行另有每月總回饋上限，額滿即止。",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.7-11.com.tw/service/Pay.aspx",
+            "title": "7-ELEVEN 支付工具優惠活動",
+            "type": "merchant",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "元大信用卡，單筆消費滿150元享10% OPENPOINT回饋(每戶每月回饋上限100點，每月總回饋上限12萬點)",
+            "note": "活動期間官網標示 115/07/01~115/12/31；2027 年是否延續官網尚未公告。"
+          }
+        },
+        {
+          "text": "持 icash 2.0 聯名卡可開啟自動加值，餘額不足時以 500 元的倍數自動加值並計入信用卡帳單，不收手續費；單筆上限 3,000 元，在統一超商可到 10,000 元。超商小額消費因此能算進信用卡消費。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.icashpay.com.tw/icash2-card-auto-addcash",
+            "title": "icash2.0 聯名卡｜自動加值說明",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "單筆自動加值上限為 3000 元。(惟統一超商單筆自動加值上限可達 10,000元)",
+            "note": "自動加值是否計入各銀行信用卡回饋，依發卡銀行規定。"
+          }
+        },
+        {
+          "text": "手上零散的銀行紅利或其他通路點數，可依 7-ELEVEN 官網的點數交換表轉成 OPENPOINT 再到門市折抵，例如台新 Point 20 點換 15 點、Hami Point 40 點換 30 點。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.7-11.com.tw/openpoint_event1/22_exchange/index.html",
+            "title": "OPENPOINT 點數交換（轉入）",
+            "type": "merchant",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "20 台新Point → 15點",
+            "note": "兌換比例以官網當下公告為準，頁面未載期限。"
+          }
+        }
+      ],
+      "stacking": [
+        "步驟 1：結帳先報 uniopen 會員手機或出示 OPENPOINT App 條碼，累積會員點數並存發票。",
+        "步驟 2：用 icash Pay、OPEN 錢包或 icash 2.0 付款，取得支付工具的 OPENPOINT 回饋；有點數就先折抵。",
+        "步驟 3：支付工具綁定對超商或行動支付有加碼的信用卡，或用 icash 2.0 聯名卡自動加值，把消費算進信用卡回饋。",
+        "步驟 4：實體門市沒有導購平台可疊；i 預購等線上服務另依各活動頁。"
+      ]
+    },
+    {
+      "channelId": "familymart",
+      "program": "全家會員（全家點數，俗稱 Fa 點）：報手機號碼或出示全家 App 條碼累點，官方說明為消費 1 元累 1 點、300 點折 1 元；折抵需出示 App。（全家官網本環境被擋，以下皆為搜尋摘要。）",
+      "ownPay": "My FamiPay（全家 App 內的支付，可綁信用卡，付款同時累點）、全盈+PAY（電子支付，需先與全家會員帳號綁定才可累兌全家點數）。",
+      "tips": [
+        {
+          "text": "結帳時報會員手機或出示全家 App 條碼，消費 1 元累 1 點全家點數；累到 300 點可折 1 元，折抵要出示 App 才能用。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://famipoint-marketing.family.com.tw/accumulated-points/consumption/",
+            "title": "全家點數｜累點－消費累積",
+            "type": "merchant",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知；折抵比例另見 nevent.family.com.tw/famipoint/。點數效期官方頁面說法未能確認，未收錄。"
+          }
+        },
+        {
+          "text": "用 My FamiPay 付款，支付當下就同時累點，不必另外出示會員條碼；可在 App 內綁信用卡。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.family.com.tw/Marketing/fami_member/famipay.html",
+            "title": "全家便利商店｜My FamiPay 說明",
+            "type": "merchant",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知。"
+          }
+        },
+        {
+          "text": "用全盈+PAY 付款想累積或折抵全家點數，必須先把全盈+PAY 帳號與全家會員帳號綁定；贈點入帳前不要變更綁定帳號。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.pluspay.com.tw/Instructions/Points",
+            "title": "全盈+PAY｜點數說明",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知。"
+          }
+        }
+      ],
+      "stacking": [
+        "步驟 1：報全家會員手機或出示 App 條碼累全家點數（用 My FamiPay 付款會自動累點）。",
+        "步驟 2：以 My FamiPay 或已綁定會員的全盈+PAY 付款，有點數先折抵。",
+        "步驟 3：支付工具綁定對超商或行動支付有回饋的信用卡。",
+        "步驟 4：實體門市沒有導購平台可疊。"
+      ]
+    },
+    {
+      "channelId": "pxmart",
+      "program": "全聯福利卡會員：分一般會員（實體福利卡，門市申辦工本費 30 元）與行動會員（PX Pay App 內的行動福利卡，免手續費），兩種卡的福利點累計、折抵與儲值功能相同，福利點不能換現金。福利點累積與折抵比例本次未在官網讀到明文，未收錄數字。",
+      "ownPay": "PX Pay（全聯 App，內含行動福利卡，可綁信用卡付款）、全支付（電子支付，可由 PX Pay 會員升級，另有全點）。",
+      "tips": [
+        {
+          "text": "直接註冊 PX Pay 行動會員就有行動福利卡，免手續費；到門市辦實體福利卡要付 30 元工本費，兩者功能相同。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.pxmart.com.tw/customer-service/card/terms",
+            "title": "全聯會員權益聲明與服務條款 v2.2",
+            "type": "merchant",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "行動會員：註冊全聯行動應用程式會員並完成綁定(免手續費)",
+            "note": "同條款載「一般會員：實體門市申購(手續費新台幣30元)」。"
+          }
+        },
+        {
+          "text": "行動會員可在 App 的「福利卡管理」把福利點轉到本人或他人的預設福利卡，家人各自累的點數可以集中到一張卡使用；實體卡的一般會員不能轉點。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.pxmart.com.tw/customer-service/card/terms",
+            "title": "全聯會員權益聲明與服務條款 v2.2",
+            "type": "merchant",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "設定點數移轉至本人/他人的預設福利卡"
+          }
+        },
+        {
+          "text": "全聯官網「PX Pay 與信用卡」頁列有當期卡友日：2026 年 12 月為週六、日以 PX Pay 或全支付消費最高 3%。門檻、上限與適用銀行要點進活動頁確認。",
+          "validFrom": "2026-12-04",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.pxmart.com.tw/campaign/pxpay-card",
+            "title": "全聯｜PX Pay 與信用卡活動列表",
+            "type": "merchant",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "2026Q4全聯卡友日 PX Pay.全支付 週六日消費最高3%活動",
+            "note": "只讀到活動列表的名稱與期間（2026-12-04 ~ 2026-12-31），活動細則頁未能讀出內容，故降為 medium；2027 年活動尚未公告。"
+          }
+        },
+        {
+          "text": "同一頁另列出指定支付日：週三玉山日（2026-09-01 起）以及悠遊卡、一卡通卡友日（2026-10-02 起），都到 2026-12-31。固定在這些日子採買前先看活動頁條件。",
+          "validFrom": "2026-09-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.pxmart.com.tw/campaign/pxpay-card",
+            "title": "全聯｜PX Pay 與信用卡活動列表",
+            "type": "merchant",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "2026 全聯 週三 玉山日",
+            "note": "只讀到活動名稱與期間，回饋內容未讀到，未收錄數字。"
+          }
+        }
+      ],
+      "stacking": [
+        "步驟 1：結帳出示福利卡或 PX Pay 行動福利卡累福利點，有福利點先折抵。",
+        "步驟 2：付款方式選 PX Pay 綁定的信用卡或全支付，留意官網當期卡友日與指定支付日。",
+        "步驟 3：綁定對超市量販、PX Pay 或全支付有加碼的信用卡。",
+        "步驟 4：實體門市沒有導購平台可疊。"
+      ]
+    },
+    {
+      "channelId": "carrefour",
+      "program": "家樂福會員自 2025-09-16 起消費改累 OPENPOINT，回饋為消費金額的 0.33%，1 點折 1 元；先前累積的家樂福點數仍可折抵，但不能轉成 OPENPOINT。（官網被擋，皆為搜尋摘要。）",
+      "ownPay": "家樂福錢包（家樂福 App 內的支付功能）；現行規則本次未查得官方說明。",
+      "tips": [
+        {
+          "text": "結帳出示家樂福會員累 OPENPOINT（消費金額 0.33%），1 點可折 1 元；舊的家樂福點數還能折抵，兩種點數可分開或合併使用，結帳時可自選先折哪一種。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://online.carrefour.com.tw/en/faq/?type=member",
+            "title": "家樂福線上購物｜會員常見問題",
+            "type": "merchant",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知。"
+          }
+        },
+        {
+          "text": "想把在家樂福累的 OPENPOINT 拿到 7-ELEVEN、康是美、星巴克等聯盟通路用，要先在家樂福 App 完成 OPENPOINT 會員認證。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://online.carrefour.com.tw/en/faq/?type=member",
+            "title": "家樂福線上購物｜會員常見問題",
+            "type": "merchant",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知。"
+          }
+        },
+        {
+          "text": "基本消費點數有效期到隔年 12 月 31 日，可在 App 查效期，優先折抵快到期的點數。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://online.carrefour.com.tw/en/faq/?type=member",
+            "title": "家樂福線上購物｜會員常見問題",
+            "type": "merchant",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知；會員日等活動頁查到的期間已過，未收錄。"
+          }
+        }
+      ],
+      "stacking": [
+        "步驟 1：結帳出示家樂福會員條碼累 OPENPOINT，有點數先折抵。",
+        "步驟 2：用家樂福 App 內的支付或其他行動支付付款。",
+        "步驟 3：綁定對超市量販有回饋的信用卡。",
+        "步驟 4：實體店沒有導購平台可疊；線上購物另依活動頁。"
+      ]
+    },
+    {
+      "channelId": "costco",
+      "program": "好市多採付費會員制：官方會員規章載金星主卡年費 1,350 元、商業主卡 1,150 元、黑鑽卡 3,000 元，效期 12 個月。黑鑽卡享多數消費 2% 回饋。（官網被擋，皆為搜尋摘要。）",
+      "ownPay": "Costco Pay（好市多 App 內綁定好市多聯名卡的行動支付）；賣場不收一般信用卡。",
+      "tips": [
+        {
+          "text": "賣場結帳只收現金或好市多聯名卡；想用行動支付，須以好市多聯名卡綁定 Costco Pay、Apple Pay、Google Pay 或 Samsung Pay。去之前先確認手上有可用的付款方式。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.costco.com.tw/member-privileges-conditions",
+            "title": "好市多會員規章",
+            "type": "merchant",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知；線上購物、加油站等另有規定。"
+          }
+        },
+        {
+          "text": "黑鑽卡年費 3,000 元，多數消費回饋 2%，每年回饋上限 30,000 元；會員費、Costco 購物卡、西式餐飲部、加油站等不計入。以金星卡 1,350 元年費比較，要評估年消費是否值得升等。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.costco.com.tw/CustomerServiceFAQExecutiveMembership2",
+            "title": "好市多常見問與答｜黑鑽卡 2% 回饋金",
+            "type": "merchant",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知；部分規章來源較舊，年費請以官網現行公告為準。"
+          }
+        },
+        {
+          "text": "黑鑽回饋金會在會員卡到期前兩個月的 1 號自動存入黑鑽主卡，可在實體賣場折抵消費或年費，能分次使用但有期限，記得在到期前用完。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.costco.com.tw/newspage20240307",
+            "title": "好市多｜黑鑽卡 2% 回饋券使用方式調整通知",
+            "type": "merchant",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知。"
+          }
+        }
+      ],
+      "stacking": [
+        "步驟 1：持有效會員卡入場；年消費高再考慮黑鑽卡的 2% 回饋。",
+        "步驟 2：賣場付款用現金或好市多聯名卡（可綁 Costco Pay 等行動支付）。",
+        "步驟 3：信用卡回饋只能來自好市多聯名卡，依發卡銀行權益計算。",
+        "步驟 4：實體賣場沒有導購平台可疊。"
+      ]
+    },
+    {
+      "channelId": "watsons",
+      "program": "屈臣氏寵 i 會員：結帳金額每 1 元累 1 點，每 300 點折 1 元，當年累積的點數隔年 11/30 到期；折抵須為已開卡會員並出示實體或電子會員卡。（官網被擋，皆為搜尋摘要。）",
+      "ownPay": "本次未查得屈臣氏自有支付的官方說明。",
+      "tips": [
+        {
+          "text": "結帳出示寵 i 會員卡，每 1 元累 1 點、300 點折 1 元；當年累的點數隔年 11/30 歸零，記得在到期前折抵。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.watsons.com.tw/member-benefits",
+            "title": "屈臣氏｜寵 i 會員專屬權益",
+            "type": "merchant",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知。"
+          }
+        },
+        {
+          "text": "週日消費點數 7 倍（每 1 元累 7 點，含基本 1 點）；週四折抵 3,000 點可折 20 元（平日同點數折 10 元）。大筆採買排週日累點、週四折點較划算。",
+          "validFrom": null,
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.watsons.com.tw/member-point",
+            "title": "屈臣氏｜會員點數加倍活動",
+            "type": "merchant",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知；摘要顯示活動期間至 2026/12/31，2027 年是否延續未查得。"
+          }
+        }
+      ],
+      "stacking": [
+        "步驟 1：出示寵 i 會員卡累點，挑點數加倍日消費、折抵加倍日折點。",
+        "步驟 2：使用門市接受的行動支付付款。",
+        "步驟 3：綁定對藥妝有回饋的信用卡。",
+        "步驟 4：實體門市沒有導購平台可疊；官網與 App 訂單另依導購平台規則。"
+      ]
+    },
+    {
+      "channelId": "cosmed",
+      "program": "康是美會員累的是 OPENPOINT，愛金卡官網列康是美回饋 0.33%；完成 uniopen 會員認證後才能跨通路累兌，未認證的康是美會員只能在康是美累兌點。",
+      "ownPay": "沒有獨立自有支付，使用統一集團的 icash Pay、OPEN 錢包與 icash 2.0。",
+      "tips": [
+        {
+          "text": "在康是美用已綁定 uniopen 會員的 icash Pay 付款，可同步累 OPENPOINT（官網通路表列康是美回饋 0.33%），也能直接用點數折抵。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.icashpay.com.tw/Points",
+            "title": "icash Pay 點數專區｜點數說明",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "亦可於 icash Pay 指定合作通路，如 7-ELEVEN、康是美等，使用OPENPOINT 點數折抵消費",
+            "note": "同頁「點數合作通路」表列「康是美 回饋0.33%」，頁面未載期限。"
+          }
+        },
+        {
+          "text": "把康是美會員認證升級為 uniopen 會員，點數才能拿到 7-ELEVEN 等其他通路使用；認證後原 13 碼實體會員卡失效，改出示 OPENPOINT App 條碼。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.cosmed.com.tw/qa.aspx",
+            "title": "康是美｜會員專區常見問題",
+            "type": "merchant",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知；會員日倍數各年度不同，未收錄。"
+          }
+        }
+      ],
+      "stacking": [
+        "步驟 1：出示 OPENPOINT App 會員條碼累點，有點數先折抵。",
+        "步驟 2：用 icash Pay、OPEN 錢包或 icash 2.0 付款，取得支付工具的點數回饋。",
+        "步驟 3：支付工具綁定對藥妝或行動支付有回饋的信用卡。",
+        "步驟 4：實體門市沒有導購平台可疊。"
+      ]
+    },
+    {
+      "channelId": "poya",
+      "program": "寶雅會員：每消費 1 元累 1 點，300 點折 1 元；門市單筆最高折抵結帳金額 30%、線上買 15%；當年度點數隔年 12/31 失效。（官網被擋，皆為搜尋摘要。）",
+      "ownPay": "POYA PAY（寶雅 App 內的支付，可綁信用卡）；官方回饋規則本次未查得。",
+      "tips": [
+        {
+          "text": "結帳出示 App 會員條碼或實體會員卡，1 元累 1 點、300 點折 1 元；只報電話或身分證號只能累點不能折抵。門市單筆最多折結帳金額的 30%，當年點數隔年 12/31 歸零。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.poya.com.tw/member/member-benefits",
+            "title": "寶雅｜會員權益",
+            "type": "merchant",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知。"
+          }
+        },
+        {
+          "text": "生日當月 1 號 App 會發放 250 元生日購物金，每年一次；使用門檻以 App 內折價券說明為準。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.poya.com.tw/member/member-benefits",
+            "title": "寶雅｜會員權益",
+            "type": "merchant",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知；較舊頁面載單筆滿 2,000 元可折，現行門檻未能確認。生日點數倍數為舊資料，未收錄。"
+          }
+        }
+      ],
+      "stacking": [
+        "步驟 1：出示寶雅會員條碼累點，有點數先折抵（門市單筆上限為結帳金額 30%）。",
+        "步驟 2：用 POYA PAY 或門市接受的行動支付付款。",
+        "步驟 3：綁定對藥妝有回饋的信用卡。",
+        "步驟 4：實體門市沒有導購平台可疊。"
+      ]
+    },
+    {
+      "channelId": "skm",
+      "program": "新光三越貴賓卡會員累積 skm points，10 點等值 1 元，可折抵消費、停車或兌換點數專區商品；結帳須出示貴賓卡或行動貴賓卡才能累點與折抵。各卡別累點比例本次未確認，未收錄。（官網被擋，皆為搜尋摘要。）",
+      "ownPay": "skm pay（新光三越 App 內的支付，付款時可用 skm points 折抵）。",
+      "tips": [
+        {
+          "text": "每次結帳都要出示貴賓卡或 App 的行動貴賓卡，才會累 skm points 並可折抵；點數以 10 點折 1 元為單位，還能折抵停車費。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.skm.com.tw/MemberPay",
+            "title": "新光三越｜skm pay 說明",
+            "type": "merchant",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知；禮券、儲值卡加值等不列入累點。"
+          }
+        },
+        {
+          "text": "把 skm online 帳號與貴賓卡或 App 會員綁定，線上消費也能累點，實體店累的點數也可以在線上折抵。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.skm.com.tw/MemberVIP",
+            "title": "新光三越｜貴賓卡會員說明",
+            "type": "merchant",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知。"
+          }
+        }
+      ],
+      "stacking": [
+        "步驟 1：出示貴賓卡或行動貴賓卡累 skm points，有點數先折抵。",
+        "步驟 2：用 skm pay 或櫃位接受的行動支付付款。",
+        "步驟 3：skm pay 綁定對百貨有回饋的信用卡，並留意檔期的滿額禮。",
+        "步驟 4：實體百貨沒有導購平台可疊。"
+      ]
+    },
+    {
+      "channelId": "sogo",
+      "program": "遠東 SOGO 使用遠東集團的 HAPPY GO 點數：HAPPY GO 官網特約商頁載消費滿 100 元累 1 點，點數於消費日隔年年底到期。折抵比例官方頁面說法不一，本檔不收錄數字。（官網被擋，為搜尋摘要。）",
+      "ownPay": "本次未查得 SOGO 自有支付的官方說明。",
+      "tips": [
+        {
+          "text": "結帳出示 HAPPY GO 卡或 App 累點，官方特約商頁載每消費滿 100 元累 1 點；折抵比例請以櫃位或 HAPPY GO App 當下顯示為準。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.happygocard.com.tw/official/FAQD4983.html",
+            "title": "HAPPY GO 答客問",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "low",
+            "note": "官網被擋，僅由搜尋摘要得知。折抵比例在官方不同頁面有「35 點折 10 元」與「4 點折 1 元」兩種說法，無法確認現行規則，故降為 low 且不寫折抵數字。"
+          }
+        }
+      ],
+      "stacking": [
+        "步驟 1：出示 HAPPY GO 卡或 App 累點，有點數可折抵。",
+        "步驟 2：使用櫃位接受的行動支付付款。",
+        "步驟 3：使用對百貨有回饋的信用卡，並留意檔期滿額禮。",
+        "步驟 4：實體百貨沒有導購平台可疊。"
+      ]
+    },
+    {
+      "channelId": "mcdonalds",
+      "program": "麥當勞 App 會員累積 M Point：單筆消費每 1 元得 1 點，300 點起可兌換回饋券；點數於獲得後次年同月月底到期，每個帳號最多持有 50,000 點。（官網被擋，皆為搜尋摘要；點點卡未查得官方現行說明，未收錄。）",
+      "ownPay": "沒有自有支付；App 手機點餐可線上付款。",
+      "tips": [
+        {
+          "text": "點餐時先掃麥當勞 App 的會員 QR Code，每 1 元累 1 個 M Point；沒掃就拿不到，事後無法補登。餐廳消費、手機點餐與以 App 帳號登入的歡樂送都能累。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.mcdonalds.com/tw/zh-tw/digital/mcdappreward.html",
+            "title": "麥當勞 App｜M Point 回饋說明",
+            "type": "merchant",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知；電子商品券消費不累點。"
+          }
+        },
+        {
+          "text": "M Point 滿 300 點起就能在 App 的「回饋優惠」兌換回饋券；點數在獲得後次年同月月底到期，且不能轉給其他帳號，快到期時先換掉。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.mcdonalds.com/tw/zh-tw/digital/mcdapp/faq.html",
+            "title": "麥當勞 App｜常見問題",
+            "type": "merchant",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知。"
+          }
+        }
+      ],
+      "stacking": [
+        "步驟 1：點餐先掃 App 會員 QR Code 累 M Point，並查看 App 內的優惠券。",
+        "步驟 2：使用門市接受的行動支付或手機點餐線上付款。",
+        "步驟 3：使用對餐飲有回饋的信用卡。",
+        "步驟 4：內用外帶沒有導購平台可疊；外送平台訂單另依平台規則。"
+      ]
+    },
+    {
+      "channelId": "starbucks",
+      "program": "星禮程會員：以同一帳號下的隨行卡或星巴克 App 行動支付消費，每滿 35 元得 1 顆星；註冊後 12 個月內累積 66 顆星升綠星級、168 顆星升金星級，等級效期 12 個月，需再累滿才能維持。星巴克同時是 OPENPOINT 合作通路。",
+      "ownPay": "星巴克隨行卡與 App 行動支付（儲值後付款才累星星）。",
+      "tips": [
+        {
+          "text": "想累星星就要用已註冊的隨行卡或星巴克 App 行動支付付款，每滿 35 元 1 顆星；12 個月內累 66 顆升綠星級、168 顆升金星級，未達標會降級且星星歸零。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.starbucks.com.tw/faq/msr_1.jspx",
+            "title": "星巴克｜星禮程常見問題",
+            "type": "merchant",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知；各等級回饋內容歷年有調整，未收錄細項。"
+          }
+        },
+        {
+          "text": "在星巴克用已綁定 uniopen 會員的 icash Pay 付款，可累 OPENPOINT（官網通路表列星巴克回饋 0.33%），也能用點數折抵；這條路線累的是 OPENPOINT 而不是星星。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.icashpay.com.tw/Points",
+            "title": "icash Pay 點數專區｜點數合作通路",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "完成會員綁定後，於7-ELEVEN 或指定合作通路以icash Pay支付消費，可同步累積 uniopen 會員點數",
+            "note": "同頁「點數合作通路」表列「星巴克 回饋0.33%」並標示可折抵、可累積點數；頁面未載期限。"
+          }
+        }
+      ],
+      "stacking": [
+        "步驟 1：二選一：用隨行卡或 App 行動支付累星星，或出示 uniopen 會員以 icash Pay 累 OPENPOINT。",
+        "步驟 2：隨行卡儲值或 icash Pay 付款時，使用有回饋的信用卡。",
+        "步驟 3：留意星禮程 App 內的會員活動。",
+        "步驟 4：門市消費沒有導購平台可疊。"
+      ]
+    },
+    {
+      "channelId": "thsr",
+      "program": "台灣高鐵的制度性優惠有早鳥（65 折、8 折、9 折限量）、大學生優惠（5 折、75 折、88 折指定車次），以及 TGo 會員點數。（官網被擋，皆為搜尋摘要。）",
+      "ownPay": "沒有自有支付；T-EX 行動購票 App 與網路訂票可用信用卡及行動支付。",
+      "tips": [
+        {
+          "text": "行程確定就提早訂：早鳥票自乘車日前 28 天起限量發售，最晚賣到乘車日前 5 天，依序賣 65 折、8 折、9 折，賣完就恢復原價；部分尖峰車次不提供早鳥或沒有 65 折。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.thsrc.com.tw/ArticleContent/7039d17d-1463-4c14-ad93-4d491dedcad5",
+            "title": "台灣高鐵｜早鳥優惠",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知；適用車次表每月公告。"
+          }
+        },
+        {
+          "text": "大專院校在學學生可買指定車次標準車廂對號座的大學生優惠票（5 折、75 折或 88 折），乘車要帶本人有效學生證正本備查。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.thsrc.com.tw/ArticleContent/caa6fac8-b875-4ad6-b1e6-96c2902d12a6",
+            "title": "台灣高鐵｜票價產品一覽表",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知。"
+          }
+        },
+        {
+          "text": "加入免費的 TGo 會員，購票乘車可累點，點數可折抵票價；當年度累積的點數須在次年底前用完。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.thsrc.com.tw/ArticleContent/49a66775-e16b-48cc-865a-63649d37634a",
+            "title": "台灣高鐵｜TGo 點數屆期與折抵公告",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "low",
+            "note": "官網被擋，僅由搜尋摘要得知。累點與折抵比例只查到較舊的新聞稿（每 20 元 1 點、300 點折 60 元），現行比例未能確認，故不寫數字並降為 low。"
+          }
+        }
+      ],
+      "stacking": [
+        "步驟 1：先看是否買得到早鳥或大學生優惠票，並以 TGo 會員身分購票累點。",
+        "步驟 2：用 T-EX App 或官網訂票，以信用卡或行動支付付款。",
+        "步驟 3：使用對交通或高鐵有回饋的信用卡。",
+        "步驟 4：官方購票管道沒有導購平台可疊。"
+      ]
+    },
+    {
+      "channelId": "cpc",
+      "program": "台灣中油會員自 2026-09-01 起以中油 Pay 為主要申辦與使用方式，實體會員卡申辦酌收 50 元。加油實付滿 50 元可累點，官方條款載每 5,000 點折 25 元加油消費，或每 100 點折 1 元複合商店、洗車、快保消費。自助加油不累點也不能折點。（官網被擋，皆為搜尋摘要。）",
+      "ownPay": "中油 Pay（App，綁信用卡付款並整合會員點數；官方稱以中油 Pay 支付可享點數加倍）。",
+      "tips": [
+        {
+          "text": "自助加油汽油每公升折 0.8 元，但自助加油不適用會員點數累積與折抵；人工島加油才累點。兩種擇一，依自己在意現折或點數決定。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://vipmbr.cpc.com.tw/pay/faq.pdf",
+            "title": "台灣中油｜中油 Pay 使用 FAQ",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知。「自助加油不累點」出自 FAQ 與會員條款；每公升 0.8 元的折扣出自中油捷利卡頁與較早的新聞稿，現行金額請以加油站公告為準。"
+          }
+        },
+        {
+          "text": "會員點數每 5,000 點可折 25 元加油消費，或每 100 點折 1 元用在複合商店、洗車與快保；單次加油實付滿 50 元才開始累點。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://vipmbr.cpc.com.tw/pay/faq.pdf",
+            "title": "台灣中油｜中油 Pay 使用 FAQ 與會員約定條款",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知。"
+          }
+        },
+        {
+          "text": "還沒有會員卡的人直接下載中油 Pay 註冊即可，不必花 50 元辦實體卡；官方表示用中油 Pay 支付加油可享點數加倍回饋。",
+          "validFrom": "2026-09-01",
+          "validUntil": null,
+          "source": {
+            "url": "https://www.cpc.com.tw/News_Content.aspx?n=30&s=112364",
+            "title": "台灣中油｜實體會員卡新制 9/1 上路",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網被擋，僅由搜尋摘要得知；點數加倍的倍數與期間未查得。"
+          }
+        }
+      ],
+      "stacking": [
+        "步驟 1：用中油 Pay 或會員卡累點（人工島），或改走自助加油拿每公升現折。",
+        "步驟 2：以中油 Pay 綁定的信用卡付款。",
+        "步驟 3：使用對加油有回饋或降價的信用卡（例如中油聯名卡）。",
+        "步驟 4：加油站消費沒有導購平台可疊。"
+      ]
+    },
+    {
+      "channelId": "transit",
+      "program": "通勤族的制度性優惠主要是各生活圈的 TPASS 定期票（例如基北北桃都會通 1,200 元、連續 30 日不限次數），以及 TPASS 2.0 公共運輸常客優惠回饋（需先登錄記名卡）。悠遊卡可透過悠遊聯名卡或帳戶連結自動加值。一卡通官網本環境被擋，未收錄。",
+      "ownPay": "悠遊卡（含悠遊聯名卡自動加值、SuperCard）、悠遊付（可購買定期票、乘車碼）；一卡通未查核。",
+      "tips": [
+        {
+          "text": "每月在雙北桃基通勤車資超過 1,200 元，就買基北北桃都會通定期票：1,200 元，從第一次刷卡啟用當天起連續 30 日有效；購買設定後要在 30 日內啟用。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.easycard.com.tw/easycard?cls=1682492497&id=1683186954",
+            "title": "悠遊卡公司｜基北北桃都會通",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "由基隆市政府、臺北市政府、新北市政府及桃園市政府共同推出基北北桃1200定期票。",
+            "note": "同頁載「票價 1200元」「有效期限為自啟用當日(含)起算【連續30日】截止」；頁面未載方案結束日。"
+          }
+        },
+        {
+          "text": "沒買月票的常客，把記名悠遊卡到悠遊卡公司網站的「公共運輸常客優惠回饋專區」登錄，才有資格領 TPASS 2.0 常客回饋金；每人最多登錄 5 張本人記名卡，每卡登錄一次即可。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.easycard.com.tw/easycard?cls=1736413647&id=1736753390",
+            "title": "悠遊卡公司｜TPASS 2.0 常客優惠",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "每人最多可同時登錄5張本人記名卡片，每卡限登錄1次",
+            "note": "頁面載實施期間「即日起至回饋措施結束止」，回饋級距在附件，本次未讀附件，未收錄回饋比例；以公路局 TPASS 官網公告為準。"
+          }
+        },
+        {
+          "text": "悠遊聯名卡具備自動加值功能；一般悠遊卡也能連結本人的悠遊付帳戶或指定銀行存款帳戶後自動加值。搭車免排隊加值，用聯名卡時車資還能計入信用卡帳單。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.easycard.com.tw/easycards?cls=1560149426",
+            "title": "悠遊卡公司｜悠遊聯名卡介紹",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "悠遊聯名卡由發卡銀行與悠遊卡股份有限公司合作發行，最大特色就是具備「自動加值（Autoload）」功能",
+            "note": "自動加值是否享信用卡回饋依各發卡銀行規定。"
+          }
+        }
+      ],
+      "stacking": [
+        "步驟 1：先判斷買 TPASS 定期票是否划算；不買月票就登錄記名卡領 TPASS 2.0 常客回饋。",
+        "步驟 2：悠遊卡設定自動加值（悠遊聯名卡或帳戶連結），或用悠遊付購買定期票。",
+        "步驟 3：使用自動加值或交通類別有回饋的信用卡。",
+        "步驟 4：大眾運輸沒有導購平台可疊。"
+      ]
+    }
+  ],
+  "blockedHosts": [
+    "www.openpoint.com.tw",
+    "group.openpoint.com.tw",
+    "www.uniopen.com",
+    "www.family.com.tw",
+    "www.pluspay.com.tw",
+    "member.pxmart.com.tw",
+    "www.pxpay.com.tw",
+    "marketing.pxpayplus.com",
+    "www.carrefour.com.tw",
+    "www.costco.com.tw",
+    "www.watsons.com.tw",
+    "www.cosmed.com.tw",
+    "www.poya.com.tw",
+    "www.skm.com.tw",
+    "www.sogo.com.tw",
+    "www.mcdonalds.com",
+    "www.starbucks.com.tw",
+    "www.thsrc.com.tw",
+    "tgo.thsrc.com.tw",
+    "www.cpc.com.tw",
+    "www.i-pass.com.tw",
+    "www.motc.gov.tw",
+    "www.thb.gov.tw",
+    "www.metro.taipei"
+  ],
+  "researchNotes": "查核日 2026-12-23。本環境可讀的官方網域只有 7-11.com.tw、icashpay.com.tw、pxmart.com.tw、pxpayplus.com、easycard.com.tw，這些來源的條目為 method=page；其餘商家官網被網路政策擋下，只能用限定官方網域的 WebSearch 摘要，method=search、confidence 最高 medium。未收錄或刻意不寫數字的項目：(1) 全聯福利點的累積與折抵比例、全點規則：官網常見問題頁的答案內容與卡友日活動細則頁讀不出內文。(2) OPENPOINT 的 1 點折 1 元與點數效期：openpoint.com.tw 被擋，只寫在 7-ELEVEN 的 program 並註明為搜尋摘要；官方 0.33% 倍率公告期間到 2026-12-31，2027 年倍率未查得。(3) 全家點數效期、全盈+PAY 加倍贈點：官方頁面說法未能確認或屬短期活動。(4) 家樂福錢包、每月會員日：查到的活動期間已過。(5) 新光三越各卡別累點比例、SOGO 的 HAPPY GO 折抵比例：官方頁面說法不一。(6) 麥當勞點點卡：官方網域搜尋不到現行說明。(7) 高鐵 TGo 累兌比例：只有較舊新聞稿。(8) 一卡通自動加值與 TPASS 2.0 回饋級距：i-pass.com.tw 與公路局網站被擋，附件未讀。多數權益於 2026-12-31 到期，官方尚未公告 2027 年內容者已在各筆 note 註明。"
+}
