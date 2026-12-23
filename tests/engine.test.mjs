@@ -87,6 +87,18 @@ test('rank：只看我有的卡', () => {
   const list = rank(cards, idx.get('pxmart'), { today: T, amount: 1000, owned: new Set(['b']) });
   assert.deepEqual(list.map((x) => x.owner.id), ['b']);
 });
+test('excludeChannels：條款排除的通路或類別不適用，連同一般消費回退也擋下', () => {
+  assert.equal(matchLevel(R({ channels: ['cat-general'], excludeChannels: ['pxmart'] }), idx.get('pxmart')), -1);
+  assert.equal(matchLevel(R({ channels: ['cat-general'], excludeChannels: ['cat-supermarket'] }), idx.get('pxmart')), -1);
+  assert.equal(matchLevel(R({ channels: ['cat-general'], excludeChannels: ['cat-supermarket'] }), idx.get('cat-general')), 0);
+  assert.equal(matchLevel(R({ channels: ['cat-general'], excludeChannels: [] }), idx.get('pxmart')), 2);
+});
+test('rank：可排除需達成條件的回饋', () => {
+  const cs = [{ id: 'x', issuer: 'X', name: 'x', rewards: [R({ id: 'x1', rate: 6, audience: 'condition' }), R({ id: 'x2', rate: 1 })] }];
+  assert.equal(rank(cs, idx.get('pxmart'), { today: T, amount: 1000 })[0].reward.id, 'x1');
+  assert.equal(rank(cs, idx.get('pxmart'), { today: T, amount: 1000, noCondition: true })[0].reward.id, 'x2');
+});
+
 test('upcoming：列出尚未生效者', () => {
   assert.deepEqual(upcoming(cards, idx.get('pxmart'), T).map((x) => x.reward.id), ['d2']);
 });
@@ -104,6 +116,19 @@ test('accountInterest：分級距計息，重疊區間取最高', () => {
   assert.equal(accountInterest(acct, 0, T).interest, 0);
   assert.equal(headlineRate(acct, T), 3);
   assert.equal(headlineRate(acct, T, { includeNew: false }), 1.5);
+});
+
+test('accountInterest：短期優惠只計入優惠月數，起點 100001 的級距可銜接', () => {
+  const acct = { tiers: [
+    { rate: 12, from: 0, upTo: 100000, audience: 'new', durationMonths: 1, validFrom: null, validUntil: null },
+    { rate: 2.4, from: 100001, upTo: 200000, audience: 'new', durationMonths: 1, validFrom: null, validUntil: null },
+    { rate: 1.2, from: 0, upTo: null, audience: 'all', validFrom: null, validUntil: null },
+  ] };
+  // 10 萬：首月 12%（1000 元）＋其餘 11 個月 1.2%（1100 元）
+  assert.equal(accountInterest(acct, 100000, T).interest, 2100);
+  // 20 萬：首月 (12000+2400)/12=1200，其餘 11 個月 2400*11/12=2200
+  assert.equal(accountInterest(acct, 200000, T).interest, 3400);
+  assert.equal(accountInterest(acct, 100000, T, { includeNew: false }).interest, 1200);
 });
 
 test('searchChannels：名稱與別名、不分大小寫', () => {

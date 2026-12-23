@@ -1054,6 +1054,27 @@
    ]
   },
   {
+   "id": "pi-wallet",
+   "name": "Pi 拍錢包付款",
+   "category": "cat-mobilepay",
+   "kind": "both",
+   "aliases": [
+    "Pi 拍錢包",
+    "Pi錢包",
+    "拍錢包"
+   ]
+  },
+  {
+   "id": "esun-kumamon-japan-stores",
+   "name": "玉山熊本熊卡指定日本商店（Suica 儲值、唐吉軻德、松本清、BicCamera、UNIQLO 等）",
+   "category": "cat-overseas",
+   "kind": "both",
+   "aliases": [
+    "熊本熊指定日本商店",
+    "日本指定商店"
+   ]
+  },
+  {
    "id": "thailand",
    "name": "泰國當地消費",
    "category": "cat-overseas",
@@ -1108,6 +1129,52 @@
     "寵物醫院",
     "寵物公園",
     "東森寵物"
+   ]
+  },
+  {
+   "id": "gogoro-network",
+   "name": "Gogoro Network 充電",
+   "category": "cat-fuel",
+   "kind": "both",
+   "aliases": [
+    "Gogoro 換電",
+    "Gogoro 電池資費",
+    "GoStation"
+   ]
+  },
+  {
+   "id": "tesla-charging",
+   "name": "特斯拉充電",
+   "category": "cat-fuel",
+   "kind": "both",
+   "aliases": [
+    "Tesla 充電",
+    "特斯拉超充",
+    "超級充電站"
+   ]
+  },
+  {
+   "id": "scooter-sharing-goshare-wemo",
+   "name": "共享機車（GoShare、WeMo Scooter）",
+   "category": "cat-transport",
+   "kind": "both",
+   "aliases": [
+    "GoShare",
+    "WeMo",
+    "威摩",
+    "共享機車"
+   ]
+  },
+  {
+   "id": "taishin-pay",
+   "name": "台新Pay／台新Pay+ 付款",
+   "category": "cat-mobilepay",
+   "kind": "both",
+   "aliases": [
+    "台新Pay",
+    "台新Pay+",
+    "Taishin Pay",
+    "Richart Life 支付"
    ]
   }
  ]

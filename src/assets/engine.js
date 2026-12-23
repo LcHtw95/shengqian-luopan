@@ -44,6 +44,9 @@ export function buildIndex(channelsDoc) {
  * 0＝指名該通路；1＝該通路所屬類別；2 以上＝回退類別（例如國內一般消費）；-1＝不適用。
  */
 export function matchLevel(reward, target) {
+  // 明確排除：條款寫明不適用此通路（或它所屬的整個類別）。回退類別（例如一般消費）被排除時也不適用。
+  const ex = reward.excludeChannels;
+  if (ex && ex.length && target.chain.some((id) => ex.includes(id))) return -1;
   let best = -1;
   target.chain.forEach((id, i) => {
     if (reward.channels.includes(id) && (best === -1 || i < best)) best = i;
@@ -82,7 +85,7 @@ const CONF = { high: 0, medium: 1, low: 2 };
  * 回傳陣列：{ owner, reward, level, est, status, alternatives[] }，由高到低。
  */
 export function rank(owners, target, opts) {
-  const { today, amount = 1000, includeNew = false, owned = null } = opts;
+  const { today, amount = 1000, includeNew = false, owned = null, noCondition = false } = opts;
   const out = [];
   for (const owner of owners) {
     if (owned && owned.size && !owned.has(owner.id)) continue;
@@ -92,6 +95,7 @@ export function rank(owners, target, opts) {
       if (level < 0) continue;
       if (!isLive(reward, today)) continue;
       if (!includeNew && reward.audience === 'new') continue;
+      if (noCondition && reward.audience === 'condition') continue;
       const est = estimate(reward, amount);
       cands.push({ owner, reward, level, est, status: validity(reward, today) });
     }
@@ -131,24 +135,35 @@ export function upcoming(owners, target, today) {
 
 /** 活存利息試算：依級距計算一年利息（稅前、單利估算）。 */
 export function accountInterest(account, balance, today, { includeNew = true } = {}) {
-  const tiers = (account.tiers || []).filter((t) => isLive(t, today) && (includeNew || t.audience !== 'new'));
-  if (!tiers.length) return { interest: 0, effective: 0, used: [] };
+  const live = (account.tiers || []).filter((t) => isLive(t, today) && (includeNew || t.audience !== 'new'));
+  if (!live.length || !(balance > 0)) return { interest: 0, effective: 0 };
+  // 短期優惠（durationMonths）只計入優惠月數，其餘月份改用沒有月數限制的級距
+  let total = 0;
+  for (let m = 1; m <= 12; m++) {
+    total += annualByTiers(live.filter((t) => !t.durationMonths || m <= t.durationMonths), balance) / 12;
+  }
+  const interest = Math.round(total);
+  return { interest, effective: Math.round((total / balance) * 10000) / 100 };
+}
+
+function annualByTiers(tiers, balance) {
+  if (!tiers.length) return 0;
   // 同一金額區間取最高利率
   const points = new Set([0, balance]);
   for (const t of tiers) { points.add(Math.min(t.from, balance)); if (t.upTo != null) points.add(Math.min(t.upTo, balance)); }
   const xs = [...points].sort((a, b) => a - b);
   let interest = 0;
-  const used = new Set();
   for (let i = 0; i < xs.length - 1; i++) {
     const lo = xs[i], hi = xs[i + 1];
     if (hi <= lo) continue;
     let best = null;
     for (const t of tiers) {
-      if (t.from <= lo && (t.upTo == null || t.upTo >= hi)) if (!best || t.rate > best.rate) best = t;
+      // 級距起點常寫成 100001（十萬零一元起），以 from-1 容許這種寫法
+      if (Math.max(0, t.from - 1) <= lo && (t.upTo == null || t.upTo >= hi)) if (!best || t.rate > best.rate) best = t;
     }
-    if (best) { interest += (hi - lo) * best.rate / 100; used.add(best); }
+    if (best) interest += (hi - lo) * best.rate / 100;
   }
-  return { interest: Math.round(interest), effective: balance > 0 ? Math.round((interest / balance) * 10000) / 100 : 0, used: [...used] };
+  return interest;
 }
 
 /** 帳戶的最高現行年利率（供排序）。 */

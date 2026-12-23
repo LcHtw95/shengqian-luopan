@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildIndex, rank, upcoming, validity, isLive, todayTaipei, fmtDate, fmtRate, fmtMoney, headlineRate, daysBetween } from './src/assets/engine.js';
+import { buildIndex, rank, upcoming, validity, isLive, todayTaipei, fmtDate, fmtRate, fmtMoney, headlineRate, daysBetween, accountInterest } from './src/assets/engine.js';
 import { esc, resultsList, rewardRow, sourceLine, validityBadge, confidenceLabel } from './src/assets/render.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -142,6 +142,7 @@ function finderBox(ctx, target) {
     <legend class="sr">篩選條件</legend>
     <label><input id="f-owned" type="checkbox"> 只看我有的卡</label>
     <label><input id="f-new" type="checkbox"> 包含新戶限定優惠</label>
+    <label><input id="f-nocond" type="checkbox"> 不看需達成資格或任務的優惠</label>
   </fieldset>
 </form>`;
 }
@@ -305,7 +306,7 @@ ${c.notes?.length ? `<h2>注意事項</h2><ul class="plain">${c.notes.map((n) =>
 // ---------- 數位帳戶 ----------
 {
   const ctx = mk('accounts/');
-  const sorted = [...accounts].sort((a, b) => headlineRate(b, TODAY) - headlineRate(a, TODAY));
+  const sorted = [...accounts].sort((a, b) => accountInterest(b, 100000, TODAY).interest - accountInterest(a, 100000, TODAY).interest);
   const body = `${crumbs(ctx, [['', '首頁'], [null, '數位帳戶']])}
 <h1>數位帳戶與高利活存比較</h1>
 <p class="lead">比較 ${accounts.length} 個帳戶的活存利率級距、適用金額、條件與期限。高利活存多半有金額上限、期間或任務條件，請看清楚再搬錢。</p>
@@ -313,14 +314,15 @@ ${c.notes?.length ? `<h2>注意事項</h2><ul class="plain">${c.notes.map((n) =>
   <div class="field"><label for="a-balance">預計存入金額（元）</label><input id="a-balance" type="number" inputmode="numeric" min="0" step="1000" value="100000"></div>
   <label><input id="a-new" type="checkbox" checked> 包含新戶限定利率</label>
 </form>
-<p class="muted" id="acct-note">依存入 ${fmtMoney(100000)} 估算一年的稅前利息（假設利率與條件全年不變，實際多為短期活動）。</p>
+<p class="muted" id="acct-note">依存入 ${fmtMoney(100000)} 放一年估算稅前利息。</p>
+<p class="muted small">估算方式：短期優惠只計入優惠月數，其餘月份改用該帳戶其他現行利率；假設任務條件都有達成、活動到期後利率不變。實際利息以銀行計算為準。</p>
 <div class="table-wrap"><table class="accounts" id="acct-table">
 <thead><tr><th scope="col">帳戶</th><th scope="col">最高年利率</th><th scope="col">估算一年利息</th><th scope="col">利率級距與條件</th></tr></thead>
 <tbody>${sorted.map((a) => `<tr data-account="${a.id}">
   <th scope="row"><strong>${esc(a.bank)}</strong><br>${esc(a.name)}<br><a href="${esc(a.officialUrl)}" target="_blank" rel="noopener nofollow">官方頁 ↗</a></th>
   <td class="num" data-cell="rate">${esc(fmtRate(headlineRate(a, TODAY)))}</td>
-  <td class="num" data-cell="interest">—</td>
-  <td><ul class="tiers">${a.tiers.map((t) => `<li data-reward><b>${esc(fmtRate(t.rate))}</b>　${esc(tierRange(t))}${t.audience === 'new' ? ' <span class="chip warn">限新戶</span>' : ''}${t.audience === 'condition' ? ' <span class="chip">需達成條件</span>' : ''} ${validityBadge(t, TODAY)}${t.condition ? `<br><span class="muted">${esc(t.condition)}</span>` : ''}${sourceLine(t)}</li>`).join('')}</ul>
+  <td class="num" data-cell="interest">${(() => { const r = accountInterest(a, 100000, TODAY); return r.interest ? `${esc(fmtMoney(r.interest))}<br><small>約 ${esc(fmtRate(r.effective))}</small>` : '—'; })()}</td>
+  <td><ul class="tiers">${a.tiers.map((t) => `<li data-reward><b>${esc(fmtRate(t.rate))}</b>　${esc(tierRange(t))}${t.audience === 'new' ? ' <span class="chip warn">限新戶</span>' : ''}${t.audience === 'condition' ? ' <span class="chip">需達成條件</span>' : ''}${t.durationMonths ? ` <span class="chip warn">限前 ${t.durationMonths} 個月</span>` : ''} ${validityBadge(t, TODAY)}${t.condition ? `<br><span class="muted">${esc(t.condition)}</span>` : ''}${sourceLine(t)}</li>`).join('')}</ul>
   ${perks(a)}</td>
 </tr>`).join('')}</tbody></table></div>
 <h2>看利率之前先知道</h2>
@@ -522,7 +524,7 @@ const siteData = {
   channels: channelsDoc,
   cards: cards.map((c) => ({ id: c.id, issuer: c.issuer, name: c.name, rewards: c.rewards.map(slimReward) })),
   payments: payments.map((p) => ({ id: p.id, name: p.name, rewards: (p.rewards || []).map(slimReward) })),
-  accounts: accounts.map((a) => ({ id: a.id, tiers: a.tiers.map((t) => ({ rate: t.rate, from: t.from, upTo: t.upTo, audience: t.audience, validFrom: t.validFrom, validUntil: t.validUntil })) })),
+  accounts: accounts.map((a) => ({ id: a.id, tiers: a.tiers.map((t) => ({ rate: t.rate, from: t.from, upTo: t.upTo, audience: t.audience, validFrom: t.validFrom, validUntil: t.validUntil, durationMonths: t.durationMonths || null })) })),
 };
 writeFileSync(join(dist, 'data/site-data.json'), JSON.stringify(siteData));
 if (!SPA) {

@@ -55,6 +55,13 @@ export function validateDoc(doc, file = '') {
     if (!isStr(r.title)) err(`${p}.title`, '必填');
     if (!Array.isArray(r.channels) || r.channels.length === 0) err(`${p}.channels`, '至少一個');
     for (const c of r.channels || []) if (!knownIds.has(c) && !extraIds.has(c)) err(`${p}.channels`, `未知通路 id「${c}」（請用 channels.json 的 id 或加到 newChannels）`);
+    if (r.excludeChannels !== undefined) {
+      if (!Array.isArray(r.excludeChannels)) err(`${p}.excludeChannels`, '必須是陣列');
+      else for (const c of r.excludeChannels) {
+        if (!knownIds.has(c) && !extraIds.has(c)) err(`${p}.excludeChannels`, `未知通路 id「${c}」`);
+        if ((r.channels || []).includes(c)) err(`${p}.excludeChannels`, `「${c}」同時出現在 channels 與 excludeChannels`);
+      }
+    }
     if (typeof r.rate !== 'number' || !(r.rate >= 0) || r.rate > 100) err(`${p}.rate`, '必須是 0–100 的數字（%）');
     if (r.baseRate != null && typeof r.baseRate !== 'number') err(`${p}.baseRate`, '數字或 null');
     const cap = r.cap;

@@ -103,13 +103,14 @@ function startFinder() {
 async function initFinder(finder) {
   const data = await loadData();
   const index = buildIndex(data.channels);
-  const q = $('#f-q'), sel = $('#f-channel'), amt = $('#f-amount'), own = $('#f-owned'), neu = $('#f-new'), sug = $('#f-suggest');
+  const q = $('#f-q'), sel = $('#f-channel'), amt = $('#f-amount'), own = $('#f-owned'), neu = $('#f-new'), noc = $('#f-nocond'), sug = $('#f-suggest');
   const onChannelPage = !!finder.dataset.channel;
   let current = finder.dataset.channel || '';
   const saved = store.get('luopan.finder', {});
   if (saved.amount > 0) amt.value = saved.amount;
   own.checked = !!saved.owned && owned.size > 0;
   neu.checked = !!saved.includeNew;
+  noc.checked = !!saved.noCondition;
 
   const go = (id) => {
     if (!id) return;
@@ -120,8 +121,8 @@ async function initFinder(finder) {
     const target = index.get(current);
     if (!target) return;
     const amount = Math.max(1, Math.round(Number(amt.value) || 1000));
-    store.set('luopan.finder', { amount, owned: own.checked, includeNew: neu.checked });
-    const opts = { today: TODAY, amount, includeNew: neu.checked, owned: own.checked ? owned : null };
+    store.set('luopan.finder', { amount, owned: own.checked, includeNew: neu.checked, noCondition: noc.checked });
+    const opts = { today: TODAY, amount, includeNew: neu.checked, noCondition: noc.checked, owned: own.checked ? owned : null };
     const cardList = rank(data.cards, target, opts);
     const payList = rank(data.payments, target, { ...opts, owned: null });
     const cctx = { today: TODAY, amount, ownerHref: (id) => href(`cards/${id}/`), kind: 'card' };
@@ -143,7 +144,7 @@ async function initFinder(finder) {
   };
 
   sel.addEventListener('change', () => go(sel.value));
-  for (const el of [amt, own, neu]) el.addEventListener('input', () => { if (current) render(); });
+  for (const el of [amt, own, neu, noc]) el.addEventListener('input', () => { if (current) render(); });
   finder.addEventListener('submit', (e) => { e.preventDefault(); const f = searchChannels(index, q.value)[0]; if (q.value.trim() && f) { hide(); go(f.id); } });
 
   let active = -1;
@@ -200,7 +201,7 @@ function startCalc() {
       return { tr, interest: res.interest, head };
     });
     rows.sort((x, y) => y.interest - x.interest || y.head - x.head).forEach((r) => tbody.appendChild(r.tr));
-    $('#acct-note').textContent = `依存入 ${fmtMoney(balance)} 估算一年的稅前利息（假設利率與條件全年不變，實際多為短期活動）。${includeNew ? '' : '已排除新戶限定利率。'}`;
+    $('#acct-note').textContent = `依存入 ${fmtMoney(balance)} 放一年估算稅前利息。${includeNew ? '' : '已排除新戶限定利率。'}`;
   };
   bal.addEventListener('input', run); neu.addEventListener('input', run);
   run();

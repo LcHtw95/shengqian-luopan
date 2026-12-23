@@ -40,11 +40,12 @@ export function sourceLine(rec) {
   const s = rec.source;
   if (!s) return '';
   const c = confidenceLabel(s);
-  const period = rec.validFrom || rec.validUntil
-    ? `${rec.validFrom ? esc(fmtDate(rec.validFrom)) : ''}–${rec.validUntil ? esc(fmtDate(rec.validUntil)) : '未載明'}`
+  const period = rec.validFrom && rec.validUntil ? `期間 ${esc(fmtDate(rec.validFrom))}–${esc(fmtDate(rec.validUntil))}`
+    : rec.validUntil ? `至 ${esc(fmtDate(rec.validUntil))} 止`
+    : rec.validFrom ? `${esc(fmtDate(rec.validFrom))} 起，官方未載明結束日`
     : '官方未載明期限';
   return `<p class="src"><span class="conf ${c.cls}">${esc(c.text)}</span>` +
-    `<span>期間 ${period}</span><span>查核 ${esc(fmtDate(s.verifiedAt))}</span>` +
+    `<span>${period}</span><span>查核 ${esc(fmtDate(s.verifiedAt))}</span>` +
     `<a href="${esc(s.url)}" target="_blank" rel="noopener nofollow">官方來源：${esc(s.title)} ↗</a></p>`;
 }
 

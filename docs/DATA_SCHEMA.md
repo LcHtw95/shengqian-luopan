@@ -191,3 +191,9 @@
 ```
 
 - **嚴禁**個股、個別基金或 ETF 的買賣建議、目標價、推薦標的；也不寫保險商品推介。只能是制度、費用、利率、稅務門檻等事實。
+
+## 補充欄位（整理階段加入）
+
+- reward 的 `excludeChannels`（選填，通路或類別 id 陣列）：條款**明確寫出不適用**的通路或類別。查詢器遇到被排除的通路時，這筆回饋不會出現（即使它是以 `cat-general` 回退適用）。只在官方文字明確排除時才填；同一個 id 不可同時出現在 `channels`。
+- account tier 的 `durationMonths`（選填，整數）：優惠只給開戶或達成條件後的前幾個月時填寫。利息試算只會把這個利率計入這幾個月。合併腳本會嘗試從 `condition` 文字推得，明確填寫者優先。
+- 所有會顯示給讀者的文字（title、summary、cap.text、requirements、paymentNote、exclusions、condition、notes、tips、body）不得出現資料欄位名稱或整理過程的說明，這類說明請寫在 `source.note`。

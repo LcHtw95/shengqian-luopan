@@ -1,0 +1,1008 @@
+{
+  "kind": "cards",
+  "cards": [
+    {
+      "id": "ctbc-linepay",
+      "issuer": "中國信託銀行",
+      "name": "LINE Pay 信用卡",
+      "networks": [
+        "Visa"
+      ],
+      "annualFee": "首年免年費；卡片成功綁定 LINE Pay 或申請電子帳單期間免年費（綁定免年費優惠期間 2026/1/1～2026/12/31）。",
+      "rewardCurrency": "LINE POINTS（1 點折 1 元）",
+      "summary": "國內外一般消費 1%、國外實體店 2.8% 的 LINE POINTS 卡",
+      "officialUrl": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/LINEPay/index.html",
+      "notes": [
+        "卡片必須綁定台灣 LINE Pay 帳號才會回饋；未綁定或取消綁定期間的消費沒有點數。",
+        "透過 LINE Pay 付款並用 LINE POINTS 折抵時，回饋以折抵後的金額計算。",
+        "基本回饋約在商店請款後 5 個營業日入點；回饋點數效期 180 天。",
+        "官網另有百大品牌加碼（最高 16%），各品牌期間與每月上限不同，本站未逐一收錄。",
+        "現行回饋計劃適用至 2026/12/31；查核日尚未在官網讀到 2027 年版本。"
+      ],
+      "rewards": [
+        {
+          "id": "ctbc-linepay-general",
+          "title": "國內外一般消費 1%",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "unknown",
+            "amount": null,
+            "period": null,
+            "text": "官方頁未載明回饋上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "卡片須綁定台灣 LINE Pay 帳號"
+          ],
+          "needRegistration": false,
+          "paymentNote": "實體卡刷卡或以 LINE Pay 綁定本卡支付皆可。",
+          "exclusions": "不含中國信託公告的「不回饋交易項目」；分期交易不回饋。",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/LINEPay/notice.html",
+            "title": "中國信託LINE Pay卡：回饋計劃",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "商店加碼之回饋率含原中國信託LINE Pay卡國內外一般消費1%回饋或國外實體商店消費最高2.8%",
+            "note": "同頁回饋率表格載明 LINE Pay信用卡國內外一般消費 1%，適用期間 2026/7/1~2026/12/31。"
+          }
+        },
+        {
+          "id": "ctbc-linepay-overseas-base",
+          "title": "海外一般消費（含海外網購）1%",
+          "channels": [
+            "cat-overseas"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "unknown",
+            "amount": null,
+            "period": null,
+            "text": "官方頁未載明回饋上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "卡片須綁定台灣 LINE Pay 帳號",
+            "海外網路交易、條碼支付或第三方支付只有 1%，不適用實體店加碼"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含中國信託公告的「不回饋交易項目」；分期交易不回饋。",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/LINEPay/notice.html",
+            "title": "中國信託LINE Pay卡：回饋計劃",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "網路交易、除前述韓國指定商店外之條碼支付或第三方支付不列入消費計算。"
+          }
+        },
+        {
+          "id": "ctbc-linepay-overseas-store",
+          "title": "國外實體商店 2.8%",
+          "channels": [
+            "japan",
+            "korea",
+            "overseas-other"
+          ],
+          "rate": 2.8,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "unknown",
+            "amount": null,
+            "period": null,
+            "text": "官方頁未載明回饋上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "限信用卡（簽帳金融卡僅 1%）",
+            "須為國外面對面交易：實體卡、Apple Pay、Google Pay、Samsung Pay",
+            "韓國 LINE Pay 指定商店以 LINE Pay 綁本卡掃碼也適用",
+            "卡片須綁定台灣 LINE Pay 帳號"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限實體卡或 Apple Pay／Google Pay／Samsung Pay 於國外實體店感應；海外網購與一般條碼支付不適用。",
+          "exclusions": "不含中國信託公告的「不回饋交易項目」；分期交易不回饋。",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/LINEPay/notice.html",
+            "title": "中國信託LINE Pay卡：回饋計劃",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "國外實體商店加碼最高2.8%回饋(含國內外一般消費1%+國外實體商店加碼1.8%)：本回饋限信用卡交易"
+          }
+        },
+        {
+          "id": "ctbc-linepay-ipass-transit",
+          "title": "一卡通搭大眾運輸 1%",
+          "channels": [
+            "transit",
+            "tra"
+          ],
+          "rate": 1.0,
+          "baseRate": null,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明回饋點數無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "使用已綁定 LINE Pay 的卡片本身的一卡通功能扣款",
+            "當月大眾運輸累積每滿 100 元回饋 1 點",
+            "適用捷運輕軌、台鐵、公車客運、公共自行車、渡輪；高鐵與計程車除外",
+            "正卡與附卡、信用卡與簽帳金融卡分開累計"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限卡片一卡通功能；Hami Pay 等行動支付的一卡通交易不適用。",
+          "exclusions": "高鐵、計程車不適用。",
+          "audience": "all",
+          "validFrom": "2026-01-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/LINEPay/index.html",
+            "title": "中國信託銀行LINE Pay卡",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "活動期間內如當月份累積消費每滿新臺幣100元，可獲得LINE POINT 1%回饋，回饋點數無上限。",
+            "note": "引句取自首頁「一卡通1%回饋注意事項」，該處載明活動期間 2026/1/1～2026/12/31；首頁主視覺另標 2026/7/1~2026/12/31，到期日一致。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ctbc-allme",
+      "issuer": "中國信託銀行",
+      "name": "ALL ME 卡",
+      "networks": [
+        "Mastercard"
+      ],
+      "annualFee": "首年免年費；年費正卡 1,800 元、附卡 900 元。卡片成功綁定 Hami Pay 或 Pi 拍錢包享免年費（優惠期間 2026/1/1～2026/12/31）。",
+      "rewardCurrency": "ALL ME 點（1 點＝1 元，可轉為 Hami Point 或 Pi 拍錢包 P 幣）",
+      "summary": "超商、指定電商與電信通路最高 3% 的數位生活卡",
+      "officialUrl": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/ALLME/index.html",
+      "notes": [
+        "指定通路的加碼每戶每月合計最多 300 點；超商因屬銀行不回饋項目，3% 全數算在加碼額度內（約 1 萬元消費即滿額）。",
+        "消費日須在活動期間內，且廠商請款入帳日須在 2027/1/15 前。",
+        "ALL ME 點效期為發放日起 6 個月（計至該月月底）。",
+        "含菸品的交易整筆不回饋；代收、遊戲點卡、儲值卡等品項依商店公告。",
+        "現行回饋計劃適用至 2026/12/31；查核日尚未在官網讀到 2027 年版本。"
+      ],
+      "rewards": [
+        {
+          "id": "ctbc-allme-general",
+          "title": "國內外一般消費 1%",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明基本回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含中國信託公告的「不回饋交易項目」（四大超商一般刷卡屬不回饋項目）。",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/ALLME/index.html",
+            "title": "中國信託ALL ME卡",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "國內外一般消費享1%點數回饋無上限，國外實體商店消費享最高2.2%點數回饋"
+          }
+        },
+        {
+          "id": "ctbc-allme-overseas-base",
+          "title": "海外一般消費（含海外網購）1%",
+          "channels": [
+            "cat-overseas"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明基本回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "海外網路交易、條碼支付或第三方支付只有 1%"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含中國信託公告的「不回饋交易項目」。",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/ALLME/index.html",
+            "title": "中國信託ALL ME卡",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "網路交易、條碼支付或第三方支付恕不列入消費計算。"
+          }
+        },
+        {
+          "id": "ctbc-allme-overseas-store",
+          "title": "國外實體商店 2.2%",
+          "channels": [
+            "japan",
+            "korea",
+            "overseas-other"
+          ],
+          "rate": 2.2,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "須為國外面對面交易：實體卡、Apple Pay、Google Pay、Samsung Pay"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限實體卡或 Apple Pay／Google Pay／Samsung Pay 於國外實體店支付；網路交易與條碼支付不適用。",
+          "exclusions": "不含中國信託公告的「不回饋交易項目」。",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/ALLME/index.html",
+            "title": "中國信託ALL ME卡",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "國外實體商店消費享最高2.2%點數回饋(含國內外一般消費1%+國外實體商店加碼1.2%)無上限"
+          }
+        },
+        {
+          "id": "ctbc-allme-cvs",
+          "title": "四大超商掃碼支付 3%",
+          "channels": [
+            "seven-eleven",
+            "familymart",
+            "hilife",
+            "okmart"
+          ],
+          "rate": 3.0,
+          "baseRate": 0.0,
+          "cap": {
+            "type": "reward",
+            "amount": 300,
+            "period": "month",
+            "text": "通路加碼 1、2 合併每戶每月加碼上限 300 點（正附卡合併，以入帳日的日曆月計算）；超商 3% 全屬加碼，約消費 1 萬元達上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "須把 ALL ME 卡綁在 Pi 拍錢包或 Hami Pay，並以掃碼方式付款"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限 Pi 拍錢包或 Hami Pay 掃碼；直接刷實體卡或其他行動支付沒有回饋。",
+          "exclusions": "含菸品的交易整筆不回饋；代收、遊戲點卡、儲值卡等依商店公告。",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/ALLME/index.html",
+            "title": "中國信託ALL ME卡",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "通路加碼1：限於列表合作指定商店並以 Pi 拍錢包或Hami Pay掃碼交易。四大超商為本行不回饋項目，點數回饋為加碼回饋3%。"
+          }
+        },
+        {
+          "id": "ctbc-allme-scan-stores",
+          "title": "指定商店掃碼支付 3%",
+          "channels": [
+            "simplemart",
+            "watsons",
+            "cosmed",
+            "poya",
+            "taxi",
+            "tra",
+            "parking"
+          ],
+          "rate": 3.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "reward",
+            "amount": 300,
+            "period": "month",
+            "text": "通路加碼 1、2 合併每戶每月加碼上限 300 點（正附卡合併，以入帳日的日曆月計算）；此類通路加碼部分為 2%"
+          },
+          "minSpend": null,
+          "requirements": [
+            "須把 ALL ME 卡綁在 Pi 拍錢包或 Hami Pay，並以掃碼方式付款",
+            "限官網列表的合作商店：美廉社、屈臣氏、康是美、寶雅、嘟嘟房等；另含特力屋、全國電子、85度C、漢堡王等，完整名單見官網",
+            "計程車僅限台灣大車隊，其他車隊或叫車平台不在名單內",
+            "台鐵限火車站臨櫃與自動售票機交易",
+            "縣市路邊停車費、台北市路外公有停車費限用 Pi 拍錢包 App 內繳費功能"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限 Pi 拍錢包或 Hami Pay 掃碼支付。",
+          "exclusions": "部分門市或櫃位不支援掃碼，以現場公告為準；含菸品的交易整筆不回饋。",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/ALLME/promotions.html",
+            "title": "加碼回饋｜中國信託ALL ME卡",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "＊3%點數回饋限於列表合作指定商店以 Pi 拍錢包或Hami Pay掃碼交易。",
+            "note": "合作商店名單與「優惠期間：115/7/1～115/12/31」同頁載明；查核時逐一核對本筆掛載的通路均在名單內。"
+          }
+        },
+        {
+          "id": "ctbc-allme-online",
+          "title": "PChome 與中華電信集團指定通路 3%",
+          "channels": [
+            "pchome"
+          ],
+          "rate": 3.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "reward",
+            "amount": 300,
+            "period": "month",
+            "text": "通路加碼 1、2 合併每戶每月加碼上限 300 點（正附卡合併，以入帳日的日曆月計算）；此類通路加碼部分為 2%"
+          },
+          "minSpend": null,
+          "requirements": [
+            "適用 PChome 24h 購物、露天市集、PChome 旅遊，以及中華電信、神腦國際、Hami Video、KKBOX 等官網列出的指定通路",
+            "中華電信、神腦國際的回饋不含繳納電信費"
+          ],
+          "needRegistration": false,
+          "paymentNote": "直接刷卡，或綁定 Hami Pay、Pi 拍錢包、Apple Pay、Google Pay、Samsung Pay 支付。",
+          "exclusions": "分期消費不適用；繳電信費不適用。",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/ALLME/promotions.html",
+            "title": "加碼回饋｜中國信託ALL ME卡",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "＊3%點數回饋限以ALL ME卡刷卡或綁定至Hami Pay、 Pi 拍錢包、Apple Pay、Google Pay或Samsung Pay支付",
+            "note": "指定通路名單取自同頁圖片的替代文字（PCHome 24h購物、露天市集、PChome旅遊；中華電信、神腦國際、Hami Video、KKBOX 等）。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ctbc-uniopen",
+      "issuer": "中國信託銀行",
+      "name": "uniopen 聯名卡",
+      "networks": [
+        "Mastercard"
+      ],
+      "annualFee": "鈦金卡首年免年費（正卡 1,800 元、附卡 900 元），申請電子或行動帳單、或設定中信帳戶自動扣繳即享次年免年費；世界卡首年免年費（正附卡各 5,000 元），年新增消費滿 36 萬元免次年年費。",
+      "rewardCurrency": "OPENPOINT（1 點折 1 元）",
+      "summary": "統一集團消費 3% 起、海外實體店 3% 的 OPENPOINT 卡",
+      "officialUrl": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index/C_uniopen.html",
+      "notes": [
+        "核卡後須在中信銀行 App 把卡片連結 uniopen 會員，否則拿不到 OPENPOINT。",
+        "官網另有「綁定 icash Pay 單筆滿 199 元最高加碼 4%」（每位 icash Pay 會員每月上限 150 點、每月總量 300 萬點），分級條件以 icash 官網公告為準，本站未列為獨立回饋。",
+        "統一集團加碼需帳單明細能辨識指定商店名稱；儲值交易不列入踩點任務（星巴克線上儲值適用至 2026/12/31）。",
+        "含菸品的交易整筆不回饋。",
+        "現行權益活動期間至 2026/12/31；查核日尚未在官網讀到 2027 年版本。"
+      ],
+      "rewards": [
+        {
+          "id": "ctbc-uniopen-general",
+          "title": "國內一般消費 1%",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "須在中信銀行 App 連結 uniopen 會員"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含 uniopen 聯名卡回饋計劃所列不回饋交易項目。",
+          "audience": "all",
+          "validFrom": "2026-09-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index/C_uniopen.html",
+            "title": "uniopen聯名卡 - 中國信託",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "國內一般消費 1%、國外一般消費 2%、國外實體商店消費 3% 及統一企業集團消費 3% 活動期間為2026/9/1~2026/12/31"
+          }
+        },
+        {
+          "id": "ctbc-uniopen-overseas",
+          "title": "國外一般消費 2%（含海外網購）",
+          "channels": [
+            "cat-overseas"
+          ],
+          "rate": 2.0,
+          "baseRate": 2.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "交易幣別為外幣，或交易國別非臺灣的實體與線上交易",
+            "須在中信銀行 App 連結 uniopen 會員"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含 uniopen 聯名卡回饋計劃所列不回饋交易項目。",
+          "audience": "all",
+          "validFrom": "2026-09-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index/C_uniopen.html",
+            "title": "uniopen聯名卡 - 中國信託",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "國外一般消費定義:國外一般刷卡交易(指交易幣別為外幣，或交易國別非臺灣之實體與線上交易)"
+          }
+        },
+        {
+          "id": "ctbc-uniopen-overseas-store",
+          "title": "國外實體商店 3%",
+          "channels": [
+            "japan",
+            "korea",
+            "overseas-other"
+          ],
+          "rate": 3.0,
+          "baseRate": 2.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明國外一般 2% 與實體加碼 1% 皆無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "須為國外面對面交易：實體卡、Apple Pay、Google Pay、Samsung Pay",
+            "須在中信銀行 App 連結 uniopen 會員"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限實體卡或 Apple Pay／Google Pay／Samsung Pay 於國外實體店支付；網路交易、條碼支付、第三方支付不適用。",
+          "exclusions": null,
+          "audience": "all",
+          "validFrom": "2026-09-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index/C_uniopen.html",
+            "title": "uniopen聯名卡 - 中國信託",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "國內一般消費 1%、國外一般消費 2%、國外實體商店消費 3% 及統一企業集團消費 3% 活動期間為2026/9/1~2026/12/31"
+          }
+        },
+        {
+          "id": "ctbc-uniopen-overseas-store-bonus",
+          "title": "國外實體商店再加碼 8%（合計最高 11%）",
+          "channels": [
+            "japan",
+            "korea",
+            "overseas-other"
+          ],
+          "rate": 11.0,
+          "baseRate": 2.0,
+          "cap": {
+            "type": "reward",
+            "amount": 500,
+            "period": "month",
+            "text": "再加碼 8% 部分每戶每月上限 500 點（約 6,250 元消費）；每月 1 日至月底計算，須於次月 5 日前請款"
+          },
+          "minSpend": null,
+          "requirements": [
+            "官方產品頁標示「免領券」，並列出加碼比率、每月上限與期間；是否另有名額或其他限制寫在中信活動頁（本站未能讀取），出國前請自行確認",
+            "須為國外面對面交易",
+            "須在中信銀行 App 連結 uniopen 會員"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限實體卡或 Apple Pay／Google Pay／Samsung Pay 於國外實體店支付。",
+          "exclusions": null,
+          "audience": "all",
+          "validFrom": "2026-09-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index/C_uniopen.html",
+            "title": "uniopen聯名卡 - 中國信託",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "icash Pay 最高加碼 4%、統一企業集團踩點任務最高回饋 4% 及國外實體商店最高加碼 8% 活動期間為2026/9/1~2026/12/31",
+            "note": "產品頁標示免領券且未列登錄條件；但完整活動辦法所在的 mkt.ctbcbank.com 被網路政策擋下，無法逐條核對，因此維持 medium。"
+          }
+        },
+        {
+          "id": "ctbc-uniopen-group",
+          "title": "統一企業集團消費 3%",
+          "channels": [
+            "seven-eleven",
+            "cosmed",
+            "uni-ustyle",
+            "starbucks",
+            "yahoo-shopping",
+            "books"
+          ],
+          "rate": 3.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "reward",
+            "amount": 500,
+            "period": "month",
+            "text": "集團加碼 2% 部分每戶每月上限 500 點（約 2.5 萬元消費）；基本 1% 無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "適用統一超商、康是美、統一時代百貨與夢時代、星巴克、Yahoo 購物、博客來等官網列出的集團品牌",
+            "帳單明細須能完整呈現指定商店名稱",
+            "須在中信銀行 App 連結 uniopen 會員"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "含菸品交易整筆不回饋；代收、遊戲點卡、儲值卡等依商店公告。",
+          "audience": "all",
+          "validFrom": "2026-09-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index/C_uniopen.html",
+            "title": "uniopen聯名卡 - 中國信託",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "統一企業集團品牌適用範圍：統一超商、康是美(含康是美網購eShop)、夢時代購物中心(含統一時代百貨高雄店)、統一時代百貨台北店",
+            "note": "比率與上限見同頁卡片特色：「統一企業集團消費最高3%／統一企業集團加碼2%(每戶回饋上限500點/月)」。"
+          }
+        },
+        {
+          "id": "ctbc-uniopen-group-mission",
+          "title": "統一集團踩點任務最高 7%",
+          "channels": [
+            "seven-eleven",
+            "cosmed",
+            "uni-ustyle",
+            "starbucks",
+            "yahoo-shopping",
+            "books"
+          ],
+          "rate": 7.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "reward",
+            "amount": 500,
+            "period": "month",
+            "text": "踩點任務加碼部分每戶每月上限 500 點；集團加碼 2% 另有每月 500 點上限"
+          },
+          "minSpend": 199,
+          "requirements": [
+            "每月在不同的統一集團品牌各有單筆滿 199 元消費：2 家加碼 1%、3 家 2%、4 家 3%、5 家以上 4%",
+            "7% 為基本 1%＋集團加碼 2%＋踩點任務 4%（需當月消費 5 個以上品牌）",
+            "依官方舉例，只有單筆滿 199 元的集團消費計入踩點加碼的計算金額",
+            "儲值交易不列入",
+            "須於次月 5 日前完成請款"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "含菸品交易整筆不回饋；儲值交易不列入踩點任務。",
+          "audience": "condition",
+          "validFrom": "2026-09-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index/C_uniopen.html",
+            "title": "uniopen聯名卡 - 中國信託",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "每月於統一企業集團品牌單筆消費滿NT199元(需為不同品牌)",
+            "note": "分級為同頁所列：消費2家加碼1%、3家加碼2%、4家加碼3%、5家以上加碼4%（每戶回饋上限500點/月）。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ctbc-cpc",
+      "issuer": "中國信託銀行",
+      "name": "中油聯名卡",
+      "networks": [
+        "Visa"
+      ],
+      "annualFee": "首年免年費；綁定中油 Pay 期間，或近半年登入過中信行動銀行 Home Bank，持卡期間免年費。",
+      "rewardCurrency": "中國信託紅利點數（中油加油每 100 點折 8 元）＋中油 VIP 會員點數",
+      "summary": "綁中油 Pay 先儲值再加油，最高約 6.8% 的加油卡",
+      "officialUrl": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/CPC/index.html",
+      "notes": [
+        "主要優惠都要透過中油 Pay 並綁定本卡：先替行動捷利卡線上儲值（最高 4% 紅利金），再用中油 Pay 加油（官方稱最高約 2.8% 點數，實際價值視點數兌換方式而定）。",
+        "行動捷利卡每次儲值須為 500 元倍數，卡片餘額上限 1 萬元。",
+        "中油 VIP 點數每 5,000 點折 25 元加油消費；自助加油不能積點也不能折抵。",
+        "使用信用卡線上加值時不能用中信紅利點數折抵。",
+        "本檔活動期間至 2026/12/31；查核日尚未在官網讀到 2027 年版本。"
+      ],
+      "rewards": [
+        {
+          "id": "ctbc-cpc-general",
+          "title": "一般消費紅利點數（約 0.27%）",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 0.27,
+          "baseRate": 0.27,
+          "cap": {
+            "type": "unknown",
+            "amount": null,
+            "period": null,
+            "text": "官方頁未載明"
+          },
+          "minSpend": null,
+          "requirements": [
+            "估算值：官方說明紅利 3 倍為每 30 元 3 點（含原 1 倍），據此推得 1 倍為每 30 元 1 點；再以加油每 100 點折 8 元換算",
+            "官方頁未直接寫出一般消費的累點比率，實際以中國信託紅利回饋計劃為準"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含中國信託公告的「不回饋交易項目」。",
+          "audience": "all",
+          "validFrom": null,
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/CPC/share-article-01.html",
+            "title": "使用分享：中油加油優惠｜中國信託中油聯名卡",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "low",
+            "quote": "刷卡即享中信紅利點數 3 倍（含原 1 倍，即每 NT$30 可累積 3 點）",
+            "note": "官方只在複合店／洗車的 3 倍說明提到「原 1 倍」，沒有直接寫一般消費的累點比率；0.27% 是以 30 元 1 點、加油每 100 點折 8 元（見中油卡首頁注意事項）推估，換成其他兌換方式價值會不同。"
+          }
+        },
+        {
+          "id": "ctbc-cpc-pay-fuel",
+          "title": "中油 Pay 加油最高約 2.8%",
+          "channels": [
+            "cpc"
+          ],
+          "rate": 2.8,
+          "baseRate": 0.27,
+          "cap": {
+            "type": "unknown",
+            "amount": null,
+            "period": null,
+            "text": "官方頁未載明上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "須用中油 Pay 綁定本卡付款",
+            "中油 VIP 點數 2 倍（官方稱約 2%）：單筆實付滿 50 元並以行動會員卡積點；汽油每 1 元 2 點",
+            "VIP 點數折抵加油為每 5,000 點折 25 元，照此換算約 1%；用於複合商店、洗車、快保（每 100 點折 1 元）才約 2%",
+            "紅利點數最高 3 倍（官方稱約 0.8%）：御璽卡每 30 元 3 點、白金卡每 30 元 2 點",
+            "回饋為點數而非現金，折抵方式依中油與中信公告"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限中油 Pay 綁定本卡支付；自助加油不適用積點。",
+          "exclusions": "自助加油不適用 VIP 積點與點數折抵。",
+          "audience": "all",
+          "validFrom": "2026-10-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/CPC/primer.html",
+            "title": "優惠攻略｜中國信託中油聯名卡",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "綁好中國信託中油聯名卡，用中油Pay加油再享最高2.8%回饋",
+            "note": "2.8% 是官方以點數價值換算的「約」數（VIP 點約 2%＋紅利約 0.8%）；VIP 點若折抵加油僅約 1%，白金卡紅利也較少，實得可能低於 2.8%，故為 medium。"
+          }
+        },
+        {
+          "id": "ctbc-cpc-topup-daily",
+          "title": "行動捷利卡線上儲值天天 2%",
+          "channels": [
+            "cpc"
+          ],
+          "rate": 2.0,
+          "baseRate": null,
+          "cap": {
+            "type": "unknown",
+            "amount": null,
+            "period": null,
+            "text": "未載明每月上限；捷利卡餘額上限 1 萬元，儲滿 1 萬元可得 200 元紅利金"
+          },
+          "minSpend": 500,
+          "requirements": [
+            "用中油 Pay 搭配本卡替行動捷利卡線上儲值",
+            "單筆儲值滿 500 元，金額須為 500 元倍數",
+            "紅利金儲值後立即存入行動捷利卡，只能用於中油消費"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限中油 Pay 內以本卡線上加值行動捷利卡。",
+          "exclusions": null,
+          "audience": "all",
+          "validFrom": "2026-10-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/CPC/index.html",
+            "title": "中國信託中油聯名卡",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "單筆儲值>=500元，最高儲值1萬，現賺200元紅利金",
+            "note": "官方另稱儲值也可累積紅利點數最高 3 倍（約 0.8%），本筆只計紅利金 2%。活動期間依同頁「儲值加油注意事項」為 2026/10/1-2026/12/31。"
+          }
+        },
+        {
+          "id": "ctbc-cpc-topup-monday",
+          "title": "週一行動捷利卡線上儲值 4%",
+          "channels": [
+            "cpc"
+          ],
+          "rate": 4.0,
+          "baseRate": null,
+          "cap": {
+            "type": "unknown",
+            "amount": null,
+            "period": null,
+            "text": "未載明每月上限；捷利卡餘額上限 1 萬元"
+          },
+          "minSpend": 3000,
+          "requirements": [
+            "限每週一",
+            "單筆儲值滿 3,000 元：天天 2% 之外再加碼 2% 紅利金",
+            "用中油 Pay 搭配本卡替行動捷利卡線上儲值"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限中油 Pay 內以本卡線上加值行動捷利卡。",
+          "exclusions": null,
+          "audience": "condition",
+          "validFrom": "2026-10-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/CPC/index.html",
+            "title": "中國信託中油聯名卡",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "單筆儲值>=3,000元，再加碼贈2%紅利金",
+            "note": "4% 為天天 2% 加週一加碼 2% 的合計，官方標示「儲值最高4%」。活動期間 2026/10/1-2026/12/31。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ctbc-foodpanda",
+      "issuer": "中國信託銀行",
+      "name": "foodpanda 聯名卡",
+      "networks": [
+        "Visa"
+      ],
+      "annualFee": "首年免年費；次年起依中國信託年費計收標準與免收辦法。",
+      "rewardCurrency": "胖達幣（1 元折 1 元，限 foodpanda 平台使用）",
+      "summary": "回饋胖達幣的外送卡，一般消費 1%、國外實體店 2%",
+      "officialUrl": "https://www.ctbcbank.com/content/dam/cdn/long/creditcard/foodpanda/index.html",
+      "notes": [
+        "須完成卡片與 foodpanda 會員（pandapay）綁定，否則無法累積胖達幣。",
+        "胖達幣存入 pandapay 後 2 年內要用完，沒有折抵門檻。",
+        "官網公告：foodpanda 平台加碼已關閉，2026/12/17～2026/12/31 在 foodpanda 平台消費只有基本 1%。",
+        "國內外實體餐廳 15% 加碼活動已於 2026/9/30 結束，未收錄。",
+        "一般消費回饋目前公告到 2026/12/31（須於 2027/1/15 前入帳）；2027 年只在平台加碼區塊讀到一行期間註記，且與同區塊標題不一致，該筆列為低信心。"
+      ],
+      "rewards": [
+        {
+          "id": "ctbc-foodpanda-general",
+          "title": "國內外一般消費 1%",
+          "channels": [
+            "cat-general"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "須完成 foodpanda 會員綁定"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含中國信託公告的「不回饋交易項目」。",
+          "audience": "all",
+          "validFrom": null,
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/content/dam/cdn/long/creditcard/foodpanda/index.html",
+            "title": "foodpanda聯名卡｜中國信託",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "國內外一般消費回饋胖達幣1%、國外實體商店消費最高回饋胖達幣2%(含國內外一般消費回饋1%+國外實體商店加碼1%)，回饋無上限"
+          }
+        },
+        {
+          "id": "ctbc-foodpanda-overseas-base",
+          "title": "海外一般消費（含海外網購）1%",
+          "channels": [
+            "cat-overseas"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "海外網路交易、條碼支付或第三方支付只有 1%",
+            "須完成 foodpanda 會員綁定"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含中國信託公告的「不回饋交易項目」。",
+          "audience": "all",
+          "validFrom": null,
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/content/dam/cdn/long/creditcard/foodpanda/index.html",
+            "title": "foodpanda聯名卡｜中國信託",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "網路交易、條碼支付或第三方支付恕不列入消費計算。"
+          }
+        },
+        {
+          "id": "ctbc-foodpanda-overseas-store",
+          "title": "國外實體商店 2%",
+          "channels": [
+            "japan",
+            "korea",
+            "overseas-other"
+          ],
+          "rate": 2.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "須為國外面對面交易：實體卡、Apple Pay、Google Pay、Samsung Pay",
+            "須完成 foodpanda 會員綁定"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限實體卡或 Apple Pay／Google Pay／Samsung Pay 於國外實體店支付。",
+          "exclusions": null,
+          "audience": "all",
+          "validFrom": null,
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.ctbcbank.com/content/dam/cdn/long/creditcard/foodpanda/index.html",
+            "title": "foodpanda聯名卡｜中國信託",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "國外實體商店消費最高回饋胖達幣2%(含國內外一般消費回饋1%+國外實體商店加碼1%)，回饋無上限",
+            "note": "同段載明刷卡消費需於 2026/12/31 前，且於 2027/1/15（含）前入帳。"
+          }
+        },
+        {
+          "id": "ctbc-foodpanda-platform-2027",
+          "title": "foodpanda 平台單筆滿 288 元 5%（2027 上半年，期間待官方釐清）",
+          "channels": [
+            "foodpanda"
+          ],
+          "rate": 5.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "reward",
+            "amount": 200,
+            "period": "month",
+            "text": "加碼 4% 或 1% 每戶每月合計上限胖達幣 200 元（約 5,000 元消費）；另有每月總回饋上限 250 萬元，額滿即停"
+          },
+          "minSpend": 288,
+          "requirements": [
+            "官網同一區塊的標題寫 2026/10/1～12/31、註記寫 2027/1/1~6/30，期間標示不一致；2027 年是否照此條件實施請以官網更新為準",
+            "單筆滿 288 元享 5%；未滿 288 元為 2%",
+            "限台灣境內 foodpanda 平台消費",
+            "須完成 foodpanda 會員綁定"
+          ],
+          "needRegistration": false,
+          "paymentNote": "限在 foodpanda 平台以本卡線上付款。",
+          "exclusions": "非台灣境內 foodpanda 平台消費不適用。",
+          "audience": "all",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://www.ctbcbank.com/content/dam/cdn/long/creditcard/foodpanda/rewards.html",
+            "title": "foodpanda加碼｜foodpanda聯名卡｜中國信託",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "low",
+            "quote": "＊活動期間：2027/1/1~2027/6/30",
+            "note": "期間沒有把握：同頁標題仍寫「2026/10/1～2026/12/31」，只有註記寫 2027/1/1~2027/6/30；且官方公告 2026/12/17～12/31 平台加碼已關閉（只剩 1%）。比率、門檻與每月上限 200 元取自同頁活動說明，是否沿用到 2027 年無法確認，故降為 low。"
+          }
+        }
+      ]
+    }
+  ],
+  "newChannels": [],
+  "blockedHosts": [
+    "mkt.ctbcbank.com"
+  ],
+  "researchNotes": "查核日 2026-12-23（對抗式查核版）。查核時重新讀取 www.ctbcbank.com 官方頁：LINE Pay（index、notice）、ALL ME（index、promotions）、中油（index、primer）、foodpanda（index、rewards）以無頭瀏覽器與 curl 各讀一次，中油 share-article-01 以 curl 讀取；uniopen 產品介紹頁以 curl 取得完整原始碼（無頭瀏覽器被導向「系統忙碌中」）。24 筆引句均逐字比對出現在官方頁面。限制：(1) 中油、foodpanda 的產品介紹頁（/twrbo/…/C_CPC.html、C_FP.html）回 202 驗證頁，未繞過也未重試；年費與發卡組織沿用蒐集階段取自官網卡片清單資料的內容，本次未能重新取得該清單。(2) mkt.ctbcbank.com 被網路政策擋下，uniopen 國外實體再加碼 8% 的完整辦法無法逐條核對，維持 medium。(3) 中油聯名卡一般消費累點比率官方頁未直接載明，cat-general 為推估值（low）。(4) foodpanda 平台加碼 2027 年期間在官網標示不一致，降為 low。(5) LINE Pay 卡百大品牌加碼、ALL ME 完整合作商店、uniopen icash Pay 加碼未逐筆收錄；選收的和泰、華航、大中華攜手飛、LEXUS 聯名卡未收錄。(6) 除上述 foodpanda 註記外，尚未在官網讀到各卡 2027 年權益，現行權益多數於 2026/12/31 到期。"
+}

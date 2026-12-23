@@ -14,7 +14,19 @@ mkdirSync(outDir, { recursive: true });
 const today = process.env.BUILD_DATE || new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
 
 const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
-const keys = [...new Set(files.map((f) => f.replace(/\.verified\.json$|\.json$/, '')))].sort();
+const keys = [...new Set(files.map((f) => f.replace(/\.(verified|final)\.json$|\.json$/, '')))].sort();
+// 整理版（final）必須與查核版（verified）的事實欄位完全一致，否則退回查核版
+const FACT = ['id', 'rate', 'baseRate', 'minSpend', 'audience', 'needRegistration', 'validFrom', 'validUntil', 'from', 'upTo', 'value', 'asOf'];
+function factSig(doc) {
+  const out = [];
+  const rec = (r) => { if (!r || typeof r !== 'object') return; out.push(FACT.map((k) => JSON.stringify(r[k] ?? null)).join('|') + '|' + JSON.stringify(r.channels ?? null) + '|' + JSON.stringify(r.cap ? [r.cap.type, r.cap.amount ?? null, r.cap.period ?? null] : null) + '|' + JSON.stringify(r.source ? [r.source.url, r.source.method, r.source.confidence, r.source.verifiedAt] : null)); };
+  for (const c of doc.cards || []) { out.push('card:' + c.id); (c.rewards || []).forEach(rec); }
+  for (const c of doc.payments || []) { out.push('pay:' + c.id); (c.rewards || []).forEach(rec); }
+  for (const c of doc.accounts || []) { out.push('acct:' + c.id); (c.tiers || []).forEach(rec); }
+  for (const c of doc.merchants || []) { out.push('mer:' + c.channelId); (c.tips || []).forEach(rec); }
+  for (const c of doc.items || []) { out.push('item:' + c.id); (c.facts || []).forEach(rec); }
+  return out.join('\n');
+}
 const channelsDoc = JSON.parse(readFileSync(join(root, 'data/channels.json'), 'utf8'));
 const chanIds = new Set([...channelsDoc.channels.map((c) => c.id), ...channelsDoc.categories.map((c) => c.id)]);
 
@@ -22,13 +34,31 @@ const out = { cards: [], accounts: [], payments: [], merchants: [], invest: [] }
 const report = { today, sources: [], dropped: [], blockedHosts: new Set() };
 const seen = { cards: new Set(), accounts: new Set(), payments: new Set(), merchants: new Set(), invest: new Set(), rewards: new Set() };
 const expired = (r) => r.validUntil && r.validUntil < today;
+// 由條件文字推得短期優惠的月數（官方多以「開戶後 N 個月」表示）；推不出來就不設限
+function durationFromText(text, audience) {
+  const t = text || '';
+  let m;
+  if ((m = t.match(/(?:只給|只有|享|起算?|起|適用|給)\s*(\d+)\s*個月/)) || (m = t.match(/(\d+)\s*個月(?:適用|優利|優惠|階梯)/))) return Number(m[1]);
+  if ((m = t.match(/起算\s*(\d+)\s*天/))) return Math.max(1, Math.round(Number(m[1]) / 30));
+  if (audience === "new" && /至次月底/.test(t)) return 2;
+  return null;
+}
 const downgrade = (s) => { if (s && s.confidence === 'high') s.confidence = 'medium'; if (s) s.unverified = true; };
 
 for (const key of keys) {
   const verified = existsSync(join(dir, `${key}.verified.json`));
-  const file = join(dir, verified ? `${key}.verified.json` : `${key}.json`);
+  let file = join(dir, verified ? `${key}.verified.json` : `${key}.json`);
   let doc;
   try { doc = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { report.sources.push({ key, verified, status: 'JSON 解析失敗：' + e.message }); continue; }
+  let polished = false;
+  if (verified && existsSync(join(dir, `${key}.final.json`))) {
+    try {
+      const fin = JSON.parse(readFileSync(join(dir, `${key}.final.json`), 'utf8'));
+      if (validateDoc(fin).length) report.dropped.push(`${key}.final.json：schema 驗證失敗，改用查核版`);
+      else if (factSig(fin) !== factSig(doc)) report.dropped.push(`${key}.final.json：事實欄位與查核版不一致，改用查核版`);
+      else { doc = fin; polished = true; }
+    } catch (e) { report.dropped.push(`${key}.final.json：JSON 解析失敗，改用查核版`); }
+  }
   const errors = validateDoc(doc);
   if (errors.length) { report.sources.push({ key, verified, status: `schema 驗證失敗（${errors.length}）`, errors: errors.slice(0, 8) }); continue; }
   for (const h of doc.blockedHosts || []) report.blockedHosts.add(h);
@@ -62,6 +92,16 @@ for (const key of keys) {
       if (seen.accounts.has(a.id)) continue;
       a.tiers = (a.tiers || []).filter((t) => { if (expired(t)) { dropped++; report.dropped.push(`account ${a.id}：級距已過期（${t.validUntil}）`); return false; } if (!verified) downgrade(t.source); kept++; return true; });
       if (!a.tiers.length) { report.dropped.push(`account ${a.id}：沒有現行利率`); continue; }
+      let prev = null;
+      for (const t of a.tiers) {
+        if (t.durationMonths == null) {
+          const d = durationFromText(t.condition, t.audience);
+          if (d) t.durationMonths = d;
+          else if (/^同上/.test(t.condition || '') && prev?.durationMonths) t.durationMonths = prev.durationMonths;
+          else if (prev && prev.durationMonths && t.audience === 'new' && prev.audience === 'new' && t.condition && prev.condition && t.condition.slice(0, 24) === prev.condition.slice(0, 24)) t.durationMonths = prev.durationMonths;
+        }
+        prev = t;
+      }
       seen.accounts.add(a.id); out.accounts.push(a);
     }
   } else if (doc.kind === 'merchants') {
@@ -77,7 +117,7 @@ for (const key of keys) {
       seen.invest.add(it.id); out.invest.push(it);
     }
   }
-  report.sources.push({ key, kind: doc.kind, verified, status: 'ok', kept, dropped });
+  report.sources.push({ key, kind: doc.kind, verified, polished, status: 'ok', kept, dropped });
 }
 
 writeFileSync(join(outDir, 'channels.json'), JSON.stringify(channelsDoc, null, 1));
@@ -85,4 +125,4 @@ for (const k of Object.keys(out)) writeFileSync(join(outDir, `${k}.json`), JSON.
 report.blockedHosts = [...report.blockedHosts].sort();
 report.counts = Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.length]));
 writeFileSync(join(outDir, 'merge-report.json'), JSON.stringify(report, null, 1));
-console.log(JSON.stringify({ counts: report.counts, sources: report.sources.map((s) => `${s.key}:${s.verified ? 'V' : 'U'}:${s.status}:${s.kept ?? '-'}`), dropped: report.dropped.length, blockedHosts: report.blockedHosts }, null, 1));
+console.log(JSON.stringify({ counts: report.counts, sources: report.sources.map((s) => `${s.key}:${s.verified ? 'V' : 'U'}${s.polished ? 'P' : ''}:${s.status}:${s.kept ?? '-'}`), dropped: report.dropped.length, blockedHosts: report.blockedHosts }, null, 1));
