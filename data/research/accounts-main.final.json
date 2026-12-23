@@ -1,0 +1,493 @@
+{
+  "kind": "accounts",
+  "accounts": [
+    {
+      "id": "taishin-richart",
+      "bank": "台新銀行",
+      "name": "Richart 數位帳戶",
+      "summary": "新戶把錢放進優利子帳戶，30 萬內享 3.5%；舊戶完成任務 100 萬內 1.8%。",
+      "officialUrl": "https://richart.tw/",
+      "tiers": [
+        {
+          "rate": 3.5,
+          "from": 0,
+          "upTo": 300000,
+          "audience": "new",
+          "condition": "限 2026-06-01（含）之後首次開立 Richart 臺幣活儲主帳戶的本國自然人；2026-05-31 前曾開戶、之後銷戶重開者仍算舊戶。須另開「優利子帳戶」，把錢存入子帳戶才計優利，放在主帳戶不算。超過 30 萬的部分依台新活儲牌告利率。優利自子帳戶開立後次二個營業日起算，持續持有最長可享到 2027-04-01。",
+          "validFrom": "2026-07-02",
+          "validUntil": "2027-04-01",
+          "source": {
+            "url": "https://richart.tw/TSDIB_RichartWeb/discount/discount-details?discount=40",
+            "title": "2026年Q3-2027年Q1 Richart優利子帳戶存款專案",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "享「Richart優利子帳戶」新臺幣30萬元（含）以內（適用期間為2026年7月2日至2027年4月1日）固定年利率3.5%",
+            "note": "已另以官方活動辦法 PDF（115年Q3-116年Q1 Richart優利子帳戶存款專案）核對：新朋友 30 萬元（含）以內固定年利率 3.5%，專案期間 2026/7/2～2027/4/1。整理註記：台新活儲牌告利率於查核時未能從官方利率頁讀到數字，故未收錄基本利率級距。"
+          }
+        },
+        {
+          "rate": 1.8,
+          "from": 0,
+          "upTo": 1000000,
+          "audience": "condition",
+          "condition": "限 2026-05-31（含）之前開戶的舊戶。須開立優利子帳戶，並完成四選一任務：主帳戶每月任 7 個營業日餘額達 10 萬、外幣活存達 2,000 美元或 25 萬日圓、台股定期定額扣款成功，或把主帳戶設為備用金授權扣款帳戶。符合條件後次二個營業日起，至次二個月第一個營業日止適用。",
+          "validFrom": "2026-07-02",
+          "validUntil": "2027-04-01",
+          "source": {
+            "url": "https://richart.tw/TSDIB_RichartWeb/discount/discount-details?discount=40",
+            "title": "2026年Q3-2027年Q1 Richart優利子帳戶存款專案",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "享「Richart優利子帳戶」新臺幣100萬元(含)以內1.8%年利率。",
+            "note": "活動期間 2026/07/02 - 2027/04/01，載於同頁；已另以官方活動辦法 PDF 核對好朋友限額 100 萬元（上一期為 30 萬元）。"
+          }
+        }
+      ],
+      "perks": {
+        "freeTransfers": "專案期間（2026-07-02～2027-04-01）主帳戶每月 5 次跨行轉帳免手續費；在全國繳費網或他行網站設定扣款所產生的手續費，不在減免範圍",
+        "freeWithdrawals": "專案期間（2026-07-02～2027-04-01）主帳戶每月 5 次跨行提款免手續費",
+        "other": [
+          "優利子帳戶按日終餘額計息、每月底付息，利息入優利子帳戶",
+          "主帳戶結清銷戶，優利資格同時終止"
+        ]
+      },
+      "notes": [
+        "優利只計「優利子帳戶」內的存款；放在主帳戶的錢依台新活儲牌告利率計息。",
+        "現行專案已跨年，適用到 2027-04-01；優利利息最晚也只算到這一天。",
+        "舊戶任務的檢核時間為每個營業日 22:00；在這之後或假日才完成，視為次一營業日完成。",
+        "本站未收錄台新活儲牌告利率；超過優利額度的部分，實際利率請以台新官網公告為準。"
+      ]
+    },
+    {
+      "id": "sinopac-dawho",
+      "bank": "永豐銀行",
+      "name": "大戶 DAWHO 數位帳戶",
+      "summary": "達「大戶」等級，臺幣活儲 30 萬內 1.5%；跨行提款與轉帳每月合計 20 次免手續費。",
+      "officialUrl": "https://dawho.tw/",
+      "tiers": [
+        {
+          "rate": 1.5,
+          "from": 0,
+          "upTo": 300000,
+          "audience": "condition",
+          "condition": "需為「大戶」或「大戶Plus」等級；超過 30 萬的部分，以及「大大」等級，依活儲牌告利率計息。升「大戶」的方式為當月擇一達成、次月生效：平均財富達 30 萬、單筆臺幣換匯外幣達 5,000 元，或月底前以 DAWHO 帳戶作為永豐信貸授權扣款帳戶。2026-07-01～2026-12-31 成為網銀會員的新戶，至次月底前免任務即為大戶等級。",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://dawho.tw/hot/2026h2offer/",
+            "title": "2026年下半年最新優惠登場｜大戶DAWHO",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "新臺幣 30 萬元(含)以下：1.5%",
+            "note": "同頁載明「適用期間：2026年7月1日至2026年12月31日」，大戶Plus 與大戶等級皆為 30 萬元（含）以下 1.5%。整理註記：永豐活儲牌告利率於查核時未讀取，故未收錄基本利率級距。"
+          }
+        },
+        {
+          "rate": 1.5,
+          "from": 0,
+          "upTo": 300000,
+          "audience": "condition",
+          "condition": "需為「大戶」或「大戶Plus」等級。升「大戶」的方式為當月擇一達成、次月生效：平均財富達 30 萬、單筆臺幣換匯外幣達 5,000 元，或以 DAWHO 帳戶作為永豐信貸授權扣款帳戶；2027-01-01～2027-06-30 開戶者，另可用永豐金證券交割戶完成一筆台股現貨交易來達成。新戶成為網銀會員後，至次月底前免任務即為大戶等級。超過 30 萬的部分依活儲牌告利率。",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://dawho.tw/about/memberloyalty/",
+            "title": "DAWHO 分級制度權益",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "新臺幣 30 萬元(含)以下：1.5%",
+            "note": "同頁載明「優惠期間：2027/01/01-2027/06/30」。"
+          }
+        }
+      ],
+      "perks": {
+        "freeTransfers": "跨行提款與轉帳合計：大戶Plus 每月 30 次、大戶 20 次、大大 5 次免手續費（2026 下半年與已公告的 2027 上半年次數相同）",
+        "freeWithdrawals": "與跨行轉帳合併計算次數（大戶Plus 30 次、大戶 20 次、大大 5 次）",
+        "other": [
+          "每月優惠次數的統計期間為當月 16 日至次月 15 日",
+          "升「大戶Plus」的方式：當月平均財富達 100 萬，且再完成下列任一項：單筆換匯 5,000 元以上，或以永豐金證券交割戶成交一筆台股現貨；次月升級（依 2026 下半年公告）"
+        ]
+      },
+      "notes": [
+        "官方已公告 2027 上半年（2027-01-01～2027-06-30）權益：活儲利率維持 1.5%、額度上限維持 30 萬，跨行提款與轉帳的免手續費次數不變。",
+        "永豐銀行與京城銀行 2027-01-01 合併，DAWHO App、網銀預計 2027-01-01 05:00 至 2027-01-02 18:00 暫停服務；2026-12-25 00:00～19:00 暫停數位帳戶開戶申請。",
+        "平均財富只算數位帳戶臺外幣存款與銀行端基金、ibrAin、ETF／美股、債券庫存，不含永豐金證券、大戶投下單的台股與複委託資產。",
+        "本站未收錄永豐活儲牌告利率；超過優利額度的部分，實際利率請以永豐官網公告為準。"
+      ]
+    },
+    {
+      "id": "o-bank",
+      "bank": "王道銀行",
+      "name": "O-Bank 數位帳戶",
+      "summary": "新戶開戶次一營業日起 1 個月，活儲 10 萬內 12%、10～20 萬 2.1%；另有自他行單筆轉入 5 萬元以上啟動的 6 個月階梯活儲 2.1%。",
+      "officialUrl": "https://www.o-bank.com/web/Event/CM_108022801/index.html",
+      "tiers": [
+        {
+          "rate": 12.0,
+          "from": 0,
+          "upTo": 100000,
+          "audience": "new",
+          "condition": "限活動期間首次申請且成功開戶的個人新戶（未曾持有王道任一存款帳戶）。自開戶成功的次一營業日起只給 1 個月，依帳戶日終餘額分級計息。同時開立一般存款帳戶與王道好證證券存款帳戶者不適用；低碳生活卡、交通減碳卡帳戶也不適用，且不能與其他臺幣活儲專案併用。專案設有總額度，可能提前結束。",
+          "durationMonths": 1,
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-30",
+          "source": {
+            "url": "https://www.o-bank.com/web/Event/CM_108022801/index.html",
+            "title": "王道銀行 限時新戶好禮",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "活動期間內首次申請且成功開戶，可依以下優惠利率表享1個月【新台幣優利活儲年利率最高12%】。",
+            "note": "頁面載活動期間 2026/07/01-2026/12/30；級距表 1-100,000 為 12%。整理註記：查核當日官網與官方網域搜尋都未見 2027 年新戶活儲方案；跨行免手續費次數取自同一活動頁的帳戶特色說明，該頁未載適用期限與跨行提款門檻。"
+          }
+        },
+        {
+          "rate": 2.1,
+          "from": 100001,
+          "upTo": 200000,
+          "audience": "new",
+          "condition": "同上新戶 1 個月優利的第二級距（10 萬 1 元至 20 萬的部分）；20 萬 1 元以上依活儲牌告利率。",
+          "durationMonths": 1,
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-30",
+          "source": {
+            "url": "https://www.o-bank.com/web/Event/CM_108022801/index.html",
+            "title": "王道銀行 限時新戶好禮",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "100,001-200,000 2.1%",
+            "note": "引句為級距表同一列（金額／年利率），活動期間 2026/07/01-2026/12/30。"
+          }
+        },
+        {
+          "rate": 2.1,
+          "from": 0,
+          "upTo": 500000,
+          "audience": "condition",
+          "condition": "王道自然人客戶於 2026-08-10～2026-12-30 20:00 首次自他行單筆轉（匯）入 5 萬元以上到臺幣活儲帳戶，該帳戶自次一營業日起 6 個月適用（限一次）。帳號末兩碼為 99 的證券交割帳戶不適用；不可與其他臺幣活儲優利專案併用。專案設有總額度，可能提前結束。",
+          "durationMonths": 6,
+          "validFrom": "2026-08-10",
+          "validUntil": "2026-12-30",
+          "source": {
+            "url": "https://www.o-bank.com/web/Event/CM_108022801/index.html",
+            "title": "王道銀行 6個月新台幣階梯活儲",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "該帳戶自次一營業日起算六個月適用本專案優惠利率(限適用乙次)。",
+            "note": "同頁級距表：1-500,000 的部分 2.1%、500,001-1,000,000 的部分 1.5%、1,000,001 以上為活儲牌告利率；活動期間 2026/08/10-2026/12/30 20:00 止（此為啟動資格的期限，符合後優利可延續 6 個月）。"
+          }
+        },
+        {
+          "rate": 1.5,
+          "from": 500001,
+          "upTo": 1000000,
+          "audience": "condition",
+          "condition": "同上 6 個月階梯活儲的第二級距（50 萬 1 元至 100 萬的部分）；100 萬 1 元以上依活儲牌告利率。",
+          "durationMonths": 6,
+          "validFrom": "2026-08-10",
+          "validUntil": "2026-12-30",
+          "source": {
+            "url": "https://www.o-bank.com/web/Event/CM_108022801/index.html",
+            "title": "王道銀行 6個月新台幣階梯活儲",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "500,001 -1,000,000 1.5%",
+            "note": "引句為級距表同一列（金額／年利率）；活動期間 2026/08/10-2026/12/30 20:00 止。"
+          }
+        },
+        {
+          "rate": 1.0,
+          "from": 0,
+          "upTo": null,
+          "audience": "all",
+          "condition": "活期儲蓄存款牌告利率（限個人戶），1 元起息、按月付息。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.o-bank.com/zh-tw/retail/cm/ratemain/cm-deprate",
+            "title": "王道銀行 台幣存款利率查詢",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "活期(儲)存款 1.0000",
+            "note": "資料時間 2026 年 12 月 24 日（官網顯示）；牌告利率隨時可能調整。引句為利率表同一列。"
+          }
+        }
+      ],
+      "perks": {
+        "freeTransfers": "跨行轉帳（含網銀與 ATM）每月 10 次免手續費，其中 ATM 最多 5 次",
+        "freeWithdrawals": "達指定門檻者每月 3 次跨行提款免手續費（門檻內容官方活動頁未載明）",
+        "other": []
+      },
+      "notes": [
+        "新戶活儲優利的開戶期限到 2026-12-30；截至 2026-12-23，官網尚未公告 2027 年的新戶活儲方案。",
+        "階梯活儲的 2026-12-30 20:00 是「取得資格」的期限，取得後優利可延續 6 個月。",
+        "跨行免手續費次數出自官方活動頁的帳戶特色說明；頁面沒有寫適用期限與跨行提款的門檻，使用前請以官網收費說明為準。",
+        "新戶 12% 只算 10 萬元以內，為期 1 個月；存滿 20 萬、放 30 天，官方試算利息約 1,150 元。"
+      ]
+    },
+    {
+      "id": "line-bank",
+      "bank": "LINE Bank 連線商業銀行",
+      "name": "LINE Bank 口袋帳戶",
+      "summary": "主帳戶下開口袋帳戶，免任務活存 1.5%，上限 3,000 萬，專案到 2027-06-30。",
+      "officialUrl": "https://www.linebank.com.tw/deposit/pocket-account",
+      "tiers": [
+        {
+          "rate": 1.5,
+          "from": 0,
+          "upTo": 30000000,
+          "audience": "all",
+          "condition": "需先有 LINE Bank 主帳戶，再於 App 開立口袋帳戶並把錢存入（每人限 1 個）；免綁約、無任務。專案結束後若無新專案，回到活儲牌告利率。",
+          "validFrom": "2025-03-24",
+          "validUntil": "2027-06-30",
+          "source": {
+            "url": "https://www.linebank.com.tw/deposit/pocket-account",
+            "title": "LINE Bank 口袋帳戶",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "專案期間：民國114年03月24日至民國116年06月30日",
+            "note": "同頁專案內容：存款餘額（最高新臺幣 3,000 萬元）享活儲年利率加碼至 1.5%。整理註記：跨行免手續費次數僅取自官網首頁優惠標題（2026/12/17 更新，查核時重讀仍在）；活動細則頁所在的 img.linebank.com.tw 被網路政策擋下，適用期間與各級次數的達成條件未能查證。"
+          }
+        },
+        {
+          "rate": 0.88,
+          "from": 0,
+          "upTo": null,
+          "audience": "all",
+          "condition": "主帳戶活期儲蓄存款牌告利率（機動）。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.linebank.com.tw/board-rate",
+            "title": "LINE Bank 利率/匯率查詢",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "活期儲蓄存款 0.88",
+            "note": "資料時間 2026 年 12 月 24 日（官網顯示）。引句為利率表同一列。"
+          }
+        }
+      ],
+      "perks": {
+        "freeTransfers": "每月最高 50 次行動銀行跨行轉帳免手續費（達成條件尚未確認，請以官方公告為準）",
+        "freeWithdrawals": "每月最高 8 次跨行提款免手續費（達成條件尚未確認，請以官方公告為準）",
+        "other": [
+          "口袋帳戶利息每月 21 日自動轉入主帳戶"
+        ]
+      },
+      "notes": [
+        "口袋帳戶專案期間已涵蓋到 2027-06-30，跨年後照常適用。",
+        "免手續費次數出自官網首頁的優惠標題（2026-12-17 更新）；適用期間與各級次數的條件尚未確認，使用前請看官方公告。",
+        "口袋帳戶不能直接轉帳或扣款到其他帳戶，須先把錢提回主帳戶。"
+      ]
+    },
+    {
+      "id": "rakuten-bank",
+      "bank": "樂天國際商業銀行",
+      "name": "樂天銀行數位帳戶",
+      "summary": "新戶開戶次日到次月底活儲階梯利率：1 萬內 10%、1～5 萬 2.8%、超過 5 萬 1.6%。",
+      "officialUrl": "https://www.rakuten-bank.com.tw/portal/campaign/time-deposit",
+      "tiers": [
+        {
+          "rate": 10.0,
+          "from": 0,
+          "upTo": 10000,
+          "audience": "new",
+          "condition": "2026-11-01～2027-03-30 開戶的自然人新戶（含銷戶後重開），自開戶核准次日起至次月底適用（最長約 2 個月）；免任務、1 元起息。",
+          "durationMonths": 2,
+          "validFrom": "2026-12-01",
+          "validUntil": "2027-03-31",
+          "source": {
+            "url": "https://www.rakuten-bank.com.tw/portal/campaign/time-deposit",
+            "title": "樂天國際銀行 新戶優惠存款",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "$1 - $10,000：10%",
+            "note": "活動期間 2026/12/01-2027/03/31；2026/11/01～2027/03/30 開戶之新戶，自開戶核准次日起至次月底適用，免任務。整理註記：各會員等級的免費跨行轉出／提款次數，官網以圖片表格呈現，查核時無法讀取文字；原先的「最多 20 次／月」未能證實，已自顯示文字移除。"
+          }
+        },
+        {
+          "rate": 2.8,
+          "from": 10001,
+          "upTo": 50000,
+          "audience": "new",
+          "condition": "同上新戶活儲階梯利率第二級距（1 萬 1 元至 5 萬的部分）。",
+          "durationMonths": 2,
+          "validFrom": "2026-12-01",
+          "validUntil": "2027-03-31",
+          "source": {
+            "url": "https://www.rakuten-bank.com.tw/portal/campaign/time-deposit",
+            "title": "樂天國際銀行 新戶優惠存款",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "$10,001 - $50,000：2.8%",
+            "note": "活動期間 2026/12/01-2027/03/31；2026/11/01～2027/03/30 開戶之新戶，自開戶核准次日起至次月底適用，免任務。"
+          }
+        },
+        {
+          "rate": 1.6,
+          "from": 50001,
+          "upTo": null,
+          "audience": "new",
+          "condition": "同上新戶活儲階梯利率第三級距；官方說明超過 5 萬的部分 1.6%，無金額上限。",
+          "durationMonths": 2,
+          "validFrom": "2026-12-01",
+          "validUntil": "2027-03-31",
+          "source": {
+            "url": "https://www.rakuten-bank.com.tw/portal/campaign/time-deposit",
+            "title": "樂天國際銀行 新戶優惠存款",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "超過$50,000：1.6%",
+            "note": "活動期間 2026/12/01-2027/03/31；2026/11/01～2027/03/30 開戶之新戶，自開戶核准次日起至次月底適用，免任務。"
+          }
+        },
+        {
+          "rate": 0.775,
+          "from": 0,
+          "upTo": null,
+          "audience": "all",
+          "condition": "活期儲蓄存款牌告利率；新戶優惠期滿後適用。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.rakuten-bank.com.tw/portal/product/interest",
+            "title": "樂天國際銀行 新台幣存款、放款利率",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "活期儲蓄存款 0.7750%",
+            "note": "資料生效日 2026/12/24（官網顯示）。引句為利率表同一列。"
+          }
+        }
+      ],
+      "perks": {
+        "freeTransfers": "依快樂會員等級，每月有免費跨行轉出次數（限網銀／App）；各等級的次數請見官網圖表",
+        "freeWithdrawals": "依快樂會員等級，每月有免費國內 ATM 提款次數；各等級的次數請見官網圖表",
+        "other": [
+          "新開戶前 3 個月直接享 VIP 等級的手續費優惠",
+          "自 ATM 或他行網銀轉入、存入樂天帳戶，次月 2 日回饋 15 元跨行存入手續費",
+          "日本 ATM 提款優惠：限標有 Cirrus 的機台、單筆提領 2 萬日圓以上，每筆減免 100 元手續費"
+        ]
+      },
+      "notes": [
+        "新戶活儲活動已跨年到 2027-03-31。",
+        "各會員等級的免費次數，官網以圖片表格公告；本站未列出確切數字，請直接查看官網。",
+        "會員等級每月 1 日依上月底存款餘額或指定交易次數更新；未用完的次數不累計。"
+      ]
+    },
+    {
+      "id": "cathay-cube-digital",
+      "bank": "國泰世華銀行",
+      "name": "CUBE App 數位開戶臺幣帳戶（首綁證券交割優利活存）",
+      "summary": "首次把臺幣帳戶綁成台股交割戶，指定子帳戶新戶 10 萬內約 3%、舊戶 30 萬內約 1.5%。",
+      "officialUrl": "https://www.cathaybk.com.tw/cathaybk/personal/campaigns/ebanking/secmission/",
+      "tiers": [
+        {
+          "rate": 3.155,
+          "from": 0,
+          "upTo": 100000,
+          "audience": "new",
+          "condition": "限專案期間首次開立國泰世華臺幣活存帳戶的新戶（2025-12-31 前已全數銷戶再開者也算新戶）。須首次把該帳戶約定為台股交割帳戶（不限證券公司），並持有有效子帳戶。優利只計在系統判定的「指定子帳戶」，須達 5,000 元才起息，超過 10 萬的部分依活儲牌告利率。完成任務並存入後第 2～3 個營業日起算。活動標示利率為 3%（牌告利率＋2.305%）；因牌告利率調升，2026-12-22 起以 3.155% 計。",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.cathaybk.com.tw/cathaybk/personal/campaigns/ebanking/secmission/",
+            "title": "國泰世華 首綁證券交割 享優利活存最高3%",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "於專案期間指定子帳戶享新臺幣10萬元內3%活存利率（NT$5,000起息）",
+            "note": "同頁載明 2026/12/22 至 2026/12/31 之利息以年利率 3.155% 計；rate 欄填查核日適用的 3.155%。整理註記：查核當日官網與官方網域搜尋都未見 2027 年延續方案；新戶跨行轉帳優惠來源為官方「新戶限定優惠」活動頁（campaigns/ebanking/2024newaccount），活動期間 2026/7/1～2026/12/31；一般戶常態性的跨行提款／轉帳免手續費次數於查核時未在官方頁面查到，故不列。"
+          }
+        },
+        {
+          "rate": 1.655,
+          "from": 0,
+          "upTo": 300000,
+          "audience": "condition",
+          "condition": "限專案開始前已有臺幣活存帳戶的舊戶（含 2026 上半年銷戶後重開者）。須在專案期間首次把帳戶約定為台股交割帳戶，並持有有效子帳戶。優利只計在指定子帳戶，5,000 元起息，超過 30 萬的部分依活儲牌告利率。活動標示利率為 1.5%；2026-12-22 起以 1.655% 計。",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.cathaybk.com.tw/cathaybk/personal/campaigns/ebanking/secmission/",
+            "title": "國泰世華 首綁證券交割 享優利活存最高3%",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "於專案期間指定子帳戶享新臺幣30萬元內1.5%活存利率（NT$5,000起息）",
+            "note": "同頁載明 2026/12/22 至 2026/12/31 之利息以年利率 1.655% 計。"
+          }
+        },
+        {
+          "rate": 0.85,
+          "from": 0,
+          "upTo": null,
+          "audience": "all",
+          "condition": "新臺幣活期儲蓄存款牌告利率。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.cathaybk.com.tw/cathaybk/personal/product/deposit/rate/",
+            "title": "國泰世華 臺外幣存放款利率",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "活儲息 0.85%",
+            "note": "資料日期 2026 年 12 月 24 日（官網顯示）。引句為利率表同一列。"
+          }
+        }
+      ],
+      "perks": {
+        "freeTransfers": "首次同時開立臺幣＋外幣帳戶的新戶（過去未持有國泰世華臺外幣帳戶），開戶完成次月 6 日起 3 個月，CUBE App／網銀跨行轉帳每月 3 次免手續費（開戶期限至 2026-12-31）",
+        "freeWithdrawals": null,
+        "other": [
+          "上述新戶於指定加碼期間首次核發 CUBE 信用卡正卡並申辦電子帳單，另得跨行轉帳免手續費 10 次"
+        ]
+      },
+      "notes": [
+        "優利活存與新戶跨行轉帳優惠都到 2026-12-31；截至 2026-12-23，官網尚未公告 2027 年的延續方案。距到期僅約一週，現在才加入，能享的優利期間很短。",
+        "指定子帳戶在完成任務時即鎖定，而且只有一個（帳號第 6 至 11 碼最小者）；在利息結算日前刪除會喪失資格。",
+        "新戶跨行轉帳優惠出自官方「新戶限定優惠」活動頁，活動期間 2026-07-01～2026-12-31。",
+        "本站未收錄一般戶常態性的跨行提款／轉帳免手續費次數，請以官網公告為準。"
+      ]
+    }
+  ],
+  "blockedHosts": [
+    "img.linebank.com.tw",
+    "newnewbank.com.tw",
+    "api.nextbank.com.tw",
+    "ofw-api.nextbank.com.tw"
+  ],
+  "researchNotes": "查核（2026-12-23 UTC，官網顯示 12/24）：6 個帳戶的 source.url 全部重新以無頭瀏覽器開啟，引句與利率、上限、期限逐筆比對；Richart 另讀官方活動辦法 PDF、國泰另讀專案注意事項全文。修正重點：DAWHO 現行期別改引官方「2026 年下半年優惠公告」頁（明載適用期間 2026/07/01～2026/12/31），不再用推定期限；王道補上官方頁載明的跨行免手續費次數與 6 個月階梯活儲兩個級距，新戶條件補「次一營業日起 1 個月」「同時開好證證券戶不適用」；樂天免費次數「最多 20 次」因官網為圖片表格無法證實而移除；Richart 移除未查證的子帳戶數量敘述。未收錄：(1) 將來銀行 NEXT Bank——官方牌告利率頁導向維護頁（其資料 API 網域 api.nextbank.com.tw 被網路政策擋下），讀不到利率與上限；(2) 聯邦 New New Bank——官方網域 newnewbank.com.tw 被擋，搜尋摘要的新戶利率彼此矛盾，依寧少勿錯不收；(3) 台新、永豐活儲牌告利率未讀到，Richart 與 DAWHO 無基本利率 tier。國泰兩筆 rate 填查核日實際適用的 3.155／1.655（官方頁明載 2026/12/22 起），標題利率為 3／1.5。2027 延續情形：Richart（至 2027-04-01）、LINE Bank 口袋帳戶（至 2027-06-30）、樂天（至 2027-03-31）現行活動已跨年；DAWHO 已公告 2027 上半年權益並另立一筆；王道新戶活儲與階梯活儲（資格期限 2026-12-30）、國泰首綁證券交割與新戶跨轉（至 2026-12-31）未見 2027 公告。"
+}

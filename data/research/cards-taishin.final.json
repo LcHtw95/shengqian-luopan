@@ -1,0 +1,991 @@
+{
+  "kind": "cards",
+  "cards": [
+    {
+      "id": "taishin-richart",
+      "issuer": "台新銀行",
+      "name": "台新 Richart 卡",
+      "networks": [
+        "Visa",
+        "Mastercard",
+        "JCB"
+      ],
+      "annualFee": "首年免年費；次年起只要使用台新電子帳單或行動簡訊帳單且生效即免年費（辦法適用 2026/1/1～2027/12/31）。未符合時御璽／鈦金／晶緻卡正卡 3,000 元、附卡 1,500 元。",
+      "rewardCurrency": "台新Point（信用卡）（1 點折 1 元，效期兩年）",
+      "summary": "每天可切換方案的指定通路 3.3%～3.8% 回饋卡",
+      "officialUrl": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg047/card001/",
+      "notes": [
+        "現行權益適用 2026/7/1～2027/12/31 的消費；原太陽卡／玫瑰卡（切換刷）、@GoGo 卡、FlyGo 卡等都已更名併入本卡。",
+        "要拿到 3.3%～3.8% 必須設定「台新帳戶自動扣繳信用卡款」，否則加碼通路只有 1.3%；新核卡 60 天內不受此限。",
+        "同一天只能適用一個方案；沒有切到對應方案的消費只有一般消費 0.3%。",
+        "四大超商、繳稅費等屬於一般消費不回饋項目；超商只有用台新Pay 付款且切到 Pay著刷或天天刷（限 7-ELEVEN、全家）才有回饋，單筆上限 3,000 元。",
+        "特約商店分期與單筆分期 0 利率交易不回饋。",
+        "大全聯、全聯福利中心（含線上）即使用台新Pay 也不列入 Pay著刷回饋。",
+        "各方案每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限（與保費合併計算）。本站以 30 萬元估算，實際上限依個人信用額度而定，會更高。"
+      ],
+      "rewards": [
+        {
+          "baseRate": 0.3,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明回饋無上限"
+          },
+          "minSpend": null,
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "四大超商、繳稅費等官方公告的不回饋項目；特約商店分期與單筆分期 0 利率",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2027-12-31",
+          "id": "taishin-richart-general",
+          "title": "一般消費 0.3%",
+          "channels": [
+            "cat-general"
+          ],
+          "excludeChannels": [
+            "cat-convenience",
+            "cat-tax"
+          ],
+          "rate": 0.3,
+          "requirements": [],
+          "source": {
+            "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg047/card001/",
+            "title": "台新Richart卡（台新銀行信用卡總覽）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "一般消費享0.3% 台新Point(信用卡)，回饋無上限。",
+            "note": "不受是否設定帳戶扣繳影響。"
+          }
+        },
+        {
+          "baseRate": 0.3,
+          "cap": {
+            "type": "spend",
+            "amount": 300000,
+            "period": "statement",
+            "text": "沒有點數上限。但每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過的部分只有 0.3%。本站以 30 萬元估算，實際上限依個人信用額度而定（個人額度再加 30 萬元）。"
+          },
+          "minSpend": null,
+          "needRegistration": false,
+          "paymentNote": "只限台新Pay／台新Pay+ 付款；在超商用實體卡或其他行動支付不算。超商用台新Pay 單筆上限 3,000 元。",
+          "exclusions": "大全聯與全聯福利中心（含線上）不回饋；超商代收代售（水電瓦斯、稅款）、禮物卡、儲值不回饋",
+          "audience": "condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2027-12-31",
+          "id": "taishin-richart-pay-taishinpay",
+          "title": "Pay著刷：台新Pay／台新Pay+ 3.8%",
+          "channels": [
+            "taishin-pay",
+            "seven-eleven",
+            "familymart"
+          ],
+          "excludeChannels": [
+            "pxmart"
+          ],
+          "rate": 3.8,
+          "requirements": [
+            "正卡人須在 Richart Life App 把當日方案切到「Pay著刷」（每日 23:59 前、每天限切一次，正附卡當日消費都依該方案）",
+            "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋。未設定者加碼通路只有 1.3%；新申辦者核卡後 60 天內免設定即享完整回饋",
+            "須透過 Richart Life App 的台新Pay（含 TWQR、乘車碼）或台新Pay+（海外支付）付款介面完成交易"
+          ],
+          "source": {
+            "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg047/card001/",
+            "title": "台新Richart卡（台新銀行信用卡總覽）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "台新Pay 及 台新Pay+ 綁定支付享 3.8%",
+            "note": "官方列舉台新Pay 場域含全家、7-11、新光三越、康是美、IKEA 等；台新Pay+ 於日韓交易另免 1.5% 國外交易手續費。 上限金額僅填固定的 30 萬元，實際上限為個人永久信用額度再加 30 萬元。"
+          }
+        },
+        {
+          "baseRate": 0.3,
+          "cap": {
+            "type": "spend",
+            "amount": 300000,
+            "period": "statement",
+            "text": "沒有點數上限。但每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過的部分只有 0.3%。本站以 30 萬元估算，實際上限依個人信用額度而定（個人額度再加 30 萬元）。"
+          },
+          "minSpend": null,
+          "needRegistration": false,
+          "paymentNote": "限 LINE Pay 或全盈+Pay 綁定本卡付款",
+          "exclusions": "四大超商、繳稅費等一般消費不回饋項目不給回饋",
+          "audience": "condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2027-12-31",
+          "id": "taishin-richart-pay-linepay",
+          "title": "Pay著刷：LINE Pay／全盈+Pay 2.3%",
+          "channels": [
+            "linepay"
+          ],
+          "excludeChannels": [
+            "cat-convenience",
+            "cat-tax"
+          ],
+          "rate": 2.3,
+          "requirements": [
+            "正卡人須在 Richart Life App 把當日方案切到「Pay著刷」（每日 23:59 前、每天限切一次，正附卡當日消費都依該方案）",
+            "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋。未設定者加碼通路只有 1.3%；新申辦者核卡後 60 天內免設定即享完整回饋",
+            "限交易地為臺灣、以新臺幣計價的交易"
+          ],
+          "source": {
+            "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg047/card001/",
+            "title": "台新Richart卡（台新銀行信用卡總覽）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "LINE Pay 及 全盈+Pay 綁定支付享2.3%",
+            "note": "上限金額僅填固定的 30 萬元，實際上限為個人永久信用額度再加 30 萬元。"
+          }
+        },
+        {
+          "baseRate": 2.3,
+          "cap": {
+            "type": "reward",
+            "amount": 300,
+            "period": "month",
+            "text": "領券加碼的 0.7% 每戶每月上限 300 點（約當月 LINE Pay 消費 42,857 元以內）；原本的 2.3% 另依 Pay著刷規則計算。"
+          },
+          "minSpend": null,
+          "needRegistration": true,
+          "paymentNote": "限 LINE Pay 綁定本卡付款",
+          "exclusions": "四大超商、繳稅費等不回饋項目；分期 0 利率交易",
+          "audience": "condition",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-03-31",
+          "id": "taishin-richart-pay-linepay-coupon-2027q1",
+          "title": "LINE Pay 領券加碼合計最高 3.0%（2027 年第 1 季）",
+          "channels": [
+            "linepay"
+          ],
+          "excludeChannels": [
+            "cat-convenience",
+            "cat-tax"
+          ],
+          "rate": 3,
+          "requirements": [
+            "每月須先在 Richart Life App 領取 LINE Pay 加碼券（每月限量 25 萬張，領完為止）",
+            "正卡人須在 Richart Life App 把當日方案切到「Pay著刷」（每日 23:59 前、每天限切一次，正附卡當日消費都依該方案）才有原權益 2.3%",
+            "須完成台新帳戶自動扣繳信用卡款設定，且回饋時未取消",
+            "須完成台新銀行 LINE 官方帳號個人化服務綁定，且回饋時未取消或封鎖",
+            "限交易地為臺灣、以新臺幣計價的 LINE Pay 交易"
+          ],
+          "source": {
+            "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg047/card001/",
+            "title": "台新Richart卡（台新銀行信用卡總覽）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "LINE Pay綁定台新Richart卡消費，不限金額享0.7%台新Point(信用卡)加碼回饋，每戶每月上限300點",
+            "note": "活動期間 2027/1/1～3/31；一月份的券自 2026/12/31 10:00 起開放領取。沒切到 Pay著刷時，LINE Pay 消費只有一般 0.3% 加上領券的 0.7%。 基本回饋率填 2.3，是指未領券時 Pay著刷的 LINE Pay 回饋。"
+          }
+        },
+        {
+          "baseRate": 0.3,
+          "cap": {
+            "type": "spend",
+            "amount": 300000,
+            "period": "statement",
+            "text": "沒有點數上限。但每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過的部分只有 0.3%。本站以 30 萬元估算，實際上限依個人信用額度而定（個人額度再加 30 萬元）。"
+          },
+          "minSpend": null,
+          "needRegistration": false,
+          "paymentNote": "7-ELEVEN、全家只限台新Pay 付款（刷實體卡或其他行動支付沒有回饋）；其餘通路限實體卡（含線上輸入卡號）、台新Pay、Apple Pay、Google 錢包、Samsung Pay。LINE Pay、全盈+Pay、街口支付、全支付、台灣Pay 等綁定不適用（LINEGO 例外，可用 LINE Pay）",
+          "exclusions": "超商代收、禮物卡、儲值、菸品不回饋；藥品與 1 歲以下嬰幼兒奶粉不計；量販的美食街、商店街不加碼；用悠遊卡等儲值卡搭車不算",
+          "audience": "condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2027-12-31",
+          "id": "taishin-richart-daily",
+          "title": "天天刷：超商、量販、交通、加油、藥妝 3.3%",
+          "channels": [
+            "seven-eleven",
+            "familymart",
+            "carrefour",
+            "thsr",
+            "tra",
+            "taxi",
+            "uber",
+            "cpc",
+            "npc",
+            "poya",
+            "cosmed",
+            "watsons"
+          ],
+          "excludeChannels": [
+            "jkopay",
+            "pxpay-plus"
+          ],
+          "rate": 3.3,
+          "requirements": [
+            "正卡人須在 Richart Life App 把當日方案切到「天天刷」（每日 23:59 前、每天限切一次，正附卡當日消費都依該方案）；新核卡預設就是天天刷",
+            "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋。未設定者加碼通路只有 1.3%；新申辦者核卡後 60 天內免設定即享完整回饋",
+            "7-ELEVEN、全家限用台新Pay 付款（單筆上限 3,000 元）",
+            "高鐵、臺鐵限官網／官方 App／車站窗口與售票機購票；中油限直營站；Uber 限臺灣新臺幣交易",
+            "叫車指台灣大車隊（車上刷實體卡或 App 綁卡）、LINEGO、Yoxi。量販指萬家福、樂家康（原家樂福量販／超市更名後的品牌，含線上購物）與大買家，以簽單商店名稱認定"
+          ],
+          "source": {
+            "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg047/card001/",
+            "title": "台新Richart卡（台新銀行信用卡總覽）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "通勤交通｜臺鐵、高鐵、台灣大車隊、LINEGO、Yoxi、Uber、台灣Bolt；",
+            "note": "回饋率見同一表格「回饋率」欄（天天刷 3.3%）及等級表（LEVEL 2：天天刷／大筆刷／好饗刷／數趣刷／玩旅刷 3.3%）。通路 carrefour 對應官方名單的「萬家福、樂家康」：官方頁只寫「因應家樂福通路更名」，未列新舊名稱對照，對應關係是查核時另依公開報導（2026/7/1 起量販改名萬家福、超市改名樂家康）確認。另含全國特急電、EVOASIS、EVALUE 充電與 USPACE、車麻吉停車、大樹藥局等，未一一對應到通路 id。 上限金額僅填固定的 30 萬元，實際上限為個人永久信用額度再加 30 萬元。"
+          }
+        },
+        {
+          "baseRate": 0.3,
+          "cap": {
+            "type": "spend",
+            "amount": 300000,
+            "period": "statement",
+            "text": "沒有點數上限。但每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過的部分只有 0.3%。本站以 30 萬元估算，實際上限依個人信用額度而定（個人額度再加 30 萬元）。"
+          },
+          "minSpend": null,
+          "needRegistration": false,
+          "paymentNote": "限實體卡（含線上輸入卡號）、台新Pay、Apple Pay、Google 錢包、Samsung Pay；LINE Pay、全盈+Pay、街口支付、全支付、台灣Pay 等綁定不適用本方案加碼；百貨自有支付（101 Pay、微風錢包等）也不適用，但 skm pay 可以",
+          "exclusions": "新光三越台北車站、微風台大醫院／中研院店／東岸、誠品書店不加碼；居家與服飾品牌透過蝦皮等電商平台購買不算；服飾只列 UNIQLO、GU、ZARA、NET、lululemon（無印良品不在名單），且開在百貨內的店中店不算",
+          "audience": "condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2027-12-31",
+          "id": "taishin-richart-big",
+          "title": "大筆刷：百貨、Outlet、居家、服飾 3.3%",
+          "channels": [
+            "skm",
+            "feds",
+            "sogo",
+            "breeze",
+            "taipei101",
+            "mitsui",
+            "uni-ustyle",
+            "ikea",
+            "home-improvement",
+            "uniqlo"
+          ],
+          "excludeChannels": [
+            "linepay",
+            "jkopay",
+            "pxpay-plus"
+          ],
+          "rate": 3.3,
+          "requirements": [
+            "正卡人須在 Richart Life App 把當日方案切到「大筆刷」（每日 23:59 前、每天限切一次，正附卡當日消費都依該方案）",
+            "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋。未設定者加碼通路只有 1.3%；新申辦者核卡後 60 天內免設定即享完整回饋",
+            "以刷卡簽單上的商店名稱判斷，百貨內的店中店（例如 Apple 直營店）不算"
+          ],
+          "source": {
+            "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg047/card001/",
+            "title": "台新Richart卡（台新銀行信用卡總覽）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "遠東SOGO及遠東百貨交易適用大筆刷回饋方案，享3.3%台新Point(信用卡)",
+            "note": "指定百貨另含漢神、遠東巨城、誠品生活、京站、三創、中友、華泰名品城等；居家含特力屋、HOLA、宜得利；服飾含 UNIQLO、GU、ZARA、NET、lululemon。 上限金額僅填固定的 30 萬元，實際上限為個人永久信用額度再加 30 萬元。"
+          }
+        },
+        {
+          "baseRate": 0.3,
+          "cap": {
+            "type": "spend",
+            "amount": 300000,
+            "period": "statement",
+            "text": "沒有點數上限。但每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過的部分只有 0.3%。本站以 30 萬元估算，實際上限依個人信用額度而定（個人額度再加 30 萬元）。"
+          },
+          "minSpend": null,
+          "needRegistration": false,
+          "paymentNote": "限實體卡（含線上輸入卡號）、台新Pay、Apple Pay、Google 錢包、Samsung Pay；LINE Pay、全盈+Pay、街口支付、全支付、台灣Pay 等綁定不適用本方案加碼",
+          "exclusions": "不含餐券；經聯合信用卡中心小額支付平台收款的連鎖速食店（如麥當勞、肯德基）與連鎖飲料店不回饋；百貨、商場、飯店、酒吧、KTV 內的餐飲消費不加碼",
+          "audience": "condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2027-12-31",
+          "id": "taishin-richart-dining",
+          "title": "好饗刷：餐廳、外送、售票 3.3%",
+          "channels": [
+            "restaurants",
+            "ubereats",
+            "foodpanda",
+            "ticketing"
+          ],
+          "excludeChannels": [
+            "mcdonalds",
+            "kfc",
+            "linepay",
+            "jkopay",
+            "pxpay-plus"
+          ],
+          "rate": 3.3,
+          "requirements": [
+            "正卡人須在 Richart Life App 把當日方案切到「好饗刷」（每日 23:59 前、每天限切一次，正附卡當日消費都依該方案）",
+            "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋。未設定者加碼通路只有 1.3%；新申辦者核卡後 60 天內免設定即享完整回饋",
+            "餐廳限交易地為臺灣、收單行業別為餐廳（MCC 5811～5814）的交易；外送與售票限臺灣新臺幣交易"
+          ],
+          "source": {
+            "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg047/card001/",
+            "title": "台新Richart卡（台新銀行信用卡總覽）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "全臺餐飲(不含餐券)；王品瘋Pay；外送平台｜Uber Eats、Foodpanda；",
+            "note": "回饋率見同表「回饋率」欄（好饗刷 3.3%）。售票含拓元、KKTIX、年代、寬宏、OPENTIX、FunNow；另含指定飯店與 KTV（錢櫃、好樂迪等）。 上限金額僅填固定的 30 萬元，實際上限為個人永久信用額度再加 30 萬元。"
+          }
+        },
+        {
+          "baseRate": 0.3,
+          "cap": {
+            "type": "spend",
+            "amount": 300000,
+            "period": "statement",
+            "text": "沒有點數上限。但每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過的部分只有 0.3%。本站以 30 萬元估算，實際上限依個人信用額度而定（個人額度再加 30 萬元）。"
+          },
+          "minSpend": null,
+          "needRegistration": false,
+          "paymentNote": "限實體卡（含線上輸入卡號）、台新Pay、Apple Pay、Google 錢包、Samsung Pay；LINE Pay、全盈+Pay、街口支付、全支付、台灣Pay 等綁定不適用本方案加碼",
+          "exclusions": "黃金等貴金屬、遊戲點數、票券與點數類商品、平台代扣繳費、購買廣告不回饋；PChome 訂單含儲值或電子票券時整筆只有 0.3%",
+          "audience": "condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2027-12-31",
+          "id": "taishin-richart-digital",
+          "title": "數趣刷：網購、影音遊戲、AI 訂閱 3.3%",
+          "channels": [
+            "shopee",
+            "momo",
+            "coupang",
+            "pchome",
+            "taobao",
+            "amazon",
+            "books",
+            "steam",
+            "netflix",
+            "disney-plus",
+            "ai-subscription"
+          ],
+          "excludeChannels": [
+            "spotify",
+            "youtube-premium",
+            "linepay",
+            "jkopay",
+            "pxpay-plus"
+          ],
+          "rate": 3.3,
+          "requirements": [
+            "正卡人須在 Richart Life App 把當日方案切到「數趣刷」（每日 23:59 前、每天限切一次，正附卡當日消費都依該方案）",
+            "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋。未設定者加碼通路只有 1.3%；新申辦者核卡後 60 天內免設定即享完整回饋",
+            "蝦皮限交易地為臺灣、新臺幣計價的交易",
+            "AI 服務只列 ChatGPT、Notion、Canva、Perplexity、Claude；遊戲影音只列 MyCard、遊戲橘子、Steam、PlayStation、Nintendo、Netflix、Disney+。未列名的服務（例如 Gemini、Spotify、YouTube Premium）不在加碼名單"
+          ],
+          "source": {
+            "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg047/card001/",
+            "title": "台新Richart卡（台新銀行信用卡總覽）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "網購平台｜蝦皮、momo、酷澎(Coupang)、PChome、淘寶、Amazon、東森、博客來",
+            "note": "回饋率見同表「回饋率」欄（數趣刷 3.3%）。經 Google 服務扣款的影音／AI 消費改為每季結算、次 2 個月底前回饋。 上限金額僅填固定的 30 萬元，實際上限為個人永久信用額度再加 30 萬元。"
+          }
+        },
+        {
+          "baseRate": 0.3,
+          "cap": {
+            "type": "spend",
+            "amount": 300000,
+            "period": "statement",
+            "text": "沒有點數上限。但每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過的部分只有 0.3%。本站以 30 萬元估算，實際上限依個人信用額度而定（個人額度再加 30 萬元）。"
+          },
+          "minSpend": null,
+          "needRegistration": false,
+          "paymentNote": "限實體卡（含線上輸入卡號）、台新Pay、Apple Pay、Google 錢包、Samsung Pay；LINE Pay、全盈+Pay、街口支付、全支付、台灣Pay 等綁定不適用本方案加碼",
+          "exclusions": "透過第三方訂票平台買機票不算；旅行社加盟店或代銷平台不算；屬於不回饋項目的海外消費不給回饋",
+          "audience": "condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2027-12-31",
+          "id": "taishin-richart-travel",
+          "title": "玩旅刷：海外消費、航空、訂房、旅行社 3.3%",
+          "channels": [
+            "cat-overseas",
+            "japan",
+            "korea",
+            "overseas-other",
+            "overseas-online",
+            "china-airlines",
+            "eva-air",
+            "starlux",
+            "tigerair",
+            "klook",
+            "kkday",
+            "agoda",
+            "booking",
+            "trip-com",
+            "airbnb",
+            "hotels-com",
+            "travel-agency"
+          ],
+          "excludeChannels": [
+            "linepay",
+            "jkopay",
+            "pxpay-plus"
+          ],
+          "rate": 3.3,
+          "requirements": [
+            "正卡人須在 Richart Life App 把當日方案切到「玩旅刷」（每日 23:59 前、每天限切一次，正附卡當日消費都依該方案）",
+            "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋。未設定者加碼通路只有 1.3%；新申辦者核卡後 60 天內免設定即享完整回饋",
+            "海外消費指以外幣計價或交易國別非臺灣（含實體、線上與歐洲國家交易）",
+            "機票限向航空公司實體或官網購買；旅行社限指定旅行社直營通路（雄獅、易遊網、東南、可樂等）",
+            "訂房平台以帳單上的消費日所選方案計算，選擇到店付款而由飯店收款者不算"
+          ],
+          "source": {
+            "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg047/card001/",
+            "title": "台新Richart卡（台新銀行信用卡總覽）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "切換「玩旅刷」可享最高3.3%台新Point(信用卡)回饋，2026/7/1至2027/12/31之消費適用",
+            "note": "本頁未載明國外交易手續費，計算淨回饋時請另行扣除。 上限金額僅填固定的 30 萬元，實際上限為個人永久信用額度再加 30 萬元。"
+          }
+        },
+        {
+          "baseRate": 0.3,
+          "cap": {
+            "type": "spend",
+            "amount": 300000,
+            "period": "statement",
+            "text": "沒有點數上限。但每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過的部分只有 0.3%。本站以 30 萬元估算，實際上限依個人信用額度而定（個人額度再加 30 萬元）。"
+          },
+          "minSpend": null,
+          "needRegistration": false,
+          "paymentNote": "限實體卡、LINE Pay、全盈+Pay、台新Pay、Apple Pay、Google 錢包、Samsung Pay",
+          "exclusions": "四大超商、繳稅費等一般消費不回饋項目不給回饋；臺北捷運感應支付只有 0.3%",
+          "audience": "condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2027-12-31",
+          "id": "taishin-richart-holiday",
+          "title": "假日刷：限國定例假日，不限通路 2%",
+          "channels": [
+            "cat-general",
+            "insurance-premium"
+          ],
+          "excludeChannels": [
+            "cat-convenience",
+            "cat-tax"
+          ],
+          "rate": 2,
+          "requirements": [
+            "正卡人須在 Richart Life App 把當日方案切到「假日刷」（每日 23:59 前、每天限切一次，正附卡當日消費都依該方案）",
+            "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋。未設定者加碼通路只有 1.3%；新申辦者核卡後 60 天內免設定即享完整回饋",
+            "限消費日為行政院人事行政總處公告的國定例假日（不含天災假）",
+            "保費限線上投保或手動刷卡繳保費；保險公司自動扣繳一律算 1.3%"
+          ],
+          "source": {
+            "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg047/card001/",
+            "title": "台新Richart卡（台新銀行信用卡總覽）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "節假日不限通路(含保費)消費享2% (含LINE Pay及全盈+Pay綁定)",
+            "note": "上限金額僅填固定的 30 萬元，實際上限為個人永久信用額度再加 30 萬元。"
+          }
+        },
+        {
+          "baseRate": 0.3,
+          "cap": {
+            "type": "spend",
+            "amount": 300000,
+            "period": "statement",
+            "text": "沒有點數上限。但每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過的部分只有 0.3%。本站以 30 萬元估算，實際上限依個人信用額度而定（個人額度再加 30 萬元）。"
+          },
+          "minSpend": null,
+          "needRegistration": false,
+          "paymentNote": "限實體卡或台新Pay、Apple Pay、Google 錢包、Samsung Pay 綁定；LINE Pay、全盈+Pay、街口支付等不適用",
+          "exclusions": "國外保險、躉繳、投資型、彈性繳保費、健保費與分期 0 利率交易不回饋",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2027-12-31",
+          "id": "taishin-richart-insurance",
+          "title": "保費免切換 1.3%",
+          "channels": [
+            "insurance-premium"
+          ],
+          "excludeChannels": [
+            "linepay",
+            "jkopay"
+          ],
+          "rate": 1.3,
+          "requirements": [
+            "限一次付清的保費；不必切換方案也不必登錄",
+            "須為 2026/7/1～2027/12/31 完成扣繳且入帳的保費"
+          ],
+          "source": {
+            "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg047/card001/",
+            "title": "台新Richart卡（台新銀行信用卡總覽）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "本活動1.3%回饋(已含一般消費0.3%)",
+            "note": "官方註明保費 1.3% 與一般消費 0.3% 不受卡友身分（是否設定扣繳）限制。 上限金額僅填固定的 30 萬元，實際上限為個人永久信用額度再加 30 萬元。"
+          }
+        },
+        {
+          "baseRate": 0.3,
+          "cap": {
+            "type": "spend",
+            "amount": 300000,
+            "period": "statement",
+            "text": "官方未替 Chill刷另列點數上限，適用各方案的共通規定：每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限。本站以 30 萬元估算，實際上限依個人信用額度而定；活動若另有上限，以官方公告為準。"
+          },
+          "minSpend": null,
+          "needRegistration": false,
+          "paymentNote": "限實體卡、LINE Pay、台新Pay、Apple Pay、Google 錢包、Samsung Pay；門市須有提供信用卡或 LINE Pay 付款",
+          "exclusions": "透過百貨、商場、飯店或其他外送與網購平台產生的消費不加碼",
+          "audience": "condition",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-03-31",
+          "id": "taishin-richart-chill-10-2027q1",
+          "title": "Chill刷 2.0：指定咖啡手搖與聚餐品牌最高 10%（2027 年第 1 季）",
+          "channels": [
+            "louisa"
+          ],
+          "excludeChannels": [],
+          "rate": 10,
+          "requirements": [
+            "正卡人須在 Richart Life App 把當日方案切到「Chill刷」（每日 23:59 前、每天限切一次，正附卡當日消費都依該方案）",
+            "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋。未設定者加碼通路只有 1.3%；新申辦者核卡後 60 天內免設定即享完整回饋",
+            "限臺灣獨立門市或線上官網消費；最高 10% 的品牌含路易莎、50嵐、得正、龜記、海底撈、壽司郎、藏壽司等（以官方清單為準）"
+          ],
+          "source": {
+            "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg047/card001/",
+            "title": "台新Richart卡（台新銀行信用卡總覽）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "日常續命 | 最高 10%",
+            "note": "同段官方原文載明「*活動期間：2027/1/1 －2027/3/31，可到 Richart Life App 切換」，「日常續命」組名單含路易莎咖啡。官方只以「最高 10%」表述（等級表為 LEVEL 2：3.3%～10%），且完整權益在讀不到的 Richart 卡活動網頁（mkp 網域），個別品牌是否另有條件無法確認，故列 medium。查核時另讀了官方公告頁（overview/future/ab46dfa7-5d88-11f1-b50f-0050568c09e3），內容與卡片頁相同。 上限金額只填固定的 30 萬元；完整活動頁讀不到，無法確認 Chill刷是否另有上限。"
+          }
+        },
+        {
+          "baseRate": 0.3,
+          "cap": {
+            "type": "spend",
+            "amount": 300000,
+            "period": "statement",
+            "text": "官方未替 Chill刷另列點數上限，適用各方案的共通規定：每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限。本站以 30 萬元估算，實際上限依個人信用額度而定；活動若另有上限，以官方公告為準。"
+          },
+          "minSpend": null,
+          "needRegistration": false,
+          "paymentNote": "限實體卡（含線上輸入卡號）、LINE Pay、台新Pay、Apple Pay、Google 錢包、Samsung Pay",
+          "exclusions": "透過其他平台代扣的消費不加碼",
+          "audience": "condition",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-03-31",
+          "id": "taishin-richart-chill-5-2027q1",
+          "title": "Chill刷 2.0：Netflix、Disney+ 等追劇品牌最高 5%（2027 年第 1 季）",
+          "channels": [
+            "netflix",
+            "disney-plus"
+          ],
+          "excludeChannels": [],
+          "rate": 5,
+          "requirements": [
+            "正卡人須在 Richart Life App 把當日方案切到「Chill刷」（每日 23:59 前、每天限切一次，正附卡當日消費都依該方案）",
+            "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋。未設定者加碼通路只有 1.3%；新申辦者核卡後 60 天內免設定即享完整回饋",
+            "限線上官網訂閱；同組另含巴哈姆特、BOOK WALKER、Readmoo、樂天 Kobo、愛爾達"
+          ],
+          "source": {
+            "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg047/card001/",
+            "title": "台新Richart卡（台新銀行信用卡總覽）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "熬夜追更| 最高 5%",
+            "note": "同段官方原文載明「*活動期間：2027/1/1 －2027/3/31，可到 Richart Life App 切換」，「熬夜追更」組名單含 Netflix、Disney+。官方只以「最高 5%」表述，完整權益在讀不到的 Richart 卡活動網頁（mkp 網域），故列 medium。Netflix、Disney+ 在數趣刷另有 3.3%（至 2027/12/31）。 上限金額只填固定的 30 萬元；完整活動頁讀不到，無法確認 Chill刷是否另有上限。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "taishin-jko",
+      "issuer": "台新銀行",
+      "name": "街口聯名卡（豬富卡）",
+      "networks": [
+        "Mastercard",
+        "JCB"
+      ],
+      "annualFee": "使用台新電子帳單或行動帳單且生效（需開卡）即免年費；否則鈦金商務卡正附卡各 4,500 元、晶緻卡正卡 3,000 元／附卡 1,500 元（2026 年辦法）。",
+      "rewardCurrency": "街口幣（1 元街口幣＝1 元；當年度累積須在次年 5/31 前用完）",
+      "summary": "一般消費 1% 街口幣無上限，精選通路最高 3.5%",
+      "officialUrl": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg038/card001/",
+      "notes": [
+        "現行權益適用 2026/1/1～2027/6/30 的消費。",
+        "回饋是街口幣，必須在街口支付 App 綁定本卡才領得到；回饋時若已解除綁定或註銷街口帳號視同放棄。",
+        "四大超商與 Apple 媒體服務只有用街口支付綁定消費才有 1%，其他刷法不回饋。",
+        "用 TWQR 付款不適用精選加碼，只有 1%。",
+        "每人限持有 1 張街口聯名卡正卡。"
+      ],
+      "rewards": [
+        {
+          "baseRate": 1,
+          "minSpend": null,
+          "needRegistration": false,
+          "exclusions": "街口 App 繳費交易另計；官方公告的不回饋項目、特約商店分期與單筆分期 0 利率不回饋",
+          "audience": "all",
+          "validFrom": "2026-01-01",
+          "validUntil": "2027-06-30",
+          "id": "taishin-jko-general",
+          "title": "一般消費 1% 街口幣",
+          "channels": [
+            "cat-general"
+          ],
+          "excludeChannels": [],
+          "rate": 1,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明無上限"
+          },
+          "requirements": [
+            "須在街口支付 App 綁定本卡（交易與回饋當下都要綁定，且街口與台新留存的身分證字號一致）才會拿到街口幣"
+          ],
+          "paymentNote": "實體卡、線上刷卡、街口支付／LINE Pay／Apple Pay 綁定皆可；四大超商與 Apple 媒體服務限街口支付綁定才有回饋",
+          "source": {
+            "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg038/card001/",
+            "title": "街口聯名卡（台新銀行信用卡總覽）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "一般消費，不限交易形式(實體卡(含線上輸入卡號)、於街口支付/LINE Pay/Apple pay綁定等皆適用)，享1%街口幣無上限"
+          }
+        },
+        {
+          "baseRate": 1,
+          "minSpend": null,
+          "needRegistration": false,
+          "exclusions": "海外的百貨等通路不適用精選加碼（韓國消費與日本 PayPay 另有加碼）",
+          "audience": "all",
+          "validFrom": "2026-01-01",
+          "validUntil": "2027-06-30",
+          "id": "taishin-jko-overseas",
+          "title": "海外消費 1% 街口幣",
+          "channels": [
+            "cat-overseas"
+          ],
+          "excludeChannels": [],
+          "rate": 1,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "比照一般消費，無上限"
+          },
+          "requirements": [
+            "須在街口支付 App 綁定本卡（交易與回饋當下都要綁定，且街口與台新留存的身分證字號一致）才會拿到街口幣"
+          ],
+          "paymentNote": null,
+          "source": {
+            "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg038/card001/",
+            "title": "街口聯名卡（台新銀行信用卡總覽）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "例：日本新光三越不適用精選加碼，僅享一般消費1%回饋",
+            "note": "官方把「街口 App 繳費與不回饋項目以外的交易」都算一般消費 1%，引句是官方舉的海外例子。本頁未載明一般海外刷卡的國外交易手續費，計算淨回饋時請另行扣除。"
+          }
+        },
+        {
+          "baseRate": 1,
+          "minSpend": null,
+          "needRegistration": false,
+          "exclusions": "百貨店中櫃（無印良品、UNIQLO、Apple 直營店、美食街等）、SKM Park Outlets 高雄草衙、新光三越台北車站不加碼",
+          "audience": "all",
+          "validFrom": "2026-01-01",
+          "validUntil": "2027-06-30",
+          "id": "taishin-jko-select",
+          "title": "精選通路 3.5% 街口幣",
+          "channels": [
+            "korea",
+            "klook",
+            "kkday",
+            "agoda",
+            "airbnb",
+            "thsr",
+            "uber",
+            "skm",
+            "feds",
+            "mitsui",
+            "cosmed",
+            "simplemart",
+            "ubereats",
+            "foodpanda",
+            "vieshow"
+          ],
+          "excludeChannels": [],
+          "rate": 3.5,
+          "cap": {
+            "type": "reward",
+            "amount": 10000,
+            "period": "month",
+            "text": "精選加碼（2.5% 或日本 PayPay 的 1%）合計每月上限 10,000 元街口幣；一般消費 1% 無上限"
+          },
+          "requirements": [
+            "須在街口支付 App 綁定本卡（交易與回饋當下都要綁定，且街口與台新留存的身分證字號一致）才會拿到街口幣",
+            "百貨與康是美、美廉社限國內消費；康是美、美廉社限一般實體門市",
+            "Agoda、Airbnb 限在訂房網線上刷卡，選到店付款不算",
+            "韓國指以韓元計價或交易國別為韓國的消費"
+          ],
+          "paymentNote": "不限交易形式（實體卡、線上刷卡、街口支付／LINE Pay／Apple Pay 綁定皆可）；TWQR 不適用",
+          "source": {
+            "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg038/card001/",
+            "title": "街口聯名卡（台新銀行信用卡總覽）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "其他精選通路(不限交易形式)：一般消費回饋1%街口幣無上限+精選加碼2.5%街口幣。",
+            "note": "上限依官方原文「精選加碼合計每月上限10,000元街口幣」。精選通路另含易遊網、遠東巨城、聖德科斯、85度C、清心福全、三商餐飲、國賓／秀泰影城、錢櫃、好樂迪、停車（USPACE、俥亭、台灣聯通）等。"
+          }
+        },
+        {
+          "baseRate": 1,
+          "minSpend": null,
+          "needRegistration": false,
+          "exclusions": null,
+          "audience": "all",
+          "validFrom": "2026-01-01",
+          "validUntil": "2027-06-30",
+          "id": "taishin-jko-paypay",
+          "title": "日本 PayPay（街口支付）2% 街口幣＋免海外手續費",
+          "channels": [
+            "japan"
+          ],
+          "excludeChannels": [],
+          "rate": 2,
+          "cap": {
+            "type": "reward",
+            "amount": 10000,
+            "period": "month",
+            "text": "精選加碼（2.5% 或日本 PayPay 的 1%）合計每月上限 10,000 元街口幣；一般消費 1% 無上限"
+          },
+          "requirements": [
+            "須在街口支付 App 綁定本卡（交易與回饋當下都要綁定，且街口與台新留存的身分證字號一致）才會拿到街口幣",
+            "限在日本用街口支付掃 PayPay，且街口支付的付款工具選本卡"
+          ],
+          "paymentNote": "只限街口支付綁本卡付款；在日本直接刷實體卡只有一般消費 1%",
+          "source": {
+            "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg038/card001/",
+            "title": "街口聯名卡（台新銀行信用卡總覽）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "日本PayPay(限使用街口支付綁街口聯名卡付款)：一般消費回饋1%街口幣無上限+免1.5%海外手續費+精選加碼1%街口幣。",
+            "note": "通路掛在「日本當地消費」，但只有用街口支付掃 PayPay 的交易適用；日本一般刷卡只有 1%。加碼的 1% 與其他精選加碼合計每月上限 10,000 元街口幣。"
+          }
+        },
+        {
+          "baseRate": 0.15,
+          "minSpend": 1000,
+          "needRegistration": true,
+          "exclusions": "電信費僅中華電信、台灣大哥大；未滿 1,000 元或沒領到券時只有 0.15%",
+          "audience": "all",
+          "validFrom": "2026-01-01",
+          "validUntil": "2027-06-30",
+          "id": "taishin-jko-billpay",
+          "title": "街口 App 繳費：基本 0.15%，當月滿 1,000 元可領 20 元街口券（最高 2.15%）",
+          "channels": [
+            "utility-bill",
+            "local-tax",
+            "telecom-bill"
+          ],
+          "excludeChannels": [],
+          "rate": 2.15,
+          "cap": {
+            "type": "reward",
+            "amount": 20,
+            "period": "month",
+            "text": "滿額升級是固定一張 20 元街口券（每人每月 1 張、每月限量，額滿為止）。等於只有當月前 1,000 元有 2%，繳得越多換算比率越低；基本 0.15% 無上限"
+          },
+          "requirements": [
+            "須在街口支付 App 綁定本卡（交易與回饋當下都要綁定，且街口與台新留存的身分證字號一致）才會拿到街口幣",
+            "限在街口 App 內繳費並以本卡付款",
+            "當月街口 App 繳費累計滿 1,000 元後，須自行到街口 App 繳費專區領取 20 元街口券（2026/7～12 每月限量 55,000 名；2027/1～6 每月限量 33,500 名）",
+            "2026 年發的街口券只能在 7-ELEVEN 折抵；2027/1/1 起發的券可在繳費與四大超商以外的通路折抵"
+          ],
+          "paymentNote": "限街口 App 內繳費",
+          "source": {
+            "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg038/card001/",
+            "title": "街口聯名卡（台新銀行信用卡總覽）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "滿額升級：當月街口APP繳費交易滿NT$1,000，升級再享2%回饋(每月每人上限20元街口券",
+            "note": "適用項目另含瓦斯費、路邊停車費、有線電視費、保費、公路養管費、臺北市學雜費。2.15% 只在當月繳費剛好 1,000 元且領到券時成立。"
+          }
+        },
+        {
+          "baseRate": 1,
+          "minSpend": null,
+          "needRegistration": false,
+          "exclusions": null,
+          "audience": "all",
+          "validFrom": "2026-01-01",
+          "validUntil": "2027-06-30",
+          "id": "taishin-jko-insurance",
+          "title": "保費 1%",
+          "channels": [
+            "insurance-premium"
+          ],
+          "excludeChannels": [],
+          "rate": 1,
+          "cap": {
+            "type": "unknown",
+            "amount": null,
+            "period": null,
+            "text": "官方頁面未載明保費回饋上限"
+          },
+          "requirements": [
+            "須在街口支付 App 綁定本卡（交易與回饋當下都要綁定，且街口與台新留存的身分證字號一致）才會拿到街口幣",
+            "限一次付清；與保費分期 0 利率只能擇一"
+          ],
+          "paymentNote": null,
+          "source": {
+            "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg038/card001/",
+            "title": "街口聯名卡（台新銀行信用卡總覽）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "2026/1/1-2027/6/30刷街口卡繳保費，享卡片權益1%回饋！",
+            "note": "官方稱為「卡片權益 1%」，即一般消費回饋；本頁未另列保費回饋的上限與排除細項，故上限填 unknown、列 medium。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "taishin-skm",
+      "issuer": "台新銀行",
+      "name": "新光三越聯名卡（御璽／鈦金）",
+      "networks": [
+        "Visa",
+        "Mastercard"
+      ],
+      "annualFee": "御璽／鈦金卡正卡 3,000 元、附卡 1,500 元；持卡年度累積消費滿 6 萬元或刷滿 6 次可免次年年費。2027 年另有優惠：當年任刷一筆或完成台新 LINE 官方帳號個人化綁定即免年費。",
+      "rewardCurrency": "台新Point（信用卡）（1 點折 1 元）",
+      "summary": "新光三越店內週五到週日最高 1%，主打停車與分期禮遇",
+      "officialUrl": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg008/card001/",
+      "notes": [
+        "回饋辦法適用 2026/1/1～2027/7/31 的信用卡結帳帳單。",
+        "白金／金／普卡週末店內為最高 0.9%（加碼 0.6%，每期上限 1,200 點）。",
+        "當日單店刷滿 1,000 元可享新光三越 2 小時免費停車；店內單筆滿 3,000 元可分 3 期 0 利率。",
+        "回饋率不高，主要價值在百貨停車、分期與檔期滿額禮（各檔期活動本站未列出，請看官方公告）。"
+      ],
+      "rewards": [
+        {
+          "id": "taishin-skm-general",
+          "title": "一般消費 0.3%",
+          "channels": [
+            "cat-general"
+          ],
+          "excludeChannels": [],
+          "rate": 0.3,
+          "baseRate": 0.3,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方載明無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "官方公告的不回饋項目",
+          "audience": "all",
+          "validFrom": "2026-01-01",
+          "validUntil": "2027-07-31",
+          "source": {
+            "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg008/card001/",
+            "title": "新光三越御璽/鈦金/白金卡（台新銀行信用卡總覽）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "一般消費筆筆0.3%台新Point(信用卡)回饋無上限!",
+            "note": "有效期間為 2026/1/1～2027/7/31 的結帳帳單，實際消費日區間依個人結帳日而定。"
+          }
+        },
+        {
+          "id": "taishin-skm-weekend",
+          "title": "新光三越店內週五～日 1%",
+          "channels": [
+            "skm"
+          ],
+          "excludeChannels": [],
+          "rate": 1,
+          "baseRate": 0.3,
+          "cap": {
+            "type": "reward",
+            "amount": 1000,
+            "period": "statement",
+            "text": "週末加碼 0.7% 的部分上限 1,000 點（官方表格寫「每期帳單」，注意事項寫「每月」，兩者實質相同）；基本 0.3% 無上限。約等於每期週末店內消費 142,857 元以內有 1%"
+          },
+          "minSpend": null,
+          "requirements": [
+            "限消費日為週五、週六、週日，在全臺新光三越百貨店內消費",
+            "此為御璽／鈦金卡的回饋率"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "不含 SKM Park Outlets、新光三越台北車站、新光影城、儲值卡購買與加值，以及非開立新光三越發票的店櫃",
+          "audience": "all",
+          "validFrom": "2026-01-01",
+          "validUntil": "2027-07-31",
+          "source": {
+            "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg008/card001/",
+            "title": "新光三越御璽/鈦金/白金卡（台新銀行信用卡總覽）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "週五~日店內加碼之0.7%台新Point(信用卡)回饋，每月回饋上限為1,000點",
+            "note": "有效期間為 2026/1/1～2027/7/31 的結帳帳單，實際消費日區間依個人結帳日而定。上限週期官方用語不一致：表格為「每期帳單加碼回饋上限1,000點」，注意事項為「每月回饋上限為1,000點」。"
+          }
+        }
+      ]
+    }
+  ],
+  "newChannels": [
+    {
+      "id": "taishin-pay",
+      "name": "台新Pay／台新Pay+ 付款",
+      "category": "cat-mobilepay",
+      "aliases": [
+        "台新Pay",
+        "台新Pay+",
+        "Taishin Pay",
+        "Richart Life 支付"
+      ]
+    }
+  ],
+  "blockedHosts": [
+    "mkp.taishinbank.com.tw",
+    "mkpcard.taishinbank.com.tw"
+  ],
+  "researchNotes": "【查核 2026-12-23】三張卡的官方卡片頁（www.taishinbank.com.tw 的 cg047／cg038／cg008）全部重新以 curl 讀取，21 筆 reward 的 quote 逐筆用程式比對確實出現在頁面原文，回饋率、上限、期間與官方一致，未發現數字錯誤，也沒有已過期資料。 本次修正屬於條件與對應的補強：天天刷補上量販、叫車名單與「7-ELEVEN／全家只限台新Pay」；大筆刷、數趣刷補上通路別名中未列入官方名單的品牌（無印良品、Gemini、Spotify、YouTube Premium）；Chill刷兩筆改用能佐證回饋率的引句並說明上限依據；街口 App 繳費標題改為不誤導的寫法；新光三越聯名卡上限註明官方「每期帳單／每月」用語不一。 Richart 卡各方案沒有固定點數上限，官方規定是每期帳單加碼消費額以「永久信用額度＋30 萬元」為限；cap 以 spend／300000／statement 表示固定的 30 萬部分，這是下限式的保守寫法，不是官方的固定數字。 天天刷的 carrefour 對應官方名單「萬家福、樂家康」：官方頁僅寫「因應家樂福通路更名」，新舊名稱對照是另依公開報導確認（僅作線索，非來源）。 Chill刷 2.0 官方載明 2027/1/1～3/31 才可切換，僅收能對應既有通路 id 的兩組（路易莎最高 10%、Netflix／Disney+ 最高 5%）；官方卡片頁與公告頁都只寫「最高」，完整活動頁在被擋的 mkp 網域，故維持 medium。2026 年底前的 Chill刷通路與 2026Q4 LINE Pay 領券加碼在官網已看不到，未收。 未收錄：@GoGo／太陽／玫瑰卡（官方頁載明已更名併入 Richart 卡，不另列）；全家 Richart 聯名卡（適用同一切換刷平台，未逐條細讀）；新光銀行 OU 點點卡等（新光官網首頁有合併專區與 2026/12/16「數位金融服務終止及合併期間調整」公告，台新新光三越卡頁的活動文字也已把 2027/1/1 起的新光卡稱為「原新光信用卡」；查核時新光信用卡一覽頁讀不到內容，無法確認仍可新申辦，故不收）。原研究者提到的「@GoGo 卡 2025/9/1 停止新申辦」「金管會 2026/8/10 同意合併、合併基準日 2027/1/1」兩項，本次重讀的頁面上沒有找到原文，已從卡片 notes 移除前者，後者僅供參考。 各卡頁未載明一般海外刷卡的國外交易手續費，未填數字。街口聯名卡與新光三越聯名卡的新戶禮、百貨檔期滿額禮、訂房網折扣等短期活動未收。 被擋網域：mkp.taishinbank.com.tw（Richart 卡活動頁、合併專區）、mkpcard.taishinbank.com.tw（刷卡活動頁）；本檔沒有使用被擋頁面的內容。"
+}

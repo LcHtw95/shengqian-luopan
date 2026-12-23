@@ -175,6 +175,18 @@ function merchantBlock(m) {
 }
 
 // ---------- 首頁 ----------
+// 把到期紀錄依「到期日＋對象」分組，並標出該對象是否已收錄尚未生效的後續權益
+function groupByOwner(items) {
+  const all = collectDeadlines();
+  const hasNext = new Set(all.filter((i) => validity(i.rec, TODAY) === 'upcoming').map((i) => i.owner));
+  const groups = new Map();
+  for (const i of items) {
+    const key = i.rec.validUntil + '|' + i.owner;
+    if (!groups.has(key)) groups.set(key, { date: i.rec.validUntil, owner: i.owner, kind: i.kind, href: i.href, items: [], next: hasNext.has(i.owner) });
+    groups.get(key).items.push(i);
+  }
+  return [...groups.values()].sort((a, b) => a.date.localeCompare(b.date) || b.items.length - a.items.length);
+}
 function collectDeadlines() {
   const items = [];
   const push = (kind, owner, rec, title, href) => items.push({ kind, owner, rec, title, href });
@@ -189,6 +201,7 @@ function collectDeadlines() {
   const ctx = mk('');
   const dl = collectDeadlines().filter((i) => i.rec.validUntil && isLive(i.rec, TODAY) && daysBetween(TODAY, i.rec.validUntil) <= 21)
     .sort((a, b) => a.rec.validUntil.localeCompare(b.rec.validUntil) || b.rec.rate - a.rec.rate);
+  const dlGroups = groupByOwner(dl);
   const popular = ['pxmart', 'seven-eleven', 'costco', 'momo', 'shopee', 'ubereats', 'thsr', 'cpc', 'japan', 'agoda', 'insurance-premium', 'netflix'].filter((id) => index.has(id));
   const body = `<section class="hero">
   <h1>消費前先查：刷哪張、怎麼付最省</h1>
@@ -211,7 +224,7 @@ function collectDeadlines() {
 </section>
 <section>
   <h2>21 天內到期</h2>
-  ${dl.length ? `<ul class="deadline-list">${dl.slice(0, 10).map((i) => `<li data-reward><a href="${ctx.href(i.href)}"><strong>${esc(i.owner)}</strong>　${esc(i.title)}</a> ${validityBadge(i.rec, TODAY)}<span class="muted">　${esc(fmtDate(i.rec.validUntil))} 止</span></li>`).join('')}</ul><p><a href="${ctx.href('deadlines/')}">看完整到期清單（共 ${dl.length} 筆）→</a></p>` : '<p class="muted">目前沒有即將到期的資料。</p>'}
+  ${dlGroups.length ? `<ul class="deadline-list">${dlGroups.slice(0, 8).map((g) => `<li><span class="tag">${g.kind}</span> <a href="${ctx.href(g.href)}"><strong>${esc(g.owner)}</strong></a>　${g.items.length} 筆於 ${esc(fmtDate(g.date))} 到期 ${validityBadge(g.items[0].rec, TODAY)}${g.next ? ' <span class="chip">已收錄後續權益</span>' : ' <span class="chip warn">後續權益未見公告</span>'}</li>`).join('')}</ul><p><a href="${ctx.href('deadlines/')}">看完整到期清單（${dlGroups.length} 個項目、共 ${dl.length} 筆）→</a></p>` : '<p class="muted">目前沒有即將到期的資料。</p>'}
 </section>
 <section class="how">
   <h2>這個站怎麼幫你省</h2>
@@ -426,13 +439,16 @@ ${SECTIONS.map(([id, name]) => {
   const soon = all.filter((i) => validity(i.rec, TODAY) === 'upcoming').sort((a, b) => a.rec.validFrom.localeCompare(b.rec.validFrom));
   const reg = all.filter((i) => i.rec.needRegistration && isLive(i.rec, TODAY));
   const row = (i) => `<li data-reward><span class="tag">${i.kind}</span> <a href="${ctx.href(i.href)}"><strong>${esc(i.owner)}</strong>　${esc(i.title)}</a> ${validityBadge(i.rec, TODAY)}<span class="muted">　${i.rec.validFrom && validity(i.rec, TODAY) === 'upcoming' ? `${esc(fmtDate(i.rec.validFrom))} 起` : `${esc(fmtDate(i.rec.validUntil))} 止`}</span></li>`;
-  const byDate = new Map();
-  for (const i of ending) { if (!byDate.has(i.rec.validUntil)) byDate.set(i.rec.validUntil, []); byDate.get(i.rec.validUntil).push(i); }
+  const groups = groupByOwner(ending);
+  const noNext = groups.filter((g) => !g.next);
+  const groupBlock = (g) => `<details class="dl-group"><summary><span class="tag">${g.kind}</span> <strong>${esc(g.owner)}</strong>　${g.items.length} 筆 ${validityBadge(g.items[0].rec, TODAY)}${g.next ? ' <span class="chip">已收錄後續權益</span>' : ' <span class="chip warn">後續權益未見公告</span>'}</summary><ul class="deadline-list">${g.items.map(row).join('')}</ul></details>`;
+  const dates = [...new Set(groups.map((g) => g.date))];
   const body = `${crumbs(ctx, [['', '首頁'], [null, '到期清單']])}
 <h1>到期與即將生效清單</h1>
 <p class="lead">60 天內到期的回饋與利率，以及已公告但尚未生效的新權益。銀行權益多在 6 月底與 12 月底換檔。</p>
-<h2>60 天內到期（${ending.length} 筆）</h2>
-${ending.length ? [...byDate.entries()].map(([d, list]) => `<h3>${esc(fmtDate(d))} 到期（${list.length} 筆）</h3><ul class="deadline-list">${list.map(row).join('')}</ul>`).join('') : '<p class="muted">目前沒有。</p>'}
+<p class="muted">「後續權益未見公告」表示查核當天在官方頁面還沒看到下一期的內容，不代表優惠一定結束；請在到期前後回官方頁面確認。</p>
+<h2>60 天內到期（${groups.length} 個項目、共 ${ending.length} 筆）</h2>
+${ending.length ? dates.map((d) => { const gs = groups.filter((g) => g.date === d); return `<h3>${esc(fmtDate(d))} 到期（${gs.length} 個項目）</h3>${gs.map(groupBlock).join('')}`; }).join('') : '<p class="muted">目前沒有。</p>'}
 <h2>已公告、尚未生效（${soon.length} 筆）</h2>
 ${soon.length ? `<ul class="deadline-list">${soon.map(row).join('')}</ul>` : '<p class="muted">目前沒有收錄到已公告的新權益。</p>'}
 <h2>需要登錄才有回饋（${reg.length} 筆）</h2>

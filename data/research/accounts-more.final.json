@@ -1,0 +1,689 @@
+{
+  "kind": "accounts",
+  "accounts": [
+    {
+      "id": "kgi-karry",
+      "bank": "凱基銀行",
+      "name": "Karry 數位帳戶",
+      "summary": "新戶每月解任務，5 萬元內 8.8%；本期活動只到 2026-12-30，現在才開戶幾乎用不到",
+      "officialUrl": "https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html",
+      "tiers": [
+        {
+          "rate": 8.8,
+          "from": 0,
+          "upTo": 50000,
+          "audience": "new",
+          "condition": "限活動期間新開戶、且原本沒有凱基存款帳戶者。每月須完成六項任務之一才啟動優惠（例如每月自他行單筆轉入 2 萬元以上、每月成功自動扣繳一筆信用卡費、每月換匯累積 5,000 元等）。日終餘額未滿 1 萬元當日不計息。",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-30",
+          "source": {
+            "url": "https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html",
+            "title": "Karry｜凱基銀行數位帳戶",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "年利率 8.8％ 優惠僅限新戶且適用金額為 5 萬元（含）以內之額度。",
+            "note": "截至查核日，官方頁與官方網域搜尋都沒有 2027 年方案。既有戶另有一組階梯利率，本次未取得頁面數字，未收錄。"
+          }
+        },
+        {
+          "rate": 0.805,
+          "from": 50000,
+          "upTo": 300000,
+          "audience": "new",
+          "condition": "限活動期間新開戶、且原本沒有凱基存款帳戶者。每月須完成六項任務之一才啟動優惠（例如每月自他行單筆轉入 2 萬元以上、每月成功自動扣繳一筆信用卡費、每月換匯累積 5,000 元等）。日終餘額未滿 1 萬元當日不計息。此級距依牌告利率計息。",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-30",
+          "source": {
+            "url": "https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html",
+            "title": "Karry｜凱基銀行數位帳戶",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "0.805% 牌告 5 – 30 萬",
+            "note": "引句為頁面階梯利率圖表相鄰欄位的文字；5–30 萬級距為牌告利率 0.805%，牌告利率可能調整。"
+          }
+        },
+        {
+          "rate": 1.28,
+          "from": 300000,
+          "upTo": 1000000,
+          "audience": "new",
+          "condition": "限活動期間新開戶、且原本沒有凱基存款帳戶者。每月須完成六項任務之一才啟動優惠（例如每月自他行單筆轉入 2 萬元以上、每月成功自動扣繳一筆信用卡費、每月換匯累積 5,000 元等）。日終餘額未滿 1 萬元當日不計息。",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-30",
+          "source": {
+            "url": "https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html",
+            "title": "Karry｜凱基銀行數位帳戶",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "1.28% 加碼 30 – 100 萬",
+            "note": "引句為頁面階梯利率圖表相鄰欄位的文字（利率／類型／金額級距）。"
+          }
+        },
+        {
+          "rate": 1.78,
+          "from": 1000000,
+          "upTo": 2000000,
+          "audience": "new",
+          "condition": "限活動期間新開戶、且原本沒有凱基存款帳戶者。每月須完成六項任務之一才啟動優惠（例如每月自他行單筆轉入 2 萬元以上、每月成功自動扣繳一筆信用卡費、每月換匯累積 5,000 元等）。日終餘額未滿 1 萬元當日不計息。",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-30",
+          "source": {
+            "url": "https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html",
+            "title": "Karry｜凱基銀行數位帳戶",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "1.78% 加碼 100 – 200 萬",
+            "note": "引句為頁面階梯利率圖表相鄰欄位的文字（利率／類型／金額級距）。"
+          }
+        },
+        {
+          "rate": 1.98,
+          "from": 2000000,
+          "upTo": 3000000,
+          "audience": "new",
+          "condition": "限活動期間新開戶、且原本沒有凱基存款帳戶者。每月須完成六項任務之一才啟動優惠（例如每月自他行單筆轉入 2 萬元以上、每月成功自動扣繳一筆信用卡費、每月換匯累積 5,000 元等）。日終餘額未滿 1 萬元當日不計息。",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-30",
+          "source": {
+            "url": "https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html",
+            "title": "Karry｜凱基銀行數位帳戶",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "1.98% 加碼 200 – 300 萬",
+            "note": "引句為頁面階梯利率圖表相鄰欄位的文字（利率／類型／金額級距）。"
+          }
+        }
+      ],
+      "perks": {
+        "freeTransfers": "啟動活動優惠後，跨行提款與轉帳每月合計 30 次免手續費（當月未用完不遞延）",
+        "freeWithdrawals": "與跨行轉帳合併計算，每月合計 30 次",
+        "other": [
+          "利息每半年（6/20、12/20）結算一次"
+        ]
+      },
+      "notes": [
+        "活動與優惠期間都只到 2026-12-30。優惠最快在完成任務的次營業日生效，所以 12 月下旬才開戶，實際能領到高利的天數極少。截至 2026-12-23 尚未見到官方公告 2027 年方案。",
+        "階梯式計息：各級距只有該段金額適用對應利率。",
+        "開戶前 6 個月內曾結清凱基存款帳戶者不適用；不可與其他臺外幣優惠利率併用。",
+        "既有戶另有一組階梯利率，這裡沒有列出，請以凱基銀行官網為準。",
+        "官方試算：5 萬元存滿半年且每月達標，利息約 2,195 元。"
+      ]
+    },
+    {
+      "id": "yuanta-digital",
+      "bank": "元大銀行",
+      "name": "元大數位存款帳戶",
+      "summary": "新戶開戶首月 5 萬元內 12%，每月 99 次跨行提款／轉帳免手續費",
+      "officialUrl": "https://www.yuantabank.com.tw/bankwebIMG/event/Bank_Act2026/savingrewards/index.html",
+      "tiers": [
+        {
+          "rate": 12.0,
+          "from": 0,
+          "upTo": 50000,
+          "audience": "new",
+          "condition": "限開戶前未曾持有元大臺幣存款帳戶的新戶，經元大 e 櫃檯開立一般臺幣數位存款帳戶；優惠只有開戶完成日起 1 個月；限量 50,000 戶，額滿為止；日終餘額未滿 1 萬元不計息",
+          "durationMonths": 1,
+          "validFrom": "2026-10-01",
+          "validUntil": "2027-03-31",
+          "source": {
+            "url": "https://www.yuantabank.com.tw/bankwebIMG/event/Bank_Act2026/savingrewards/index.html",
+            "title": "元大銀行｜數位帳戶最高享12%活儲優利",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "數位存款帳戶新戶自開戶完成之日起1個月內，依下表階梯式利率享最高12%新臺幣活儲優惠利率"
+          }
+        },
+        {
+          "rate": 0.825,
+          "from": 0,
+          "upTo": 499999,
+          "audience": "condition",
+          "condition": "活動期間經元大 e 櫃檯新開立一般臺幣數位存款帳戶者適用。既有元大客戶新開數位帳戶，從第 1 元起適用；新戶在開戶首月 5 萬元以內改適用 12%，滿 1 個月後同樣回到本級距。利率為活儲牌告加碼 0.10%，會隨牌告變動。日終餘額未滿 1 萬元不計息。",
+          "validFrom": "2026-10-01",
+          "validUntil": "2027-03-31",
+          "source": {
+            "url": "https://www.yuantabank.com.tw/bankwebIMG/event/Bank_Act2026/savingrewards/index.html",
+            "title": "元大銀行｜數位帳戶最高享12%活儲優利",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "0~499,999 （10,000以上開始計息） +0.10% 0.825%",
+            "note": "引句為既有客戶利率表同一列相鄰欄位的文字（新戶首月的表格則寫 50,001~499,999）。頁面標示此為「參考用加碼後存款年利率」，以 2026-08-25 活儲牌告利率加碼試算，實際依開戶日及之後的牌告利率計算。"
+          }
+        },
+        {
+          "rate": 0.885,
+          "from": 500000,
+          "upTo": 999999,
+          "audience": "condition",
+          "condition": "活動期間經元大 e 櫃檯新開立一般臺幣數位存款帳戶者適用（新戶與既有元大客戶新開數位帳戶皆同）；利率為活儲牌告加碼 0.16%，會隨牌告變動；日終餘額未滿 1 萬元不計息",
+          "validFrom": "2026-10-01",
+          "validUntil": "2027-03-31",
+          "source": {
+            "url": "https://www.yuantabank.com.tw/bankwebIMG/event/Bank_Act2026/savingrewards/index.html",
+            "title": "元大銀行｜數位帳戶最高享12%活儲優利",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "500,000~999,999 +0.16% 0.885%",
+            "note": "引句為利率表同一列相鄰欄位的文字。頁面標示此為「參考用加碼後存款年利率」，以 2026-08-25 活儲牌告利率加碼試算，實際依開戶日及之後的牌告利率計算。"
+          }
+        },
+        {
+          "rate": 1.125,
+          "from": 1000000,
+          "upTo": null,
+          "audience": "condition",
+          "condition": "活動期間經元大 e 櫃檯新開立一般臺幣數位存款帳戶者適用（新戶與既有元大客戶新開數位帳戶皆同）；利率為活儲牌告加碼 0.40%，會隨牌告變動；日終餘額未滿 1 萬元不計息",
+          "validFrom": "2026-10-01",
+          "validUntil": "2027-03-31",
+          "source": {
+            "url": "https://www.yuantabank.com.tw/bankwebIMG/event/Bank_Act2026/savingrewards/index.html",
+            "title": "元大銀行｜數位帳戶最高享12%活儲優利",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "1,000,000~ +0.40% 1.125%",
+            "note": "引句為利率表同一列相鄰欄位的文字。頁面標示此為「參考用加碼後存款年利率」，以 2026-08-25 活儲牌告利率加碼試算，實際依開戶日及之後的牌告利率計算。"
+          }
+        }
+      ],
+      "perks": {
+        "freeTransfers": "活動期間每月 99 次跨行提款／轉帳免手續費（提款與轉帳合計，每月 1 日歸零）",
+        "freeWithdrawals": "與跨行轉帳合併計算，每月合計 99 次",
+        "other": [
+          "免手續費次數也可用於本人名下其他有效臺幣帳戶",
+          "每月 21 日付息"
+        ]
+      },
+      "notes": [
+        "活動期間 2026-10-01 至 2027-03-31。",
+        "12% 只適用 5 萬元以內，而且只有開戶後 1 個月（官方範例：15 萬元存滿 1 個月，利息約 561 元）。之後從第 1 元起都改依階梯加碼利率（約 0.825% 起）計息。",
+        "僅限一般臺幣數位存款帳戶，證券數位存款帳戶與外幣數位帳戶不適用；變更為薪轉戶後改依薪轉利率。",
+        "新戶 12% 限量 50,000 戶，額滿為止。"
+      ]
+    },
+    {
+      "id": "tcb-digital",
+      "bank": "合作金庫銀行",
+      "name": "合庫數位存款帳戶",
+      "summary": "12 萬元內活儲 1.5%，不分新舊戶、不需任務",
+      "officialUrl": "https://www.tcb-bank.com.tw/personal-banking/deposit-exchange/twd-services/digital-demand-deposit",
+      "tiers": [
+        {
+          "rate": 1.5,
+          "from": 0,
+          "upTo": 120000,
+          "audience": "all",
+          "condition": "開立合庫新臺幣數位存款帳戶即適用；超過 12 萬元的部分依一般活儲牌告利率；存款起息點 5,000 元",
+          "validFrom": "2026-01-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.tcb-bank.com.tw/personal-banking/deposit-exchange/twd-services/digital-demand-deposit/promotion-01",
+            "title": "115年數位存款帳戶各項優惠",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "專案利率：年利率1.5%。",
+            "note": "同頁載明「專案適用金額：新臺幣12萬元整」、優惠期間 2026-01-01～2026-12-31；截至查核日未見 2027 年公告。 利率與跨行優惠皆出自官方「115年數位存款帳戶各項優惠」頁；另有「優惠活儲專案」頁（promotion-02）內容一致。"
+          }
+        }
+      ],
+      "perks": {
+        "freeTransfers": "全新客戶自開戶日起 6 個月，每月跨行轉帳 16 次免手續費；既有客戶每月 6 次",
+        "freeWithdrawals": "全新客戶自開戶日起 6 個月，每月跨行提款 8 次免手續費；既有客戶每月 6 次",
+        "other": [
+          "利息每年 6/20、12/20 各結算一次",
+          "新開數位帳戶同時申辦 VISA 金融卡，國內外一般消費加碼 1% 現金回饋（每月每戶上限 100 元）"
+        ]
+      },
+      "notes": [
+        "優惠期間到 2026-12-31。截至 2026-12-23，合庫數位存款頁只列出 115 年（2026 年）優惠，2027 年是否延續請以合庫官網公告為準。",
+        "既有客戶把數位帳戶轉換成一般存款帳戶後，不再享跨行手續費優惠。"
+      ]
+    },
+    {
+      "id": "fubon-digital",
+      "bank": "台北富邦銀行",
+      "name": "富邦數位帳戶",
+      "summary": "全新存戶 180 天優利：15 萬內 1%、15 萬至 20 萬的部分 8%",
+      "officialUrl": "https://www.fubon.com/banking/Personal/deposit/digital_saving/digital_saving.htm",
+      "tiers": [
+        {
+          "rate": 1.0,
+          "from": 0,
+          "upTo": 150000,
+          "audience": "new",
+          "condition": "限從未持有台北富邦任何存款帳戶的全新存戶，於活動期間開立數位帳戶；優惠自開戶成功日起算 180 天",
+          "durationMonths": 6,
+          "validFrom": "2026-05-28",
+          "validUntil": "2027-01-20",
+          "source": {
+            "url": "https://www.fubon.com/banking/event/deposit/FubonDSAPromotion/index.html",
+            "title": "富邦銀行、證券一站式開戶，數位帳戶享台幣活儲最高8%",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "全新存戶開戶即享15萬元(含)以內1%; 15萬~20萬(含) 8%",
+            "note": "活動頁載明期間為 115/5/28～116/1/20；但數位帳戶產品頁（digital_saving.htm）同日仍寫台幣活儲 115/05/28～115/12/31，兩頁不一致，故信心降為 medium。"
+          }
+        },
+        {
+          "rate": 8.0,
+          "from": 150000,
+          "upTo": 200000,
+          "audience": "new",
+          "condition": "限從未持有台北富邦任何存款帳戶的全新存戶，於活動期間開立數位帳戶；優惠自開戶成功日起算 180 天；8% 只計算 15 萬至 20 萬這 5 萬元，超過 20 萬元的部分依活儲牌告利率",
+          "durationMonths": 6,
+          "validFrom": "2026-05-28",
+          "validUntil": "2027-01-20",
+          "source": {
+            "url": "https://www.fubon.com/banking/event/deposit/FubonDSAPromotion/index.html",
+            "title": "富邦銀行、證券一站式開戶，數位帳戶享台幣活儲最高8%",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "全新存戶開戶即享15萬元(含)以內1%; 15萬~20萬(含) 8%",
+            "note": "活動頁載明期間為 115/5/28～116/1/20；但數位帳戶產品頁（digital_saving.htm）同日仍寫台幣活儲 115/05/28～115/12/31，兩頁不一致，故信心降為 medium。"
+          }
+        }
+      ],
+      "perks": {
+        "freeTransfers": "每月跨行轉帳 5 次免手續費（限透過富邦通路，官方載明期間 2026-01-01 至 2026-12-31）。完成換匯、存款、繳費、消費等任務，可於次次月加碼，最高再 7 次",
+        "freeWithdrawals": "每月跨行提款 5 次免手續費（限國內他行 ATM，官方載明期間 2026-01-01 至 2026-12-31）",
+        "other": [
+          "全新存戶另有日圓活存 2%（10 萬日圓內，開戶起 180 天）"
+        ]
+      },
+      "notes": [
+        "官方試算：開戶當日存滿 20 萬元，180 天利息最高約 2,712 元，實際加權利率遠低於 8%。",
+        "跨行提款、轉帳各 5 次的官方載明期間到 2026-12-31，2027 年是否延續尚未見公告。",
+        "活動頁與產品頁對台幣優利的截止日寫法不同（2027-01-20 與 2026-12-31），開戶前請再確認。"
+      ]
+    },
+    {
+      "id": "hncb-sny",
+      "bank": "華南銀行",
+      "name": "SnY 數位帳戶",
+      "summary": "2026 年完成任務享 10 萬元內 2.3%；2027 年起改為免任務 1.8% 起，依存款餘額最高 2.2%",
+      "officialUrl": "https://www.hncb.com.tw/wps/portal/HNCB/msg/co-management/pb-best-offer/c1/t1/116sny-new",
+      "tiers": [
+        {
+          "rate": 2.3,
+          "from": 0,
+          "upTo": 100000,
+          "audience": "condition",
+          "condition": "當月完成四選一任務，次月整月適用：台幣 SnY 月底餘額達 1 萬元；或外幣 SnY 月底美金餘額達 300 美元；或綁定指定電子支付消費扣款當月累積 888 元；或華銀支付消費扣款當月累積 888 元。利率為活儲牌告機動利率加碼 1.445%，會隨牌告變動；每人限一戶",
+          "validFrom": "2026-01-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.hncb.com.tw/wps/wcm/connect/30403cc6-14f1-42d7-a429-dc99f23e3a4a/115%E5%B9%B4%E5%BA%A6%E5%8F%B0%E5%B9%A3SnY%E6%95%B8%E4%BD%8D%E5%B8%B3%E6%88%B6%E5%84%AA%E6%83%A0%E6%B4%BB%E5%8B%95%E8%BE%A6%E6%B3%95(%E6%96%B0).pdf?MOD=AJPERES&CONVERT_TO=url&CACHEID=ROOTWORKSPACE-30403cc6-14f1-42d7-a429-dc99f23e3a4a-pHJxCPo",
+            "title": "115年度台幣SnY個人數位存款帳戶專屬優惠活動辦法",
+            "type": "official",
+            "method": "pdf",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "可享新臺幣10萬元(含)內以本行新臺幣活期儲蓄存款牌告機動年利率加碼1.445%計息(目前利率為2.3%)",
+            "note": "2.3% 為辦法所載「目前利率」（活儲牌告加碼 1.445%），會隨牌告調整。"
+          }
+        },
+        {
+          "rate": 1.8,
+          "from": 0,
+          "upTo": 100000,
+          "audience": "all",
+          "condition": "2016-07-01 以後開立的臺幣 SnY 帳戶即適用，不需任務；利率為活儲牌告機動利率加碼 0.945%，會隨牌告變動；超過 10 萬元的部分依牌告利率；每人限一戶",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-12-31",
+          "source": {
+            "url": "https://www.hncb.com.tw/wps/wcm/connect/551b296b-76db-4a75-9ca2-6947cc496c24/%E9%99%84%E4%BB%B6%E4%B8%80%E3%80%81116%E5%B9%B4%E5%BA%A6%E5%8F%B0%E5%B9%A3SnY%E6%95%B8%E4%BD%8D%E5%B8%B3%E6%88%B6%E5%84%AA%E6%83%A0%E6%B4%BB%E5%8B%95%E8%BE%A6%E6%B3%95.pdf?MOD=AJPERES&CONVERT_TO=url&CACHEID=ROOTWORKSPACE-551b296b-76db-4a75-9ca2-6947cc496c24-q7KoZEl",
+            "title": "116年度臺幣SnY個人數位存款帳戶專屬優惠活動辦法",
+            "type": "official",
+            "method": "pdf",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "加碼0.945%，現行優惠利率1.8%",
+            "note": "116 年度辦法 PDF 已在華南官網親自讀到。"
+          }
+        },
+        {
+          "rate": 2.2,
+          "from": 0,
+          "upTo": 100000,
+          "audience": "condition",
+          "condition": "前月平均存款餘額（前前月 21 日至前月 20 日）達 30 萬元以上，次月 10 萬元內適用 2.2%；平均餘額 15 萬／20 萬／25 萬元以上分別為 1.9%／2.0%／2.1%。加碼只看平均餘額分級，能領優惠利率的金額仍以 10 萬元為限",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-12-31",
+          "source": {
+            "url": "https://www.hncb.com.tw/wps/wcm/connect/551b296b-76db-4a75-9ca2-6947cc496c24/%E9%99%84%E4%BB%B6%E4%B8%80%E3%80%81116%E5%B9%B4%E5%BA%A6%E5%8F%B0%E5%B9%A3SnY%E6%95%B8%E4%BD%8D%E5%B8%B3%E6%88%B6%E5%84%AA%E6%83%A0%E6%B4%BB%E5%8B%95%E8%BE%A6%E6%B3%95.pdf?MOD=AJPERES&CONVERT_TO=url&CACHEID=ROOTWORKSPACE-551b296b-76db-4a75-9ca2-6947cc496c24-q7KoZEl",
+            "title": "116年度臺幣SnY個人數位存款帳戶專屬優惠活動辦法",
+            "type": "official",
+            "method": "pdf",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "最高加碼0.4%；最高優惠年利率2.2%",
+            "note": "非證券戶的最高檔；需長期放 30 萬元以上但只有 10 萬元計優惠利率。"
+          }
+        },
+        {
+          "rate": 2.3,
+          "from": 0,
+          "upTo": 100000,
+          "audience": "condition",
+          "condition": "臺幣 SnY 帳戶綁定為證券交割戶者，10 萬元內適用活儲牌告加碼 1.445%（現行 2.3%）；前月平均餘額達 15 萬元以上另有階梯加碼，最高 2.7%；超過 10 萬元的部分依證券戶活儲牌告利率",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-12-31",
+          "source": {
+            "url": "https://www.hncb.com.tw/wps/wcm/connect/551b296b-76db-4a75-9ca2-6947cc496c24/%E9%99%84%E4%BB%B6%E4%B8%80%E3%80%81116%E5%B9%B4%E5%BA%A6%E5%8F%B0%E5%B9%A3SnY%E6%95%B8%E4%BD%8D%E5%B8%B3%E6%88%B6%E5%84%AA%E6%83%A0%E6%B4%BB%E5%8B%95%E8%BE%A6%E6%B3%95.pdf?MOD=AJPERES&CONVERT_TO=url&CACHEID=ROOTWORKSPACE-551b296b-76db-4a75-9ca2-6947cc496c24-q7KoZEl",
+            "title": "116年度臺幣SnY個人數位存款帳戶專屬優惠活動辦法",
+            "type": "official",
+            "method": "pdf",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "提供新臺幣活儲機動利率加碼1.445%，現行優惠利率2.3%"
+          }
+        }
+      ],
+      "perks": {
+        "freeTransfers": "2026 年底前：網路銀行／華南銀行＋App 單筆 200 萬元以下跨行轉帳每月前 20 筆免手續費。2027 年起依前月平均存款餘額：未達 10 萬元每月 5 次、達 10 萬元 20 次（薪轉戶且達 10 萬元 99 次）；不含 ATM 轉帳",
+        "freeWithdrawals": "2026 年底前：ATM 跨行提款每月前 10 筆免手續費。2027 年起依前月平均存款餘額：未達 10 萬元每月 5 次、達 10 萬元 10 次",
+        "other": [
+          "每月 21 日付息，起息額 100 元"
+        ]
+      },
+      "notes": [
+        "115 年度辦法到 2026-12-31 止。華南官網已公告 116 年度辦法（2027-01-01～2027-12-31），改為不需任務，但基本利率降為 1.8%，並新增依平均餘額加碼的階梯。",
+        "2026 年：超過 10 萬元的部分，以及當月未完成任務者，依活儲（或證券戶活儲）牌告利率計息。",
+        "2027 年跨行免手續費次數改與前月平均存款餘額掛勾。未達 10 萬元者，轉帳由每月 20 次降為 5 次，提款由每月 10 次降為 5 次。"
+      ]
+    },
+    {
+      "id": "mega-megalite",
+      "bank": "兆豐銀行",
+      "name": "MegaLite 數位存款帳戶",
+      "summary": "10 萬元內優惠活儲 1.325%，跨行轉帳與提款每月各 10 次免手續費",
+      "officialUrl": "https://www.megabank.com.tw/personal/savings/deposit-service/megalite",
+      "tiers": [
+        {
+          "rate": 1.325,
+          "from": 0,
+          "upTo": 100000,
+          "audience": "all",
+          "condition": "MegaLite 台幣數位存款帳戶 10 萬元以內適用優惠活儲利率（機動，官方公告為活儲機動利率加 0.395%），超過部分依活儲牌告利率。2025-07-01 以前申辦的舊戶依官方公告維持原有權益，數字可能不同",
+          "validFrom": "2026-01-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.megabank.com.tw/personal/savings/deposit-service/rate/twd-rate/project-deposit-rate",
+            "title": "專案存款利率（臺幣存放款利率）",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "新臺幣數位存款優惠活儲利率（十萬元限額內） 活儲 - 1.3250",
+            "note": "引句為官方專案利率表同一列相鄰欄位的文字（資料時間 2026/12/24）。利率與 10 萬元限額已在官方利率表親自讀到；適用期間 2026-01-01～2026-12-31 則只見於搜尋摘要（活動頁 wwwfile.megabank.com.tw 被擋），親讀到的官方公告只寫到 114/7/1–114/12/31 新申辦者，故信心列 medium。 跨行各 10 次與基金 3 筆免手續費來源：官方數位存款產品頁（已親自讀取），頁面未載明期限。"
+          }
+        },
+        {
+          "rate": 0.93,
+          "from": 0,
+          "upTo": null,
+          "audience": "all",
+          "condition": "新臺幣活儲牌告機動利率，為優惠額度以外或不符優惠資格時的計息基準",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.megabank.com.tw/personal/savings/deposit-service/rate/twd-rate",
+            "title": "臺幣存放款利率",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "新臺幣活儲 0.9300",
+            "note": "牌告利率隨時可能調整，以查核日頁面為準。"
+          }
+        }
+      ],
+      "perks": {
+        "freeTransfers": "跨行轉帳每月 10 次免手續費",
+        "freeWithdrawals": "跨行提款每月 10 次免手續費",
+        "other": [
+          "基金下單享 3 筆免手續費"
+        ]
+      },
+      "notes": [
+        "跨行轉帳、提款各 10 次與基金 3 筆免手續費，官方產品頁未載明期限。",
+        "優惠活儲 1.325% 載於官方專案利率表。2026 年的適用期間未能在官方頁面直接確認，2027 年是否延續尚未見公告，請以兆豐銀行官網為準。"
+      ]
+    },
+    {
+      "id": "firstbank-ileo",
+      "bank": "第一銀行",
+      "name": "iLEO 數位帳戶",
+      "summary": "2026 年 12 萬元內活儲 2%，2027 年額度調為 15 萬元；跨行轉帳與提款每月各 10 次免手續費",
+      "officialUrl": "https://www.firstbank.com.tw/sites/fcb/touch/1565687619608",
+      "tiers": [
+        {
+          "rate": 2.0,
+          "from": 0,
+          "upTo": 120000,
+          "audience": "all",
+          "condition": "持有 iLEO 數位帳戶即適用，12 萬元（含）以內享優惠利率；每人限開一戶",
+          "validFrom": null,
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.firstbank.com.tw/sites/fcb/touch/zh_TW/1565709822909",
+            "title": "【重要通知】iLEO數位帳戶2026年核心優惠",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "第一銀行官網對自動化讀取回應阻擋頁（網站防爬，非網路政策），未繞過，沒有親自讀到內文；數字取自限定官方網域的搜尋摘要，官方公告與一銀新聞稿摘要一致（12 萬元(含)內 2%、即日起至 2026/12/31）。"
+          }
+        },
+        {
+          "rate": 2.0,
+          "from": 0,
+          "upTo": 150000,
+          "audience": "all",
+          "condition": "持有 iLEO 數位帳戶即適用，15 萬元（含）以內享優惠利率；每人限開一戶",
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-12-31",
+          "source": {
+            "url": "https://www.firstbank.com.tw/sites/fcb/touch/zh_TW/1565714654982",
+            "title": "【重要公告】2027年iLEO數位帳戶核心優惠通知",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "官網防爬未能親讀；兩次限定官方網域的搜尋摘要一致：2026-12-07 公告，2027/1/1～2027/12/31 新臺幣 15 萬元(含)內 2%，跨行轉帳、提款每月各 10 次免手續費。"
+          }
+        }
+      ],
+      "perks": {
+        "freeTransfers": "自動化通路跨行轉帳每月 10 次免手續費（2026 與 2027 年公告皆同）",
+        "freeWithdrawals": "跨行提款每月 10 次免手續費（2026 與 2027 年公告皆同）",
+        "other": []
+      },
+      "notes": [
+        "2026 年核心優惠到 2026-12-31 止；官方已公告 2027 年方案（2027-01-01～2027-12-31），優惠額度由 12 萬元提高為 15 萬元，利率維持 2%。",
+        "本帳戶的利率與額度尚未能與官方公告全文逐一核對，請以第一銀行官網公告為準。"
+      ]
+    },
+    {
+      "id": "feib-bankee",
+      "bank": "遠東商銀",
+      "name": "Bankee 數位存款帳戶",
+      "summary": "基本活存 1.435% 無額度上限；社群圈另有 5 萬元額度的加碼利率（實際利率請以官網為準）",
+      "officialUrl": "https://www.bankee.com.tw/deposit.html",
+      "tiers": [
+        {
+          "rate": 1.435,
+          "from": 0,
+          "upTo": null,
+          "audience": "all",
+          "condition": "基本活存利率，無額度上限、無任務門檻",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.bankee.com.tw/deposit.html",
+            "title": "Bankee數位臺幣存款｜活存1.435%無上限、優惠最高2.6%｜遠東商銀",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "www.bankee.com.tw 被網路政策擋下，僅依官方頁面標題與搜尋摘要；2026 與 2027 年版官方頁標題都寫 1.435% 無上限。 搜尋摘要提到跨行轉帳與提款每月各 6 次免手續費，但未能親讀官方頁確認條件與期限，因此 perks 留空。"
+          }
+        },
+        {
+          "rate": 2.6,
+          "from": 0,
+          "upTo": 50000,
+          "audience": "condition",
+          "condition": "成為社群圈圈主或圈友（使用推薦碼開戶成功），享 6 個月、5 萬元額度的優惠利率，超過額度與第 7 個月起回到基本利率；圈主額度另依圈友存款分級，最高 500 萬元",
+          "durationMonths": 6,
+          "validFrom": null,
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.bankee.com.tw/kh_circle.html",
+            "title": "Bankee 社群圈是什麼？如何成為圈主、推薦碼使用、社群圈回饋的問題一次搞懂！",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "low",
+            "note": "官方網域被擋，僅依搜尋摘要：舊版官方頁寫優惠利率 2.6% 適用至 2026-12-31。同一活動頁的新版標題已改為 3.435%，現行到底適用哪一個無法親自確認，故列低信心。"
+          }
+        },
+        {
+          "rate": 3.435,
+          "from": 0,
+          "upTo": 50000,
+          "audience": "condition",
+          "condition": "成為社群圈圈主或圈友（使用推薦碼開戶成功），享 6 個月、5 萬元額度的優惠利率，超過額度與第 7 個月起回到基本利率；圈主額度另依圈友存款分級，最高 500 萬元",
+          "durationMonths": 6,
+          "validFrom": "2027-01-01",
+          "validUntil": "2027-12-31",
+          "source": {
+            "url": "https://www.bankee.com.tw/event/adDepo/index.html",
+            "title": "2027遠東商銀Bankee數位帳戶｜高利活存3.435%、1.435%無上限",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "low",
+            "note": "官方網域被擋，僅依兩次搜尋摘要：基本 1.435% 加碼 2% 合計 3.435%，適用至 2027-12-31。摘要寫「即日起」，但舊版官方頁仍寫 2.6% 到 2026-12-31，這裡保守以 2027-01-01 起算，起始日並非官方明載，需人工複核。"
+          }
+        }
+      ],
+      "perks": {
+        "freeTransfers": null,
+        "freeWithdrawals": null,
+        "other": []
+      },
+      "notes": [
+        "本帳戶的數字尚未能與 Bankee 官網頁面逐一核對，請以 Bankee 官網最新公告為準。",
+        "社群圈優惠利率有 2.6%（至 2026-12-31）與 3.435%（至 2027-12-31）兩個官方版本，切換日期尚無法確認。額度只有 5 萬元、為期 6 個月，對實際利息影響有限。",
+        "跨行轉帳與提款可能有每月各 6 次免手續費，但條件與期限尚未能確認，這裡暫不列出，請以 Bankee 官網為準。"
+      ]
+    },
+    {
+      "id": "scb-justone",
+      "bank": "渣打銀行",
+      "name": "心幸福帳戶",
+      "summary": "每月存入新資金達門檻，當月活存適用優惠利率並換次月跨行免手續費次數",
+      "officialUrl": "https://www.sc.com/tw/save/justone/",
+      "tiers": [
+        {
+          "rate": 0.65,
+          "from": 0,
+          "upTo": 3000000,
+          "audience": "condition",
+          "condition": "當月（前月 21 日至當月 20 日）自行外（渣打以外）匯入、轉入，或臨櫃／ATM 存入的新資金累計達 15,000 元以上，當月帳戶餘額才適用。優惠利率計息金額每日以 300 萬元為上限，日餘額未滿 1 萬元當日不計息。未達門檻則依一般活儲牌告利率計息。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.sc.com/tw/save/justone/",
+            "title": "心幸福帳戶 – 渣打銀行台灣",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "各階優惠年利率(第一階優惠年利率/第二階優惠年利率/第三階優惠年利率：0.65%/0.75%/0.90%)計息",
+            "note": "引句出自同頁「注意事項」；同處載明優惠利率計息上限為每日 300 萬元。官方產品頁未標示利率生效日與期限，頁面範例仍為 2023 年，信心列 medium。 新戶限時加碼活動（搜尋摘要提及最高 2%）未能親自查核，未收錄。"
+          }
+        },
+        {
+          "rate": 0.75,
+          "from": 0,
+          "upTo": 3000000,
+          "audience": "condition",
+          "condition": "當月（前月 21 日至當月 20 日）自行外（渣打以外）匯入、轉入，或臨櫃／ATM 存入的新資金累計達 60,000 元以上，當月帳戶餘額才適用。優惠利率計息金額每日以 300 萬元為上限，日餘額未滿 1 萬元當日不計息。未達門檻則依一般活儲牌告利率計息。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.sc.com/tw/save/justone/",
+            "title": "心幸福帳戶 – 渣打銀行台灣",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "各階優惠年利率(第一階優惠年利率/第二階優惠年利率/第三階優惠年利率：0.65%/0.75%/0.90%)計息",
+            "note": "引句出自同頁「注意事項」；同處載明優惠利率計息上限為每日 300 萬元。官方產品頁未標示利率生效日與期限，頁面範例仍為 2023 年，信心列 medium。"
+          }
+        },
+        {
+          "rate": 0.9,
+          "from": 0,
+          "upTo": 3000000,
+          "audience": "condition",
+          "condition": "當月（前月 21 日至當月 20 日）自行外（渣打以外）匯入、轉入，或臨櫃／ATM 存入的新資金累計達 150,000 元以上，當月帳戶餘額才適用。優惠利率計息金額每日以 300 萬元為上限，日餘額未滿 1 萬元當日不計息。未達門檻則依一般活儲牌告利率計息。",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://www.sc.com/tw/save/justone/",
+            "title": "心幸福帳戶 – 渣打銀行台灣",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "各階優惠年利率(第一階優惠年利率/第二階優惠年利率/第三階優惠年利率：0.65%/0.75%/0.90%)計息",
+            "note": "引句出自同頁「注意事項」；同處載明優惠利率計息上限為每日 300 萬元。官方產品頁未標示利率生效日與期限，頁面範例仍為 2023 年，信心列 medium。"
+          }
+        }
+      ],
+      "perks": {
+        "freeTransfers": "當月新資金達 15,000／60,000／150,000 元，次月自動化通路跨行提款與轉帳合計 30／60／100 次免手續費（每日上限 15 次）",
+        "freeWithdrawals": "與跨行轉帳合併計算（次月 30／60／100 次，每日上限 15 次）",
+        "other": []
+      },
+      "notes": [
+        "三個級距是依「當月新資金」分級，不是依存款餘額分級；達標後帳戶餘額（每日 300 萬元以內）適用同一利率。",
+        "未達最低門檻的月份沒有優惠利率，次月也沒有手續費減免。",
+        "另有新戶限時加碼活動（可能最高 2%），因內容尚未能確認，這裡沒有列出，請以渣打銀行官網為準。"
+      ]
+    }
+  ],
+  "blockedHosts": [
+    "www.bankee.com.tw",
+    "event.hncb.com.tw",
+    "wwwfile.megabank.com.tw",
+    "event.esunbank.com.tw"
+  ],
+  "researchNotes": "查核日 2026-12-23。重新開啟並比對官方頁／PDF：凱基 Karry、元大、合庫、台北富邦（活動頁與產品頁）、華南 SnY（115 與 116 年度辦法 PDF）、兆豐（產品頁、牌告利率、專案利率表、114 年公告）、渣打心幸福，引句皆在頁面上找到。僅搜尋摘要：第一銀行 iLEO（官網回應自動化阻擋頁，未繞過）、遠東 Bankee（網域被網路政策擋下）。查核後新增 2027 年級距：華南 SnY（官網 116 年度辦法 PDF）、第一銀行 iLEO（官方公告搜尋摘要）、Bankee 社群圈（搜尋摘要，低信心）。凱基、合庫、兆豐未查得 2027 年公告；元大活動到 2027-03-31、富邦活動頁到 2027-01-20（產品頁仍寫 2026-12-31，兩頁不一致）。未收錄（沿用蒐集階段結論，本次未重查）：新光 OU、滙豐、星展 i 存、玉山數位帳戶、中信數位帳戶／LINE Pay Money。引句若取自利率表格，為同列相鄰欄位文字以空白連接。"
+}

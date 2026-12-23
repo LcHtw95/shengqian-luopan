@@ -216,3 +216,10 @@ thead th { background: var(--surface-2); font-size: .85rem; white-space: nowrap;
   .factable th { border-bottom: 0; padding-bottom: .3rem; }
 }
 @media print { .site-header, .finder, .site-footer .muted, .theme-toggle { display: none; } body { background: #fff; } }
+
+/* 到期清單的分組 */
+.dl-group { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: .5rem 0; }
+.dl-group > summary { cursor: pointer; padding: .7rem .9rem; line-height: 1.9; }
+.dl-group[open] > summary { border-bottom: 1px solid var(--line); }
+.dl-group .deadline-list { padding: 0 .9rem; }
+.dl-group .deadline-list li:last-child { border-bottom: 0; }

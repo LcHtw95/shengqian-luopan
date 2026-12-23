@@ -1,0 +1,949 @@
+{
+  "kind": "cards",
+  "cards": [
+    {
+      "id": "hncb-i-shopping",
+      "issuer": "華南銀行",
+      "name": "ｉ網購生活卡",
+      "networks": [
+        "Visa",
+        "JCB"
+      ],
+      "annualFee": "正卡年費 1,200 元、附卡免年費；首年免年費，之後每年不限金額刷 3 筆，或申請電子帳單後每年刷 1 筆，即免次年年費。",
+      "rewardCurrency": "網購為現金回饋（折抵次期帳款）；其他消費為華南紅利點數",
+      "summary": "網購單筆滿 300 元享 2% 現金回饋，每期上限 200 元",
+      "officialUrl": "https://www.hncb.com.tw/wps/portal/HNCB/card/introduce/cash_feedback_card/card_i_shopping",
+      "notes": [
+        "現金回饋金未折抵部分的使用期限為 6 個月，逾期歸零。",
+        "已拿到網購現金回饋的消費不再給紅利點數；超過當期現金回饋上限的網購金額才改以 25 元 1 點計算。",
+        "若設定「3 期分期 0 利率」功能，分期交易沒有現金或紅利回饋。",
+        "部分卡面（正義聯盟、OPEN 小將、卡娜赫拉禮物款等）已停止受理新申請，申辦前請確認可申請的卡面。",
+        "本站以官方「紅利折抵商店」頁每 1,000 點折 50 元估算紅利點數價值。該折抵限特約商店、單筆滿 1,000 元，且最高折 30%，實際價值依兌換方式而異。"
+      ],
+      "rewards": [
+        {
+          "id": "hncb-i-shopping-online",
+          "title": "網購 2% 現金回饋",
+          "channels": [
+            "cat-online"
+          ],
+          "excludeChannels": [],
+          "rate": 2.0,
+          "baseRate": 0.2,
+          "cap": {
+            "type": "reward",
+            "amount": 200,
+            "period": "statement",
+            "text": "每期帳單現金回饋上限 200 元（正附卡、同一身分證字號合併計算）"
+          },
+          "minSpend": 300,
+          "requirements": [
+            "需申請信用卡電子帳單",
+            "需綁定華南銀行 LINE 官方帳號個人化通知服務",
+            "網購消費單筆須達 300 元以上",
+            "須為銀行系統判定的線上刷卡一般消費"
+          ],
+          "needRegistration": false,
+          "paymentNote": "須為線上刷卡即時授權的交易；台灣Pay（含華銀支付）不適用",
+          "exclusions": "台灣Pay（含華銀支付）、電話、傳真、授權自動扣帳等交易不算網購；設定 3 期分期 0 利率的交易無回饋。",
+          "audience": "condition",
+          "validFrom": "2026-01-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.hncb.com.tw/wps/portal/HNCB/card/introduce/cash_feedback_card/card_i_shopping",
+            "title": "華南銀行 ｉ網購生活卡｜當期帳單網路消費享2%現金回饋",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "當期信用卡帳單網購消費單筆達300元(含)以上，每筆最高享2％現金回饋，當期帳單現金回饋上限200元。"
+          }
+        },
+        {
+          "id": "hncb-i-shopping-general",
+          "title": "一般消費紅利 2 倍（約 0.4%）",
+          "channels": [
+            "cat-general"
+          ],
+          "excludeChannels": [
+            "cat-online"
+          ],
+          "rate": 0.4,
+          "baseRate": 0.2,
+          "cap": {
+            "type": "spend",
+            "amount": 37500,
+            "period": "statement",
+            "text": "每期帳單紅利點數回饋上限 3,000 點（正附卡合併）；以 25 元 2 點換算，約當期 37,500 元以內的非網購消費"
+          },
+          "minSpend": null,
+          "requirements": [
+            "當期帳單新增一般消費（不含網路消費）合計須達 1,000 元以上才有 2 倍；未達只有原本 1 倍（25 元 1 點，約 0.2%）",
+            "1,000 元是整期帳單累計門檻，不是單筆門檻"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "網路消費不計入；設定 3 期分期 0 利率的交易無回饋。",
+          "audience": "condition",
+          "validFrom": "2026-01-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.hncb.com.tw/wps/portal/HNCB/card/introduce/cash_feedback_card/card_i_shopping",
+            "title": "華南銀行 ｉ網購生活卡｜一般消費紅利2倍",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "新增一般消費(不含網路消費)可獲得2倍紅利點數回饋(含原1倍)，每期帳單紅利點數回饋上限3,000點。",
+            "note": "回饋率為換算值：25 元 1 點、2 倍即 25 元 2 點；點數價值依華南官網「紅利折抵商店」頁所載每 1,000 點折 50 元估算（1 點約 0.05 元）。該折抵限紅利折抵特約商店、單筆滿 1,000 元且最高折抵 30%，換其他商品或里程時價值不同，故信心列 medium。3,000 點上限已換算為可享優惠的消費金額。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hncb-rich-plus",
+      "issuer": "華南銀行",
+      "name": "Rich+富家卡",
+      "networks": [
+        "Mastercard"
+      ],
+      "annualFee": "正卡年費 1,200 元、附卡免年費；首年免年費，之後每年不限金額刷 3 筆，或申請電子帳單後每年刷 1 筆，即免次年年費。",
+      "rewardCurrency": "現金回饋（折抵次期本卡新增消費）；另有需搭配理財往來才能折抵的儲蓄點數",
+      "summary": "國內 1%、海外 2% 現金回饋無上限的理財往來卡",
+      "officialUrl": "https://www.hncb.com.tw/wps/portal/HNCB/card/introduce/cash_feedback_card/card_rich_plus",
+      "notes": [
+        "現金回饋只能折抵本卡新增消費，未折抵部分使用期限 12 個月。",
+        "官方另有依等級（小富家／大富家／鉅富家）加碼的「儲蓄點數」，須有基金、保險、外國債等理財往來才能折抵帳單，本站未列入回饋率。",
+        "特約商店分期付款交易不算一般消費，沒有回饋。",
+        "本卡不適用華南一般紅利積點辦法。"
+      ],
+      "rewards": [
+        {
+          "id": "hncb-rich-plus-general",
+          "title": "國內一般消費 1% 現金回饋",
+          "channels": [
+            "cat-general"
+          ],
+          "excludeChannels": [],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方標示基本現金回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "特約商店分期付款交易及非一般消費項目不回饋（依華南銀行一般消費定義）。",
+          "audience": "all",
+          "validFrom": "2026-01-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.hncb.com.tw/wps/portal/HNCB/card/introduce/cash_feedback_card/card_rich_plus",
+            "title": "華南銀行 Rich+富家卡｜一般消費現金回饋",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "當期新增一般消費，可享國內消費1%、海外消費2%之現金回饋"
+          }
+        },
+        {
+          "id": "hncb-rich-plus-overseas",
+          "title": "海外一般消費 2% 現金回饋",
+          "channels": [
+            "cat-overseas"
+          ],
+          "excludeChannels": [],
+          "rate": 2.0,
+          "baseRate": 2.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方標示基本現金回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "特約商店分期付款交易及非一般消費項目不回饋。",
+          "audience": "all",
+          "validFrom": "2026-01-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.hncb.com.tw/wps/portal/HNCB/card/introduce/cash_feedback_card/card_rich_plus",
+            "title": "華南銀行 Rich+富家卡｜一般消費現金回饋",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "當期新增一般消費，可享國內消費1%、海外消費2%之現金回饋"
+          }
+        }
+      ]
+    },
+    {
+      "id": "firstbank-ileo",
+      "issuer": "第一銀行",
+      "name": "iLEO 信用卡",
+      "networks": [],
+      "annualFee": "正卡年費 1,200 元、附卡免年費，首年免年費。本站未能直接讀取官方頁面，以上依官方網站的搜尋結果摘要整理，請以第一銀行官網公告為準。",
+      "rewardCurrency": "現金回饋",
+      "summary": "一般消費 0.5% 現金回饋，數字請以官網公告為準",
+      "officialUrl": "https://card.firstbank.com.tw/sites/card/zh_TW/1565690685937",
+      "notes": [
+        "本站未能直接讀取第一銀行官方頁面，本卡資料依官方網站的搜尋結果摘要整理，數字請以官網為準。",
+        "官方另有 LINE Pay／街口支付、指定行動支付滿千加碼、海外消費等限期活動（至 2026-12-31 止）。本站無法確認加碼內容與上限，未列入試算，請至官網查詢。"
+      ],
+      "rewards": [
+        {
+          "id": "firstbank-ileo-general",
+          "title": "國內一般消費 0.5% 現金回饋",
+          "channels": [
+            "cat-general"
+          ],
+          "excludeChannels": [],
+          "rate": 0.5,
+          "baseRate": 0.5,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "一般消費回饋無上限（依官方網站搜尋結果摘要，請以官網為準）"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "分期交易不計回饋。",
+          "audience": "all",
+          "validFrom": null,
+          "validUntil": null,
+          "source": {
+            "url": "https://card.firstbank.com.tw/sites/card/zh_TW/1565690685937",
+            "title": "第一銀行｜iLEO信用卡",
+            "type": "official",
+            "method": "search",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "note": "第一銀行信用卡官網對本環境的自動讀取回應 Access Denied（查核階段再試一次仍相同），未嘗試繞過；內容僅來自限定官方網域的兩次搜尋摘要：上半年活動頁表格列一般消費基本回饋 0.5% 無上限，下半年行動支付活動頁亦以「含 0.5% 回饋無上限」描述基本回饋。適用期限未查到。（整理階段補記）卡片 notes 原載的維護說明：官方頁面對自動讀取回應拒絕存取，未親讀原文；LINE Pay／街口等限期活動因讀不到頁面，且搜尋摘要對加碼結構與上限週期描述不一致而未收錄；發卡組織未能確認，networks 留空。年費、回饋無上限、分期交易不計回饋等說明同樣只來自搜尋摘要。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mega-one",
+      "issuer": "兆豐銀行",
+      "name": "Mega One 卡／Mega One 一卡通聯名卡",
+      "networks": [
+        "Mastercard"
+      ],
+      "annualFee": "持卡期間免年費，不限刷卡次數與金額。",
+      "rewardCurrency": "現金回饋（回饋金折抵回饋後 6 個月內的新增消費，不可折現）",
+      "summary": "電子帳單國內 1%、國外 3% 無上限，保費也算回饋",
+      "officialUrl": "https://www.megabank.com.tw/personal/credit-card/card/overview/mega-one",
+      "notes": [
+        "電子帳單不含行動帳單，且須取消紙本帳單；未申辦者國內僅 0.5%、國外僅 1.5%。",
+        "國外消費另收 1.5% 國外交易手續費。",
+        "回饋金限正卡人於回饋後 6 個月內折抵新增消費，逾期視同放棄。",
+        "「優惠自由選」每月每通路限 2,500 名登錄，額滿即無法加碼。",
+        "截至 2026-12-23，官網尚未公告 2027 年權益。"
+      ],
+      "rewards": [
+        {
+          "id": "mega-one-general",
+          "title": "國內消費 1% 現金回饋",
+          "channels": [
+            "cat-general"
+          ],
+          "excludeChannels": [],
+          "rate": 1.0,
+          "baseRate": 0.5,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "基本 0.5% 與電子帳單加碼 0.5% 皆無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "需申辦電子帳單（不含行動帳單，且須取消紙本帳單）；未申辦僅 0.5%"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "限新增一般消費，排除項目依兆豐「一般消費定義」公告。",
+          "audience": "condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.megabank.com.tw/personal/credit-card/card/overview/mega-one",
+            "title": "兆豐銀行 Mega One一卡通聯名卡｜國內外消費現金回饋-注意事項",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "國內消費1%回饋包含原卡片權益0.5%回饋及申辦電子帳單(不含行動帳單且需取消紙本帳單成功)加碼0.5%回饋",
+            "note": "回饋計算限 115/12/31 前消費且 116/1/10 前請款的交易。"
+          }
+        },
+        {
+          "id": "mega-one-overseas",
+          "title": "國外消費 3% 現金回饋",
+          "channels": [
+            "cat-overseas"
+          ],
+          "excludeChannels": [],
+          "rate": 3.0,
+          "baseRate": 1.5,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "基本 1.5% 與電子帳單加碼 1.38% 無上限；帳戶自動扣繳加碼 0.12% 每戶每月上限 500 元"
+          },
+          "minSpend": null,
+          "requirements": [
+            "需申辦電子帳單（不含行動帳單，且須取消紙本帳單）",
+            "需設定帳戶自動扣繳兆豐卡費並上網登錄一次，才有最後 0.12%",
+            "未申辦電子帳單及登錄者僅 1.5%"
+          ],
+          "needRegistration": true,
+          "paymentNote": null,
+          "exclusions": "限新增一般消費；另收 1.5% 國外交易手續費。",
+          "audience": "condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.megabank.com.tw/personal/credit-card/card/overview/mega-one",
+            "title": "兆豐銀行 Mega One一卡通聯名卡｜國內外消費現金回饋-注意事項",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "國外消費3%回饋包含原卡片權益1.5%回饋、申辦電子帳單(不含行動帳單且需取消紙本帳單成功)加碼1.38%回饋",
+            "note": "回饋計算限 115/12/31 前消費且 116/1/10 前請款的交易。國外消費指交易地點在國外或交易幣別非新臺幣（含國外網購）。"
+          }
+        },
+        {
+          "id": "mega-one-pick-domestic",
+          "title": "優惠自由選：四類指定通路每月擇一加碼 1%（合計 2%）",
+          "channels": [
+            "skm",
+            "sogo",
+            "feds",
+            "mitsui",
+            "breeze",
+            "taipei101",
+            "uni-ustyle",
+            "shopee",
+            "momo",
+            "coupang",
+            "pchome",
+            "books",
+            "amazon",
+            "taobao",
+            "linepay",
+            "jkopay",
+            "agoda",
+            "booking",
+            "hotels-com",
+            "trip-com",
+            "klook",
+            "kkday",
+            "travel-agency"
+          ],
+          "excludeChannels": [],
+          "rate": 2.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "spend",
+            "amount": 20000,
+            "period": "month",
+            "text": "加碼 1% 部分每戶每月上限 200 元（約所選類別每月 20,000 元消費）；超過後剩國內 1%"
+          },
+          "minSpend": null,
+          "requirements": [
+            "每月須登錄並從「旅遊假期／百貨逛街／網購消費／指定支付」四類中擇一，只有當月所選類別有加碼",
+            "需使用電子帳單（不含行動帳單且取消紙本）並設定帳戶自動扣繳兆豐卡費",
+            "當月新增一般消費須達 3 筆",
+            "每通路每月限 2,500 名正卡持卡人登錄，額滿即無法參加",
+            "旅行社僅限易遊網、雄獅、東南、五福、可樂、山富",
+            "合計 2%＝基本 0.5%＋電子帳單加碼 0.5%＋自由選加碼 1%"
+          ],
+          "needRegistration": true,
+          "paymentNote": null,
+          "exclusions": "限指定通路的新增一般消費。",
+          "audience": "condition",
+          "validFrom": "2026-10-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.megabank.com.tw/personal/credit-card/card/overview/mega-one",
+            "title": "兆豐銀行 Mega One一卡通聯名卡｜優惠自由選",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "登錄選擇「指定通路」優惠成功，享指定通路之新增一般消費加碼1%現金回饋。(每月每戶回饋上限NT$200)",
+            "note": "登錄開放時間為 115/10/2、11/2、12/2 上午 10:00，12 月名額是否仍有剩需自行確認。指定支付類另含台灣Pay、悠遊付、iPASS MONEY；百貨類另含漢神、華泰名品城、環球購物中心等。官方上限為回饋金額 200 元，本站換算為消費金額上限以利試算。"
+          }
+        },
+        {
+          "id": "mega-one-pick-overseas",
+          "title": "優惠自由選：國外消費加碼 1%（合計 4%）",
+          "channels": [
+            "cat-overseas"
+          ],
+          "excludeChannels": [],
+          "rate": 4.0,
+          "baseRate": 3.0,
+          "cap": {
+            "type": "spend",
+            "amount": 20000,
+            "period": "month",
+            "text": "自由選加碼 1% 部分每戶每月上限 200 元（約每月 20,000 元國外消費）；超過後剩 3%。另外，帳戶自動扣繳加碼 0.12% 每月上限 500 元"
+          },
+          "minSpend": null,
+          "requirements": [
+            "每月須登錄並選擇「旅遊假期」類別（含國外或外幣消費），當月不能再選其他類別",
+            "需使用電子帳單（不含行動帳單且取消紙本）並設定帳戶自動扣繳兆豐卡費",
+            "帳戶自動扣繳的 0.12% 加碼另須上網登錄一次",
+            "當月新增一般消費須達 3 筆",
+            "每通路每月限 2,500 名正卡持卡人登錄，額滿即無法參加"
+          ],
+          "needRegistration": true,
+          "paymentNote": null,
+          "exclusions": "限新增一般消費；另收 1.5% 國外交易手續費。",
+          "audience": "condition",
+          "validFrom": "2026-10-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.megabank.com.tw/personal/credit-card/card/overview/mega-one",
+            "title": "兆豐銀行 Mega One一卡通聯名卡｜消費最高4%現金回饋",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "國外最高4% 國內最高2%",
+            "note": "4%＝基本 1.5%＋電子帳單 1.38%＋自扣 0.12%＋優惠自由選 1%（同頁表格逐列載明）。優惠自由選適用 115/10/1～12/31 之消費，須逐月登錄。官方上限為回饋金額 200 元，本站換算為消費金額上限以利試算。"
+          }
+        },
+        {
+          "id": "mega-one-insurance",
+          "title": "保費一次付清 1% 現金回饋",
+          "channels": [
+            "insurance-premium"
+          ],
+          "excludeChannels": [],
+          "rate": 1.0,
+          "baseRate": 0.5,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方標示無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "需申辦電子帳單（不含行動帳單）才有 1%，否則 0.5%",
+            "保費須一次付清；若開啟保費自動分期則改適用分期方案"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": null,
+          "audience": "condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.megabank.com.tw/personal/credit-card/card/overview/mega-one",
+            "title": "兆豐銀行 Mega One一卡通聯名卡｜保費回饋",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "一次付清 國內消費最高1%現金回饋 (無上限) *國內一般消費基本回饋0.5%+電子帳單加碼0.5%",
+            "note": "另有保費自動分期登錄「滿萬送百」及單筆滿 6,000 元 12 期 0 利率，皆適用 115/7/1～12/31。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mega-e-swipe",
+      "issuer": "兆豐銀行",
+      "name": "e秒刷卡／e秒刷悠遊・一卡通聯名卡",
+      "networks": [
+        "Mastercard"
+      ],
+      "annualFee": "正卡年費 2,400 元、附卡免年費；首三年免年費，第四年起申請電子帳單（不與紙本併行）、或前年度刷卡 2 次、或前年度累積消費滿 3,000 元即免年費。",
+      "rewardCurrency": "現金回饋（折抵次期新增消費，6 個月內有效）",
+      "summary": "不限通路網購 2.5%，電子帳單加帳戶自動扣繳再加 0.5%",
+      "officialUrl": "https://www.megabank.com.tw/personal/credit-card/card/overview/young",
+      "notes": [
+        "網購 2.5% 部分每期最高回饋 200 元（約當期網購 8,000 元），超過後僅剩加碼 0.5%（需符合條件）。",
+        "透過街口、LINE Pay、歐付寶等第三方支付的交易不算網購。",
+        "單筆滿 3,000 元可自動分 3 期 0 利率，但使用分期就沒有現金回饋。",
+        "新戶（2026/1/1～12/31 申辦）另有 Apple Pay、Google Pay 等指定支付加碼 1%（每期上限 100 元、核卡後 12 個月），本站未列入試算。",
+        "權益適用至 2026 年 12 月帳單結帳日。若你的 12 月帳單已結帳，之後的消費適用哪一版權益，官網尚未公告。截至 2026-12-23，官網也未公告 2027 年權益。"
+      ],
+      "rewards": [
+        {
+          "id": "mega-e-swipe-online",
+          "title": "網購最高 3% 現金回饋",
+          "channels": [
+            "cat-online",
+            "cat-streaming",
+            "ai-subscription"
+          ],
+          "excludeChannels": [
+            "linepay",
+            "jkopay"
+          ],
+          "rate": 3.0,
+          "baseRate": 0.5,
+          "cap": {
+            "type": "spend",
+            "amount": 8000,
+            "period": "statement",
+            "text": "2.5% 部分每期最高回饋 200 元（約當期網購 8,000 元）；加碼 0.5% 無上限"
+          },
+          "minSpend": null,
+          "requirements": [
+            "基本 2.5% 不限金額、不需登錄",
+            "加碼 0.5% 需申辦電子帳單（不含行動帳單、無紙本帳單）且前期帳單由兆豐帳戶自動扣繳成功",
+            "須為銀行系統判定的網路商店刷卡一般消費，國內外皆適用"
+          ],
+          "needRegistration": false,
+          "paymentNote": "須直接於網路商店刷卡；經街口、LINE Pay、歐付寶等第三方支付不適用",
+          "exclusions": "電話、傳真、授權自動扣款、面對面交易、第三方支付不算網購；特約商店分期與卡片自動分期不回饋。",
+          "audience": "condition",
+          "validFrom": null,
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.megabank.com.tw/personal/credit-card/card/overview/young",
+            "title": "兆豐銀行 e秒刷悠遊/一卡通聯名卡｜網購不限通路 享最高3%",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "不限購物金額均享2.5%現金回饋(每期最高回饋NT$200)",
+            "note": "官方載明權益適用至「115年12月帳單結帳日」，不是固定日期：12 月帳單已結帳的持卡人，之後的消費是否沿用尚無公告。validUntil 填最晚可能的 2026-12-31，因期限依個人結帳日而定，信心降為 medium。官方說明網購包含網路購物、串流影音、AI 服務、乘車 APP 等。官方上限為回饋金額 200 元，本站換算為消費金額上限以利試算。"
+          }
+        },
+        {
+          "id": "mega-e-swipe-general",
+          "title": "非網購一般消費 0.5% 現金回饋",
+          "channels": [
+            "cat-general"
+          ],
+          "excludeChannels": [
+            "cat-online"
+          ],
+          "rate": 0.5,
+          "baseRate": 0.5,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "官方標示回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "排除項目依兆豐「一般消費定義」；特約商店分期與卡片自動分期不回饋。",
+          "audience": "all",
+          "validFrom": null,
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.megabank.com.tw/personal/credit-card/card/overview/young",
+            "title": "兆豐銀行 e秒刷悠遊/一卡通聯名卡｜非網路之一般消費享最高0.5%",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "medium",
+            "quote": "非網路之一般消費享0.5%現金回饋，回饋無上限",
+            "note": "官方載明權益適用至「115年12月帳單結帳日」，不是固定日期；validUntil 填最晚可能的 2026-12-31，實際截止依個人結帳日而定，信心降為 medium。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tcb-kanahei-easycard",
+      "issuer": "合作金庫銀行",
+      "name": "卡娜赫拉的小動物悠遊聯名卡（環保綠能卡）",
+      "networks": [],
+      "annualFee": "每卡年費 1,800 元；首年免年費，申請電子帳單期間免年費，或前一年度累積消費達 8 萬元或 8 筆可免當年度年費。",
+      "rewardCurrency": "現金回饋（刷卡金，列於次期帳單折抵）",
+      "summary": "國內外 1% 無上限，行動支付、綠能、影音三通路加碼 10%",
+      "officialUrl": "https://www.tcb-bank.com.tw/personal-banking/credit-card/intro/overview/kanahei",
+      "notes": [
+        "三大通路加碼每項每月上限 100 元，等於各通路每月約 1,000 元以內的消費才有 11%；且當期帳單一般消費要先滿 2,999 元。",
+        "悠遊卡自動加值不算一般消費，不計入 2,999 元門檻。",
+        "以 LINE Pay 等行動支付在綠能或影音通路付款，只計入「行動支付」通路，不重複加碼。",
+        "另有同權益的「卡娜赫拉的小動物無實體卡」。",
+        "截至 2026-12-23，官網尚未公告 2027 年權益。"
+      ],
+      "rewards": [
+        {
+          "id": "tcb-kanahei-easycard-general",
+          "title": "國內一般消費 1% 現金回饋",
+          "channels": [
+            "cat-general"
+          ],
+          "excludeChannels": [
+            "transit"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "無最低門檻、回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "一般消費定義依合庫官網公告；悠遊卡自動加值不算一般消費。",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.tcb-bank.com.tw/personal-banking/credit-card/intro/overview/kanahei",
+            "title": "合作金庫 卡娜赫拉的小動物悠遊聯名卡(環保綠能卡)｜國內、外消費享1%現金回饋",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "國內、外一般消費回饋金1%，無最低門檻，回饋無上限。",
+            "note": "頁面專屬優惠區塊標示活動期間 2026-07-01～2026-12-31。（整理階段補記）發卡組織未能從本次讀取的頁面內容確認，networks 留空。"
+          }
+        },
+        {
+          "id": "tcb-kanahei-easycard-overseas",
+          "title": "國外一般消費 1% 現金回饋",
+          "channels": [
+            "cat-overseas"
+          ],
+          "excludeChannels": [],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "無最低門檻、回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "一般消費定義依合庫官網公告。",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.tcb-bank.com.tw/personal-banking/credit-card/intro/overview/kanahei",
+            "title": "合作金庫 卡娜赫拉的小動物悠遊聯名卡(環保綠能卡)｜國內、外消費享1%現金回饋",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "國內、外一般消費回饋金1%，無最低門檻，回饋無上限。",
+            "note": "頁面專屬優惠區塊標示活動期間 2026-07-01～2026-12-31。"
+          }
+        },
+        {
+          "id": "tcb-kanahei-easycard-mobilepay",
+          "title": "指定行動支付加碼 10%（合計 11%）",
+          "channels": [
+            "linepay",
+            "jkopay"
+          ],
+          "excludeChannels": [],
+          "rate": 11.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "spend",
+            "amount": 1000,
+            "period": "month",
+            "text": "此通路加碼 10% 每月上限 100 元（約每月 1,000 元消費），超過後剩 1%；三大通路合計每卡每月最高 300 元（正附卡合併）"
+          },
+          "minSpend": null,
+          "requirements": [
+            "本卡當期帳單新增一般消費（不含悠遊卡自動加值）合計須達 2,999 元以上，當期才有加碼資格。這是整期帳單的累計門檻，不是單筆門檻",
+            "指定行動支付另含悠遊付、icash Pay、歐付寶、台灣Pay"
+          ],
+          "needRegistration": false,
+          "paymentNote": "須將本卡綁定 LINE Pay、街口支付、悠遊付、icash Pay、歐付寶或台灣Pay，並以掃碼或被掃方式付款；感應交易不適用",
+          "exclusions": "LINE Pay 以請款名稱「連加*」或「LINEPAY*」開頭者為準；請款明細未顯示指定通路名稱不適用。",
+          "audience": "condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.tcb-bank.com.tw/personal-banking/credit-card/intro/overview/kanahei",
+            "title": "合作金庫 卡娜赫拉的小動物悠遊聯名卡(環保綠能卡)｜三大通路加碼10%回饋",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "指定行動支付：LINE Pay、街口支付、悠遊付、icash Pay、歐付寶、台灣Pay(掃碼與被掃付款)。",
+            "note": "11%＝一般消費 1%＋指定通路加碼 10%。注意事項原文另載「每項通路每月回饋上限100元，每卡每月總回饋金額最高300元」。官方上限為回饋金額，本站換算為消費金額上限以利試算。"
+          }
+        },
+        {
+          "id": "tcb-kanahei-easycard-green",
+          "title": "指定綠能通路加碼 10%（合計 11%）",
+          "channels": [
+            "gogoro-network",
+            "tesla-charging",
+            "scooter-sharing-goshare-wemo"
+          ],
+          "excludeChannels": [
+            "linepay",
+            "jkopay"
+          ],
+          "rate": 11.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "spend",
+            "amount": 1000,
+            "period": "month",
+            "text": "此通路加碼 10% 每月上限 100 元（約每月 1,000 元消費），超過後剩 1%；三大通路合計每卡每月最高 300 元（正附卡合併）"
+          },
+          "minSpend": null,
+          "requirements": [
+            "本卡當期帳單新增一般消費（不含悠遊卡自動加值）合計須達 2,999 元以上，當期才有加碼資格。這是整期帳單的累計門檻，不是單筆門檻",
+            "只限 Gogoro Network 充電、GoShare 服務費、WeMo Scooter、特斯拉充電四項，其他充電站或共享運具不適用"
+          ],
+          "needRegistration": false,
+          "paymentNote": "須直接刷本卡；透過行動支付工具付款不適用此通路加碼",
+          "exclusions": "僅限 Gogoro Network 充電、GoShare 服務費、WeMo Scooter、特斯拉充電。",
+          "audience": "condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.tcb-bank.com.tw/personal-banking/credit-card/intro/overview/kanahei",
+            "title": "合作金庫 卡娜赫拉的小動物悠遊聯名卡(環保綠能卡)｜三大通路加碼10%回饋",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "指定綠能通路：Gogoro Network充電、Go Share服務費、WeMo Scooter、 特斯拉充電。",
+            "note": "11%＝一般消費 1%＋指定通路加碼 10%。注意事項原文另載「每項通路每月回饋上限100元，每卡每月總回饋金額最高300元」。官方上限為回饋金額，本站換算為消費金額上限以利試算。"
+          }
+        },
+        {
+          "id": "tcb-kanahei-easycard-media",
+          "title": "遊戲影音平台加碼 10%（合計 11%）",
+          "channels": [
+            "netflix",
+            "spotify",
+            "youtube-premium",
+            "disney-plus"
+          ],
+          "excludeChannels": [
+            "linepay",
+            "jkopay"
+          ],
+          "rate": 11.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "spend",
+            "amount": 1000,
+            "period": "month",
+            "text": "此通路加碼 10% 每月上限 100 元（約每月 1,000 元消費），超過後剩 1%；三大通路合計每卡每月最高 300 元（正附卡合併）"
+          },
+          "minSpend": null,
+          "requirements": [
+            "本卡當期帳單新增一般消費（不含悠遊卡自動加值）合計須達 2,999 元以上，當期才有加碼資格。這是整期帳單的累計門檻，不是單筆門檻",
+            "指定平台另含 Nintendo、PlayStation、KKBOX"
+          ],
+          "needRegistration": false,
+          "paymentNote": "須直接刷本卡；透過行動支付工具付款不適用此通路加碼",
+          "exclusions": "以請款名稱及行業代碼判定，未顯示指定通路名稱不適用。",
+          "audience": "condition",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.tcb-bank.com.tw/personal-banking/credit-card/intro/overview/kanahei",
+            "title": "合作金庫 卡娜赫拉的小動物悠遊聯名卡(環保綠能卡)｜三大通路加碼10%回饋",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "指定遊戲影音平台：Nintendo、PlayStation、KKBOX、Netflix、Spotify、 Youtube Premium、Disney+。",
+            "note": "11%＝一般消費 1%＋指定通路加碼 10%。注意事項原文另載「每項通路每月回饋上限100元，每卡每月總回饋金額最高300元」。官方上限為回饋金額，本站換算為消費金額上限以利試算。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tcb-kanahei-icash-cash",
+      "issuer": "合作金庫銀行",
+      "name": "卡娜赫拉的小動物 icash 聯名卡（夢想鑽現卡）",
+      "networks": [],
+      "annualFee": "每卡年費 1,800 元；首年免年費，申請電子帳單期間免年費，或前一年度累積消費達 8 萬元或 8 筆可免當年度年費。",
+      "rewardCurrency": "現金回饋（刷卡金折抵帳款）",
+      "summary": "國內外 1% 無上限，網購加碼到 3%",
+      "officialUrl": "https://www.tcb-bank.com.tw/personal-banking/credit-card/intro/overview/icash-kanahei",
+      "notes": [
+        "網購加碼 2% 每期上限 150 元，約當期網購 7,500 元以內享 3%，超過部分為 1%。",
+        "網購加碼回饋金於次次月帳單回饋給正卡人，正附卡合併計算。",
+        "另有回饋 OPENPOINT 點數的「夢想鑽點卡」版本，權益不同，本站未收錄。",
+        "截至 2026-12-23，官網尚未公告 2027 年權益。"
+      ],
+      "rewards": [
+        {
+          "id": "tcb-kanahei-icash-general",
+          "title": "國內一般消費 1% 現金回饋",
+          "channels": [
+            "cat-general"
+          ],
+          "excludeChannels": [],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "無最低門檻、回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "一般消費定義依合庫官網公告。",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.tcb-bank.com.tw/personal-banking/credit-card/intro/overview/icash-kanahei",
+            "title": "合作金庫 卡娜赫拉的小動物icash聯名卡(夢想鑽現卡)｜國內、外消費享1%現金回饋",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "國內、外一般消費回饋金1%，無最低門檻，回饋無上限。",
+            "note": "頁面專屬優惠區塊標示活動期間 2026-07-01～2026-12-31。（整理階段補記）發卡組織未能從本次讀取的頁面內容確認，networks 留空。"
+          }
+        },
+        {
+          "id": "tcb-kanahei-icash-overseas",
+          "title": "國外一般消費 1% 現金回饋",
+          "channels": [
+            "cat-overseas"
+          ],
+          "excludeChannels": [],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "none",
+            "amount": null,
+            "period": null,
+            "text": "無最低門檻、回饋無上限"
+          },
+          "minSpend": null,
+          "requirements": [],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "一般消費定義依合庫官網公告。",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.tcb-bank.com.tw/personal-banking/credit-card/intro/overview/icash-kanahei",
+            "title": "合作金庫 卡娜赫拉的小動物icash聯名卡(夢想鑽現卡)｜國內、外消費享1%現金回饋",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "國內、外一般消費回饋金1%，無最低門檻，回饋無上限。",
+            "note": "頁面專屬優惠區塊標示活動期間 2026-07-01～2026-12-31。"
+          }
+        },
+        {
+          "id": "tcb-kanahei-icash-online",
+          "title": "網購 3% 現金回饋",
+          "channels": [
+            "cat-online"
+          ],
+          "excludeChannels": [],
+          "rate": 3.0,
+          "baseRate": 1.0,
+          "cap": {
+            "type": "spend",
+            "amount": 7500,
+            "period": "statement",
+            "text": "加碼 2% 部分每期帳單回饋上限 150 元（正附卡合併，約當期網購 7,500 元）；超過後剩 1%"
+          },
+          "minSpend": null,
+          "requirements": [
+            "須為銀行系統依商店請款資料判定的網路刷卡一般消費",
+            "無最低消費門檻"
+          ],
+          "needRegistration": false,
+          "paymentNote": null,
+          "exclusions": "電話、傳真及授權自動扣帳等交易不算網購。",
+          "audience": "all",
+          "validFrom": "2026-07-01",
+          "validUntil": "2026-12-31",
+          "source": {
+            "url": "https://www.tcb-bank.com.tw/personal-banking/credit-card/intro/overview/icash-kanahei",
+            "title": "合作金庫 卡娜赫拉的小動物icash聯名卡(夢想鑽現卡)｜網路購物享現金回饋3%",
+            "type": "official",
+            "method": "page",
+            "verifiedAt": "2026-12-23",
+            "confidence": "high",
+            "quote": "網購一般消費享3%現金回饋(含原一般消費1%現金回饋，再加碼2%)",
+            "note": "同段原文另載「每期帳單網購加碼2%部分回饋上限NT$150元」。頁面專屬優惠區塊標示活動期間 2026-07-01～2026-12-31。官方上限為回饋金額，本站換算為消費金額上限以利試算。"
+          }
+        }
+      ]
+    }
+  ],
+  "newChannels": [
+    {
+      "id": "gogoro-network",
+      "name": "Gogoro Network 充電",
+      "category": "cat-fuel",
+      "aliases": [
+        "Gogoro 換電",
+        "Gogoro 電池資費",
+        "GoStation"
+      ]
+    },
+    {
+      "id": "tesla-charging",
+      "name": "特斯拉充電",
+      "category": "cat-fuel",
+      "aliases": [
+        "Tesla 充電",
+        "特斯拉超充",
+        "超級充電站"
+      ]
+    },
+    {
+      "id": "scooter-sharing-goshare-wemo",
+      "name": "共享機車（GoShare、WeMo Scooter）",
+      "category": "cat-transport",
+      "aliases": [
+        "GoShare",
+        "WeMo",
+        "威摩",
+        "共享機車"
+      ]
+    }
+  ],
+  "blockedHosts": [
+    "card.hncb.com.tw",
+    "card.firstbank.com.tw",
+    "www.firstbank.com.tw",
+    "webar.firstbank.com.tw"
+  ],
+  "researchNotes": "查核日 2026-12-23（對抗式查核）。華南 ｉ網購生活卡、Rich+富家卡（www.hncb.com.tw）、兆豐 Mega One、e秒刷（www.megabank.com.tw）、合庫兩張卡娜赫拉聯名卡（www.tcb-bank.com.tw）皆重新讀取官方卡片頁，含頁面內收合的活動內容與注意事項，引句逐筆比對原文相符；華南紅利折抵比例另讀 www.hncb.com.tw「紅利折抵商店」頁確認。第一銀行 card.firstbank.com.tw 對自動讀取仍回應 Access Denied（非網路政策，而是網站端拒絕），未嘗試繞過；iLEO 只保留搜尋摘要可互相印證的一般消費 0.5%（medium），LINE Pay／街口加碼因結構與上限週期無法確認已刪除，一卡通御璽卡未收。card.hncb.com.tw、webar.firstbank.com.tw 沿用蒐集階段回報的被擋紀錄，查核階段未再測試。上限欄位：官方對「加碼部分」設回饋金額上限者（兆豐優惠自由選、e秒刷網購、合庫三大通路與網購），已換算為等值的消費金額上限（cap.type=spend），官方原始寫法保留在 cap.text；華南紅利 3,000 點上限同樣換算為消費金額。整期帳單累計門檻（華南 1,000 元、合庫 2,999 元）改寫在 requirements，minSpend 只留單筆門檻。未收錄：華南 SnY（官方頁未載明基本累點比例，無法可靠換算）、兆豐利多御璽卡與 Gogoro 聯名卡、合庫夢想鑽點卡與 i享樂生活卡（時間不足未逐頁查核）。多數權益於 2026-12-31 到期（兆豐 e秒刷為 115 年 12 月帳單結帳日）；兆豐官方網域搜尋與各卡片頁均未見 116 年（2027）權益公告，華南、合庫卡片頁亦無，故未新增 2027 筆。合庫兩張卡的發卡組織未能從頁面文字確認，networks 留空。"
+}
