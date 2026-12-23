@@ -501,7 +501,7 @@ ${reg.length ? `<ul class="deadline-list">${reg.map(row).join('')}</ul>` : '<p c
   <li><strong>定期複查：</strong>有變動、14 天內到期、或查核超過 45 天的資料會排入複查，重新對照官方頁面後才更新查核日；到期的優惠會一併查有沒有接續方案。</li>
   <li><strong>無法自動比對的來源：</strong>部分官方頁面需要執行程式才顯示內容，或會擋自動讀取，這些只能依查核日與到期日定期人工複查。</li>
 </ul>
-${fresh ? `<p>最近一次來源檢查：${esc(fmtDate(fresh.generatedAt))}。${fresh.counts.sources} 個官方來源中，${fresh.counts.watchedByFingerprint} 個可自動比對內容；目前有 ${fresh.counts.changed} 個來源待複查、${fresh.counts.expiring} 筆資料在 14 天內到期。各筆資料的查核日介於 ${esc(fmtDate(fresh.oldestVerifiedAt))} 與 ${esc(fmtDate(fresh.newestVerifiedAt))} 之間。</p>` : ''}
+${fresh ? `<p>最近一次來源檢查：${esc(fmtDate(fresh.generatedAt))}。${fresh.counts.sources} 個官方來源中，${fresh.counts.watchedByFingerprint} 個可自動比對內容；目前有 ${fresh.counts.changed} 個來源待複查、${fresh.counts.expiring} 筆資料在 14 天內到期。${fresh.oldestVerifiedAt === fresh.newestVerifiedAt ? `各筆資料的查核日為 ${esc(fmtDate(fresh.newestVerifiedAt))}。` : `各筆資料的查核日介於 ${esc(fmtDate(fresh.oldestVerifiedAt))} 與 ${esc(fmtDate(fresh.newestVerifiedAt))} 之間。`}</p>` : ''}
 <h2 id="rank">排行怎麼算</h2>
 <ul class="plain">
   <li>依你輸入的消費金額，用各筆回饋的回饋率與上限估算回饋金額，由高到低排列。</li>
