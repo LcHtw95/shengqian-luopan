@@ -1,0 +1,40 @@
+# 資料更新的合併請求：檢查通過、而且只改 data/ 底下的檔案，就自動合併並重新部署。
+# 只處理本 repo 自己的分支（外部 fork 的請求一律不自動合併）。
+# 想改成人工審核：到 Settings → Secrets and variables → Actions → Variables 新增 AUTO_MERGE_DATA = off。
+name: Data update PR
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ['data/**']
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+concurrency:
+  group: data-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  check-and-merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/validate-research.mjs data/catalog/*.json
+      - run: node scripts/merge-research.mjs
+      - run: node scripts/validate-site-data.mjs
+      - run: node --test tests/*.test.mjs
+      - run: node build.mjs
+      - run: node scripts/check-dist.mjs
+      - name: 只改資料檔才自動合併
+        if: github.event.pull_request.head.repo.full_name == github.repository && vars.AUTO_MERGE_DATA != 'off'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          files=$(gh pr diff "$PR" --name-only)
+          if echo "$files" | grep -qv '^data/'; then echo "含 data/ 以外的檔案，留給人工審核"; exit 0; fi
+          gh pr ready "$PR" 2>/dev/null || true
+          gh pr merge "$PR" --squash --delete-branch
+          gh workflow run pages.yml --ref main

@@ -30,6 +30,18 @@ const accounts = load('accounts.json', []);
 const payments = load('payments.json', []);
 const merchants = load('merchants.json', []);
 const invest = load('invest.json', []);
+// 新鮮度檢查結果（scripts/check-sources.mjs 產生）：官方頁面在查核後有變動的資料，標上 changedSince
+const fresh = existsSync(join(root, 'data/freshness.json')) ? JSON.parse(readFileSync(join(root, 'data/freshness.json'), 'utf8')) : null;
+if (fresh) {
+  const changedAt = new Map((fresh.changed || []).map((c) => [c.url, c.changedAt]));
+  const mark = (n) => {
+    if (Array.isArray(n)) return n.forEach(mark);
+    if (!n || typeof n !== 'object') return;
+    if (n.source?.url && changedAt.has(n.source.url) && changedAt.get(n.source.url) > (n.source.verifiedAt || '')) n.source.changedSince = changedAt.get(n.source.url);
+    for (const [k, v] of Object.entries(n)) if (k !== 'source' && v && typeof v === 'object') mark(v);
+  };
+  if (changedAt.size) [cards, accounts, payments, merchants, invest].forEach(mark);
+}
 const index = buildIndex(channelsDoc);
 const merchantBy = new Map(merchants.map((m) => [m.channelId, m]));
 const channelName = (id) => index.get(id)?.name || '';
@@ -286,7 +298,7 @@ ${issuers.map((iss) => `<section data-filter-group><h2>${esc(iss)}</h2><ul class
     return `<li class="card" data-filter-item="${esc((c.issuer + ' ' + c.name).toLowerCase())}">
   <h3><a href="${ctx.href(`cards/${c.id}/`)}">${esc(c.name)}</a></h3>
   <p>${esc(c.summary)}</p>
-  <p class="muted">${best ? `最高 ${esc(fmtRate(best.rate))}（${esc(best.title)}）　·　` : ''}${c.rewards.length} 筆回饋規則</p>
+  <p class="muted">${c.pendingRefresh ? `本站收錄的優惠已於 ${esc(fmtDate(c.pendingRefresh))} 到期，新一期權益查核中` : `${best ? `最高 ${esc(fmtRate(best.rate))}（${esc(best.title)}）　·　` : ''}${c.rewards.length} 筆回饋規則`}</p>
   <label class="own"><input type="checkbox" data-own="${c.id}"> 我有這張</label>
 </li>`;
   }).join('')}</ul></section>`).join('')}`;
@@ -307,8 +319,8 @@ ${issuers.map((iss) => `<section data-filter-group><h2>${esc(iss)}</h2><ul class
   ${c.rewardCurrency ? `<div><dt>回饋形式</dt><dd>${esc(c.rewardCurrency)}</dd></div>` : ''}
 </dl>
 <p><label class="own"><input type="checkbox" data-own="${c.id}"> 我有這張（查詢時可只比較我有的卡）</label>　<a href="${esc(c.officialUrl)}" target="_blank" rel="noopener nofollow">官方卡片頁 ↗</a></p>
-<h2>現行回饋（${live.length} 筆）</h2>
-<ul class="rewards">${live.map((r) => rewardRow(r, rctx)).join('')}</ul>
+${c.pendingRefresh ? `<div><p class="stale" role="status">本站收錄的這張卡優惠已於 ${esc(fmtDate(c.pendingRefresh))} 到期，新一期權益還在查核。請先以<a href="${esc(c.officialUrl)}" target="_blank" rel="noopener nofollow">官方卡片頁 ↗</a>為準。</p></div>` : `<h2>現行回饋（${live.length} 筆）</h2>
+<ul class="rewards">${live.map((r) => rewardRow(r, rctx)).join('')}</ul>`}
 ${soon.length ? `<h2>已公告、尚未生效（${soon.length} 筆）</h2><ul class="rewards">${soon.map((r) => rewardRow(r, rctx)).join('')}</ul>` : ''}
 ${c.notes?.length ? `<h2>注意事項</h2><ul class="plain">${c.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
 <p class="muted">本頁為自行整理的摘要，未包含全部條款。申辦或消費前請以${esc(c.issuer)}官方公告為準。</p>`;
@@ -482,6 +494,14 @@ ${reg.length ? `<ul class="deadline-list">${reg.map(row).join('')}</ul>` : '<p c
   <li><strong>文字為自行改寫的摘要：</strong>不含全部條款，細節請點官方來源。</li>
 </ul>
 <p>目前收錄 ${stat.total} 筆資料，其中 ${stat.page} 筆為直接讀取官方頁面或文件、${stat.search} 筆為依搜尋摘要整理、${stat.low} 筆標示為待確認。資料建置日為 ${esc(fmtDate(TODAY))}。</p>
+<h2 id="update">資料怎麼保持最新</h2>
+<ul class="plain">
+  <li><strong>每天自動重建：</strong>網站每天重新產生一次，已過期的優惠自動下架，「到期清單」與各頁統計跟著更新。你開啟頁面時，瀏覽器還會依當天日期再判斷一次。</li>
+  <li><strong>每天比對官方頁面：</strong>程式每天讀取每筆資料的官方來源，和上次的內容比對。官方頁面有變動、本站還沒複查的資料，會標上「官方頁面有更新，待複查」。</li>
+  <li><strong>定期複查：</strong>有變動、14 天內到期、或查核超過 45 天的資料會排入複查，重新對照官方頁面後才更新查核日；到期的優惠會一併查有沒有接續方案。</li>
+  <li><strong>無法自動比對的來源：</strong>部分官方頁面需要執行程式才顯示內容，或會擋自動讀取，這些只能依查核日與到期日定期人工複查。</li>
+</ul>
+${fresh ? `<p>最近一次來源檢查：${esc(fmtDate(fresh.generatedAt))}。${fresh.counts.sources} 個官方來源中，${fresh.counts.watchedByFingerprint} 個可自動比對內容；目前有 ${fresh.counts.changed} 個來源待複查、${fresh.counts.expiring} 筆資料在 14 天內到期。各筆資料的查核日介於 ${esc(fmtDate(fresh.oldestVerifiedAt))} 與 ${esc(fmtDate(fresh.newestVerifiedAt))} 之間。</p>` : ''}
 <h2 id="rank">排行怎麼算</h2>
 <ul class="plain">
   <li>依你輸入的消費金額，用各筆回饋的回饋率與上限估算回饋金額，由高到低排列。</li>

@@ -54,7 +54,11 @@
      "quote": "一般消費享0.3%小樹點(信用卡)，回饋無上限",
      "note": "期間依權益方案頁「目前權益」註記：如未敘明則適用期間為 2026/1/1~2026/12/31。",
      "unverified": true
-    }
+    },
+    "excludeChannels": [
+     "cat-convenience",
+     "pxmart"
+    ]
    },
    {
     "id": "cathay-cube-digital-2026",
@@ -364,7 +368,11 @@
      "quote": "「固定回饋」權益方案適用期間：2026/8/3-2026/12/31",
      "note": "方案頁標示「一般消費(不含保費) 1.2%」。官方試算例顯示 LINE Pay 於屈臣氏消費仍算一般消費 1.2%，LINE Pay 於 7-11 消費為 0%。",
      "unverified": true
-    }
+    },
+    "excludeChannels": [
+     "cat-convenience",
+     "pxmart"
+    ]
    },
    {
     "id": "cathay-cube-flat-overseas-2026",
@@ -513,7 +521,11 @@
      "quote": "CUBE卡權益如未敘明則適用期間為：2027/1/1~2027/6/30",
      "note": "同頁載明「一般消費享0.3%小樹點(信用卡)，回饋無上限」。",
      "unverified": true
-    }
+    },
+    "excludeChannels": [
+     "cat-convenience",
+     "pxmart"
+    ]
    },
    {
     "id": "cathay-cube-digital-2027h1",
@@ -816,7 +828,11 @@
      "quote": "2027/1/1-2027/6/30期間變更至【固定回饋】方案即享一般消費(不含保費) 1.2%、海外實體消費2.5%小樹點(信用卡)回饋",
      "note": "官方「新權益」分頁已公告 2027/1/1~2027/6/30 內容。",
      "unverified": true
-    }
+    },
+    "excludeChannels": [
+     "cat-convenience",
+     "pxmart"
+    ]
    },
    {
     "id": "cathay-cube-flat-overseas-2027h1",
@@ -951,7 +967,10 @@
      "confidence": "high",
      "quote": "商店加碼之回饋率含原中國信託LINE Pay卡國內外一般消費1%回饋或國外實體商店消費最高2.8%",
      "note": "同頁回饋率表格載明 LINE Pay信用卡國內外一般消費 1%，適用期間 2026/7/1~2026/12/31。"
-    }
+    },
+    "excludeChannels": [
+     "cat-convenience"
+    ]
    },
    {
     "id": "ctbc-linepay-overseas-base",
@@ -1118,7 +1137,10 @@
      "verifiedAt": "2026-12-23",
      "confidence": "high",
      "quote": "國內外一般消費享1%點數回饋無上限，國外實體商店消費享最高2.2%點數回饋"
-    }
+    },
+    "excludeChannels": [
+     "cat-convenience"
+    ]
    },
    {
     "id": "ctbc-allme-overseas-base",
@@ -1617,7 +1639,10 @@
      "confidence": "low",
      "quote": "刷卡即享中信紅利點數 3 倍（含原 1 倍，即每 NT$30 可累積 3 點）",
      "note": "官方只在複合店／洗車的 3 倍說明提到「原 1 倍」，沒有直接寫一般消費的累點比率；0.27% 是以 30 元 1 點、加油每 100 點折 8 元（見中油卡首頁注意事項）推估，換成其他兌換方式價值會不同。"
-    }
+    },
+    "excludeChannels": [
+     "cat-convenience"
+    ]
    },
    {
     "id": "ctbc-cpc-pay-fuel",
@@ -1786,7 +1811,10 @@
      "verifiedAt": "2026-12-23",
      "confidence": "high",
      "quote": "國內外一般消費回饋胖達幣1%、國外實體商店消費最高回饋胖達幣2%(含國內外一般消費回饋1%+國外實體商店加碼1%)，回饋無上限"
-    }
+    },
+    "excludeChannels": [
+     "cat-convenience"
+    ]
    },
    {
     "id": "ctbc-foodpanda-overseas-base",
@@ -1959,7 +1987,11 @@
      "confidence": "high",
      "quote": "一般消費享1% 玉山e point回饋，需同時申辦帳單e化及申辦玉山銀行臺幣帳戶自動扣繳，且成功扣繳卡費。",
      "note": "官方標示活動期間 2026/7/1~2026/12/31（活動延長至2027/6/30），條件相同，故以單筆呈現至 2027-06-30。"
-    }
+    },
+    "excludeChannels": [
+     "cat-convenience",
+     "pxmart"
+    ]
    },
    {
     "id": "esun-unicard-simple-2026h2",
@@ -2633,7 +2665,11 @@
      "verifiedAt": "2026-12-23",
      "confidence": "high",
      "quote": "(需申請帳單e化，未申辦帳單e化者享0.3% P幣回饋無上限，正附卡分開計算)"
-    }
+    },
+    "excludeChannels": [
+     "cat-convenience",
+     "pxmart"
+    ]
    },
    {
     "id": "esun-pi-overseas",
@@ -2709,7 +2745,11 @@
      "confidence": "high",
      "quote": "加碼0.8%P幣，最高1.8% P幣",
      "note": "同頁活動表：每月國內外一般消費累積滿10,000~29,999元，加碼需登錄；活動期間 2026/9/1～2027/2/28。"
-    }
+    },
+    "excludeChannels": [
+     "cat-convenience",
+     "pxmart"
+    ]
    },
    {
     "id": "esun-pi-tier-30k",
@@ -2748,7 +2788,11 @@
      "confidence": "high",
      "quote": "加碼2%P幣，最高3% P幣",
      "note": "同頁活動表：每月國內外一般消費累積滿30,000元(含)以上，加碼每月每歸戶上限3,000 P幣；活動期間 2026/9/1～2027/2/28。"
-    }
+    },
+    "excludeChannels": [
+     "cat-convenience",
+     "pxmart"
+    ]
    },
    {
     "id": "esun-pi-wallet",
@@ -3262,6 +3306,11 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [
+     "cat-tax",
+     "cat-tuition",
+     "cat-utility"
+    ],
     "rate": 1.22,
     "baseRate": 1.22,
     "cap": {
@@ -3296,6 +3345,11 @@
     "title": "海外消費 2.22%",
     "channels": [
      "cat-overseas"
+    ],
+    "excludeChannels": [
+     "cat-tax",
+     "cat-tuition",
+     "cat-utility"
     ],
     "rate": 2.22,
     "baseRate": 2.22,
@@ -3332,6 +3386,7 @@
     "channels": [
      "insurance-premium"
     ],
+    "excludeChannels": [],
     "rate": 1.22,
     "baseRate": 1.22,
     "cap": {
@@ -3367,6 +3422,11 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [
+     "cat-tax",
+     "cat-tuition",
+     "cat-utility"
+    ],
     "rate": 1.22,
     "baseRate": 1.22,
     "cap": {
@@ -3401,6 +3461,11 @@
     "title": "海外消費 2.22%（2027 年第一季）",
     "channels": [
      "cat-overseas"
+    ],
+    "excludeChannels": [
+     "cat-tax",
+     "cat-tuition",
+     "cat-utility"
     ],
     "rate": 2.22,
     "baseRate": 2.22,
@@ -3450,7 +3515,7 @@
    "帳單明細的商店名稱須與銀行系統設定相符才給 3%，不符只給 1%。",
    "官方所稱最高 6%，是指累積 5,000 點且完成帳戶滿額等指定任務後，把 5,000 點換成 10,000 元刷卡金，每活動年度限換 2 份。",
    "指定通路另含 PayPal、Nintendo 與 ASOS、eBay 等海外購物網站，本站未逐一列入通路。",
-   "卡片所屬國際組織未在官方產品頁文字中載明；Mastercard 係依官方申請書卡別代碼（MK）與網址所示的鈦金卡等推定。",
+   "官方產品頁沒有寫明這張卡的國際組織，Mastercard 是本站依官方申請書推定。",
    "匯鑽卡的活動辦法沒有歐盟／英國實體商店不回饋的條款；海外非指定通路消費依辦法屬一般通路 1%，本站未另列海外回饋。"
   ],
   "rewards": [
@@ -3459,6 +3524,11 @@
     "title": "一般通路 1%",
     "channels": [
      "cat-general"
+    ],
+    "excludeChannels": [
+     "cat-tax",
+     "cat-tuition",
+     "cat-utility"
     ],
     "rate": 1,
     "baseRate": 1,
@@ -3484,7 +3554,7 @@
      "verifiedAt": "2026-12-23",
      "confidence": "high",
      "quote": "新增一般通路消費(註1)享現金積點基本回饋比率為 1%，新增指定通路消費(註2)享現金積點回饋比率為 3%",
-     "note": "活動辦法載明優惠期間 2026-07-01 至 2027-06-30。"
+     "note": "活動辦法載明優惠期間 2026-07-01 至 2027-06-30。卡片所屬國際組織未在官方產品頁文字中載明；Mastercard 係依官方申請書卡別代碼（MK）與網址所示的鈦金卡等推定。"
     }
    },
    {
@@ -3502,6 +3572,11 @@
      "youtube-premium",
      "spotify"
     ],
+    "excludeChannels": [
+     "cat-tax",
+     "cat-tuition",
+     "cat-utility"
+    ],
     "rate": 3,
     "baseRate": 1,
     "cap": {
@@ -3514,7 +3589,7 @@
     "requirements": [
      "限直接刷匯鑽卡，且帳單明細的商店名稱須與銀行設定完全相符，不符只算 1%",
      "Amazon 以官方名單所列的 Amazon.com 為準且限海外交易；其他國家站台是否適用官方未說明",
-     "agoda、Booking.com 限在訂房網站線上完成交易",
+     "Agoda、Booking.com 限在訂房網站線上完成交易",
      "YouTube 以帳單顯示 YouTube 為準（官方名單寫 YouTube，未區分 Premium 或其他項目）"
     ],
     "needRegistration": false,
@@ -3544,7 +3619,7 @@
   "networks": [
    "Visa"
   ],
-  "annualFee": "本次在官方產品頁未查得年費規則，請以滙豐官網公告為準。",
+  "annualFee": "本站尚未取得年費資訊，請以滙豐官網公告為準。",
   "rewardCurrency": "現金積點（1 點折抵帳單 1 元）",
   "summary": "餐飲、購物、娛樂 3.88%，其餘一般消費 0.88%",
   "officialUrl": "https://www.hsbc.com.tw/credit-cards/products/liveplus/",
@@ -3552,7 +3627,7 @@
    "設定滙豐帳戶自動扣繳卡費可再加碼 1%，每期上限 200 點，設定後約 45 個工作天生效。",
    "日本、新加坡、馬來西亞、越南、菲律賓、印度、斯里蘭卡的精選餐飲通路另加碼 1%，每期上限 200 點。",
    "現行活動辦法到 2026-12-31，官方已公告 2027-01-01 至 2027-03-31 內容不變。",
-   "卡片所屬國際組織未在官方產品頁與活動辦法文字中載明；Visa 係依官方申請書卡別代碼（VK）推定。",
+   "官方產品頁與活動辦法沒有寫明這張卡的國際組織，Visa 是本站依官方申請書推定。",
    "歐盟 27 國與英國的實體商店交易不計任何回饋；海外其他地區一般消費依辦法同為 0.88%，本站未另列海外回饋。",
    "自動扣繳加碼 1% 與精選國家餐飲加碼 1% 各有每期 200 點上限，未計入本站回饋率。"
   ],
@@ -3562,6 +3637,11 @@
     "title": "一般通路 0.88%",
     "channels": [
      "cat-general"
+    ],
+    "excludeChannels": [
+     "cat-tax",
+     "cat-tuition",
+     "cat-utility"
     ],
     "rate": 0.88,
     "baseRate": 0.88,
@@ -3587,7 +3667,7 @@
      "verifiedAt": "2026-12-23",
      "confidence": "high",
      "quote": "新增一般通路消費(註 1)享現金積點基本回饋比率 0.88%",
-     "note": "PDF 載明優惠期間 2026-10-01 至 2026-12-31。"
+     "note": "PDF 載明優惠期間 2026-10-01 至 2026-12-31。年費規則未在官方產品頁查得。卡片所屬國際組織未在官方產品頁與活動辦法文字中載明；Visa 係依官方申請書卡別代碼（VK）推定。"
     }
    },
    {
@@ -3602,6 +3682,12 @@
      "amazon",
      "vieshow"
     ],
+    "excludeChannels": [
+     "cat-delivery",
+     "cat-tax",
+     "cat-tuition",
+     "cat-utility"
+    ],
     "rate": 3.88,
     "baseRate": 0.88,
     "cap": {
@@ -3612,7 +3698,7 @@
     },
     "minSpend": null,
     "requirements": [
-     "依收單機構登錄的 MCC 判定：餐飲 5441、5499、5812、5813、5814；購物 5311、5944、5948 及蝦皮；娛樂 7832、7996、7998",
+     "依收單機構登錄的商店類別代碼（MCC）判定：餐飲 5441、5499、5812、5813、5814；購物 5311、5944、5948 及蝦皮；娛樂 7832、7996、7998",
      "限直接以本卡結帳；商店登錄的 MCC 與實際營業項目不符時只算 0.88%",
      "PChome、酷澎、Amazon、威秀為官方「代表商家列表」所列，實際仍以商店登錄的 MCC 為準"
     ],
@@ -3638,6 +3724,11 @@
     "title": "一般通路 0.88%（2027 年第一季）",
     "channels": [
      "cat-general"
+    ],
+    "excludeChannels": [
+     "cat-tax",
+     "cat-tuition",
+     "cat-utility"
     ],
     "rate": 0.88,
     "baseRate": 0.88,
@@ -3678,6 +3769,12 @@
      "amazon",
      "vieshow"
     ],
+    "excludeChannels": [
+     "cat-delivery",
+     "cat-tax",
+     "cat-tuition",
+     "cat-utility"
+    ],
     "rate": 3.88,
     "baseRate": 0.88,
     "cap": {
@@ -3688,7 +3785,7 @@
     },
     "minSpend": null,
     "requirements": [
-     "依收單機構登錄的 MCC 判定：餐飲 5441、5499、5812、5813、5814；購物 5311、5944、5948 及蝦皮；娛樂 7832、7996、7998",
+     "依收單機構登錄的商店類別代碼（MCC）判定：餐飲 5441、5499、5812、5813、5814；購物 5311、5944、5948 及蝦皮；娛樂 7832、7996、7998",
      "限直接以本卡結帳；商店登錄的 MCC 與實際營業項目不符時只算 0.88%",
      "PChome、酷澎、Amazon、威秀為官方「代表商家列表」所列，實際仍以商店登錄的 MCC 為準"
     ],
@@ -3726,9 +3823,9 @@
   "notes": [
    "5% 適用日本、韓國、泰國、新加坡、美洲、歐洲的實體商店面對面刷卡，須以非新台幣交易且帳單列有國外交易手續費。",
    "在當地為 Suica、PASMO 等電子票證儲值不適用加碼。",
-   "官方頁面所列權益期間到 2026-12-31，2027 年內容本次未見公告，跨年後請重新確認。",
-   "另有 Tesla、Gogoro 等 eco 消費最高 10% 與多項需登錄的限時活動，本次未逐一查核，未收錄。",
-   "便利商店、連鎖速食店等以信用卡小額支付平台入帳的刷卡消費不算一般消費，拿不到 1%；官方另列超商以街口支付付款可享 1%。"
+   "官方頁面所列權益期間到 2026-12-31。截至 2026-12-23，官方尚未公告 2027 年內容，跨年後請重新確認。",
+   "另有 Tesla、Gogoro 等 eco 消費最高 10% 與多項需登錄的限時活動，本站未收錄，請以官方公告為準。",
+   "便利商店、連鎖速食店等以信用卡小額支付平台入帳的刷卡消費不算一般消費，拿不到 1%。官方另列：超商以街口支付付款可享 1%。"
   ],
   "rewards": [
    {
@@ -3736,6 +3833,16 @@
     "title": "國內一般消費 1%",
     "channels": [
      "cat-general"
+    ],
+    "excludeChannels": [
+     "cat-telecom",
+     "cat-utility",
+     "cat-tuition",
+     "cat-medical",
+     "parking",
+     "transit",
+     "pxpay-plus",
+     "cat-tax"
     ],
     "rate": 1,
     "baseRate": 1,
@@ -3763,7 +3870,7 @@
      "verifiedAt": "2026-12-23",
      "confidence": "high",
      "quote": "星展 eco 永續卡提供國內外一般消費1%現金積點回饋，無上限、無門檻，所有一般消費皆適用（含保費代扣繳）",
-     "note": "同頁注意事項載明活動期間 2026-01-01 至 2026-12-31；2027 年權益本次未見公告。"
+     "note": "同頁注意事項載明活動期間 2026-01-01 至 2026-12-31；2027 年權益本次未見公告。eco 消費最高 10% 與多項需登錄的限時活動未逐一查核，故未收錄。"
     }
    },
    {
@@ -3771,6 +3878,16 @@
     "title": "海外一般消費 1%",
     "channels": [
      "cat-overseas"
+    ],
+    "excludeChannels": [
+     "cat-telecom",
+     "cat-utility",
+     "cat-tuition",
+     "cat-medical",
+     "parking",
+     "transit",
+     "pxpay-plus",
+     "cat-tax"
     ],
     "rate": 1,
     "baseRate": 1,
@@ -3807,6 +3924,7 @@
     "channels": [
      "insurance-premium"
     ],
+    "excludeChannels": [],
     "rate": 1,
     "baseRate": 1,
     "cap": {
@@ -3845,6 +3963,7 @@
      "japan",
      "korea"
     ],
+    "excludeChannels": [],
     "rate": 5,
     "baseRate": 1,
     "cap": {
@@ -3886,7 +4005,7 @@
   "networks": [
    "Visa"
   ],
-  "annualFee": "本次在官方產品頁未查得年費規則，請以渣打官網與信用卡合約書為準。",
+  "annualFee": "本站尚未取得年費資訊，請以渣打官網與信用卡合約書為準。",
   "rewardCurrency": "現金回饋（累積每滿 200 元可兌換折抵消費款或年費，無使用期限）",
   "summary": "一般消費 1% 現金回饋，保費與學費不計",
   "officialUrl": "https://www.sc.com/tw/credit-cards/signature-card/",
@@ -3902,6 +4021,12 @@
     "title": "一般消費 1%",
     "channels": [
      "cat-general"
+    ],
+    "excludeChannels": [
+     "cat-insurance",
+     "cat-tuition",
+     "cat-utility",
+     "cat-tax"
     ],
     "rate": 1,
     "baseRate": 1,
@@ -3930,7 +4055,7 @@
      "verifiedAt": "2026-12-23",
      "confidence": "high",
      "quote": "活動期間：2026/7/1~2026/12/31止，限消費日與入帳日皆在活動期間內之新增消費適用本活動。",
-     "note": "同段載明每月淨新增消費享基本 1% 現金回饋。"
+     "note": "同段載明每月淨新增消費享基本 1% 現金回饋。年費規則未在官方產品頁查得。"
     }
    },
    {
@@ -3938,6 +4063,12 @@
     "title": "一般消費 1%（2027 上半年）",
     "channels": [
      "cat-general"
+    ],
+    "excludeChannels": [
+     "cat-insurance",
+     "cat-tuition",
+     "cat-utility",
+     "cat-tax"
     ],
     "rate": 1,
     "baseRate": 1,
@@ -3984,11 +4115,11 @@
   "summary": "日韓泰旅遊主力卡，當地消費 3%，登錄再加碼至 6%",
   "officialUrl": "https://www.fubon.com/banking/personal/credit_card/all_card/omiyage/omiyage.htm",
   "notes": [
-   "現行基本回饋與各項加碼的官方期限都到 2026/12/31；查核當日（2026/12/23）官網卡片頁尚未刊出 2027 年權益，1 月起請以官網新公告為準。",
+   "現行基本回饋與各項加碼的官方期限都到 2026/12/31。截至 2026/12/23，官網尚未公布 2027 年權益，1 月起請以官網最新公告為準。",
    "便利商店、全聯／大全聯、台灣 Costco 的消費被官方排除在一般消費之外，刷 J 卡沒有回饋；國內日常採買不適合用這張卡。",
    "加碼 3% 與日本交通卡加碼都要登錄且限量（每月 20 日／18 日 16:00 開放），登錄一次當季有效，額滿無法補登。",
    "J Cash 回饋金先折抵次 6 期帳單的 J 卡一般消費與保費，沒折完轉為海外消費金再放 12 期，之後歸零。",
-   "另有指定亞洲國家（中港澳、新加坡、馬來西亞、越南）當月實體消費滿 6,000 元送 300 元即享券的登錄活動（至 2026/12/31），因屬贈券未列入回饋率。"
+   "另有指定亞洲國家（中港澳、新加坡、馬來西亞、越南）的登錄活動：當月實體消費滿 6,000 元送 300 元即享券（至 2026/12/31）。因為送的是即享券，這裡的回饋率沒有把它算進去。"
   ],
   "rewards": [
    {
@@ -3996,6 +4127,24 @@
     "title": "國內一般消費最高 1%",
     "channels": [
      "cat-general"
+    ],
+    "excludeChannels": [
+     "cat-convenience",
+     "pxmart",
+     "costco",
+     "costco-online",
+     "costco-gas",
+     "youtube-premium",
+     "spotify",
+     "apple-services",
+     "google-play",
+     "cat-insurance",
+     "transit",
+     "cat-tuition",
+     "cat-tax",
+     "cat-medical",
+     "cat-utility",
+     "cat-telecom"
     ],
     "rate": 1,
     "baseRate": 0.5,
@@ -4007,7 +4156,8 @@
     },
     "minSpend": null,
     "requirements": [
-     "需設定台北富邦帳戶自動扣繳卡費，或申請電子帳單並取消實體帳單（J Cash 於當期結帳日前生效；J Points 於該筆回饋計算日前生效），否則只有 0.5%"
+     "需設定台北富邦帳戶自動扣繳卡費，或申請電子帳單並取消實體帳單，否則只有 0.5%",
+     "上述設定的生效期限：J Cash 須在當期結帳日前生效；J Points 須在該筆回饋計算日前生效"
     ],
     "needRegistration": false,
     "paymentNote": "選 J Points（LINE POINTS 回饋）者必須先把卡綁定 LINE Pay 才會入點，未綁定視同放棄；J Cash 為現金回饋無此限制",
@@ -4032,17 +4182,25 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [
+     "youtube-premium",
+     "spotify",
+     "apple-services",
+     "google-play",
+     "cat-insurance"
+    ],
     "rate": 1,
     "baseRate": 0.5,
     "cap": {
      "type": "unknown",
      "amount": null,
      "period": null,
-     "text": "官方頁未針對其他海外地區另外載明上限"
+     "text": "官方沒有另外寫明其他海外地區的回饋上限"
     },
     "minSpend": null,
     "requirements": [
-     "需設定台北富邦帳戶自動扣繳卡費，或申請電子帳單並取消實體帳單（J Cash 於當期結帳日前生效；J Points 於該筆回饋計算日前生效），否則只有 0.5%",
+     "需設定台北富邦帳戶自動扣繳卡費，或申請電子帳單並取消實體帳單，否則只有 0.5%",
+     "上述設定的生效期限：J Cash 須在當期結帳日前生效；J Points 須在該筆回饋計算日前生效",
      "以系統辨識有收海外手續費的交易為準"
     ],
     "needRegistration": false,
@@ -4070,6 +4228,24 @@
      "korea",
      "thailand"
     ],
+    "excludeChannels": [
+     "cat-convenience",
+     "pxmart",
+     "costco",
+     "costco-online",
+     "costco-gas",
+     "youtube-premium",
+     "spotify",
+     "apple-services",
+     "google-play",
+     "cat-insurance",
+     "transit",
+     "cat-tuition",
+     "cat-tax",
+     "cat-medical",
+     "cat-utility",
+     "cat-telecom"
+    ],
     "rate": 3,
     "baseRate": 0.5,
     "cap": {
@@ -4080,7 +4256,8 @@
     },
     "minSpend": null,
     "requirements": [
-     "需設定台北富邦帳戶自動扣繳卡費，或申請電子帳單並取消實體帳單（J Cash 於當期結帳日前生效；J Points 於該筆回饋計算日前生效），否則只有 0.5%",
+     "需設定台北富邦帳戶自動扣繳卡費，或申請電子帳單並取消實體帳單，否則只有 0.5%",
+     "上述設定的生效期限：J Cash 須在當期結帳日前生效；J Points 須在該筆回饋計算日前生效",
      "以消費幣別為日圓／韓圜／泰銖，或消費國別為日本／韓國／泰國認定",
      "消費須於 2027/1/15 前請款入帳"
     ],
@@ -4108,6 +4285,10 @@
      "japan",
      "korea",
      "thailand"
+    ],
+    "excludeChannels": [
+     "overseas-online",
+     "japan-transit-ic"
     ],
     "rate": 6,
     "baseRate": 3,
@@ -4147,13 +4328,14 @@
     "channels": [
      "japan-transit-ic"
     ],
+    "excludeChannels": [],
     "rate": 10,
     "baseRate": 3,
     "cap": {
      "type": "spend",
      "amount": 2857,
      "period": "campaign",
-     "text": "加碼 7% 的部分每戶上限 200 元刷卡金，約等於 2,857 元儲值金額；官方只寫「200元/戶」、未寫是否每季重新計算，這裡保守當成整檔活動上限。超過後只剩基本最高 3%"
+     "text": "加碼 7% 的部分每戶上限 200 元刷卡金，約等於 2,857 元儲值金額。官方只寫「200 元／戶」，沒有說明是否每季重新計算，這裡保守當成整個活動期間的上限。超過後只剩基本最高 3%"
     },
     "minSpend": 2000,
     "requirements": [
@@ -4185,6 +4367,7 @@
     "channels": [
      "insurance-premium"
     ],
+    "excludeChannels": [],
     "rate": 0.5,
     "baseRate": 0.5,
     "cap": {
@@ -4232,8 +4415,8 @@
   "notes": [
    "2026/4/1 起店外消費由 mo 幣改為現金回饋，回饋金只能折抵次 6 期帳單的 momo 卡消費，沒折完歸零。",
    "用 LINE Pay、街口等第三方支付在 momo 結帳會被當成店外消費，只有 1%；Apple Pay／Google Pay／Samsung Pay 綁卡則仍算 momo 通路 3%。",
-   "各項回饋的官方期限到 2026/12/31；查核當日官網卡片頁尚未刊出 2027 年權益。",
-   "新戶另有首刷禮與核卡 90 天內加碼 2%（上限 300 mo 幣，需登錄，2026/12/31 前申辦），未列入一般回饋率。",
+   "各項回饋的官方期限到 2026/12/31。截至 2026/12/23，官網尚未公布 2027 年權益。",
+   "新戶另有首刷禮與核卡 90 天內加碼 2%（上限 300 mo 幣，需登錄，2026/12/31 前申辦）；這裡的回饋率沒有把新戶優惠算進去。",
    "店外消費的 1% 不含便利商店、全聯／大全聯與台灣 Costco，這些通路刷 momo 卡沒有回饋。"
   ],
   "rewards": [
@@ -4243,13 +4426,14 @@
     "channels": [
      "momo"
     ],
+    "excludeChannels": [],
     "rate": 3,
     "baseRate": 0,
     "cap": {
      "type": "reward",
      "amount": 2000,
      "period": "statement",
-     "text": "正附卡歸戶每期帳單上限 2,000 mo 幣（約 66,667 元消費；2026 年 10 月～2027 年 1 月結帳的帳單適用，其餘帳單為 1,000 mo 幣），超過上限的消費不再回饋"
+     "text": "正附卡歸戶每期帳單上限 2,000 mo 幣（約 66,667 元消費），適用 2026 年 10 月～2027 年 1 月結帳的帳單；其餘帳單上限為 1,000 mo 幣。超過上限的消費不再回饋"
     },
     "minSpend": null,
     "requirements": [
@@ -4278,6 +4462,24 @@
     "title": "店外一般消費 1% 現金回饋",
     "channels": [
      "cat-general"
+    ],
+    "excludeChannels": [
+     "cat-convenience",
+     "pxmart",
+     "costco",
+     "costco-online",
+     "costco-gas",
+     "youtube-premium",
+     "spotify",
+     "apple-services",
+     "google-play",
+     "cat-insurance",
+     "transit",
+     "cat-tuition",
+     "cat-tax",
+     "cat-medical",
+     "cat-utility",
+     "cat-telecom"
     ],
     "rate": 1,
     "baseRate": 1,
@@ -4314,6 +4516,9 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [
+     "cat-insurance"
+    ],
     "rate": 1,
     "baseRate": 1,
     "cap": {
@@ -4349,6 +4554,7 @@
     "channels": [
      "insurance-premium"
     ],
+    "excludeChannels": [],
     "rate": 0.5,
     "baseRate": 0.5,
     "cap": {
@@ -4395,8 +4601,8 @@
   "notes": [
    "須為台灣 Costco 會員才能申辦；好多金只能在 Costco 折抵，不能換現金。",
    "卡片基本權益（賣場 2%、線上 3%、加油最高 3%、店外 1%、保費 0.5%）官方公告至 2027/12/31。",
-   "精選海外旅遊與高鐵／臺鐵加碼是 2026 年度活動（至 2026/12/31），都要每月登錄；查核當日尚未看到 2027 年版本。",
-   "另有 Uber Eats 好市多專區 2%（至 2026/12/31），因僅限該專區未列入。",
+   "精選海外旅遊與高鐵／臺鐵加碼是 2026 年度活動（至 2026/12/31），都要每月登錄。截至 2026/12/23，官網尚未公布 2027 年的活動。",
+   "另有 Uber Eats 好市多專區 2%（至 2026/12/31）；因為只限該專區，這裡沒有列成回饋項目。",
    "店外 1% 不含便利商店、全聯／大全聯、水電瓦斯電信費、稅費、學雜費與醫療院所等；海外消費屬店外一般消費，同樣是 1%（國外實體商店登錄加碼另計）。",
    "高鐵／臺鐵加碼回饋的是刷卡金，不是好多金。"
   ],
@@ -4406,6 +4612,10 @@
     "title": "Costco 賣場店內 2% 好多金",
     "channels": [
      "costco"
+    ],
+    "excludeChannels": [
+     "costco-online",
+     "costco-gas"
     ],
     "rate": 2,
     "baseRate": 2,
@@ -4442,6 +4652,7 @@
     "channels": [
      "costco-online"
     ],
+    "excludeChannels": [],
     "rate": 3,
     "baseRate": 3,
     "cap": {
@@ -4477,6 +4688,7 @@
     "channels": [
      "costco-gas"
     ],
+    "excludeChannels": [],
     "rate": 3,
     "baseRate": 2,
     "cap": {
@@ -4513,6 +4725,20 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [
+     "costco",
+     "costco-online",
+     "costco-gas",
+     "cat-convenience",
+     "pxmart",
+     "cat-insurance",
+     "transit",
+     "cat-tuition",
+     "cat-tax",
+     "cat-medical",
+     "cat-utility",
+     "cat-telecom"
+    ],
     "rate": 1,
     "baseRate": 1,
     "cap": {
@@ -4548,6 +4774,7 @@
     "channels": [
      "insurance-premium"
     ],
+    "excludeChannels": [],
     "rate": 0.5,
     "baseRate": 0.5,
     "cap": {
@@ -4586,13 +4813,17 @@
      "thailand",
      "overseas-other"
     ],
+    "excludeChannels": [
+     "overseas-online",
+     "linepay"
+    ],
     "rate": 5,
     "baseRate": 1,
     "cap": {
      "type": "spend",
      "amount": 15000,
      "period": "month",
-     "text": "加碼 4% 的部分與航空／旅行社／訂房／免稅店加碼合併計算，每戶每月上限 600 元好多金；只刷國外實體商店約等於每月 15,000 元消費，超過後仍有原權益 1%（無上限）"
+     "text": "加碼 4% 的部分與航空／旅行社／訂房／免稅店加碼合併計算，每戶每月上限 600 元好多金。只刷國外實體商店的話，約等於每月 15,000 元消費；超過後仍有原權益 1%（無上限）"
     },
     "minSpend": null,
     "requirements": [
@@ -4630,20 +4861,21 @@
      "booking",
      "hotels-com"
     ],
+    "excludeChannels": [],
     "rate": 3,
     "baseRate": 1,
     "cap": {
      "type": "spend",
      "amount": 30000,
      "period": "month",
-     "text": "加碼 2% 的部分與國外實體商店加碼合併計算，每戶每月上限 600 元好多金；只刷這類通路約等於每月 30,000 元消費，超過後仍有原權益 1%（無上限）"
+     "text": "加碼 2% 的部分與國外實體商店加碼合併計算，每戶每月上限 600 元好多金。只刷這類通路的話，約等於每月 30,000 元消費；超過後仍有原權益 1%（無上限）"
     },
     "minSpend": null,
     "requirements": [
      "每月 1 日 00:00 起登錄，每月限量 5 萬名，需每月重新登錄",
      "指定航空：中華、長榮、華信、立榮、星宇、國泰、阿聯酋",
      "指定旅行社僅限：易遊網、雄獅、可樂旅遊、東南、山富、鳳凰、加利利",
-     "指定訂房平台：agoda、Trip.com、Booking.com、Hotels.com、Expedia；免稅店：采盟、昇恆昌",
+     "指定訂房平台：Agoda、Trip.com、Booking.com、Hotels.com、Expedia；免稅店：采盟、昇恆昌",
      "帳單明細須顯示上述指定商店名稱"
     ],
     "needRegistration": true,
@@ -4669,6 +4901,9 @@
     "channels": [
      "thsr",
      "tra"
+    ],
+    "excludeChannels": [
+     "transit"
     ],
     "rate": 6,
     "baseRate": 1,
@@ -4720,9 +4955,9 @@
   "notes": [
    "所有加碼都要「當期帳單新增消費滿 5,000 元」才啟動；電信費加碼每期上限 500 元，其餘店內消費＋指定通路加碼合計每期上限 600 元。",
    "一般消費要設定台北富邦帳戶自動扣繳卡費才有 1%，否則 0.5%。",
-   "現行權益適用 2026/8/1～2027/1/31 結帳的帳單（消費期間 2026/7/1～12/31）；查核當日官網尚未刊出之後的權益。",
+   "現行權益適用 2026/8/1～2027/1/31 結帳的帳單（消費期間 2026/7/1～12/31）。截至 2026/12/23，官網尚未公布之後的權益。",
    "icash 聯名功能合約已於 2026/6/30 終止，新發與換補發卡片不再有 icash 功能。",
-   "MyCharge 充電另有加碼至最高 10% 的活動（2026/8/1～12/31），未列入。",
+   "MyCharge 充電另有加碼至最高 10% 的活動（2026/8/1～12/31），這裡沒有列成回饋項目。",
    "一般消費不含全聯／大全聯、台灣 Costco 與水電瓦斯等公用事業費，這些通路刷本卡沒有回饋；便利商店只有 7-ELEVEN、全家實體門市依指定通路給回饋。"
   ],
   "rewards": [
@@ -4731,6 +4966,24 @@
     "title": "一般消費最高 1%",
     "channels": [
      "cat-general"
+    ],
+    "excludeChannels": [
+     "cat-convenience",
+     "pxmart",
+     "costco",
+     "costco-online",
+     "costco-gas",
+     "youtube-premium",
+     "spotify",
+     "apple-services",
+     "google-play",
+     "cat-insurance",
+     "transit",
+     "cat-tuition",
+     "cat-tax",
+     "cat-medical",
+     "cat-utility",
+     "cat-telecom"
     ],
     "rate": 1,
     "baseRate": 0.5,
@@ -4767,6 +5020,7 @@
     "channels": [
      "telecom-bill"
     ],
+    "excludeChannels": [],
     "rate": 3.5,
     "baseRate": 1,
     "cap": {
@@ -4804,6 +5058,9 @@
     "channels": [
      "seven-eleven",
      "familymart"
+    ],
+    "excludeChannels": [
+     "cat-tax"
     ],
     "rate": 2,
     "baseRate": 1,
@@ -4843,6 +5100,7 @@
      "formosa-fuel",
      "npc"
     ],
+    "excludeChannels": [],
     "rate": 2,
     "baseRate": 1,
     "cap": {
@@ -4880,6 +5138,7 @@
      "ai-subscription",
      "taobao"
     ],
+    "excludeChannels": [],
     "rate": 2,
     "baseRate": 1,
     "cap": {
@@ -4917,6 +5176,7 @@
      "disney-plus",
      "steam"
     ],
+    "excludeChannels": [],
     "rate": 2,
     "baseRate": 1,
     "cap": {
@@ -4952,6 +5212,13 @@
     "title": "海外一般消費最高 2%",
     "channels": [
      "cat-overseas"
+    ],
+    "excludeChannels": [
+     "youtube-premium",
+     "spotify",
+     "apple-services",
+     "google-play",
+     "cat-insurance"
     ],
     "rate": 2,
     "baseRate": 1,
@@ -4989,6 +5256,7 @@
     "channels": [
      "insurance-premium"
     ],
+    "excludeChannels": [],
     "rate": 0.5,
     "baseRate": 0.5,
     "cap": {
@@ -5036,9 +5304,9 @@
   "officialUrl": "https://www.fubon.com/banking/personal/credit_card/all_card/insurance/insurance.htm",
   "notes": [
    "保費回饋與分期 0 利率只能擇一，以當期結帳日前最後一次設定為準；可在網銀或 Fubon+ 變更。",
-   "現行權益官方期限到 2026/12/31；查核當日官網尚未刊出 2027 年權益。",
+   "現行權益的官方期限到 2026/12/31。截至 2026/12/23，官網尚未公布 2027 年權益。",
    "富邦人壽另有保費折扣，依保險商品而定，須洽富邦人壽確認。",
-   "新戶線上申辦另有單筆 5 萬元以下保費首年 12 期 0 利率（需登錄，2026/12/31 前申辦），未列入回饋率。"
+   "新戶線上申辦另有單筆 5 萬元以下保費首年 12 期 0 利率（需登錄，2026/12/31 前申辦）；這裡的回饋率沒有把新戶優惠算進去。"
   ],
   "rewards": [
    {
@@ -5047,6 +5315,7 @@
     "channels": [
      "insurance-premium"
     ],
+    "excludeChannels": [],
     "rate": 0.5,
     "baseRate": 0.5,
     "cap": {
@@ -5082,6 +5351,24 @@
     "title": "一般消費 0.7% 現金回饋",
     "channels": [
      "cat-general"
+    ],
+    "excludeChannels": [
+     "cat-convenience",
+     "pxmart",
+     "costco",
+     "costco-online",
+     "costco-gas",
+     "youtube-premium",
+     "spotify",
+     "apple-services",
+     "google-play",
+     "cat-insurance",
+     "transit",
+     "cat-tuition",
+     "cat-tax",
+     "cat-medical",
+     "cat-utility",
+     "cat-telecom"
     ],
     "rate": 0.7,
     "baseRate": 0.7,
@@ -5124,9 +5411,9 @@
   "officialUrl": "https://www.kgibank.com.tw/zh-tw/personal/credit-card/list/more-buy-credit-card",
   "notes": [
    "行動支付加碼需每月登錄，未登錄只有 0.7% 基本回饋。",
-   "加碼 3.3% 每月上限 300 點，約等於每月行動支付消費 9,090 元以內才吃得到滿額加碼。",
-   "現行權益到 2026-12-31；查核當天官方頁面尚未列出 2027 年權益。",
-   "官方頁面未以文字載明發卡組織，networks 暫留空。"
+   "加碼 3.3% 每月上限 300 點，約等於每月行動支付消費 9,090 元；超過的部分只有 0.7% 基本回饋。",
+   "現行權益到 2026-12-31；截至 2026-12-23，官方頁面尚未公告 2027 年權益。",
+   "官方頁面未以文字載明發卡組織。"
   ],
   "rewards": [
    {
@@ -5135,6 +5422,7 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [],
     "rate": 0.7,
     "baseRate": null,
     "cap": {
@@ -5167,6 +5455,7 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 2,
     "baseRate": null,
     "cap": {
@@ -5205,6 +5494,7 @@
      "pxpay-plus",
      "apple-pay"
     ],
+    "excludeChannels": [],
     "rate": 4,
     "baseRate": 0.7,
     "cap": {
@@ -5220,8 +5510,8 @@
      "指定行動支付：Apple Pay、Google Pay、LINE Pay、街口、Pi 拍錢包、悠遊付、OPEN 錢包、橘子支付、icash Pay、歐付寶、全盈+PAY、全支付"
     ],
     "needRegistration": true,
-    "paymentNote": "只認官方列出的 12 種行動支付（Apple Pay、Google Pay、LINE Pay、街口、Pi 拍錢包、悠遊付、OPEN 錢包、橘子支付、icash Pay、歐付寶、全盈+PAY、全支付）；Samsung Pay、台灣 Pay 等未列入。Google Pay 僅限代碼化交易，需 3D 驗證或在 Google Play 手動輸入卡號的交易不算。",
-    "exclusions": "以實際入帳金額計算（折抵後金額）；非該行一般消費項目不回饋。",
+    "paymentNote": "只認官方列出的 12 種指定行動支付；Samsung Pay、台灣 Pay 等未列入。Google Pay 僅限代碼化交易；需 3D 驗證，或在 Google Play 手動輸入卡號的交易不算。",
+    "exclusions": "回饋以折抵後的實際入帳金額計算；不屬於該行一般消費的項目不回饋。",
     "audience": "condition",
     "validFrom": "2026-01-01",
     "validUntil": "2026-12-31",
@@ -5252,7 +5542,7 @@
   "summary": "國內 1.2%、海外 2.2%，無門檻無上限",
   "officialUrl": "https://www.yuantabank.com.tw/bank/creditCard/creditCard/in.do?id=275bac7b2e000004dddb",
   "notes": [
-   "現行回饋活動期限到 2026-12-31（官方以民國 115 年標示）；查核當天官方頁面尚未列出 2027 年權益。",
+   "現行回饋活動期限到 2026-12-31（官方以民國 115 年標示）；截至 2026-12-23，官方頁面尚未公告 2027 年權益。",
    "免費停車、道路救援等禮遇需前月帳單新增一般消費達 12,888 元。"
   ],
   "rewards": [
@@ -5262,6 +5552,7 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [],
     "rate": 1.2,
     "baseRate": null,
     "cap": {
@@ -5272,7 +5563,7 @@
     },
     "minSpend": null,
     "requirements": [
-     "限新增一般消費類別，排除項目見官方注意事項"
+     "限新增一般消費；排除項目請見官方注意事項"
     ],
     "needRegistration": false,
     "paymentNote": null,
@@ -5297,6 +5588,7 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 2.2,
     "baseRate": null,
     "cap": {
@@ -5332,7 +5624,7 @@
   "issuer": "遠東商銀",
   "name": "樂家+ 卡",
   "networks": [],
-  "annualFee": "官方「首刷及年費」頁的文字只有新戶首刷禮說明，未讀到年費金額，申辦前請向遠東商銀確認。",
+  "annualFee": "官方「首刷及年費」頁只有新戶首刷禮說明，未以文字載明年費金額，申辦前請向遠東商銀確認。",
   "rewardCurrency": "刷卡金（折抵帳單）；遠東集團指定商店改給 HAPPY GO 點數",
   "summary": "親子家庭卡：餐廳、量販、加油、寵物等指定通路加碼",
   "officialUrl": "https://www.feib.com.tw/upload/creditcard/YACard/page2.html",
@@ -5340,8 +5632,8 @@
    "遠東百貨、SOGO、愛買、friDay 購物等遠東集團指定商店不給現金回饋，改為每 100 元 2 點 HAPPY GO（含商店給的 1 點）。",
    "4% 加碼必須用遠銀存款帳戶自動扣繳卡費，且帳單新增一般消費滿 3,000 元。",
    "加碼通路限實體門市或商店官方網站／App 刷卡，行動支付（HAPPY GO Pay 除外）、第三方支付、外送平台都不算。",
-   "官方頁面已換成 2027 上半年版本，各項權益的期間都是 2027-01-01 至 2027-06-30；2026 年底前的條件已無法從官方頁面確認，所以這張卡沒有 2026 年的紀錄。",
-   "官方頁面未以文字載明發卡組織，networks 暫留空。"
+   "官方頁面已換成 2027 上半年版本，各項權益的期間都是 2027-01-01 至 2027-06-30。2026 年底前的條件已無法從官方頁面確認，本站未列出。",
+   "官方頁面未以文字載明發卡組織。"
   ],
   "rewards": [
    {
@@ -5349,6 +5641,12 @@
     "title": "一般消費 0.5% 現金回饋",
     "channels": [
      "cat-general"
+    ],
+    "excludeChannels": [
+     "feds",
+     "sogo",
+     "amart",
+     "cat-tax"
     ],
     "rate": 0.5,
     "baseRate": null,
@@ -5383,6 +5681,7 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 2.5,
     "baseRate": 0.5,
     "cap": {
@@ -5419,6 +5718,10 @@
      "restaurants",
      "ikea",
      "uni-ustyle"
+    ],
+    "excludeChannels": [
+     "cat-delivery",
+     "cat-mobilepay"
     ],
     "rate": 4,
     "baseRate": 0.5,
@@ -5464,6 +5767,9 @@
      "uber",
      "taxi"
     ],
+    "excludeChannels": [
+     "cat-mobilepay"
+    ],
     "rate": 4,
     "baseRate": 0.5,
     "cap": {
@@ -5482,7 +5788,7 @@
     ],
     "needRegistration": false,
     "paymentNote": "限實體門市或商店官方網站／App 刷卡；行動支付（HAPPY GO Pay 除外）、第三方支付不適用。",
-    "exclusions": "愛買與代扣遠傳電信屬遠東集團通路，是 HAPPY GO 點數加 3.5% 刷卡金，不是 4% 現金回饋；商店附屬美食街、禮券、菸酒、加價購等不算。",
+    "exclusions": "愛買與代扣遠傳電信屬遠東集團通路，回饋是 HAPPY GO 點數加 3.5% 刷卡金，不是 4% 現金回饋。商店附屬美食街、禮券、菸酒、加價購等不算。",
     "audience": "condition",
     "validFrom": "2027-01-01",
     "validUntil": "2027-06-30",
@@ -5502,6 +5808,11 @@
     "title": "指定寵物店與動物醫院最高 10%",
     "channels": [
      "pet-care"
+    ],
+    "excludeChannels": [
+     "cat-online",
+     "cat-delivery",
+     "cat-mobilepay"
     ],
     "rate": 10,
     "baseRate": 0.5,
@@ -5539,6 +5850,7 @@
      "japan",
      "korea"
     ],
+    "excludeChannels": [],
     "rate": 3.5,
     "baseRate": 2.5,
     "cap": {
@@ -5551,7 +5863,7 @@
     "requirements": [
      "消費當月要登錄",
      "在日本、韓國、美國、新加坡、泰國單月累積消費滿 60,000 元，加碼固定 600 元（剛好 6 萬時約 1%）",
-     "美國、新加坡、泰國同樣適用，此處通路僅標日本、韓國"
+     "美國、新加坡、泰國的消費同樣適用"
     ],
     "needRegistration": true,
     "paymentNote": null,
@@ -5567,7 +5879,7 @@
      "verifiedAt": "2026-12-23",
      "confidence": "high",
      "quote": "單月累積滿NT$60,000(含)以上，加碼回饋NT$600刷卡金(每月每戶限回饋一次)",
-     "note": "活動期間 2027/1/1-6/30 載於同卡「消費回饋」頁（page2.html）；活動詳情頁在 ecard.feib.com.tw，該網域被網路政策擋下未能讀取。"
+     "note": "活動期間 2027/1/1-6/30 載於同卡「消費回饋」頁（page2.html）；活動詳情頁在 ecard.feib.com.tw，該網域被網路政策擋下未能讀取。 適用國家含美國、新加坡、泰國，但 channels 只標 japan、korea（其餘三國沒有對應的通路 id）。"
     }
    }
   ],
@@ -5578,15 +5890,15 @@
   "issuer": "遠東商銀",
   "name": "快樂信用卡",
   "networks": [],
-  "annualFee": "本次未能從官方頁面文字讀到年費金額，申辦前請看官網說明。",
+  "annualFee": "官方頁面未以文字載明年費金額，申辦前請看官網說明。",
   "rewardCurrency": "HAPPY GO 點數＋活動刷卡金",
   "summary": "遠東集團聯名卡：HAPPY GO 累點，指定通路滿額回饋",
   "officialUrl": "https://www.feib.com.tw/upload/creditcard/HappyCardRed/index.html",
   "notes": [
    "這張卡的現金回饋幾乎都是「登錄＋滿額給固定金額」，剛好達門檻時回饋率最高，刷越多比率越低。",
-   "6% 活動每月限登錄 15,000 名，額滿就沒有。",
-   "查核時官方頁面已換成 2027 年版本，2026 年底前的舊活動條件未收錄。",
-   "官方頁面未以文字完整載明發卡組織，networks 暫留空。"
+   "6% 活動每月限登錄 15,000 名，額滿為止。",
+   "官方頁面已換成 2027 年版本，2026 年底前的舊活動條件本站未列出。",
+   "官方頁面未以文字完整載明發卡組織。"
   ],
   "rewards": [
    {
@@ -5595,13 +5907,14 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [],
     "rate": 0.25,
     "baseRate": null,
     "cap": {
      "type": "none",
      "amount": null,
      "period": null,
-     "text": "頁面未提到累點上限"
+     "text": "官方頁面未提到累點上限"
     },
     "minSpend": null,
     "requirements": [
@@ -5636,6 +5949,11 @@
      "shopee",
      "coupang",
      "linepay"
+    ],
+    "excludeChannels": [
+     "jkopay",
+     "pxpay-plus",
+     "apple-pay"
     ],
     "rate": 6,
     "baseRate": null,
@@ -5675,6 +5993,7 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 2,
     "baseRate": null,
     "cap": {
@@ -5712,6 +6031,9 @@
     "channels": [
      "thsr",
      "tra"
+    ],
+    "excludeChannels": [
+     "cat-mobilepay"
     ],
     "rate": 3,
     "baseRate": null,
@@ -5761,7 +6083,7 @@
    "這是簽帳金融卡，刷卡直接從帳戶扣款。",
    "選 LINE POINTS 回饋要先把 LINE 帳號綁定 LINE Bank；新開戶預設是現金回饋。",
    "7-ELEVEN 用 OPEN 錢包／icash Pay、全家用全盈+PAY 付款不計入基本回饋。",
-   "官方另有「天天滿額最高 4.3%」「日泰 2.5%」等活動，細節在 App 公告，本次未讀到完整條款故未收錄。",
+   "官方另有「天天滿額最高 4.3%」「日泰 2.5%」等活動，細節以 App 公告為準，本站未列出。",
    "基本回饋公告期間到 2026-12-31，2027 年是否延續請看官方公告。"
   ],
   "rewards": [
@@ -5770,6 +6092,9 @@
     "title": "國內一般消費 0.5%",
     "channels": [
      "cat-general"
+    ],
+    "excludeChannels": [
+     "cat-tax"
     ],
     "rate": 0.5,
     "baseRate": null,
@@ -5783,7 +6108,7 @@
     "requirements": [],
     "needRegistration": false,
     "paymentNote": null,
-    "exclusions": "繳稅費、iPASS 自動加值、投資與賭博類交易、超商指定行動支付付款不計入。",
+    "exclusions": "繳稅費、一卡通（iPASS）自動加值、投資與賭博類交易不計入；在超商以指定行動支付（OPEN 錢包、icash Pay、全盈+PAY）付款也不計入。",
     "audience": "all",
     "validFrom": "2026-07-01",
     "validUntil": "2026-12-31",
@@ -5803,6 +6128,7 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 0.5,
     "baseRate": null,
     "cap": {
@@ -5837,15 +6163,15 @@
   "issuer": "將來銀行",
   "name": "將將卡（簽帳金融卡）",
   "networks": [],
-  "annualFee": "簽帳金融卡，本次讀到的官方活動頁未提到年費。",
+  "annualFee": "簽帳金融卡，官方活動頁未提到年費。",
   "rewardCurrency": "將來 N 點（折抵方式依將來銀行點數服務條款）",
   "summary": "簽帳金融卡：0.5% N 點，指定通路單筆滿千加碼",
   "officialUrl": "https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1186",
   "notes": [
    "這是簽帳金融卡，刷卡直接從帳戶扣款。",
    "加碼是「單筆滿 1,000 元給固定 45 N 點」，每月最多 5 筆；沒在當月登錄就沒有，不能補登。",
-   "活動到 2026-12-31；查核當天未看到 2027 年將將卡活動公告。",
-   "官方活動頁未載明發卡組織，networks 暫留空。"
+   "活動到 2026-12-31；截至 2026-12-23，官方尚未公告 2027 年將將卡活動。",
+   "官方活動頁未載明發卡組織。"
   ],
   "rewards": [
    {
@@ -5854,6 +6180,10 @@
     "channels": [
      "cat-general",
      "cat-overseas"
+    ],
+    "excludeChannels": [
+     "cat-tax",
+     "cat-utility"
     ],
     "rate": 0.5,
     "baseRate": null,
@@ -5869,7 +6199,7 @@
     ],
     "needRegistration": false,
     "paymentNote": null,
-    "exclusions": "繳費稅平台、iPASS 自動加值、代扣公用事業費、投資與賭博類、小額支付平台特約商店不回饋。",
+    "exclusions": "繳費、繳稅平台，一卡通（iPASS）自動加值，代扣公用事業費，投資與賭博類交易，以及小額支付平台特約商店都不回饋。",
     "audience": "all",
     "validFrom": "2026-07-01",
     "validUntil": "2026-12-31",
@@ -5898,6 +6228,9 @@
      "kkday",
      "apple-services",
      "google-play"
+    ],
+    "excludeChannels": [
+     "apple-store"
     ],
     "rate": 5,
     "baseRate": 0.5,
@@ -5941,7 +6274,7 @@
    "Mastercard",
    "Visa"
   ],
-  "annualFee": "簽帳金融卡，本次未從官方頁面讀到年費金額。",
+  "annualFee": "簽帳金融卡，官方頁面未查到年費金額。",
   "rewardCurrency": "現金回饋",
   "summary": "簽帳金融卡：國內外一般消費 1% 現金回饋無上限",
   "officialUrl": "https://www.o-bank.com/retail/debit/cardmain_new",
@@ -5950,7 +6283,7 @@
    "1% 是一般簽帳金融卡的方案；無限卡、聯名卡、認同卡與薪轉戶的回饋比例另有規定。",
    "國外刷卡（含註冊地在國外的網站）會收 1.5% 國外交易手續費，高於 1% 回饋；歐洲多國消費則完全沒有回饋。",
    "基本現金回饋方案期間到 2026-12-31，2027 年方案請看官方公告。",
-   "官方另有行動支付、海外等限期加碼活動，本次未逐一讀取故未收錄。"
+   "官方另有行動支付、海外等限期加碼活動，本站未列出，詳情請看官方公告。"
   ],
   "rewards": [
    {
@@ -5958,6 +6291,11 @@
     "title": "國內一般消費 1% 現金回饋",
     "channels": [
      "cat-general"
+    ],
+    "excludeChannels": [
+     "cat-tax",
+     "cat-utility",
+     "cat-medical"
     ],
     "rate": 1,
     "baseRate": null,
@@ -5971,7 +6309,7 @@
     "requirements": [],
     "needRegistration": false,
     "paymentNote": null,
-    "exclusions": "各項稅款、交通罰鍰、繳費平台繳納的款項（電信費、保費、學雜費等）、代扣水電瓦斯與中華電信費、醫療院所費用、基金申購、一卡通加值、Smart Pay 消費等不算一般消費。",
+    "exclusions": "各項稅款、交通罰鍰、醫療院所費用、基金申購、一卡通加值、Smart Pay 消費等不算一般消費。透過繳費平台繳納的款項（電信費、保費、學雜費等），以及代扣水電瓦斯與中華電信費也不算。",
     "audience": "all",
     "validFrom": "2026-01-01",
     "validUntil": "2026-12-31",
@@ -5991,6 +6329,7 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 1,
     "baseRate": null,
     "cap": {
@@ -6038,7 +6377,7 @@
    "已拿到網購現金回饋的消費不再給紅利點數；超過當期現金回饋上限的網購金額才改以 25 元 1 點計算。",
    "若設定「3 期分期 0 利率」功能，分期交易沒有現金或紅利回饋。",
    "部分卡面（正義聯盟、OPEN 小將、卡娜赫拉禮物款等）已停止受理新申請，申辦前請確認可申請的卡面。",
-   "紅利點數價值以官方「紅利折抵商店」頁每 1,000 點折 50 元估算；該折抵限特約商店、單筆滿 1,000 元且最高折 30%，實際價值依兌換方式而異。"
+   "本站以官方「紅利折抵商店」頁每 1,000 點折 50 元估算紅利點數價值。該折抵限特約商店、單筆滿 1,000 元，且最高折 30%，實際價值依兌換方式而異。"
   ],
   "rewards": [
    {
@@ -6047,6 +6386,7 @@
     "channels": [
      "cat-online"
     ],
+    "excludeChannels": [],
     "rate": 2,
     "baseRate": 0.2,
     "cap": {
@@ -6083,6 +6423,9 @@
     "title": "一般消費紅利 2 倍（約 0.4%）",
     "channels": [
      "cat-general"
+    ],
+    "excludeChannels": [
+     "cat-online"
     ],
     "rate": 0.4,
     "baseRate": 0.2,
@@ -6141,6 +6484,7 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [],
     "rate": 1,
     "baseRate": 1,
     "cap": {
@@ -6173,6 +6517,7 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 2,
     "baseRate": 2,
     "cap": {
@@ -6207,14 +6552,13 @@
   "issuer": "第一銀行",
   "name": "iLEO 信用卡",
   "networks": [],
-  "annualFee": "官方頁面讀取被拒，未能親自查證；官方網域搜尋摘要顯示正卡年費 1,200 元、附卡免年費、首年免年費，請以第一銀行官網公告為準。",
+  "annualFee": "正卡年費 1,200 元、附卡免年費，首年免年費。本站未能直接讀取官方頁面，以上依官方網站的搜尋結果摘要整理，請以第一銀行官網公告為準。",
   "rewardCurrency": "現金回饋",
-  "summary": "一般消費 0.5% 現金回饋（僅搜尋摘要，待複核）",
+  "summary": "一般消費 0.5% 現金回饋，數字請以官網公告為準",
   "officialUrl": "https://card.firstbank.com.tw/sites/card/zh_TW/1565690685937",
   "notes": [
-   "本卡資料僅由官方網域搜尋摘要取得，官方頁面對自動讀取回應拒絕存取，未親讀原文，數字請以官網為準。",
-   "官方另有 LINE Pay／街口支付、指定行動支付滿千加碼、海外消費等限期活動（2026-12-31 止），因讀不到頁面且搜尋摘要對加碼結構與上限週期描述不一致，本站不收錄。",
-   "發卡組織未能確認，暫不填。"
+   "本站未能直接讀取第一銀行官方頁面，本卡資料依官方網站的搜尋結果摘要整理，數字請以官網為準。",
+   "官方另有 LINE Pay／街口支付、指定行動支付滿千加碼、海外消費等限期活動（至 2026-12-31 止）。本站無法確認加碼內容與上限，未列入試算，請至官網查詢。"
   ],
   "rewards": [
    {
@@ -6223,19 +6567,20 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [],
     "rate": 0.5,
     "baseRate": 0.5,
     "cap": {
      "type": "none",
      "amount": null,
      "period": null,
-     "text": "搜尋摘要顯示一般消費回饋無上限"
+     "text": "一般消費回饋無上限（依官方網站搜尋結果摘要，請以官網為準）"
     },
     "minSpend": null,
     "requirements": [],
     "needRegistration": false,
     "paymentNote": null,
-    "exclusions": "分期交易不計回饋（依搜尋摘要）。",
+    "exclusions": "分期交易不計回饋。",
     "audience": "all",
     "validFrom": null,
     "validUntil": null,
@@ -6246,7 +6591,7 @@
      "method": "search",
      "verifiedAt": "2026-12-23",
      "confidence": "medium",
-     "note": "第一銀行信用卡官網對本環境的自動讀取回應 Access Denied（查核階段再試一次仍相同），未嘗試繞過；內容僅來自限定官方網域的兩次搜尋摘要：上半年活動頁表格列一般消費基本回饋 0.5% 無上限，下半年行動支付活動頁亦以「含 0.5% 回饋無上限」描述基本回饋。適用期限未查到。"
+     "note": "第一銀行信用卡官網對本環境的自動讀取回應 Access Denied（查核階段再試一次仍相同），未嘗試繞過；內容僅來自限定官方網域的兩次搜尋摘要：上半年活動頁表格列一般消費基本回饋 0.5% 無上限，下半年行動支付活動頁亦以「含 0.5% 回饋無上限」描述基本回饋。適用期限未查到。（整理階段補記）卡片 notes 原載的維護說明：官方頁面對自動讀取回應拒絕存取，未親讀原文；LINE Pay／街口等限期活動因讀不到頁面，且搜尋摘要對加碼結構與上限週期描述不一致而未收錄；發卡組織未能確認，networks 留空。年費、回饋無上限、分期交易不計回饋等說明同樣只來自搜尋摘要。"
     }
    }
   ],
@@ -6268,7 +6613,7 @@
    "國外消費另收 1.5% 國外交易手續費。",
    "回饋金限正卡人於回饋後 6 個月內折抵新增消費，逾期視同放棄。",
    "「優惠自由選」每月每通路限 2,500 名登錄，額滿即無法加碼。",
-   "截至查核日官網尚未公告 2027 年權益。"
+   "截至 2026-12-23，官網尚未公告 2027 年權益。"
   ],
   "rewards": [
    {
@@ -6277,6 +6622,7 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [],
     "rate": 1,
     "baseRate": 0.5,
     "cap": {
@@ -6312,6 +6658,7 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 3,
     "baseRate": 1.5,
     "cap": {
@@ -6371,6 +6718,7 @@
      "kkday",
      "travel-agency"
     ],
+    "excludeChannels": [],
     "rate": 2,
     "baseRate": 1,
     "cap": {
@@ -6411,19 +6759,20 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 4,
     "baseRate": 3,
     "cap": {
      "type": "spend",
      "amount": 20000,
      "period": "month",
-     "text": "自由選加碼 1% 部分每戶每月上限 200 元（約每月 20,000 元國外消費）；超過後剩 3%。另 0.12% 自扣加碼每月上限 500 元"
+     "text": "自由選加碼 1% 部分每戶每月上限 200 元（約每月 20,000 元國外消費）；超過後剩 3%。另外，帳戶自動扣繳加碼 0.12% 每月上限 500 元"
     },
     "minSpend": null,
     "requirements": [
      "每月須登錄並選擇「旅遊假期」類別（含國外或外幣消費），當月不能再選其他類別",
      "需使用電子帳單（不含行動帳單且取消紙本）並設定帳戶自動扣繳兆豐卡費",
-     "0.12% 自扣加碼另須上網登錄一次",
+     "帳戶自動扣繳的 0.12% 加碼另須上網登錄一次",
      "當月新增一般消費須達 3 筆",
      "每通路每月限 2,500 名正卡持卡人登錄，額滿即無法參加"
     ],
@@ -6450,6 +6799,7 @@
     "channels": [
      "insurance-premium"
     ],
+    "excludeChannels": [],
     "rate": 1,
     "baseRate": 0.5,
     "cap": {
@@ -6492,14 +6842,14 @@
   ],
   "annualFee": "正卡年費 2,400 元、附卡免年費；首三年免年費，第四年起申請電子帳單（不與紙本併行）、或前年度刷卡 2 次、或前年度累積消費滿 3,000 元即免年費。",
   "rewardCurrency": "現金回饋（折抵次期新增消費，6 個月內有效）",
-  "summary": "不限通路網購 2.5%，電子帳單加自扣再加 0.5%",
+  "summary": "不限通路網購 2.5%，電子帳單加帳戶自動扣繳再加 0.5%",
   "officialUrl": "https://www.megabank.com.tw/personal/credit-card/card/overview/young",
   "notes": [
    "網購 2.5% 部分每期最高回饋 200 元（約當期網購 8,000 元），超過後僅剩加碼 0.5%（需符合條件）。",
    "透過街口、LINE Pay、歐付寶等第三方支付的交易不算網購。",
    "單筆滿 3,000 元可自動分 3 期 0 利率，但使用分期就沒有現金回饋。",
-   "新戶（115/1/1～12/31 申辦）另有 Apple Pay、Google Pay 等指定支付加碼 1%（每期上限 100 元、核卡後 12 個月），本次未另列。",
-   "權益適用至 115 年 12 月帳單結帳日：若你的 12 月帳單已結帳，之後的消費適用哪一版權益官網尚未公告；截至查核日未見 2027 年權益。"
+   "新戶（2026/1/1～12/31 申辦）另有 Apple Pay、Google Pay 等指定支付加碼 1%（每期上限 100 元、核卡後 12 個月），本站未列入試算。",
+   "權益適用至 2026 年 12 月帳單結帳日。若你的 12 月帳單已結帳，之後的消費適用哪一版權益，官網尚未公告。截至 2026-12-23，官網也未公告 2027 年權益。"
   ],
   "rewards": [
    {
@@ -6509,6 +6859,10 @@
      "cat-online",
      "cat-streaming",
      "ai-subscription"
+    ],
+    "excludeChannels": [
+     "linepay",
+     "jkopay"
     ],
     "rate": 3,
     "baseRate": 0.5,
@@ -6526,7 +6880,7 @@
     ],
     "needRegistration": false,
     "paymentNote": "須直接於網路商店刷卡；經街口、LINE Pay、歐付寶等第三方支付不適用",
-    "exclusions": "電話、傳真、授權自動扣款、面對面交易、第三方支付不算網購；特店分期與卡片自動分期不回饋。",
+    "exclusions": "電話、傳真、授權自動扣款、面對面交易、第三方支付不算網購；特約商店分期與卡片自動分期不回饋。",
     "audience": "condition",
     "validFrom": null,
     "validUntil": "2026-12-31",
@@ -6547,6 +6901,9 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [
+     "cat-online"
+    ],
     "rate": 0.5,
     "baseRate": 0.5,
     "cap": {
@@ -6559,7 +6916,7 @@
     "requirements": [],
     "needRegistration": false,
     "paymentNote": null,
-    "exclusions": "排除項目依兆豐「一般消費定義」；特店分期與卡片自動分期不回饋。",
+    "exclusions": "排除項目依兆豐「一般消費定義」；特約商店分期與卡片自動分期不回饋。",
     "audience": "all",
     "validFrom": null,
     "validUntil": "2026-12-31",
@@ -6591,7 +6948,7 @@
    "悠遊卡自動加值不算一般消費，不計入 2,999 元門檻。",
    "以 LINE Pay 等行動支付在綠能或影音通路付款，只計入「行動支付」通路，不重複加碼。",
    "另有同權益的「卡娜赫拉的小動物無實體卡」。",
-   "發卡組織未於本次讀取內容確認，暫不填；截至查核日官網尚未公告 2027 年權益。"
+   "截至 2026-12-23，官網尚未公告 2027 年權益。"
   ],
   "rewards": [
    {
@@ -6599,6 +6956,9 @@
     "title": "國內一般消費 1% 現金回饋",
     "channels": [
      "cat-general"
+    ],
+    "excludeChannels": [
+     "transit"
     ],
     "rate": 1,
     "baseRate": 1,
@@ -6624,7 +6984,7 @@
      "verifiedAt": "2026-12-23",
      "confidence": "high",
      "quote": "國內、外一般消費回饋金1%，無最低門檻，回饋無上限。",
-     "note": "頁面專屬優惠區塊標示活動期間 2026-07-01～2026-12-31。"
+     "note": "頁面專屬優惠區塊標示活動期間 2026-07-01～2026-12-31。（整理階段補記）發卡組織未能從本次讀取的頁面內容確認，networks 留空。"
     }
    },
    {
@@ -6633,6 +6993,7 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 1,
     "baseRate": 1,
     "cap": {
@@ -6667,6 +7028,7 @@
      "linepay",
      "jkopay"
     ],
+    "excludeChannels": [],
     "rate": 11,
     "baseRate": 1,
     "cap": {
@@ -6677,11 +7039,11 @@
     },
     "minSpend": null,
     "requirements": [
-     "本卡當期帳單新增一般消費（不含悠遊卡自動加值）合計須達 2,999 元以上，當期才有加碼資格；這是整期帳單門檻，不是單筆門檻",
+     "本卡當期帳單新增一般消費（不含悠遊卡自動加值）合計須達 2,999 元以上，當期才有加碼資格。這是整期帳單的累計門檻，不是單筆門檻",
      "指定行動支付另含悠遊付、icash Pay、歐付寶、台灣Pay"
     ],
     "needRegistration": false,
-    "paymentNote": "須將本卡綁定 LINE Pay、街口支付、悠遊付、icash Pay、歐付寶或台灣Pay 並以掃碼／被掃付款，感應交易不適用",
+    "paymentNote": "須將本卡綁定 LINE Pay、街口支付、悠遊付、icash Pay、歐付寶或台灣Pay，並以掃碼或被掃方式付款；感應交易不適用",
     "exclusions": "LINE Pay 以請款名稱「連加*」或「LINEPAY*」開頭者為準；請款明細未顯示指定通路名稱不適用。",
     "audience": "condition",
     "validFrom": "2026-07-01",
@@ -6705,6 +7067,10 @@
      "tesla-charging",
      "scooter-sharing-goshare-wemo"
     ],
+    "excludeChannels": [
+     "linepay",
+     "jkopay"
+    ],
     "rate": 11,
     "baseRate": 1,
     "cap": {
@@ -6715,7 +7081,7 @@
     },
     "minSpend": null,
     "requirements": [
-     "本卡當期帳單新增一般消費（不含悠遊卡自動加值）合計須達 2,999 元以上，當期才有加碼資格；這是整期帳單門檻，不是單筆門檻",
+     "本卡當期帳單新增一般消費（不含悠遊卡自動加值）合計須達 2,999 元以上，當期才有加碼資格。這是整期帳單的累計門檻，不是單筆門檻",
      "只限 Gogoro Network 充電、GoShare 服務費、WeMo Scooter、特斯拉充電四項，其他充電站或共享運具不適用"
     ],
     "needRegistration": false,
@@ -6744,6 +7110,10 @@
      "youtube-premium",
      "disney-plus"
     ],
+    "excludeChannels": [
+     "linepay",
+     "jkopay"
+    ],
     "rate": 11,
     "baseRate": 1,
     "cap": {
@@ -6754,7 +7124,7 @@
     },
     "minSpend": null,
     "requirements": [
-     "本卡當期帳單新增一般消費（不含悠遊卡自動加值）合計須達 2,999 元以上，當期才有加碼資格；這是整期帳單門檻，不是單筆門檻",
+     "本卡當期帳單新增一般消費（不含悠遊卡自動加值）合計須達 2,999 元以上，當期才有加碼資格。這是整期帳單的累計門檻，不是單筆門檻",
      "指定平台另含 Nintendo、PlayStation、KKBOX"
     ],
     "needRegistration": false,
@@ -6789,8 +7159,8 @@
   "notes": [
    "網購加碼 2% 每期上限 150 元，約當期網購 7,500 元以內享 3%，超過部分為 1%。",
    "網購加碼回饋金於次次月帳單回饋給正卡人，正附卡合併計算。",
-   "另有回饋 OPENPOINT 點數的「夢想鑽點卡」版本，權益不同，本次未收錄。",
-   "發卡組織未於本次讀取內容確認，暫不填；截至查核日官網尚未公告 2027 年權益。"
+   "另有回饋 OPENPOINT 點數的「夢想鑽點卡」版本，權益不同，本站未收錄。",
+   "截至 2026-12-23，官網尚未公告 2027 年權益。"
   ],
   "rewards": [
    {
@@ -6799,6 +7169,7 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [],
     "rate": 1,
     "baseRate": 1,
     "cap": {
@@ -6823,7 +7194,7 @@
      "verifiedAt": "2026-12-23",
      "confidence": "high",
      "quote": "國內、外一般消費回饋金1%，無最低門檻，回饋無上限。",
-     "note": "頁面專屬優惠區塊標示活動期間 2026-07-01～2026-12-31。"
+     "note": "頁面專屬優惠區塊標示活動期間 2026-07-01～2026-12-31。（整理階段補記）發卡組織未能從本次讀取的頁面內容確認，networks 留空。"
     }
    },
    {
@@ -6832,6 +7203,7 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 1,
     "baseRate": 1,
     "cap": {
@@ -6865,6 +7237,7 @@
     "channels": [
      "cat-online"
     ],
+    "excludeChannels": [],
     "rate": 3,
     "baseRate": 1,
     "cap": {
@@ -6913,7 +7286,7 @@
    "大戶等級門檻不只存款 30 萬：單筆換匯 5,000 元以上或以 DAWHO 帳戶扣繳永豐信貸也可在次月取得；新開戶至次月底前自動享大戶等級。",
    "任務加碼的上限是「加碼部分」每月帳單週期 400 元（大戶）／1,000 元（大戶Plus），約等於每期 16,000 元／25,000 元消費，超過後只剩基本回饋。",
    "官網已公告 2027/1/1–6/30 權益，內容與 2026 下半年相同。",
-   "發行卡別（國際組織）在官網以圖片呈現，本次未能核對，networks 留空。"
+   "本卡發行的國際組織（卡別）尚未確認，請以官網卡片頁為準。"
   ],
   "rewards": [
    {
@@ -6921,6 +7294,10 @@
     "title": "國內一般消費 1%（2026 下半年）",
     "channels": [
      "cat-general"
+    ],
+    "excludeChannels": [
+     "pxmart",
+     "cat-convenience"
     ],
     "rate": 1,
     "baseRate": 1,
@@ -6946,7 +7323,7 @@
      "verifiedAt": "2026-12-23",
      "confidence": "medium",
      "quote": "一般消費(國內)：1%無上限",
-     "note": "頁面為 2026 下半年權益頁，未逐字載明權益迄日；迄日依半年期別與銀行官網公告 2027/1/1 起新期別推定。"
+     "note": "頁面為 2026 下半年權益頁，未逐字載明權益迄日；迄日依半年期別與銀行官網公告 2027/1/1 起新期別推定。 【整理備註】發行卡別（國際組織）在官網以圖片呈現，未能核對，卡片的 networks 留空。"
     }
    },
    {
@@ -6955,6 +7332,7 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 2,
     "baseRate": 2,
     "cap": {
@@ -6988,6 +7366,11 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [
+     "pxmart",
+     "cat-convenience",
+     "cat-insurance"
+    ],
     "rate": 3.5,
     "baseRate": 1,
     "cap": {
@@ -6998,7 +7381,7 @@
     },
     "minSpend": null,
     "requirements": [
-     "DAWHO 數位帳戶當月為「大戶」等級（前一月擇一達成即可：平均財富 30 萬元以上、單筆換匯 5,000 元以上、以 DAWHO 帳戶作為永豐信貸扣款帳戶；新開戶至次月底前也算）",
+     "DAWHO 數位帳戶當月為「大戶」等級。前一個月達成以下任一項即可：平均財富 30 萬元以上、單筆換匯 5,000 元以上、以 DAWHO 帳戶作為永豐信貸扣款帳戶；新開戶至次月底前也算大戶等級。",
      "以 DAWHO 數位存款新臺幣帳戶自動扣繳信用卡款且扣款成功",
      "使用電子或行動帳單並取消實體帳單"
     ],
@@ -7025,6 +7408,7 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 4.5,
     "baseRate": 2,
     "cap": {
@@ -7035,7 +7419,7 @@
     },
     "minSpend": null,
     "requirements": [
-     "DAWHO 數位帳戶當月為「大戶」等級（前一月擇一達成即可：平均財富 30 萬元以上、單筆換匯 5,000 元以上、以 DAWHO 帳戶作為永豐信貸扣款帳戶；新開戶至次月底前也算）",
+     "DAWHO 數位帳戶當月為「大戶」等級。前一個月達成以下任一項即可：平均財富 30 萬元以上、單筆換匯 5,000 元以上、以 DAWHO 帳戶作為永豐信貸扣款帳戶；新開戶至次月底前也算大戶等級。",
      "以 DAWHO 數位存款新臺幣帳戶自動扣繳信用卡款且扣款成功",
      "使用電子或行動帳單並取消實體帳單"
     ],
@@ -7061,6 +7445,11 @@
     "title": "大戶Plus 等級：國內一般消費 5%（2026 下半年）",
     "channels": [
      "cat-general"
+    ],
+    "excludeChannels": [
+     "pxmart",
+     "cat-convenience",
+     "cat-insurance"
     ],
     "rate": 5,
     "baseRate": 1,
@@ -7099,6 +7488,7 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 6,
     "baseRate": 2,
     "cap": {
@@ -7136,6 +7526,7 @@
     "channels": [
      "transit"
     ],
+    "excludeChannels": [],
     "rate": 3,
     "baseRate": 0,
     "cap": {
@@ -7146,7 +7537,7 @@
     },
     "minSpend": null,
     "requirements": [
-     "DAWHO 數位帳戶當月為「大戶」等級（前一月擇一達成即可：平均財富 30 萬元以上、單筆換匯 5,000 元以上、以 DAWHO 帳戶作為永豐信貸扣款帳戶；新開戶至次月底前也算）",
+     "DAWHO 數位帳戶當月為「大戶」等級。前一個月達成以下任一項即可：平均財富 30 萬元以上、單筆換匯 5,000 元以上、以 DAWHO 帳戶作為永豐信貸扣款帳戶；新開戶至次月底前也算大戶等級。",
      "以 DAWHO 數位存款新臺幣帳戶自動扣繳信用卡款且扣款成功",
      "使用電子或行動帳單並取消實體帳單"
     ],
@@ -7173,6 +7564,7 @@
     "channels": [
      "transit"
     ],
+    "excludeChannels": [],
     "rate": 5,
     "baseRate": 0,
     "cap": {
@@ -7210,6 +7602,10 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [
+     "pxmart",
+     "cat-convenience"
+    ],
     "rate": 1,
     "baseRate": 1,
     "cap": {
@@ -7242,6 +7638,7 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 2,
     "baseRate": 2,
     "cap": {
@@ -7274,6 +7671,11 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [
+     "pxmart",
+     "cat-convenience",
+     "cat-insurance"
+    ],
     "rate": 3.5,
     "baseRate": 1,
     "cap": {
@@ -7284,7 +7686,7 @@
     },
     "minSpend": null,
     "requirements": [
-     "DAWHO 數位帳戶當月為「大戶」等級（前一月擇一達成即可：平均財富 30 萬元以上、單筆換匯 5,000 元以上、以 DAWHO 帳戶作為永豐信貸扣款帳戶；新開戶至次月底前也算）",
+     "DAWHO 數位帳戶當月為「大戶」等級。前一個月達成以下任一項即可：平均財富 30 萬元以上、單筆換匯 5,000 元以上、以 DAWHO 帳戶作為永豐信貸扣款帳戶；新開戶至次月底前也算大戶等級。",
      "以 DAWHO 數位存款新臺幣帳戶自動扣繳信用卡款且扣款成功",
      "使用電子或行動帳單並取消實體帳單"
     ],
@@ -7311,6 +7713,7 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 4.5,
     "baseRate": 2,
     "cap": {
@@ -7321,7 +7724,7 @@
     },
     "minSpend": null,
     "requirements": [
-     "DAWHO 數位帳戶當月為「大戶」等級（前一月擇一達成即可：平均財富 30 萬元以上、單筆換匯 5,000 元以上、以 DAWHO 帳戶作為永豐信貸扣款帳戶；新開戶至次月底前也算）",
+     "DAWHO 數位帳戶當月為「大戶」等級。前一個月達成以下任一項即可：平均財富 30 萬元以上、單筆換匯 5,000 元以上、以 DAWHO 帳戶作為永豐信貸扣款帳戶；新開戶至次月底前也算大戶等級。",
      "以 DAWHO 數位存款新臺幣帳戶自動扣繳信用卡款且扣款成功",
      "使用電子或行動帳單並取消實體帳單"
     ],
@@ -7347,6 +7750,11 @@
     "title": "大戶Plus 等級：國內一般消費 5%（2027 上半年）",
     "channels": [
      "cat-general"
+    ],
+    "excludeChannels": [
+     "pxmart",
+     "cat-convenience",
+     "cat-insurance"
     ],
     "rate": 5,
     "baseRate": 1,
@@ -7385,6 +7793,7 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 6,
     "baseRate": 2,
     "cap": {
@@ -7422,6 +7831,7 @@
     "channels": [
      "transit"
     ],
+    "excludeChannels": [],
     "rate": 3,
     "baseRate": 0,
     "cap": {
@@ -7432,7 +7842,7 @@
     },
     "minSpend": null,
     "requirements": [
-     "DAWHO 數位帳戶當月為「大戶」等級（前一月擇一達成即可：平均財富 30 萬元以上、單筆換匯 5,000 元以上、以 DAWHO 帳戶作為永豐信貸扣款帳戶；新開戶至次月底前也算）",
+     "DAWHO 數位帳戶當月為「大戶」等級。前一個月達成以下任一項即可：平均財富 30 萬元以上、單筆換匯 5,000 元以上、以 DAWHO 帳戶作為永豐信貸扣款帳戶；新開戶至次月底前也算大戶等級。",
      "以 DAWHO 數位存款新臺幣帳戶自動扣繳信用卡款且扣款成功",
      "使用電子或行動帳單並取消實體帳單"
     ],
@@ -7459,6 +7869,7 @@
     "channels": [
      "transit"
     ],
+    "excludeChannels": [],
     "rate": 5,
     "baseRate": 0,
     "cap": {
@@ -7508,8 +7919,8 @@
    "基礎回饋：國內 0.5%、國外 2.5% 無上限；LINE Pay 加碼與新戶加碼以帳單週期計算，次月底前入點。",
    "新戶綁 LINE Pay 的國外消費最高 10%（2.5%＋1.5%＋6%），上限同國內。",
    "LINE POINTS 效期為最後一次獲點起 180 日。",
-   "現行權益到 2026/12/31；本次查核時官網卡片頁尚未列出 2027 年權益。",
-   "另有韓國、酷澎週三、路易莎等 LINE Pay 限量加碼活動（至 2026/12/31），名額與上限各異，未逐筆收錄。"
+   "現行權益到 2026/12/31；截至 2026/12/23，官網卡片頁尚未列出 2027 年權益。",
+   "另有韓國、酷澎週三、路易莎等 LINE Pay 限量加碼活動（至 2026/12/31），名額與上限各異，本站未逐一列出。"
   ],
   "rewards": [
    {
@@ -7518,6 +7929,7 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [],
     "rate": 0.5,
     "baseRate": 0.5,
     "cap": {
@@ -7553,6 +7965,7 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 2.5,
     "baseRate": 2.5,
     "cap": {
@@ -7588,6 +8001,7 @@
     "channels": [
      "linepay"
     ],
+    "excludeChannels": [],
     "rate": 2,
     "baseRate": 0.5,
     "cap": {
@@ -7624,6 +8038,7 @@
     "channels": [
      "linepay"
     ],
+    "excludeChannels": [],
     "rate": 8,
     "baseRate": 0.5,
     "cap": {
@@ -7669,10 +8084,10 @@
   "officialUrl": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcard.html",
   "notes": [
    "每卡戶限持有 1 張；2026/10/29 起改發 miffy 新卡面。",
-   "精選綠色通路（2027 上半年辦法）涵蓋綠色餐飲（星巴克、路易莎、摩斯等）、環保旅店、影城、售票、健身、電競（App Store、Google Play、Steam 等）、3C 家電（全國電子等）、愛買、服飾（UNIQLO、H&M、ZARA 等）、有機商店、綠色交通（共享運具、電動車充電、各捷運）、悠遊付與指定公益團體；完整清單在官網卡片頁注意事項。",
+   "精選綠色通路（2027 上半年辦法）涵蓋：綠色餐飲（星巴克、路易莎、摩斯等）、環保旅店、影城、售票、健身、電競（App Store、Google Play、Steam 等）、3C 家電（全國電子等）、愛買、服飾（UNIQLO、H&M、ZARA 等）、有機商店、綠色交通（共享運具、電動車充電、各捷運）、悠遊付與指定公益團體。完整清單請見官網卡片頁的注意事項。",
    "精選綠色通路須直接刷卡且帳單顯示商店名稱；加碼 4% 每期上限 300 元。",
-   "2027 上半年新戶另有悠遊卡自動加值 4%（需電子／行動帳單＋永豐帳戶自扣，與精選綠色通路加碼合併每期上限 300 元），未列為獨立回饋。",
-   "發行卡別（國際組織）在官網以圖片呈現，本次未能核對，networks 留空。"
+   "2027 上半年新戶另有悠遊卡自動加值 4%（需電子／行動帳單＋永豐帳戶自扣，與精選綠色通路加碼合併每期上限 300 元）。本站未另外列出這項回饋。",
+   "本卡發行的國際組織（卡別）尚未確認，請以官網卡片頁為準。"
   ],
   "rewards": [
    {
@@ -7680,6 +8095,10 @@
     "title": "國內一般消費 1%（2026 下半年）",
     "channels": [
      "cat-general"
+    ],
+    "excludeChannels": [
+     "pxmart",
+     "cat-tax"
     ],
     "rate": 1,
     "baseRate": 1,
@@ -7693,7 +8112,7 @@
     "requirements": [],
     "needRegistration": false,
     "paymentNote": null,
-    "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+    "exclusions": "分期交易不計；稅費、全聯等官網定義為非一般消費的項目也不計",
     "audience": "all",
     "validFrom": "2026-07-01",
     "validUntil": "2026-12-31",
@@ -7705,7 +8124,7 @@
      "verifiedAt": "2026-12-23",
      "confidence": "high",
      "quote": "國內一般消費1%",
-     "note": "同段標題「高額現金回饋無上限」，並載明活動期間：2026/07/01-2026/12/31。"
+     "note": "同段標題「高額現金回饋無上限」，並載明活動期間：2026/07/01-2026/12/31。 【整理備註】發行卡別（國際組織）在官網以圖片呈現，未能核對，卡片的 networks 留空。"
     }
    },
    {
@@ -7714,6 +8133,7 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 2,
     "baseRate": 2,
     "cap": {
@@ -7749,13 +8169,14 @@
      "google-play",
      "steam"
     ],
+    "excludeChannels": [],
     "rate": 5,
     "baseRate": 1,
     "cap": {
      "type": "unknown",
      "amount": null,
      "period": null,
-     "text": "現行期別的回饋上限未在頁面載明（2027 上半年為加碼部分每期帳單 300 元）"
+     "text": "官網未載明本期（2026 下半年）的回饋上限；2027 上半年為加碼部分每期帳單 300 元"
     },
     "minSpend": null,
     "requirements": [
@@ -7763,7 +8184,7 @@
      "設定本人永豐帳戶自動扣繳永豐信用卡款"
     ],
     "needRegistration": false,
-    "paymentNote": "須直接刷本卡且帳單明細顯示該商店名稱；經 LINE Pay、街口支付等第三方支付或商城串接的交易可能不計（依 2027 上半年辦法推定）",
+    "paymentNote": "須直接刷本卡且帳單明細顯示該商店名稱；經 LINE Pay、街口支付等第三方支付或商城串接的交易可能不計（官網未載明本期的刷卡方式限制，此處參照 2027 上半年辦法）",
     "exclusions": "分期交易不計；App Store 不含 Apple 直營店／官網的硬體消費，Google Play 限應用程式商店",
     "audience": "condition",
     "validFrom": "2026-07-01",
@@ -7785,6 +8206,10 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [
+     "pxmart",
+     "cat-tax"
+    ],
     "rate": 1,
     "baseRate": 1,
     "cap": {
@@ -7797,7 +8222,7 @@
     "requirements": [],
     "needRegistration": false,
     "paymentNote": null,
-    "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+    "exclusions": "分期交易不計；稅費、全聯等官網定義為非一般消費的項目也不計",
     "audience": "all",
     "validFrom": "2027-01-01",
     "validUntil": "2027-06-30",
@@ -7817,6 +8242,7 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 2,
     "baseRate": 2,
     "cap": {
@@ -7858,6 +8284,7 @@
      "google-play",
      "steam"
     ],
+    "excludeChannels": [],
     "rate": 5,
     "baseRate": 1,
     "cap": {
@@ -7894,6 +8321,7 @@
     "channels": [
      "insurance-premium"
     ],
+    "excludeChannels": [],
     "rate": 1,
     "baseRate": null,
     "cap": {
@@ -7932,15 +8360,15 @@
   ],
   "annualFee": "正卡 3,000 元、附卡 1,500 元；首年免年費，電子或行動帳單期間免年費，或前 12 個月消費滿 15 萬元／消費 12 次免次年年費。",
   "rewardCurrency": "現金回饋（折抵帳單）",
-  "summary": "國內 1%、國外 2%，網購百貨全支付 4%、日本 5%",
+  "summary": "國內 1%、國外 2%，特選網購、百貨、全支付 4%，日本 5%",
   "officialUrl": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcardJCB.html",
   "notes": [
    "特選通路：蝦皮、momo、PChome、淘寶、東森購物、Yahoo 購物中心、friDay 購物、台灣樂天、生活市集、Amazon、酷澎；漢神巨蛋、漢神百貨、遠東 SOGO、遠東百貨；日本日幣消費；全支付綁卡一般消費。",
    "網購與百貨須直接刷卡且帳單顯示商店名稱，透過 LINE Pay、街口支付等第三方支付可能不計加碼。",
    "特選通路加碼 3% 各通路合併每期帳單上限 300 元（約 10,000 元消費），超過後只剩基本回饋。",
-   "2026/10/1–12/31 新申辦並登錄者，另有綁街口支付／Apple Pay／Google Pay／Uber Eats／foodpanda 國內加碼 6%（每期上限新戶 150 元、新卡 50 元，限量 6 萬名，回饋至 2027/3/31），未列為獨立回饋。",
+   "2026/10/1–12/31 新申辦並登錄者，另有綁街口支付／Apple Pay／Google Pay／Uber Eats／foodpanda 國內加碼 6%。每期上限新戶 150 元、新卡 50 元，限量 6 萬名，回饋至 2027/3/31。本站未另外列出這項回饋。",
    "2027 上半年另有日本／韓國／泰國實體消費每季滿 2 萬元加碼 5%（每季上限 1,000 元，需登錄、每季限量 5,000 名），以及新戶全支付-全聯加碼 3%（每月上限 100 元）。",
-   "永豐現金回饋卡（Visa）已自 2026/7/1 起停止受理新申辦，故不收。"
+   "永豐現金回饋卡（Visa）已自 2026/7/1 起停止受理新申辦，本站未收錄。"
   ],
   "rewards": [
    {
@@ -7949,19 +8377,23 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [
+     "pxmart",
+     "cat-tax"
+    ],
     "rate": 1,
     "baseRate": 1,
     "cap": {
      "type": "none",
      "amount": null,
      "period": null,
-     "text": "頁首載明現金回饋無上限"
+     "text": "官網載明現金回饋無上限"
     },
     "minSpend": null,
     "requirements": [],
     "needRegistration": false,
     "paymentNote": null,
-    "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+    "exclusions": "分期交易不計；稅費、全聯等官網定義為非一般消費的項目也不計",
     "audience": "all",
     "validFrom": null,
     "validUntil": "2026-12-31",
@@ -7973,7 +8405,7 @@
      "verifiedAt": "2026-12-23",
      "confidence": "high",
      "quote": "刷永豐現金回饋JCB卡新增一般消費享國內1%現金回饋、國外2%現金回饋。",
-     "note": "此句同時出現在消費回饋期間 2026/10/1~2027/3/31 的活動與 2027/1/1~6/30 的活動辦法；頁首另載「國外2%、國內1%現金回饋無上限」。"
+     "note": "此句同時出現在消費回饋期間 2026/10/1~2027/3/31 的活動與 2027/1/1~6/30 的活動辦法；頁首另載「國外2%、國內1%現金回饋無上限」。 【整理備註】「現金回饋無上限」載於官網卡片頁頁首。"
     }
    },
    {
@@ -7982,13 +8414,14 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 2,
     "baseRate": 2,
     "cap": {
      "type": "none",
      "amount": null,
      "period": null,
-     "text": "頁首載明現金回饋無上限"
+     "text": "官網載明現金回饋無上限"
     },
     "minSpend": null,
     "requirements": [],
@@ -8006,7 +8439,7 @@
      "verifiedAt": "2026-12-23",
      "confidence": "high",
      "quote": "刷永豐現金回饋JCB卡新增一般消費享國內1%現金回饋、國外2%現金回饋。",
-     "note": "同上。"
+     "note": "同上。 【整理備註】「現金回饋無上限」載於官網卡片頁頁首。"
     }
    },
    {
@@ -8022,6 +8455,7 @@
      "sogo",
      "feds"
     ],
+    "excludeChannels": [],
     "rate": 4,
     "baseRate": 1,
     "cap": {
@@ -8057,6 +8491,15 @@
     "title": "全支付綁卡消費 4%（2026/12 消費）",
     "channels": [
      "pxpay-plus"
+    ],
+    "excludeChannels": [
+     "pxmart",
+     "cat-convenience",
+     "cat-utility",
+     "cat-telecom",
+     "parking",
+     "cat-insurance",
+     "cat-tax"
     ],
     "rate": 4,
     "baseRate": 1,
@@ -8094,19 +8537,23 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [
+     "pxmart",
+     "cat-tax"
+    ],
     "rate": 1,
     "baseRate": 1,
     "cap": {
      "type": "none",
      "amount": null,
      "period": null,
-     "text": "頁首載明現金回饋無上限"
+     "text": "官網載明現金回饋無上限"
     },
     "minSpend": null,
     "requirements": [],
     "needRegistration": false,
     "paymentNote": null,
-    "exclusions": "分期交易、非一般消費（稅費、全聯等依官網一般消費定義排除者）不計",
+    "exclusions": "分期交易不計；稅費、全聯等官網定義為非一般消費的項目也不計",
     "audience": "all",
     "validFrom": "2027-01-01",
     "validUntil": "2027-06-30",
@@ -8117,7 +8564,8 @@
      "method": "page",
      "verifiedAt": "2026-12-23",
      "confidence": "high",
-     "quote": "刷永豐現金回饋JCB卡新增一般消費享國內1%現金回饋、國外2%現金回饋。"
+     "quote": "刷永豐現金回饋JCB卡新增一般消費享國內1%現金回饋、國外2%現金回饋。",
+     "note": "【整理備註】「現金回饋無上限」載於官網卡片頁頁首。"
     }
    },
    {
@@ -8126,13 +8574,14 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 2,
     "baseRate": 2,
     "cap": {
      "type": "none",
      "amount": null,
      "period": null,
-     "text": "頁首載明現金回饋無上限"
+     "text": "官網載明現金回饋無上限"
     },
     "minSpend": null,
     "requirements": [],
@@ -8149,7 +8598,8 @@
      "method": "page",
      "verifiedAt": "2026-12-23",
      "confidence": "high",
-     "quote": "刷永豐現金回饋JCB卡新增一般消費享國內1%現金回饋、國外2%現金回饋。"
+     "quote": "刷永豐現金回饋JCB卡新增一般消費享國內1%現金回饋、國外2%現金回饋。",
+     "note": "【整理備註】「現金回饋無上限」載於官網卡片頁頁首。"
     }
    },
    {
@@ -8165,6 +8615,7 @@
      "sogo",
      "feds"
     ],
+    "excludeChannels": [],
     "rate": 4,
     "baseRate": 1,
     "cap": {
@@ -8200,6 +8651,15 @@
     "title": "全支付綁卡消費 4%（2027 上半年）",
     "channels": [
      "pxpay-plus"
+    ],
+    "excludeChannels": [
+     "pxmart",
+     "cat-convenience",
+     "cat-utility",
+     "cat-telecom",
+     "parking",
+     "cat-insurance",
+     "cat-tax"
     ],
     "rate": 4,
     "baseRate": 1,
@@ -8238,6 +8698,7 @@
      "japan",
      "taobao"
     ],
+    "excludeChannels": [],
     "rate": 5,
     "baseRate": 2,
     "cap": {
@@ -8251,7 +8712,7 @@
      "帳單設為電子或行動帳單",
      "帳單結帳日前設定正卡持卡人本人的永豐帳戶自動扣繳信用卡款且扣款成功",
      "日本：商店或收單機構登記地為日本且以日幣交易之一般消費",
-     "淘寶：帳單交易名稱顯示 Taobao 且消費國別非台灣"
+     "淘寶：帳單交易名稱顯示 Taobao 且消費國別非臺灣"
     ],
     "needRegistration": false,
     "paymentNote": null,
@@ -8276,6 +8737,7 @@
     "channels": [
      "insurance-premium"
     ],
+    "excludeChannels": [],
     "rate": 1,
     "baseRate": null,
     "cap": {
@@ -8319,9 +8781,9 @@
    "精選通路另含日本三大交通卡儲值、大國藥妝、Sugi 藥妝、Rakuten、Mercari、iHerb、Selfridges、eBay、Gmarket、Olive Young、Expedia、Trivago、AsiaYo 等。",
    "精選通路加碼依行業代號與實體交易註記判定，百貨或商場內商店、第三方支付交易可能不計。",
    "活動期間新申辦者，Apple Pay／Google Pay 消費再加碼 2%（每消費月份上限 200 元）。",
-   "代繳保費（壽險＋產險）1.2% 無上限，活動期間 2026/7/1–12/31，未列為獨立回饋。",
-   "現行權益到 2026/12/31；本次查核時官網卡片頁尚未列出幣倍卡 2027 年回饋辦法。",
-   "發行卡別（國際組織）在官網以圖片呈現，本次未能核對，networks 留空。"
+   "代繳保費（壽險＋產險）1.2% 無上限，活動期間 2026/7/1–12/31。本站未另外列出這項回饋。",
+   "現行權益到 2026/12/31；截至 2026/12/23，官網卡片頁尚未列出幣倍卡 2027 年回饋辦法。",
+   "本卡發行的國際組織（卡別）尚未確認，請以官網卡片頁為準。"
   ],
   "rewards": [
    {
@@ -8330,6 +8792,7 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [],
     "rate": 1,
     "baseRate": 1,
     "cap": {
@@ -8353,7 +8816,8 @@
      "method": "page",
      "verifiedAt": "2026-12-23",
      "confidence": "high",
-     "quote": "幣倍卡新增一般消費享國內1%、國外2%現金回饋無上限！"
+     "quote": "幣倍卡新增一般消費享國內1%、國外2%現金回饋無上限！",
+     "note": "【整理備註】發行卡別（國際組織）在官網以圖片呈現，未能核對，卡片的 networks 留空。"
     }
    },
    {
@@ -8362,6 +8826,7 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 2,
     "baseRate": 2,
     "cap": {
@@ -8398,6 +8863,7 @@
      "korea",
      "overseas-other"
     ],
+    "excludeChannels": [],
     "rate": 6,
     "baseRate": 2,
     "cap": {
@@ -8409,7 +8875,7 @@
     "minSpend": null,
     "requirements": [
      "完成永豐新臺幣及外幣帳戶自動扣繳信用卡款且扣款成功，並設定電子／行動帳單、取消實體帳單",
-     "正卡持卡人前月永豐往來資產月平均餘額達 10 萬元以上，或當月為 DAWHO 大戶／大戶Plus 等級（兩項任務須同時達成）",
+     "正卡持卡人前月永豐往來資產月平均餘額達 10 萬元以上，或當月為 DAWHO 大戶／大戶Plus 等級（本項與上一項任務須同時達成）",
      "交易地區非臺灣且非新臺幣之實體商店一般消費"
     ],
     "needRegistration": false,
@@ -8445,6 +8911,7 @@
      "amazon",
      "taobao"
     ],
+    "excludeChannels": [],
     "rate": 5,
     "baseRate": 1,
     "cap": {
@@ -8456,7 +8923,7 @@
     "minSpend": null,
     "requirements": [
      "完成永豐新臺幣及外幣帳戶自動扣繳信用卡款且扣款成功，並設定電子／行動帳單、取消實體帳單",
-     "正卡持卡人前月永豐往來資產月平均餘額達 10 萬元以上，或當月為 DAWHO 大戶／大戶Plus 等級（兩項任務須同時達成）"
+     "正卡持卡人前月永豐往來資產月平均餘額達 10 萬元以上，或當月為 DAWHO 大戶／大戶Plus 等級（本項與上一項任務須同時達成）"
     ],
     "needRegistration": false,
     "paymentNote": null,
@@ -8490,9 +8957,9 @@
   "summary": "日本旅遊取向，日幣消費 2.5% 無上限",
   "officialUrl": "https://activity.ubot.com.tw/2026JiHoCard/index.htm",
   "notes": [
-   "本卡資料僅來自搜尋摘要，官方頁面未能親自讀取。",
-   "另有前月帳單滿 3 萬元再加碼 1%、日本熱門商店加碼 3%、新戶日本實體加碼 3% 等活動，條件與上限未能核對，未收錄。",
-   "2027 年權益本次未查到官方公告。"
+   "本卡資料尚未直接向官方頁面確認，申辦前請以聯邦銀行官網公告為準。",
+   "另有前月帳單滿 3 萬元再加碼 1%、日本熱門商店加碼 3%、新戶日本實體加碼 3% 等活動。這些活動的條件與上限尚未確認，本站未列出。",
+   "截至 2026/12/23，尚未查到 2027 年權益的官方公告。"
   ],
   "rewards": [
    {
@@ -8501,17 +8968,18 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [],
     "rate": 1,
     "baseRate": 1,
     "cap": {
      "type": "none",
      "amount": null,
      "period": null,
-     "text": "搜尋摘要載明回饋無上限"
+     "text": "回饋無上限（尚未直接向官方頁面確認）"
     },
     "minSpend": null,
     "requirements": [
-     "帳單以新台幣請款之國內一般消費"
+     "帳單以新臺幣請款之國內一般消費"
     ],
     "needRegistration": false,
     "paymentNote": null,
@@ -8535,13 +9003,14 @@
     "channels": [
      "japan"
     ],
+    "excludeChannels": [],
     "rate": 2.5,
     "baseRate": 2.5,
     "cap": {
      "type": "none",
      "amount": null,
      "period": null,
-     "text": "搜尋摘要載明回饋無上限"
+     "text": "回饋無上限（尚未直接向官方頁面確認）"
     },
     "minSpend": null,
     "requirements": [
@@ -8569,6 +9038,7 @@
     "channels": [
      "japan"
     ],
+    "excludeChannels": [],
     "rate": 4,
     "baseRate": 2.5,
     "cap": {
@@ -8611,10 +9081,10 @@
   "summary": "回饋 LINE POINTS，國內 1%、國外 3% 無上限",
   "officialUrl": "https://activity.ubot.com.tw/2026LaiDianCard/index.htm",
   "notes": [
-   "本卡資料僅來自搜尋摘要，官方頁面未能親自讀取。",
-   "另有新戶國內加碼 4%（核卡次月起 6 個月、每月上限 300 點）、偶數日指定通路、指定 IP 商店／售票／影城加碼 5% 等活動，未能逐項核對，未收錄。",
-   "搜尋摘要顯示現行權益期間為 2026/7/1–12/31；2027 年權益本次未查到官方公告。",
-   "發行卡別未能核對，networks 留空。"
+   "本卡資料尚未直接向官方頁面確認，申辦前請以聯邦銀行官網公告為準。",
+   "另有新戶國內加碼 4%（核卡次月起 6 個月、每月上限 300 點）、偶數日指定通路、指定 IP 商店／售票／影城加碼 5% 等活動。這些活動的內容尚未逐項確認，本站未列出。",
+   "現行權益期間為 2026/7/1–12/31（尚未直接向官方頁面確認）；截至 2026/12/23，尚未查到 2027 年權益的官方公告。",
+   "本卡發行的國際組織（卡別）尚未確認，請以官網為準。"
   ],
   "rewards": [
    {
@@ -8623,13 +9093,14 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [],
     "rate": 1,
     "baseRate": 1,
     "cap": {
      "type": "none",
      "amount": null,
      "period": null,
-     "text": "搜尋摘要載明回饋無上限"
+     "text": "回饋無上限（尚未直接向官方頁面確認）"
     },
     "minSpend": null,
     "requirements": [
@@ -8649,7 +9120,7 @@
      "method": "search",
      "verifiedAt": "2026-12-23",
      "confidence": "medium",
-     "note": "聯邦銀行官方網域在本環境無法讀取（card.ubot.com.tw 回 502、activity.ubot.com.tw 被擋），僅由限定官方網域的搜尋摘要取得；查核時以另一組查詢複查，數字與期間一致，仍待人工複核。"
+     "note": "聯邦銀行官方網域在本環境無法讀取（card.ubot.com.tw 回 502、activity.ubot.com.tw 被擋），僅由限定官方網域的搜尋摘要取得；查核時以另一組查詢複查，數字與期間一致，仍待人工複核。 【整理備註】發行卡別未能核對，卡片的 networks 留空。"
     }
    },
    {
@@ -8658,13 +9129,14 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 3,
     "baseRate": 3,
     "cap": {
      "type": "none",
      "amount": null,
      "period": null,
-     "text": "搜尋摘要載明回饋無上限"
+     "text": "回饋無上限（尚未直接向官方頁面確認）"
     },
     "minSpend": null,
     "requirements": [
@@ -8694,6 +9166,7 @@
     "channels": [
      "linepay"
     ],
+    "excludeChannels": [],
     "rate": 2,
     "baseRate": 1,
     "cap": {
@@ -8747,7 +9220,7 @@
    "四大超商、繳稅費等屬於一般消費不回饋項目；超商只有用台新Pay 付款且切到 Pay著刷或天天刷（限 7-ELEVEN、全家）才有回饋，單筆上限 3,000 元。",
    "特約商店分期與單筆分期 0 利率交易不回饋。",
    "大全聯、全聯福利中心（含線上）即使用台新Pay 也不列入 Pay著刷回饋。",
-   "各方案每期帳單可享加碼的消費金額以「永久信用額度＋30 萬元」為限（與保費合併計算）；本站上限欄只填固定的 30 萬元，實際額度因人而異且更高。"
+   "各方案每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限（與保費合併計算）。本站以 30 萬元估算，實際上限依個人信用額度而定，會更高。"
   ],
   "rewards": [
    {
@@ -8770,6 +9243,10 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [
+     "cat-convenience",
+     "cat-tax"
+    ],
     "rate": 0.3,
     "requirements": [],
     "source": {
@@ -8789,7 +9266,7 @@
      "type": "spend",
      "amount": 300000,
      "period": "statement",
-     "text": "沒有點數上限；但每期帳單可享加碼的消費金額以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過部分只有 0.3%。此處 amount 僅填固定的 30 萬，實際上限為個人額度再加 30 萬。"
+     "text": "沒有點數上限。但每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過的部分只有 0.3%。本站以 30 萬元估算，實際上限依個人信用額度而定（個人額度再加 30 萬元）。"
     },
     "minSpend": null,
     "needRegistration": false,
@@ -8805,10 +9282,13 @@
      "seven-eleven",
      "familymart"
     ],
+    "excludeChannels": [
+     "pxmart"
+    ],
     "rate": 3.8,
     "requirements": [
      "正卡人須在 Richart Life App 把當日方案切到「Pay著刷」（每日 23:59 前、每天限切一次，正附卡當日消費都依該方案）",
-     "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋；未設定者加碼通路只有 1.3%（新申辦者核卡後 60 天內免設定即享完整回饋）",
+     "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋。未設定者加碼通路只有 1.3%；新申辦者核卡後 60 天內免設定即享完整回饋",
      "須透過 Richart Life App 的台新Pay（含 TWQR、乘車碼）或台新Pay+（海外支付）付款介面完成交易"
     ],
     "source": {
@@ -8819,7 +9299,7 @@
      "verifiedAt": "2026-12-23",
      "confidence": "high",
      "quote": "台新Pay 及 台新Pay+ 綁定支付享 3.8%",
-     "note": "官方列舉台新Pay 場域含全家、7-11、新光三越、康是美、IKEA 等；台新Pay+ 於日韓交易另免 1.5% 國外交易手續費。"
+     "note": "官方列舉台新Pay 場域含全家、7-11、新光三越、康是美、IKEA 等；台新Pay+ 於日韓交易另免 1.5% 國外交易手續費。 上限金額僅填固定的 30 萬元，實際上限為個人永久信用額度再加 30 萬元。"
     }
    },
    {
@@ -8828,7 +9308,7 @@
      "type": "spend",
      "amount": 300000,
      "period": "statement",
-     "text": "沒有點數上限；但每期帳單可享加碼的消費金額以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過部分只有 0.3%。此處 amount 僅填固定的 30 萬，實際上限為個人額度再加 30 萬。"
+     "text": "沒有點數上限。但每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過的部分只有 0.3%。本站以 30 萬元估算，實際上限依個人信用額度而定（個人額度再加 30 萬元）。"
     },
     "minSpend": null,
     "needRegistration": false,
@@ -8842,10 +9322,14 @@
     "channels": [
      "linepay"
     ],
+    "excludeChannels": [
+     "cat-convenience",
+     "cat-tax"
+    ],
     "rate": 2.3,
     "requirements": [
      "正卡人須在 Richart Life App 把當日方案切到「Pay著刷」（每日 23:59 前、每天限切一次，正附卡當日消費都依該方案）",
-     "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋；未設定者加碼通路只有 1.3%（新申辦者核卡後 60 天內免設定即享完整回饋）",
+     "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋。未設定者加碼通路只有 1.3%；新申辦者核卡後 60 天內免設定即享完整回饋",
      "限交易地為臺灣、以新臺幣計價的交易"
     ],
     "source": {
@@ -8855,7 +9339,8 @@
      "method": "page",
      "verifiedAt": "2026-12-23",
      "confidence": "high",
-     "quote": "LINE Pay 及 全盈+Pay 綁定支付享2.3%"
+     "quote": "LINE Pay 及 全盈+Pay 綁定支付享2.3%",
+     "note": "上限金額僅填固定的 30 萬元，實際上限為個人永久信用額度再加 30 萬元。"
     }
    },
    {
@@ -8864,7 +9349,7 @@
      "type": "reward",
      "amount": 300,
      "period": "month",
-     "text": "領券加碼的 0.7% 每戶每月上限 300 點（約當月 LINE Pay 消費 42,857 元以內）；原 2.3% 另依 Pay著刷規則計算。baseRate 填 2.3 是指未領券時 Pay著刷的 LINE Pay 回饋"
+     "text": "領券加碼的 0.7% 每戶每月上限 300 點（約當月 LINE Pay 消費 42,857 元以內）；原本的 2.3% 另依 Pay著刷規則計算。"
     },
     "minSpend": null,
     "needRegistration": true,
@@ -8877,6 +9362,10 @@
     "title": "LINE Pay 領券加碼合計最高 3.0%（2027 年第 1 季）",
     "channels": [
      "linepay"
+    ],
+    "excludeChannels": [
+     "cat-convenience",
+     "cat-tax"
     ],
     "rate": 3,
     "requirements": [
@@ -8894,7 +9383,7 @@
      "verifiedAt": "2026-12-23",
      "confidence": "high",
      "quote": "LINE Pay綁定台新Richart卡消費，不限金額享0.7%台新Point(信用卡)加碼回饋，每戶每月上限300點",
-     "note": "活動期間 2027/1/1～3/31；一月份的券自 2026/12/31 10:00 起開放領取。沒切到 Pay著刷時，LINE Pay 消費只有一般 0.3% 加上領券的 0.7%。"
+     "note": "活動期間 2027/1/1～3/31；一月份的券自 2026/12/31 10:00 起開放領取。沒切到 Pay著刷時，LINE Pay 消費只有一般 0.3% 加上領券的 0.7%。 基本回饋率填 2.3，是指未領券時 Pay著刷的 LINE Pay 回饋。"
     }
    },
    {
@@ -8903,7 +9392,7 @@
      "type": "spend",
      "amount": 300000,
      "period": "statement",
-     "text": "沒有點數上限；但每期帳單可享加碼的消費金額以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過部分只有 0.3%。此處 amount 僅填固定的 30 萬，實際上限為個人額度再加 30 萬。"
+     "text": "沒有點數上限。但每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過的部分只有 0.3%。本站以 30 萬元估算，實際上限依個人信用額度而定（個人額度再加 30 萬元）。"
     },
     "minSpend": null,
     "needRegistration": false,
@@ -8928,13 +9417,17 @@
      "cosmed",
      "watsons"
     ],
+    "excludeChannels": [
+     "jkopay",
+     "pxpay-plus"
+    ],
     "rate": 3.3,
     "requirements": [
      "正卡人須在 Richart Life App 把當日方案切到「天天刷」（每日 23:59 前、每天限切一次，正附卡當日消費都依該方案）；新核卡預設就是天天刷",
-     "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋；未設定者加碼通路只有 1.3%（新申辦者核卡後 60 天內免設定即享完整回饋）",
+     "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋。未設定者加碼通路只有 1.3%；新申辦者核卡後 60 天內免設定即享完整回饋",
      "7-ELEVEN、全家限用台新Pay 付款（單筆上限 3,000 元）",
      "高鐵、臺鐵限官網／官方 App／車站窗口與售票機購票；中油限直營站；Uber 限臺灣新臺幣交易",
-     "叫車指台灣大車隊（車上刷實體卡或 App 綁卡）、LINEGO、Yoxi；量販指萬家福、樂家康（原家樂福量販／超市更名後的品牌，含線上購物）與大買家，以簽單商店名稱認定"
+     "叫車指台灣大車隊（車上刷實體卡或 App 綁卡）、LINEGO、Yoxi。量販指萬家福、樂家康（原家樂福量販／超市更名後的品牌，含線上購物）與大買家，以簽單商店名稱認定"
     ],
     "source": {
      "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg047/card001/",
@@ -8944,7 +9437,7 @@
      "verifiedAt": "2026-12-23",
      "confidence": "high",
      "quote": "通勤交通｜臺鐵、高鐵、台灣大車隊、LINEGO、Yoxi、Uber、台灣Bolt；",
-     "note": "回饋率見同一表格「回饋率」欄（天天刷 3.3%）及等級表（LEVEL 2：天天刷／大筆刷／好饗刷／數趣刷／玩旅刷 3.3%）。通路 carrefour 對應官方名單的「萬家福、樂家康」：官方頁只寫「因應家樂福通路更名」，未列新舊名稱對照，對應關係是查核時另依公開報導（2026/7/1 起量販改名萬家福、超市改名樂家康）確認。另含全國特急電、EVOASIS、EVALUE 充電與 USPACE、車麻吉停車、大樹藥局等，未一一對應到通路 id。"
+     "note": "回饋率見同一表格「回饋率」欄（天天刷 3.3%）及等級表（LEVEL 2：天天刷／大筆刷／好饗刷／數趣刷／玩旅刷 3.3%）。通路 carrefour 對應官方名單的「萬家福、樂家康」：官方頁只寫「因應家樂福通路更名」，未列新舊名稱對照，對應關係是查核時另依公開報導（2026/7/1 起量販改名萬家福、超市改名樂家康）確認。另含全國特急電、EVOASIS、EVALUE 充電與 USPACE、車麻吉停車、大樹藥局等，未一一對應到通路 id。 上限金額僅填固定的 30 萬元，實際上限為個人永久信用額度再加 30 萬元。"
     }
    },
    {
@@ -8953,7 +9446,7 @@
      "type": "spend",
      "amount": 300000,
      "period": "statement",
-     "text": "沒有點數上限；但每期帳單可享加碼的消費金額以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過部分只有 0.3%。此處 amount 僅填固定的 30 萬，實際上限為個人額度再加 30 萬。"
+     "text": "沒有點數上限。但每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過的部分只有 0.3%。本站以 30 萬元估算，實際上限依個人信用額度而定（個人額度再加 30 萬元）。"
     },
     "minSpend": null,
     "needRegistration": false,
@@ -8976,10 +9469,15 @@
      "home-improvement",
      "uniqlo"
     ],
+    "excludeChannels": [
+     "linepay",
+     "jkopay",
+     "pxpay-plus"
+    ],
     "rate": 3.3,
     "requirements": [
      "正卡人須在 Richart Life App 把當日方案切到「大筆刷」（每日 23:59 前、每天限切一次，正附卡當日消費都依該方案）",
-     "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋；未設定者加碼通路只有 1.3%（新申辦者核卡後 60 天內免設定即享完整回饋）",
+     "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋。未設定者加碼通路只有 1.3%；新申辦者核卡後 60 天內免設定即享完整回饋",
      "以刷卡簽單上的商店名稱判斷，百貨內的店中店（例如 Apple 直營店）不算"
     ],
     "source": {
@@ -8990,7 +9488,7 @@
      "verifiedAt": "2026-12-23",
      "confidence": "high",
      "quote": "遠東SOGO及遠東百貨交易適用大筆刷回饋方案，享3.3%台新Point(信用卡)",
-     "note": "指定百貨另含漢神、遠東巨城、誠品生活、京站、三創、中友、華泰名品城等；居家含特力屋、HOLA、宜得利；服飾含 UNIQLO、GU、ZARA、NET、lululemon。"
+     "note": "指定百貨另含漢神、遠東巨城、誠品生活、京站、三創、中友、華泰名品城等；居家含特力屋、HOLA、宜得利；服飾含 UNIQLO、GU、ZARA、NET、lululemon。 上限金額僅填固定的 30 萬元，實際上限為個人永久信用額度再加 30 萬元。"
     }
    },
    {
@@ -8999,7 +9497,7 @@
      "type": "spend",
      "amount": 300000,
      "period": "statement",
-     "text": "沒有點數上限；但每期帳單可享加碼的消費金額以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過部分只有 0.3%。此處 amount 僅填固定的 30 萬，實際上限為個人額度再加 30 萬。"
+     "text": "沒有點數上限。但每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過的部分只有 0.3%。本站以 30 萬元估算，實際上限依個人信用額度而定（個人額度再加 30 萬元）。"
     },
     "minSpend": null,
     "needRegistration": false,
@@ -9016,10 +9514,17 @@
      "foodpanda",
      "ticketing"
     ],
+    "excludeChannels": [
+     "mcdonalds",
+     "kfc",
+     "linepay",
+     "jkopay",
+     "pxpay-plus"
+    ],
     "rate": 3.3,
     "requirements": [
      "正卡人須在 Richart Life App 把當日方案切到「好饗刷」（每日 23:59 前、每天限切一次，正附卡當日消費都依該方案）",
-     "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋；未設定者加碼通路只有 1.3%（新申辦者核卡後 60 天內免設定即享完整回饋）",
+     "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋。未設定者加碼通路只有 1.3%；新申辦者核卡後 60 天內免設定即享完整回饋",
      "餐廳限交易地為臺灣、收單行業別為餐廳（MCC 5811～5814）的交易；外送與售票限臺灣新臺幣交易"
     ],
     "source": {
@@ -9030,7 +9535,7 @@
      "verifiedAt": "2026-12-23",
      "confidence": "high",
      "quote": "全臺餐飲(不含餐券)；王品瘋Pay；外送平台｜Uber Eats、Foodpanda；",
-     "note": "回饋率見同表「回饋率」欄（好饗刷 3.3%）。售票含拓元、KKTIX、年代、寬宏、OPENTIX、FunNow；另含指定飯店與 KTV（錢櫃、好樂迪等）。"
+     "note": "回饋率見同表「回饋率」欄（好饗刷 3.3%）。售票含拓元、KKTIX、年代、寬宏、OPENTIX、FunNow；另含指定飯店與 KTV（錢櫃、好樂迪等）。 上限金額僅填固定的 30 萬元，實際上限為個人永久信用額度再加 30 萬元。"
     }
    },
    {
@@ -9039,7 +9544,7 @@
      "type": "spend",
      "amount": 300000,
      "period": "statement",
-     "text": "沒有點數上限；但每期帳單可享加碼的消費金額以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過部分只有 0.3%。此處 amount 僅填固定的 30 萬，實際上限為個人額度再加 30 萬。"
+     "text": "沒有點數上限。但每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過的部分只有 0.3%。本站以 30 萬元估算，實際上限依個人信用額度而定（個人額度再加 30 萬元）。"
     },
     "minSpend": null,
     "needRegistration": false,
@@ -9063,10 +9568,17 @@
      "disney-plus",
      "ai-subscription"
     ],
+    "excludeChannels": [
+     "spotify",
+     "youtube-premium",
+     "linepay",
+     "jkopay",
+     "pxpay-plus"
+    ],
     "rate": 3.3,
     "requirements": [
      "正卡人須在 Richart Life App 把當日方案切到「數趣刷」（每日 23:59 前、每天限切一次，正附卡當日消費都依該方案）",
-     "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋；未設定者加碼通路只有 1.3%（新申辦者核卡後 60 天內免設定即享完整回饋）",
+     "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋。未設定者加碼通路只有 1.3%；新申辦者核卡後 60 天內免設定即享完整回饋",
      "蝦皮限交易地為臺灣、新臺幣計價的交易",
      "AI 服務只列 ChatGPT、Notion、Canva、Perplexity、Claude；遊戲影音只列 MyCard、遊戲橘子、Steam、PlayStation、Nintendo、Netflix、Disney+。未列名的服務（例如 Gemini、Spotify、YouTube Premium）不在加碼名單"
     ],
@@ -9078,7 +9590,7 @@
      "verifiedAt": "2026-12-23",
      "confidence": "high",
      "quote": "網購平台｜蝦皮、momo、酷澎(Coupang)、PChome、淘寶、Amazon、東森、博客來",
-     "note": "回饋率見同表「回饋率」欄（數趣刷 3.3%）。經 Google 服務扣款的影音／AI 消費改為每季結算、次 2 個月底前回饋。"
+     "note": "回饋率見同表「回饋率」欄（數趣刷 3.3%）。經 Google 服務扣款的影音／AI 消費改為每季結算、次 2 個月底前回饋。 上限金額僅填固定的 30 萬元，實際上限為個人永久信用額度再加 30 萬元。"
     }
    },
    {
@@ -9087,12 +9599,12 @@
      "type": "spend",
      "amount": 300000,
      "period": "statement",
-     "text": "沒有點數上限；但每期帳單可享加碼的消費金額以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過部分只有 0.3%。此處 amount 僅填固定的 30 萬，實際上限為個人額度再加 30 萬。"
+     "text": "沒有點數上限。但每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過的部分只有 0.3%。本站以 30 萬元估算，實際上限依個人信用額度而定（個人額度再加 30 萬元）。"
     },
     "minSpend": null,
     "needRegistration": false,
     "paymentNote": "限實體卡（含線上輸入卡號）、台新Pay、Apple Pay、Google 錢包、Samsung Pay；LINE Pay、全盈+Pay、街口支付、全支付、台灣Pay 等綁定不適用本方案加碼",
-    "exclusions": "透過第三方訂票平台買機票不算；旅行社加盟店或代銷平台不算；海外消費屬不回饋項目者不給",
+    "exclusions": "透過第三方訂票平台買機票不算；旅行社加盟店或代銷平台不算；屬於不回饋項目的海外消費不給回饋",
     "audience": "condition",
     "validFrom": "2026-07-01",
     "validUntil": "2027-12-31",
@@ -9117,10 +9629,15 @@
      "hotels-com",
      "travel-agency"
     ],
+    "excludeChannels": [
+     "linepay",
+     "jkopay",
+     "pxpay-plus"
+    ],
     "rate": 3.3,
     "requirements": [
      "正卡人須在 Richart Life App 把當日方案切到「玩旅刷」（每日 23:59 前、每天限切一次，正附卡當日消費都依該方案）",
-     "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋；未設定者加碼通路只有 1.3%（新申辦者核卡後 60 天內免設定即享完整回饋）",
+     "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋。未設定者加碼通路只有 1.3%；新申辦者核卡後 60 天內免設定即享完整回饋",
      "海外消費指以外幣計價或交易國別非臺灣（含實體、線上與歐洲國家交易）",
      "機票限向航空公司實體或官網購買；旅行社限指定旅行社直營通路（雄獅、易遊網、東南、可樂等）",
      "訂房平台以帳單上的消費日所選方案計算，選擇到店付款而由飯店收款者不算"
@@ -9133,7 +9650,7 @@
      "verifiedAt": "2026-12-23",
      "confidence": "high",
      "quote": "切換「玩旅刷」可享最高3.3%台新Point(信用卡)回饋，2026/7/1至2027/12/31之消費適用",
-     "note": "本頁未載明國外交易手續費，計算淨回饋時請另行扣除。"
+     "note": "本頁未載明國外交易手續費，計算淨回饋時請另行扣除。 上限金額僅填固定的 30 萬元，實際上限為個人永久信用額度再加 30 萬元。"
     }
    },
    {
@@ -9142,12 +9659,12 @@
      "type": "spend",
      "amount": 300000,
      "period": "statement",
-     "text": "沒有點數上限；但每期帳單可享加碼的消費金額以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過部分只有 0.3%。此處 amount 僅填固定的 30 萬，實際上限為個人額度再加 30 萬。"
+     "text": "沒有點數上限。但每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過的部分只有 0.3%。本站以 30 萬元估算，實際上限依個人信用額度而定（個人額度再加 30 萬元）。"
     },
     "minSpend": null,
     "needRegistration": false,
     "paymentNote": "限實體卡、LINE Pay、全盈+Pay、台新Pay、Apple Pay、Google 錢包、Samsung Pay",
-    "exclusions": "四大超商、繳稅費等一般消費不回饋項目不給；臺北捷運感應支付只有 0.3%",
+    "exclusions": "四大超商、繳稅費等一般消費不回饋項目不給回饋；臺北捷運感應支付只有 0.3%",
     "audience": "condition",
     "validFrom": "2026-07-01",
     "validUntil": "2027-12-31",
@@ -9157,10 +9674,14 @@
      "cat-general",
      "insurance-premium"
     ],
+    "excludeChannels": [
+     "cat-convenience",
+     "cat-tax"
+    ],
     "rate": 2,
     "requirements": [
      "正卡人須在 Richart Life App 把當日方案切到「假日刷」（每日 23:59 前、每天限切一次，正附卡當日消費都依該方案）",
-     "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋；未設定者加碼通路只有 1.3%（新申辦者核卡後 60 天內免設定即享完整回饋）",
+     "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋。未設定者加碼通路只有 1.3%；新申辦者核卡後 60 天內免設定即享完整回饋",
      "限消費日為行政院人事行政總處公告的國定例假日（不含天災假）",
      "保費限線上投保或手動刷卡繳保費；保險公司自動扣繳一律算 1.3%"
     ],
@@ -9171,7 +9692,8 @@
      "method": "page",
      "verifiedAt": "2026-12-23",
      "confidence": "high",
-     "quote": "節假日不限通路(含保費)消費享2% (含LINE Pay及全盈+Pay綁定)"
+     "quote": "節假日不限通路(含保費)消費享2% (含LINE Pay及全盈+Pay綁定)",
+     "note": "上限金額僅填固定的 30 萬元，實際上限為個人永久信用額度再加 30 萬元。"
     }
    },
    {
@@ -9180,7 +9702,7 @@
      "type": "spend",
      "amount": 300000,
      "period": "statement",
-     "text": "沒有點數上限；但每期帳單可享加碼的消費金額以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過部分只有 0.3%。此處 amount 僅填固定的 30 萬，實際上限為個人額度再加 30 萬。"
+     "text": "沒有點數上限。但每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限（各方案與保費合併計算），超過的部分只有 0.3%。本站以 30 萬元估算，實際上限依個人信用額度而定（個人額度再加 30 萬元）。"
     },
     "minSpend": null,
     "needRegistration": false,
@@ -9193,6 +9715,10 @@
     "title": "保費免切換 1.3%",
     "channels": [
      "insurance-premium"
+    ],
+    "excludeChannels": [
+     "linepay",
+     "jkopay"
     ],
     "rate": 1.3,
     "requirements": [
@@ -9207,7 +9733,7 @@
      "verifiedAt": "2026-12-23",
      "confidence": "high",
      "quote": "本活動1.3%回饋(已含一般消費0.3%)",
-     "note": "官方註明保費 1.3% 與一般消費 0.3% 不受卡友身分（是否設定扣繳）限制。"
+     "note": "官方註明保費 1.3% 與一般消費 0.3% 不受卡友身分（是否設定扣繳）限制。 上限金額僅填固定的 30 萬元，實際上限為個人永久信用額度再加 30 萬元。"
     }
    },
    {
@@ -9216,7 +9742,7 @@
      "type": "spend",
      "amount": 300000,
      "period": "statement",
-     "text": "官方頁未替 Chill刷另列點數上限，僅適用各方案共通規定：每期帳單可享加碼的消費金額以「永久信用額度＋30 萬元」為限。此處 amount 只填固定的 30 萬；完整活動頁讀不到，若另有上限以官方公告為準。"
+     "text": "官方未替 Chill刷另列點數上限，適用各方案的共通規定：每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限。本站以 30 萬元估算，實際上限依個人信用額度而定；活動若另有上限，以官方公告為準。"
     },
     "minSpend": null,
     "needRegistration": false,
@@ -9230,10 +9756,11 @@
     "channels": [
      "louisa"
     ],
+    "excludeChannels": [],
     "rate": 10,
     "requirements": [
      "正卡人須在 Richart Life App 把當日方案切到「Chill刷」（每日 23:59 前、每天限切一次，正附卡當日消費都依該方案）",
-     "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋；未設定者加碼通路只有 1.3%（新申辦者核卡後 60 天內免設定即享完整回饋）",
+     "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋。未設定者加碼通路只有 1.3%；新申辦者核卡後 60 天內免設定即享完整回饋",
      "限臺灣獨立門市或線上官網消費；最高 10% 的品牌含路易莎、50嵐、得正、龜記、海底撈、壽司郎、藏壽司等（以官方清單為準）"
     ],
     "source": {
@@ -9244,7 +9771,7 @@
      "verifiedAt": "2026-12-23",
      "confidence": "medium",
      "quote": "日常續命 | 最高 10%",
-     "note": "同段官方原文載明「*活動期間：2027/1/1 －2027/3/31，可到 Richart Life App 切換」，「日常續命」組名單含路易莎咖啡。官方只以「最高 10%」表述（等級表為 LEVEL 2：3.3%～10%），且完整權益在讀不到的 Richart 卡活動網頁（mkp 網域），個別品牌是否另有條件無法確認，故列 medium。查核時另讀了官方公告頁（overview/future/ab46dfa7-5d88-11f1-b50f-0050568c09e3），內容與卡片頁相同。"
+     "note": "同段官方原文載明「*活動期間：2027/1/1 －2027/3/31，可到 Richart Life App 切換」，「日常續命」組名單含路易莎咖啡。官方只以「最高 10%」表述（等級表為 LEVEL 2：3.3%～10%），且完整權益在讀不到的 Richart 卡活動網頁（mkp 網域），個別品牌是否另有條件無法確認，故列 medium。查核時另讀了官方公告頁（overview/future/ab46dfa7-5d88-11f1-b50f-0050568c09e3），內容與卡片頁相同。 上限金額只填固定的 30 萬元；完整活動頁讀不到，無法確認 Chill刷是否另有上限。"
     }
    },
    {
@@ -9253,7 +9780,7 @@
      "type": "spend",
      "amount": 300000,
      "period": "statement",
-     "text": "官方頁未替 Chill刷另列點數上限，僅適用各方案共通規定：每期帳單可享加碼的消費金額以「永久信用額度＋30 萬元」為限。此處 amount 只填固定的 30 萬；完整活動頁讀不到，若另有上限以官方公告為準。"
+     "text": "官方未替 Chill刷另列點數上限，適用各方案的共通規定：每期帳單可享加碼的消費金額，以「永久信用額度＋30 萬元」為限。本站以 30 萬元估算，實際上限依個人信用額度而定；活動若另有上限，以官方公告為準。"
     },
     "minSpend": null,
     "needRegistration": false,
@@ -9268,10 +9795,11 @@
      "netflix",
      "disney-plus"
     ],
+    "excludeChannels": [],
     "rate": 5,
     "requirements": [
      "正卡人須在 Richart Life App 把當日方案切到「Chill刷」（每日 23:59 前、每天限切一次，正附卡當日消費都依該方案）",
-     "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋；未設定者加碼通路只有 1.3%（新申辦者核卡後 60 天內免設定即享完整回饋）",
+     "需設定以台新帳戶（含 Richart 數位帳戶）自動扣繳台新信用卡款，於次期帳單結帳後才享完整回饋。未設定者加碼通路只有 1.3%；新申辦者核卡後 60 天內免設定即享完整回饋",
      "限線上官網訂閱；同組另含巴哈姆特、BOOK WALKER、Readmoo、樂天 Kobo、愛爾達"
     ],
     "source": {
@@ -9282,7 +9810,7 @@
      "verifiedAt": "2026-12-23",
      "confidence": "medium",
      "quote": "熬夜追更| 最高 5%",
-     "note": "同段官方原文載明「*活動期間：2027/1/1 －2027/3/31，可到 Richart Life App 切換」，「熬夜追更」組名單含 Netflix、Disney+。官方只以「最高 5%」表述，完整權益在讀不到的 Richart 卡活動網頁（mkp 網域），故列 medium。Netflix、Disney+ 在數趣刷另有 3.3%（至 2027/12/31）。"
+     "note": "同段官方原文載明「*活動期間：2027/1/1 －2027/3/31，可到 Richart Life App 切換」，「熬夜追更」組名單含 Netflix、Disney+。官方只以「最高 5%」表述，完整權益在讀不到的 Richart 卡活動網頁（mkp 網域），故列 medium。Netflix、Disney+ 在數趣刷另有 3.3%（至 2027/12/31）。 上限金額只填固定的 30 萬元；完整活動頁讀不到，無法確認 Chill刷是否另有上限。"
     }
    }
   ],
@@ -9321,6 +9849,7 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [],
     "rate": 1,
     "cap": {
      "type": "none",
@@ -9355,6 +9884,7 @@
     "channels": [
      "cat-overseas"
     ],
+    "excludeChannels": [],
     "rate": 1,
     "cap": {
      "type": "none",
@@ -9404,6 +9934,7 @@
      "foodpanda",
      "vieshow"
     ],
+    "excludeChannels": [],
     "rate": 3.5,
     "cap": {
      "type": "reward",
@@ -9442,6 +9973,7 @@
     "channels": [
      "japan"
     ],
+    "excludeChannels": [],
     "rate": 2,
     "cap": {
      "type": "reward",
@@ -9480,12 +10012,13 @@
      "local-tax",
      "telecom-bill"
     ],
+    "excludeChannels": [],
     "rate": 2.15,
     "cap": {
      "type": "reward",
      "amount": 20,
      "period": "month",
-     "text": "滿額升級是固定一張 20 元街口券（每人每月 1 張、每月限量，先領先贏），等於只有當月前 1,000 元有 2%，繳得越多換算比率越低；基本 0.15% 無上限"
+     "text": "滿額升級是固定一張 20 元街口券（每人每月 1 張、每月限量，額滿為止）。等於只有當月前 1,000 元有 2%，繳得越多換算比率越低；基本 0.15% 無上限"
     },
     "requirements": [
      "須在街口支付 App 綁定本卡（交易與回饋當下都要綁定，且街口與台新留存的身分證字號一致）才會拿到街口幣",
@@ -9518,12 +10051,13 @@
     "channels": [
      "insurance-premium"
     ],
+    "excludeChannels": [],
     "rate": 1,
     "cap": {
      "type": "unknown",
      "amount": null,
      "period": null,
-     "text": "本頁未載明保費回饋上限"
+     "text": "官方頁面未載明保費回饋上限"
     },
     "requirements": [
      "須在街口支付 App 綁定本卡（交易與回饋當下都要綁定，且街口與台新留存的身分證字號一致）才會拿到街口幣",
@@ -9560,7 +10094,7 @@
    "回饋辦法適用 2026/1/1～2027/7/31 的信用卡結帳帳單。",
    "白金／金／普卡週末店內為最高 0.9%（加碼 0.6%，每期上限 1,200 點）。",
    "當日單店刷滿 1,000 元可享新光三越 2 小時免費停車；店內單筆滿 3,000 元可分 3 期 0 利率。",
-   "回饋率不高，主要價值在百貨停車、分期與檔期滿額禮；檔期活動未收錄。"
+   "回饋率不高，主要價值在百貨停車、分期與檔期滿額禮（各檔期活動本站未列出，請看官方公告）。"
   ],
   "rewards": [
    {
@@ -9569,6 +10103,7 @@
     "channels": [
      "cat-general"
     ],
+    "excludeChannels": [],
     "rate": 0.3,
     "baseRate": 0.3,
     "cap": {
@@ -9602,6 +10137,7 @@
     "channels": [
      "skm"
     ],
+    "excludeChannels": [],
     "rate": 1,
     "baseRate": 0.3,
     "cap": {

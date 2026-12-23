@@ -46,6 +46,7 @@ export function sourceLine(rec) {
     : '官方未載明期限';
   return `<p class="src"><span class="conf ${c.cls}">${esc(c.text)}</span>` +
     `<span>${period}</span><span>查核 ${esc(fmtDate(s.verifiedAt))}</span>` +
+    (s.changedSince ? `<span class="conf low">官方頁面 ${esc(fmtDate(s.changedSince))} 有更新，待複查</span>` : '') +
     `<a href="${esc(s.url)}" target="_blank" rel="noopener nofollow">官方來源：${esc(s.title)} ↗</a></p>`;
 }
 

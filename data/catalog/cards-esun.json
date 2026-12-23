@@ -1,0 +1,1364 @@
+{
+ "kind": "cards",
+ "cards": [
+  {
+   "id": "esun-unicard",
+   "issuer": "玉山銀行",
+   "name": "玉山 Unicard",
+   "networks": [
+    "Visa",
+    "Mastercard",
+    "JCB"
+   ],
+   "annualFee": "正卡年費 3,000 元、附卡免年費；首年免年費，之後每年有消費，或使用玉山帳戶自動扣繳卡費、帳單 e 化期間免年費。",
+   "rewardCurrency": "玉山 e point（1 點＝1 元）",
+   "summary": "百大指定消費三方案自選，最高 4.5% 玉山 e point",
+   "officialUrl": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/unicard",
+   "notes": [
+    "百大指定消費加碼以每月最後一日的最終方案計算，次月 17 日起回饋；方案在玉山 Wallet 切換。",
+    "官方清單另含悠遊付、全盈+PAY、iPASS MONEY、icash Pay、玉山 Wallet 電子支付、支付寶、漢神百貨、誠品生活、秀泰生活、華泰名品城、環球購物中心、統一時代百貨台北店、特力屋、HOLA、NET、小米台灣、拓元售票、指定旅行社與多國實體消費等，本站未逐一對應通路。",
+    "UNIQLO 與台塑石油 PAY 也在官方清單內，但本站未掛到對應通路：UNIQLO 實體門市只限街邊獨立店（百貨、商場內門市不計），且 GU、無印良品等不在清單；加油須用台塑石油 PAY 綁卡，於台亞、福懋加油站消費不給一般消費 1%，只剩方案加碼。",
+    "2027/1/1 起百大指定消費清單調整：街口支付、屈臣氏、昇恆昌不再列入，新增美廉社、秀泰影城、好樂迪 KTV；UP 選訂閱點數由 149 點調為 199 點。",
+    "四大超商、全聯交易、繳稅費不算一般消費；英國、法國、德國、義大利實體消費只享百大加碼（2%～3.5%），不含基本 1%。",
+    "每週三全聯／大全聯以全支付或 PX Pay 單筆滿 1,000 元回饋 100 點（需先在玉山 Wallet 領取優惠，每週三上限 100 點）活動至 2026/12/31，因上限以「每週三」計，未列為獨立回饋項目。",
+    "同一持卡人僅能申請一張 Unicard。"
+   ],
+   "rewards": [
+    {
+     "id": "esun-unicard-general",
+     "title": "一般消費最高 1%",
+     "channels": [
+      "cat-general"
+     ],
+     "rate": 1,
+     "baseRate": 1,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "官方載明一般消費最高 1% 無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "需同時申辦帳單 e 化與玉山臺幣帳戶自動扣繳卡費且扣繳成功",
+      "只申辦帳單 e 化者為 0.3%"
+     ],
+     "needRegistration": false,
+     "paymentNote": null,
+     "exclusions": "基本回饋不含特店分期與歐盟實體交易（官方問答舉例英國、法國、德國、義大利）、繳稅費、四大超商、全聯交易，以及綁行動支付於銀行公告的非一般消費通路。",
+     "audience": "condition",
+     "validFrom": "2026-07-01",
+     "validUntil": "2027-06-30",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/unicard",
+      "title": "玉山Unicard - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "一般消費享1% 玉山e point回饋，需同時申辦帳單e化及申辦玉山銀行臺幣帳戶自動扣繳，且成功扣繳卡費。",
+      "note": "官方標示活動期間 2026/7/1~2026/12/31（活動延長至2027/6/30），條件相同，故以單筆呈現至 2027-06-30。"
+     }
+    },
+    {
+     "id": "esun-unicard-simple-2026h2",
+     "title": "簡單選：百大指定消費最高 3%",
+     "channels": [
+      "linepay",
+      "pxpay-plus",
+      "momo",
+      "shopee",
+      "taobao",
+      "coupang",
+      "skm",
+      "sogo",
+      "feds",
+      "breeze",
+      "taipei101",
+      "mitsui",
+      "cosmed",
+      "ubereats",
+      "foodpanda",
+      "cpc",
+      "taxi",
+      "tra",
+      "thsr",
+      "uber",
+      "china-airlines",
+      "eva-air",
+      "tigerair",
+      "trip-com",
+      "booking",
+      "hotels-com",
+      "kkday",
+      "klook",
+      "agoda",
+      "japan",
+      "korea",
+      "electronics",
+      "vieshow",
+      "jkopay",
+      "watsons",
+      "apple-store"
+     ],
+     "rate": 3,
+     "baseRate": 1,
+     "cap": {
+      "type": "reward",
+      "amount": 1000,
+      "period": "month",
+      "text": "加碼 2% 部分每歸戶每月上限 1,000 點（約等於每月 5 萬元指定消費）；基本 1% 無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "核卡後預設方案，免設定",
+      "一般消費 1% 需同時申辦帳單 e 化與玉山臺幣帳戶自動扣繳卡費且扣繳成功；只辦帳單 e 化時基本回饋為 0.3%，總回饋相應減少 0.7 個百分點",
+      "適用通路以官方百大指定消費清單為準（本筆只列出能完整對應本站通路的項目；UNIQLO、台塑石油 PAY 等見卡片注意事項）"
+     ],
+     "needRegistration": false,
+     "paymentNote": "電商、百貨、生活採買、餐飲、交通、旅遊、國外實體與精選商家須以實體卡或綁 Apple Pay／Google Pay／Samsung Pay 付款；改用 LINE Pay、街口、全支付等付款時改認列為「行動支付」類別。帳單顯示名稱須含該特店名稱。",
+     "exclusions": "行動支付於超商、全聯、大全聯、全電商及繳納稅費不計，LINE Pay 繳保費不計；蝦皮不含跨境交易；中油限直營站；百貨內獨立櫃位或帳單名稱無法辨識者不計；高鐵、台鐵不含感應進站與電子票證自動加值；Uber、Klook 限國內新臺幣交易；航空公司限臨櫃、官網、App，旅行社或訂票平台代購不計；訂房平台到店付款不計；日韓限實體面對面交易且另收國外交易服務費；計程車僅 55688 台灣大車隊（yoxi、LINE TAXI 不在清單）；3C 通路僅燦坤、全國電子（順發不在清單）；Apple 限台灣直營店與 Apple Store 在線商城；影城限現場刷卡與影城網路訂票。",
+     "audience": "condition",
+     "validFrom": "2026-07-01",
+     "validUntil": "2026-12-31",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/unicard",
+      "title": "玉山Unicard - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "百大指定消費 +2% (歸戶月上限1,000點)",
+      "note": "引句為同頁權益方案表的儲存格原文（換行以空格表示），同表「最高回饋」列為 3%（含一般消費最高 1%）。活動期間 2026/7/1~2026/12/31（官方標示延長至 2027/6/30，2027 年清單另列一筆）。查核時重新讀取官方頁（含收合的注意事項）確認。"
+     }
+    },
+    {
+     "id": "esun-unicard-flex-2026h2",
+     "title": "任意選：自選 8 家指定消費最高 3.5%",
+     "channels": [
+      "linepay",
+      "pxpay-plus",
+      "momo",
+      "shopee",
+      "taobao",
+      "coupang",
+      "skm",
+      "sogo",
+      "feds",
+      "breeze",
+      "taipei101",
+      "mitsui",
+      "cosmed",
+      "ubereats",
+      "foodpanda",
+      "cpc",
+      "taxi",
+      "tra",
+      "thsr",
+      "uber",
+      "china-airlines",
+      "eva-air",
+      "tigerair",
+      "trip-com",
+      "booking",
+      "hotels-com",
+      "kkday",
+      "klook",
+      "agoda",
+      "japan",
+      "korea",
+      "electronics",
+      "vieshow",
+      "jkopay",
+      "watsons",
+      "apple-store"
+     ],
+     "rate": 3.5,
+     "baseRate": 1,
+     "cap": {
+      "type": "reward",
+      "amount": 1000,
+      "period": "month",
+      "text": "加碼 2.5% 部分每歸戶每月上限 1,000 點（約等於每月 4 萬元指定消費）；基本 1% 無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "需在玉山 Wallet 切換為任意選，並從百大指定消費中自選 8 家，只有選定的 8 家享加碼",
+      "每月可切換方案或變更指定消費合計 30 次，以每月最後一日的最終方案計算當月加碼",
+      "一般消費 1% 需同時申辦帳單 e 化與玉山臺幣帳戶自動扣繳卡費且扣繳成功；只辦帳單 e 化時基本回饋為 0.3%，總回饋相應減少 0.7 個百分點",
+      "適用通路以官方百大指定消費清單為準（本筆只列出能完整對應本站通路的項目；UNIQLO、台塑石油 PAY 等見卡片注意事項）"
+     ],
+     "needRegistration": false,
+     "paymentNote": "電商、百貨、生活採買、餐飲、交通、旅遊、國外實體與精選商家須以實體卡或綁 Apple Pay／Google Pay／Samsung Pay 付款；改用 LINE Pay、街口、全支付等付款時改認列為「行動支付」類別。帳單顯示名稱須含該特店名稱。",
+     "exclusions": "行動支付於超商、全聯、大全聯、全電商及繳納稅費不計，LINE Pay 繳保費不計；蝦皮不含跨境交易；中油限直營站；百貨內獨立櫃位或帳單名稱無法辨識者不計；高鐵、台鐵不含感應進站與電子票證自動加值；Uber、Klook 限國內新臺幣交易；航空公司限臨櫃、官網、App，旅行社或訂票平台代購不計；訂房平台到店付款不計；日韓限實體面對面交易且另收國外交易服務費；計程車僅 55688 台灣大車隊（yoxi、LINE TAXI 不在清單）；3C 通路僅燦坤、全國電子（順發不在清單）；Apple 限台灣直營店與 Apple Store 在線商城；影城限現場刷卡與影城網路訂票。",
+     "audience": "condition",
+     "validFrom": "2026-07-01",
+     "validUntil": "2026-12-31",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/unicard",
+      "title": "玉山Unicard - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "任選8家指定消費 +2.5% (歸戶月上限1,000點)",
+      "note": "引句為同頁權益方案表的儲存格原文（換行以空格表示），同表「最高回饋」列為 3.5%（含一般消費最高 1%）。活動期間 2026/7/1~2026/12/31（官方標示延長至 2027/6/30，2027 年清單另列一筆）。查核時重新讀取官方頁（含收合的注意事項）確認。"
+     }
+    },
+    {
+     "id": "esun-unicard-up-2026h2",
+     "title": "UP 選：百大指定消費最高 4.5%",
+     "channels": [
+      "linepay",
+      "pxpay-plus",
+      "momo",
+      "shopee",
+      "taobao",
+      "coupang",
+      "skm",
+      "sogo",
+      "feds",
+      "breeze",
+      "taipei101",
+      "mitsui",
+      "cosmed",
+      "ubereats",
+      "foodpanda",
+      "cpc",
+      "taxi",
+      "tra",
+      "thsr",
+      "uber",
+      "china-airlines",
+      "eva-air",
+      "tigerair",
+      "trip-com",
+      "booking",
+      "hotels-com",
+      "kkday",
+      "klook",
+      "agoda",
+      "japan",
+      "korea",
+      "electronics",
+      "vieshow",
+      "jkopay",
+      "watsons",
+      "apple-store"
+     ],
+     "rate": 4.5,
+     "baseRate": 1,
+     "cap": {
+      "type": "reward",
+      "amount": 5000,
+      "period": "month",
+      "text": "加碼 3.5% 部分每歸戶每月上限 5,000 點；基本 1% 無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "需訂閱 UP 選：上月本卡刷卡滿 3 萬元且上月玉山平均資產滿 30 萬元可免費訂閱，否則每月以 149 點玉山 e point 訂閱",
+      "訂閱效期至當月底，預設次月續訂",
+      "一般消費 1% 需同時申辦帳單 e 化與玉山臺幣帳戶自動扣繳卡費且扣繳成功；只辦帳單 e 化時基本回饋為 0.3%，總回饋相應減少 0.7 個百分點",
+      "適用通路以官方百大指定消費清單為準（本筆只列出能完整對應本站通路的項目；UNIQLO、台塑石油 PAY 等見卡片注意事項）"
+     ],
+     "needRegistration": false,
+     "paymentNote": "電商、百貨、生活採買、餐飲、交通、旅遊、國外實體與精選商家須以實體卡或綁 Apple Pay／Google Pay／Samsung Pay 付款；改用 LINE Pay、街口、全支付等付款時改認列為「行動支付」類別。帳單顯示名稱須含該特店名稱。",
+     "exclusions": "行動支付於超商、全聯、大全聯、全電商及繳納稅費不計，LINE Pay 繳保費不計；蝦皮不含跨境交易；中油限直營站；百貨內獨立櫃位或帳單名稱無法辨識者不計；高鐵、台鐵不含感應進站與電子票證自動加值；Uber、Klook 限國內新臺幣交易；航空公司限臨櫃、官網、App，旅行社或訂票平台代購不計；訂房平台到店付款不計；日韓限實體面對面交易且另收國外交易服務費；計程車僅 55688 台灣大車隊（yoxi、LINE TAXI 不在清單）；3C 通路僅燦坤、全國電子（順發不在清單）；Apple 限台灣直營店與 Apple Store 在線商城；影城限現場刷卡與影城網路訂票。",
+     "audience": "condition",
+     "validFrom": "2026-07-01",
+     "validUntil": "2026-12-31",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/unicard",
+      "title": "玉山Unicard - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "百大指定消費 +3.5% (歸戶月上限5,000點)",
+      "note": "引句為同頁權益方案表的儲存格原文（換行以空格表示），同表「最高回饋」列為 4.5%（含一般消費最高 1%）。活動期間 2026/7/1~2026/12/31（官方標示延長至 2027/6/30，2027 年清單另列一筆）。查核時重新讀取官方頁（含收合的注意事項）確認。"
+     }
+    },
+    {
+     "id": "esun-unicard-simple-2027h1",
+     "title": "簡單選：百大指定消費最高 3%",
+     "channels": [
+      "linepay",
+      "pxpay-plus",
+      "momo",
+      "shopee",
+      "taobao",
+      "coupang",
+      "skm",
+      "sogo",
+      "feds",
+      "breeze",
+      "taipei101",
+      "mitsui",
+      "cosmed",
+      "ubereats",
+      "foodpanda",
+      "cpc",
+      "taxi",
+      "tra",
+      "thsr",
+      "uber",
+      "china-airlines",
+      "eva-air",
+      "tigerair",
+      "trip-com",
+      "booking",
+      "hotels-com",
+      "kkday",
+      "klook",
+      "agoda",
+      "japan",
+      "korea",
+      "electronics",
+      "vieshow",
+      "simplemart",
+      "apple-store"
+     ],
+     "rate": 3,
+     "baseRate": 1,
+     "cap": {
+      "type": "reward",
+      "amount": 1000,
+      "period": "month",
+      "text": "加碼 2% 部分每歸戶每月上限 1,000 點（約等於每月 5 萬元指定消費）；基本 1% 無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "核卡後預設方案，免設定",
+      "一般消費 1% 需同時申辦帳單 e 化與玉山臺幣帳戶自動扣繳卡費且扣繳成功；只辦帳單 e 化時基本回饋為 0.3%，總回饋相應減少 0.7 個百分點",
+      "適用通路以官方百大指定消費清單為準（本筆只列出能完整對應本站通路的項目；UNIQLO、台塑石油 PAY 等見卡片注意事項）"
+     ],
+     "needRegistration": false,
+     "paymentNote": "電商、百貨、生活採買、餐飲、交通、旅遊、國外實體與精選商家須以實體卡或綁 Apple Pay／Google Pay／Samsung Pay 付款；改用 LINE Pay、街口、全支付等付款時改認列為「行動支付」類別。帳單顯示名稱須含該特店名稱。",
+     "exclusions": "行動支付於超商、全聯、大全聯、全電商及繳納稅費不計，LINE Pay 繳保費不計；蝦皮不含跨境交易；中油限直營站；百貨內獨立櫃位或帳單名稱無法辨識者不計；高鐵、台鐵不含感應進站與電子票證自動加值；Uber、Klook 限國內新臺幣交易；航空公司限臨櫃、官網、App，旅行社或訂票平台代購不計；訂房平台到店付款不計；日韓限實體面對面交易且另收國外交易服務費；計程車僅 55688 台灣大車隊（yoxi、LINE TAXI 不在清單）；3C 通路僅燦坤、全國電子（順發不在清單）；Apple 限台灣直營店與 Apple Store 在線商城；影城限現場刷卡與影城網路訂票。",
+     "audience": "condition",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-06-30",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/unicard",
+      "title": "玉山Unicard - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "百大指定消費 +2% (歸戶月上限1,000點)",
+      "note": "引句為同頁權益方案表的儲存格原文（換行以空格表示），同表「最高回饋」列為 3%（含一般消費最高 1%）。官方於同頁標示百大指定消費加碼活動延長至 2027/6/30，並另列 2027/1/1~2027/6/30 適用清單（街口支付、屈臣氏、昇恆昌移出；美廉社、秀泰影城、好樂迪 KTV 移入）。"
+     }
+    },
+    {
+     "id": "esun-unicard-flex-2027h1",
+     "title": "任意選：自選 8 家指定消費最高 3.5%",
+     "channels": [
+      "linepay",
+      "pxpay-plus",
+      "momo",
+      "shopee",
+      "taobao",
+      "coupang",
+      "skm",
+      "sogo",
+      "feds",
+      "breeze",
+      "taipei101",
+      "mitsui",
+      "cosmed",
+      "ubereats",
+      "foodpanda",
+      "cpc",
+      "taxi",
+      "tra",
+      "thsr",
+      "uber",
+      "china-airlines",
+      "eva-air",
+      "tigerair",
+      "trip-com",
+      "booking",
+      "hotels-com",
+      "kkday",
+      "klook",
+      "agoda",
+      "japan",
+      "korea",
+      "electronics",
+      "vieshow",
+      "simplemart",
+      "apple-store"
+     ],
+     "rate": 3.5,
+     "baseRate": 1,
+     "cap": {
+      "type": "reward",
+      "amount": 1000,
+      "period": "month",
+      "text": "加碼 2.5% 部分每歸戶每月上限 1,000 點（約等於每月 4 萬元指定消費）；基本 1% 無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "需在玉山 Wallet 切換為任意選，並從百大指定消費中自選 8 家，只有選定的 8 家享加碼",
+      "每月可切換方案或變更指定消費合計 30 次，以每月最後一日的最終方案計算當月加碼",
+      "一般消費 1% 需同時申辦帳單 e 化與玉山臺幣帳戶自動扣繳卡費且扣繳成功；只辦帳單 e 化時基本回饋為 0.3%，總回饋相應減少 0.7 個百分點",
+      "適用通路以官方百大指定消費清單為準（本筆只列出能完整對應本站通路的項目；UNIQLO、台塑石油 PAY 等見卡片注意事項）"
+     ],
+     "needRegistration": false,
+     "paymentNote": "電商、百貨、生活採買、餐飲、交通、旅遊、國外實體與精選商家須以實體卡或綁 Apple Pay／Google Pay／Samsung Pay 付款；改用 LINE Pay、街口、全支付等付款時改認列為「行動支付」類別。帳單顯示名稱須含該特店名稱。",
+     "exclusions": "行動支付於超商、全聯、大全聯、全電商及繳納稅費不計，LINE Pay 繳保費不計；蝦皮不含跨境交易；中油限直營站；百貨內獨立櫃位或帳單名稱無法辨識者不計；高鐵、台鐵不含感應進站與電子票證自動加值；Uber、Klook 限國內新臺幣交易；航空公司限臨櫃、官網、App，旅行社或訂票平台代購不計；訂房平台到店付款不計；日韓限實體面對面交易且另收國外交易服務費；計程車僅 55688 台灣大車隊（yoxi、LINE TAXI 不在清單）；3C 通路僅燦坤、全國電子（順發不在清單）；Apple 限台灣直營店與 Apple Store 在線商城；影城限現場刷卡與影城網路訂票。",
+     "audience": "condition",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-06-30",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/unicard",
+      "title": "玉山Unicard - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "任選8家指定消費 +2.5% (歸戶月上限1,000點)",
+      "note": "引句為同頁權益方案表的儲存格原文（換行以空格表示），同表「最高回饋」列為 3.5%（含一般消費最高 1%）。官方於同頁標示百大指定消費加碼活動延長至 2027/6/30，並另列 2027/1/1~2027/6/30 適用清單（街口支付、屈臣氏、昇恆昌移出；美廉社、秀泰影城、好樂迪 KTV 移入）。"
+     }
+    },
+    {
+     "id": "esun-unicard-up-2027h1",
+     "title": "UP 選：百大指定消費最高 4.5%",
+     "channels": [
+      "linepay",
+      "pxpay-plus",
+      "momo",
+      "shopee",
+      "taobao",
+      "coupang",
+      "skm",
+      "sogo",
+      "feds",
+      "breeze",
+      "taipei101",
+      "mitsui",
+      "cosmed",
+      "ubereats",
+      "foodpanda",
+      "cpc",
+      "taxi",
+      "tra",
+      "thsr",
+      "uber",
+      "china-airlines",
+      "eva-air",
+      "tigerair",
+      "trip-com",
+      "booking",
+      "hotels-com",
+      "kkday",
+      "klook",
+      "agoda",
+      "japan",
+      "korea",
+      "electronics",
+      "vieshow",
+      "simplemart",
+      "apple-store"
+     ],
+     "rate": 4.5,
+     "baseRate": 1,
+     "cap": {
+      "type": "reward",
+      "amount": 5000,
+      "period": "month",
+      "text": "加碼 3.5% 部分每歸戶每月上限 5,000 點；基本 1% 無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "需訂閱 UP 選：上月本卡刷卡滿 3 萬元且上月玉山平均資產滿 30 萬元可免費訂閱，否則每月以 199 點玉山 e point 訂閱",
+      "訂閱效期至當月底，預設次月續訂",
+      "一般消費 1% 需同時申辦帳單 e 化與玉山臺幣帳戶自動扣繳卡費且扣繳成功；只辦帳單 e 化時基本回饋為 0.3%，總回饋相應減少 0.7 個百分點",
+      "適用通路以官方百大指定消費清單為準（本筆只列出能完整對應本站通路的項目；UNIQLO、台塑石油 PAY 等見卡片注意事項）"
+     ],
+     "needRegistration": false,
+     "paymentNote": "電商、百貨、生活採買、餐飲、交通、旅遊、國外實體與精選商家須以實體卡或綁 Apple Pay／Google Pay／Samsung Pay 付款；改用 LINE Pay、街口、全支付等付款時改認列為「行動支付」類別。帳單顯示名稱須含該特店名稱。",
+     "exclusions": "行動支付於超商、全聯、大全聯、全電商及繳納稅費不計，LINE Pay 繳保費不計；蝦皮不含跨境交易；中油限直營站；百貨內獨立櫃位或帳單名稱無法辨識者不計；高鐵、台鐵不含感應進站與電子票證自動加值；Uber、Klook 限國內新臺幣交易；航空公司限臨櫃、官網、App，旅行社或訂票平台代購不計；訂房平台到店付款不計；日韓限實體面對面交易且另收國外交易服務費；計程車僅 55688 台灣大車隊（yoxi、LINE TAXI 不在清單）；3C 通路僅燦坤、全國電子（順發不在清單）；Apple 限台灣直營店與 Apple Store 在線商城；影城限現場刷卡與影城網路訂票。",
+     "audience": "condition",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-06-30",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/unicard",
+      "title": "玉山Unicard - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "2027/1/1起，玉山Unicard-【UP選】方案每月訂閱點數由原149點調整至199點",
+      "note": "引句為同頁權益方案表的儲存格原文（換行以空格表示），同表「最高回饋」列為 4.5%（含一般消費最高 1%）。官方於同頁標示百大指定消費加碼活動延長至 2027/6/30，並另列 2027/1/1~2027/6/30 適用清單（街口支付、屈臣氏、昇恆昌移出；美廉社、秀泰影城、好樂迪 KTV 移入）。UP 選訂閱點數自 2027/1/1 起為 199 點。"
+     }
+    }
+   ]
+  },
+  {
+   "id": "esun-ubear",
+   "issuer": "玉山銀行",
+   "name": "玉山 U Bear 信用卡",
+   "networks": [
+    "Mastercard"
+   ],
+   "annualFee": "正卡年費 3,000 元（首年免年費）、附卡免年費；使用帳單 e 化、玉山帳戶自動扣繳卡費或任消費一筆即免年費。",
+   "rewardCurrency": "現金回饋（當期帳單直接折抵）",
+   "summary": "網購與行動支付最高 3%、指定訂閱平台最高 10%",
+   "officialUrl": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/u-bear",
+   "notes": [
+    "網路消費加碼 2% 每期上限 150 元，約等於每期 7,500 元網路消費；超過後只剩基本回饋最高 1%。",
+    "網路消費另含高鐵 T-EX 行動購票、台鐵線上購票、55688 App 等線上付款；保費、ETC 儲值、電信費與有線電視費、小額支付平台線上交易（麥當勞、肯德基等）不適用。",
+    "現金回饋逐筆無條件捨去計算至元。",
+    "同一持卡人以申請一張正卡為限。"
+   ],
+   "rewards": [
+    {
+     "id": "esun-ubear-general",
+     "title": "國內一般消費最高 1%",
+     "channels": [
+      "cat-general"
+     ],
+     "rate": 1,
+     "baseRate": 1,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "官方載明回饋無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "綁定帳單 e 化或申辦玉山臺幣帳戶自動扣繳卡費擇一為 0.5%，兩者都辦才有 1%"
+     ],
+     "needRegistration": false,
+     "paymentNote": null,
+     "exclusions": "特店分期交易與指定數位訂閱平台消費不列入本項回饋。",
+     "audience": "condition",
+     "validFrom": "2026-09-01",
+     "validUntil": "2027-02-28",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/u-bear",
+      "title": "玉山ＵBear信用卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "需綁定帳單e化或申辦玉山銀行臺幣帳戶自動扣繳享0.5%現金回饋，申辦上述兩者享1%現金回饋。"
+     }
+    },
+    {
+     "id": "esun-ubear-overseas",
+     "title": "國外一般消費最高 1%",
+     "channels": [
+      "cat-overseas"
+     ],
+     "rate": 1,
+     "baseRate": 1,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "官方載明回饋無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "綁定帳單 e 化或申辦玉山臺幣帳戶自動扣繳卡費擇一為 0.5%，兩者都辦才有 1%",
+      "海外消費另有國外交易服務費，實際淨回饋需扣除"
+     ],
+     "needRegistration": false,
+     "paymentNote": null,
+     "exclusions": "特店分期交易與指定數位訂閱平台消費不列入本項回饋。",
+     "audience": "condition",
+     "validFrom": "2026-09-01",
+     "validUntil": "2027-02-28",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/u-bear",
+      "title": "玉山ＵBear信用卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "國內外一般消費最高享1%現金回饋"
+     }
+    },
+    {
+     "id": "esun-ubear-online",
+     "title": "網路消費（網購、行動支付）最高 3%",
+     "channels": [
+      "momo",
+      "shopee",
+      "pchome",
+      "coupang",
+      "yahoo-shopping",
+      "books",
+      "taobao",
+      "linepay",
+      "jkopay",
+      "pxpay-plus",
+      "uber",
+      "agoda",
+      "booking",
+      "hotels-com",
+      "klook",
+      "kkday",
+      "airbnb",
+      "china-airlines",
+      "eva-air",
+      "tigerair",
+      "ubereats",
+      "foodpanda"
+     ],
+     "rate": 3,
+     "baseRate": 1,
+     "cap": {
+      "type": "reward",
+      "amount": 150,
+      "period": "statement",
+      "text": "加碼 2% 部分每期帳單上限 150 元（正附卡合併）；基本回饋無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "加碼 2% 需綁定帳單 e 化",
+      "基本 1% 需同時辦帳單 e 化與玉山臺幣帳戶自動扣繳卡費（擇一為 0.5%）"
+     ],
+     "needRegistration": false,
+     "paymentNote": "須為線上刷卡、手機 App 綁卡或行動支付交易；商家以線下一般交易請款不算。綁 Apple Pay／Google Pay／Samsung Pay 到實體門市感應視為實體卡交易，不算網路消費。旅遊訂房延後扣款不適用。",
+     "exclusions": "保費、超商、小額支付平台與指定數位訂閱平台不計；Amazon、日本露天、Apple 官網分期、東森與森森購物不適用；LINE Pay 於 7-ELEVEN、全家及繳保費不適用；街口支付於便利商店不適用；全支付於全聯、大全聯、全電商、7-ELEVEN、全家、萊爾富不適用；各行動支付繳費皆不適用。",
+     "audience": "condition",
+     "validFrom": "2026-09-01",
+     "validUntil": "2027-02-28",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/u-bear",
+      "title": "玉山ＵBear信用卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "包含基本回饋1% (綁定帳單e化或申請玉山銀行臺幣帳戶自動扣繳卡費享0.5%現金回饋，申辦上述兩者享1%現金回饋)及網路消費加碼2%。",
+      "note": "通路依同頁「常見網路消費通路」清單對應（查核時補上清單內的 Uber Eats、foodpanda）；每期回饋上限150元、加碼2%需綁定帳單e化亦出自同頁。實際以收單商店授權時的交易型態判定。"
+     }
+    },
+    {
+     "id": "esun-ubear-subscription",
+     "title": "指定訂閱平台（Netflix、ChatGPT、Gemini、Steam、Nintendo、PlayStation）最高 10%",
+     "channels": [
+      "netflix",
+      "ai-subscription",
+      "steam"
+     ],
+     "rate": 10,
+     "baseRate": 0,
+     "cap": {
+      "type": "reward",
+      "amount": 100,
+      "period": "statement",
+      "text": "每期帳單回饋上限 100 元（正附卡合併），達上限後不再有任何回饋"
+     },
+     "minSpend": null,
+     "requirements": [
+      "限 Netflix、ChatGPT、Gemini、Steam、Nintendo、PlayStation 六個平台，須在原平台直接刷卡且帳單名稱可辨識",
+      "Gemini 須直接綁卡於 Google，請款名稱為 Google One 或 Google Services"
+     ],
+     "needRegistration": false,
+     "paymentNote": "透過 Google Play、PayPal 等其他平台代扣不回饋。",
+     "exclusions": "只限上述六個平台：Claude 等其他 AI 服務、MyCard 等其他遊戲儲值都不在清單內；透過 Google Play 購買會被歸為一般網購；本項不另計一般消費與網路消費回饋。",
+     "audience": "all",
+     "validFrom": "2026-09-01",
+     "validUntil": "2027-02-28",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/u-bear",
+      "title": "玉山ＵBear信用卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "quote": "指定數位訂閱平台消費最高享10%現金回饋",
+      "note": "官方用語為「最高10%」，頁面未列出其他級距或達成條件，故信心列為中；上限出自同頁「每期回饋上限100元，於當期帳單直接折抵」，達上限後不再有任何回饋。"
+     }
+    }
+   ]
+  },
+  {
+   "id": "esun-pi",
+   "issuer": "玉山銀行",
+   "name": "玉山 Pi 拍錢包信用卡",
+   "networks": [
+    "Mastercard"
+   ],
+   "annualFee": "官方卡片頁未載明年費金額與減免條件，請以玉山銀行官網公告及申請書為準。",
+   "rewardCurrency": "P 幣（1 P 幣＝1 元，限 Pi 拍錢包 App 折抵，匯入後 180 天有效）",
+   "summary": "一般消費 1% P 幣無上限，月刷滿額登錄最高 3%",
+   "officialUrl": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/co-branded-card/pi-card",
+   "notes": [
+    "P 幣回饋需註冊 Pi 拍錢包 App 並綁定本卡，且申請帳單 e 化；P 幣自匯入日起 180 天到期。",
+    "新戶首次申辦正卡另有核卡後 3 個月一般消費加碼 5%（每月上限 150 P 幣，2026/12/1～2027/2/28），未列為獨立回饋項目。",
+    "保費 1.2% P 幣活動至 2026/12/31，官方頁尚未公告 2027 年是否延續。",
+    "同一持卡人以申請 1 張正卡為限。"
+   ],
+   "rewards": [
+    {
+     "id": "esun-pi-general",
+     "title": "國內一般消費 1% P 幣",
+     "channels": [
+      "cat-general"
+     ],
+     "rate": 1,
+     "baseRate": 1,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "官方載明 1% P 幣無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "需申請帳單 e 化，未申辦者為 0.3%",
+      "需註冊 Pi 拍錢包 App 並綁定本卡"
+     ],
+     "needRegistration": false,
+     "paymentNote": null,
+     "exclusions": "不含特店分期、歐盟實體交易、繳稅費、四大超商、全聯交易，以及綁行動支付於銀行公告的非一般消費通路；保費另依保費活動計算。",
+     "audience": "condition",
+     "validFrom": "2026-09-01",
+     "validUntil": "2027-02-28",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/co-branded-card/pi-card",
+      "title": "玉山 Pi 拍錢包信用卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "(需申請帳單e化，未申辦帳單e化者享0.3% P幣回饋無上限，正附卡分開計算)"
+     }
+    },
+    {
+     "id": "esun-pi-overseas",
+     "title": "國外一般消費 1% P 幣",
+     "channels": [
+      "cat-overseas"
+     ],
+     "rate": 1,
+     "baseRate": 1,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "官方載明 1% P 幣無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "需申請帳單 e 化，未申辦者為 0.3%",
+      "需註冊 Pi 拍錢包 App 並綁定本卡",
+      "海外消費另有國外交易服務費，實際淨回饋需扣除"
+     ],
+     "needRegistration": false,
+     "paymentNote": null,
+     "exclusions": "不含特店分期、歐盟實體交易、繳稅費、四大超商、全聯交易，以及綁行動支付於銀行公告的非一般消費通路；保費另依保費活動計算。",
+     "audience": "condition",
+     "validFrom": "2026-09-01",
+     "validUntil": "2027-02-28",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/co-branded-card/pi-card",
+      "title": "玉山 Pi 拍錢包信用卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "quote": "每月國內外一般消費累積滿10,000~29,999元",
+      "note": "官方頁以「國內外一般消費」描述本卡回饋並載明基本回饋 1% P幣無上限，但未單獨寫出國外基本回饋率，故信心列為中；歐盟實體交易不列入一般消費。"
+     }
+    },
+    {
+     "id": "esun-pi-tier-10k",
+     "title": "月刷滿 1 萬元登錄加碼，最高 1.8% P 幣",
+     "channels": [
+      "cat-general",
+      "cat-overseas"
+     ],
+     "rate": 1.8,
+     "baseRate": 1,
+     "cap": {
+      "type": "reward",
+      "amount": 3000,
+      "period": "month",
+      "text": "加碼回饋每月每歸戶上限 3,000 P 幣（此級距實際不會達到上限）"
+     },
+     "minSpend": 10000,
+     "requirements": [
+      "需登錄（活動期間登錄 1 次，自登錄當月起算）",
+      "當月國內外一般消費累積 10,000～29,999 元，加碼 0.8%",
+      "基本 1% 需申請帳單 e 化，並註冊 Pi 拍錢包 App 綁定本卡才會收到 P 幣",
+      "門檻為日曆月累積金額（正附卡合併、不含保費），不是單筆金額"
+     ],
+     "needRegistration": true,
+     "paymentNote": null,
+     "exclusions": "不含特店分期、歐盟實體交易、繳稅費、四大超商、全聯交易，以及綁行動支付於銀行公告的非一般消費通路；保費另依保費活動計算。",
+     "audience": "condition",
+     "validFrom": "2026-09-01",
+     "validUntil": "2027-02-28",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/co-branded-card/pi-card",
+      "title": "玉山 Pi 拍錢包信用卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "加碼0.8%P幣，最高1.8% P幣",
+      "note": "同頁活動表：每月國內外一般消費累積滿10,000~29,999元，加碼需登錄；活動期間 2026/9/1～2027/2/28。"
+     }
+    },
+    {
+     "id": "esun-pi-tier-30k",
+     "title": "月刷滿 3 萬元登錄加碼，最高 3% P 幣",
+     "channels": [
+      "cat-general",
+      "cat-overseas"
+     ],
+     "rate": 3,
+     "baseRate": 1,
+     "cap": {
+      "type": "reward",
+      "amount": 3000,
+      "period": "month",
+      "text": "加碼回饋每月每歸戶上限 3,000 P 幣"
+     },
+     "minSpend": 30000,
+     "requirements": [
+      "需登錄（活動期間登錄 1 次，自登錄當月起算）",
+      "當月國內外一般消費累積滿 30,000 元，加碼 2%（與 1 萬元級距擇優）",
+      "基本 1% 需申請帳單 e 化，並註冊 Pi 拍錢包 App 綁定本卡才會收到 P 幣",
+      "門檻為日曆月累積金額（正附卡合併、不含保費），不是單筆金額"
+     ],
+     "needRegistration": true,
+     "paymentNote": null,
+     "exclusions": "不含特店分期、歐盟實體交易、繳稅費、四大超商、全聯交易，以及綁行動支付於銀行公告的非一般消費通路；保費另依保費活動計算。",
+     "audience": "condition",
+     "validFrom": "2026-09-01",
+     "validUntil": "2027-02-28",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/co-branded-card/pi-card",
+      "title": "玉山 Pi 拍錢包信用卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "加碼2%P幣，最高3% P幣",
+      "note": "同頁活動表：每月國內外一般消費累積滿30,000元(含)以上，加碼每月每歸戶上限3,000 P幣；活動期間 2026/9/1～2027/2/28。"
+     }
+    },
+    {
+     "id": "esun-pi-wallet",
+     "title": "Pi 拍錢包通路單筆滿 499 元最高 5% P 幣",
+     "channels": [
+      "pi-wallet"
+     ],
+     "rate": 5,
+     "baseRate": 1,
+     "cap": {
+      "type": "reward",
+      "amount": 300,
+      "period": "month",
+      "text": "每月每歸戶上限 300 P 幣（官方未說明此上限是否含基本 1%）"
+     },
+     "minSpend": 499,
+     "requirements": [
+      "需登錄",
+      "需申辦玉山銀行臺幣帳戶自動扣繳卡費",
+      "本卡綁定 Pi 拍錢包 App，於 Pi 拍錢包通路一般消費單筆滿 499 元",
+      "基本 1% 需申請帳單 e 化"
+     ],
+     "needRegistration": true,
+     "paymentNote": "限以 Pi 拍錢包 App 綁定本卡付款。",
+     "exclusions": "Pi 拍錢包排除回饋的消費（如便利超商）、部分不給一般消費回饋的 Pi 拍錢包通路與繳費項目，以及非一般消費不計。",
+     "audience": "condition",
+     "validFrom": "2026-09-01",
+     "validUntil": "2027-02-28",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/co-branded-card/pi-card",
+      "title": "玉山 Pi 拍錢包信用卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "登錄並申辦玉山銀行台幣帳戶自動扣款享最高5% P幣回饋(含基本回饋1% P幣)。",
+      "note": "上限出自同頁「每月每歸戶上限300 P幣」。"
+     }
+    },
+    {
+     "id": "esun-pi-insurance",
+     "title": "壽險保費一次付清最高 1.2% P 幣",
+     "channels": [
+      "insurance-premium"
+     ],
+     "rate": 1.2,
+     "baseRate": null,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "官方載明回饋無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "限國內壽險公司銷售、新臺幣計價的首期與續期保費，一次付清",
+      "若登錄 6 期或 12 期分期 0 利率則不再享 P 幣回饋",
+      "P 幣回饋需註冊 Pi 拍錢包 App 綁定本卡並申請帳單 e 化"
+     ],
+     "needRegistration": false,
+     "paymentNote": "需以信用卡直接扣繳；透過 Pi 拍錢包、街口、LINE Pay 等第三方支付或超商代收不適用。",
+     "exclusions": "躉繳保費、玉山人壽投資型保單不適用；官方只載明適用壽險公司保費，產險（車險等）未列入。",
+     "audience": "all",
+     "validFrom": "2026-03-01",
+     "validUntil": "2026-12-31",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/co-branded-card/pi-card",
+      "title": "玉山 Pi 拍錢包信用卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "保費一次付清享1.2%P幣回饋無上限。",
+      "note": "官方同頁另以「保費另享最高1.2% P幣」描述，未說明較低級距；活動期間 2026/3/1~2026/12/31，官方頁尚未公告 2027 年是否延續。"
+     }
+    }
+   ]
+  },
+  {
+   "id": "esun-kumamon",
+   "issuer": "玉山銀行",
+   "name": "玉山熊本熊卡",
+   "networks": [
+    "JCB"
+   ],
+   "annualFee": "正卡年費 3,000 元（首年免年費）、附卡免年費；次年起前一年度使用帳單 e 化、玉山帳戶自動扣繳卡費或任消費一筆即免年費。",
+   "rewardCurrency": "現金回饋（當期帳單直接折抵）",
+   "summary": "日本消費 2.5% 無上限，指定日本商店最高 8.5%",
+   "officialUrl": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/kumamon_card",
+   "notes": [
+    "分為一般信用卡與日圓雙幣卡；雙幣卡的國外消費一律以日圓繳款，赴韓消費官方建議用一般卡。",
+    "海外消費皆收 1.5% 國外交易服務費，實際淨回饋需扣除。",
+    "用玉山 Wallet 綁本卡於日本 PayPay 消費不享日本 2.5% 與指定商店加碼；2026 年另有 PayPay 3.5%（每季上限 100 元、免國外交易服務費）活動至 2026/12/31。",
+    "2027/1/1～3/31 指定商店擴大到台日韓（新增 PARCO、LUMINE、Pokémon Center、OLIVE YOUNG、T-money 等），加碼 6% 每期上限降為 400 元且台日韓合併計算；韓國指定商店最高 8.5% 未列為獨立回饋項目。",
+    "指定商店設在百貨、車站、美食街內，帳單名稱無法辨識時不計加碼。",
+    "官方頁只載明台灣、日本與（2027 年第 1 季）韓國的回饋，未寫其他國家的海外回饋率，本站未另列海外一般消費項目。"
+   ],
+   "rewards": [
+    {
+     "id": "esun-kumamon-general",
+     "title": "台灣一般消費 0.5%",
+     "channels": [
+      "cat-general"
+     ],
+     "rate": 0.5,
+     "baseRate": 0.5,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "官方載明回饋無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "需綁定帳單 e 化並申請玉山帳戶自動扣繳卡費且生效"
+     ],
+     "needRegistration": false,
+     "paymentNote": null,
+     "exclusions": "特店分期交易不享基本回饋。",
+     "audience": "condition",
+     "validFrom": "2026-07-01",
+     "validUntil": "2027-06-30",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/kumamon_card",
+      "title": "玉山熊本熊卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "台灣一般消費享0.5%需綁定帳單e化(Email電子帳單／簡訊帳單)及申請玉山帳戶自動扣繳卡費並生效後，始符合回饋資格。",
+      "note": "官方標示活動期間 2026/7/1~2026/12/31（活動延長至2027/6/30），條件相同，故以單筆呈現至 2027-06-30。"
+     }
+    },
+    {
+     "id": "esun-kumamon-japan",
+     "title": "日本一般消費 2.5%",
+     "channels": [
+      "japan"
+     ],
+     "rate": 2.5,
+     "baseRate": 2.5,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "官方載明回饋無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "免登錄",
+      "海外消費另收 1.5% 國外交易服務費"
+     ],
+     "needRegistration": false,
+     "paymentNote": null,
+     "exclusions": "請款商店須在日本地區；透過 Agoda、Booking.com、Trip.com 等訂日本飯店但請款地不在日本者不計；玉山 Wallet 日本 PayPay 消費不計。",
+     "audience": "all",
+     "validFrom": "2026-07-01",
+     "validUntil": "2027-06-30",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/kumamon_card",
+      "title": "玉山熊本熊卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "日本一般消費享2.5%現金回饋(回饋無上限)",
+      "note": "官方標示活動期間 2026/7/1~2026/12/31（活動延長至2027/6/30）。"
+     }
+    },
+    {
+     "id": "esun-kumamon-japan-stores-2026",
+     "title": "指定日本商店最高 8.5%",
+     "channels": [
+      "esun-kumamon-japan-stores"
+     ],
+     "rate": 8.5,
+     "baseRate": 2.5,
+     "cap": {
+      "type": "reward",
+      "amount": 500,
+      "period": "statement",
+      "text": "加碼 6% 部分每歸戶每期帳單上限 500 元（約等於每期 8,333 元指定商店消費）；日本一般 2.5% 無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "需登錄（活動期間登錄 1 次）",
+      "海外消費另收 1.5% 國外交易服務費",
+      "帳單名稱須含指定商店名稱"
+     ],
+     "needRegistration": true,
+     "paymentNote": null,
+     "exclusions": "商店設於百貨、車站、美食街致帳單名稱無法辨識者不計；樂天旅遊限日文版網站訂房。",
+     "audience": "all",
+     "validFrom": "2026-07-01",
+     "validUntil": "2026-12-31",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/kumamon_card",
+      "title": "玉山熊本熊卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "加碼6%每歸戶每期回饋上限500元 (於2027/1/1起指定商店加碼6%每期回饋上限調整為400元)"
+     }
+    },
+    {
+     "id": "esun-kumamon-japan-stores-2027q1",
+     "title": "指定日本商店最高 8.5%（2027 年第 1 季）",
+     "channels": [
+      "esun-kumamon-japan-stores"
+     ],
+     "rate": 8.5,
+     "baseRate": 2.5,
+     "cap": {
+      "type": "reward",
+      "amount": 400,
+      "period": "statement",
+      "text": "加碼 6% 部分每歸戶每期帳單上限 400 元，且與韓國、台灣指定商店加碼合併計算；日本一般 2.5% 無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "需登錄（活動期間登錄 1 次）",
+      "海外消費另收 1.5% 國外交易服務費",
+      "帳單名稱須含指定商店名稱"
+     ],
+     "needRegistration": true,
+     "paymentNote": null,
+     "exclusions": "商店設於百貨、車站、美食街致帳單名稱無法辨識者不計；樂天旅遊限日文版網站訂房。",
+     "audience": "all",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-03-31",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/kumamon_card",
+      "title": "玉山熊本熊卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "指定日本商店加碼6%現金回饋，每歸戶每期回饋上限500元 (於2027/1/1起指定商店加碼6%每期回饋上限調整為400元)。",
+      "note": "指定日本商店活動官方標示延長至 2027/3/31；2027/1/1 起清單新增 PARCO、atre、LUMINE 等。"
+     }
+    },
+    {
+     "id": "esun-kumamon-korea-2027q1",
+     "title": "韓國實體消費累積滿 6,666 元登錄享 2.5%",
+     "channels": [
+      "korea"
+     ],
+     "rate": 2.5,
+     "baseRate": null,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "官方載明 2.5% 回饋無上限"
+     },
+     "minSpend": 6666,
+     "requirements": [
+      "需登錄（2027/3/31 前，限正卡人登錄）",
+      "活動期間韓國實體商店累積消費滿新臺幣 6,666 元",
+      "須為韓國境內實體店面以韓元結算的交易",
+      "海外消費另收 1.5% 國外交易服務費",
+      "門檻為活動期間累積金額（正附卡合併），不是單筆金額"
+     ],
+     "needRegistration": true,
+     "paymentNote": null,
+     "exclusions": "網路交易與非韓元結算（如選擇動態貨幣轉換）不計。",
+     "audience": "condition",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-03-31",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/kumamon_card",
+      "title": "玉山熊本熊卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "於活動期間持玉山熊本熊卡於韓國實體商店累積消費滿新臺幣6,666元(含)以上，登錄享2.5%現金回饋",
+      "note": "官方列為新活動預告；回饋於 2027/5 月起入帳。"
+     }
+    },
+    {
+     "id": "esun-kumamon-jkopay-2027q1",
+     "title": "街口支付綁卡最高 6.5%（2027 年第 1 季）",
+     "channels": [
+      "jkopay"
+     ],
+     "rate": 6.5,
+     "baseRate": 0.5,
+     "cap": {
+      "type": "reward",
+      "amount": 400,
+      "period": "statement",
+      "text": "加碼 6% 部分每歸戶每期帳單上限 400 元，且與日本、韓國指定商店加碼合併計算"
+     },
+     "minSpend": null,
+     "requirements": [
+      "加碼 6% 需登錄（活動期間登錄 1 次）",
+      "基本 0.5% 需綁定帳單 e 化並申請玉山帳戶自動扣繳卡費"
+     ],
+     "needRegistration": true,
+     "paymentNote": "限以街口支付綁定本卡付款。",
+     "exclusions": "街口支付於便利商店、繳納稅費與非消費性款項不計。",
+     "audience": "condition",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-03-31",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/kumamon_card",
+      "title": "玉山熊本熊卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "使用街口支付綁定熊本熊卡消費最高享6.5%現金回饋",
+      "note": "官方列為新活動預告，活動期間 2027/1/1~2027/3/31。"
+     }
+    }
+   ]
+  },
+  {
+   "id": "esun-ecard",
+   "issuer": "玉山銀行",
+   "name": "玉山數位 e 卡",
+   "networks": [],
+   "annualFee": "正卡年費 900 元、附卡免年費；首年免年費，次年起前一年度任消費一筆，或使用玉山帳戶自動扣繳卡費、帳單 e 化即免年費。",
+   "rewardCurrency": "玉山 e point（1 點＝1 元）",
+   "summary": "無實體卡，分輕時尚、寵生活兩版，指定通路最高 3%",
+   "officialUrl": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/e-card",
+   "notes": [
+    "不發行實體卡，核卡後在玉山 Wallet 開卡並綁定行動支付使用；同一人可同時申請兩個版本。",
+    "現行權益活動期間到 2026/12/31，官方頁尚未公告 2027 年權益。",
+    "另有環保、有機指定類別（里仁、棉花田、iRent、GoShare、WeMo 等）登錄最高 5%，加碼每期上限 250 點，本站未對應通路。",
+    "官方卡片頁未載明發卡國際組織。"
+   ],
+   "rewards": [
+    {
+     "id": "esun-ecard-general",
+     "title": "國內一般消費 0.5%",
+     "channels": [
+      "cat-general"
+     ],
+     "rate": 0.5,
+     "baseRate": 0.5,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "官方注意事項載明每期回饋無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "需同時申請帳單 e 化與玉山銀行臺幣帳戶自動扣繳卡費"
+     ],
+     "needRegistration": false,
+     "paymentNote": null,
+     "exclusions": "特店分期交易不享基本回饋。",
+     "audience": "condition",
+     "validFrom": "2026-07-01",
+     "validUntil": "2026-12-31",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/e-card",
+      "title": "玉山數位e卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "國內外一般消費享0.5%玉山e point回饋，需同時申請帳單e化及玉山銀行臺幣帳戶自動扣繳卡費。",
+      "note": "上限出自同頁注意事項「國內外一般消費享0.5%玉山e point回饋，每期回饋無上限」。活動期間 2026/7/1~2026/12/31，官方尚未公告 2027 年權益。"
+     }
+    },
+    {
+     "id": "esun-ecard-overseas",
+     "title": "國外一般消費 0.5%",
+     "channels": [
+      "cat-overseas"
+     ],
+     "rate": 0.5,
+     "baseRate": 0.5,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "官方注意事項載明每期回饋無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "需同時申請帳單 e 化與玉山銀行臺幣帳戶自動扣繳卡費",
+      "海外消費另有國外交易服務費，實際淨回饋需扣除"
+     ],
+     "needRegistration": false,
+     "paymentNote": null,
+     "exclusions": "特店分期交易不享基本回饋。",
+     "audience": "condition",
+     "validFrom": "2026-07-01",
+     "validUntil": "2026-12-31",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/e-card",
+      "title": "玉山數位e卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "國內外一般消費享0.5%玉山e point回饋，需同時申請帳單e化及玉山銀行臺幣帳戶自動扣繳卡費。",
+      "note": "上限出自同頁注意事項「國內外一般消費享0.5%玉山e point回饋，每期回饋無上限」。活動期間 2026/7/1~2026/12/31，官方尚未公告 2027 年權益。"
+     }
+    },
+    {
+     "id": "esun-ecard-fashion",
+     "title": "輕時尚版：指定百貨、美妝最高 3%",
+     "channels": [
+      "skm",
+      "feds",
+      "sogo",
+      "watsons",
+      "poya",
+      "cosmed"
+     ],
+     "rate": 3,
+     "baseRate": 0.5,
+     "cap": {
+      "type": "reward",
+      "amount": 250,
+      "period": "statement",
+      "text": "加碼 2.5% 部分每歸戶每期上限 250 點（約等於每期 1 萬元指定消費）"
+     },
+     "minSpend": null,
+     "requirements": [
+      "限輕時尚版卡片",
+      "需同時申請帳單 e 化與玉山銀行臺幣帳戶自動扣繳卡費"
+     ],
+     "needRegistration": false,
+     "paymentNote": "原則上只限實體門市，且須以玉山 Wallet（不含電子支付）、Apple Pay、Google Pay、Samsung Pay、Garmin Pay、Fitbit Pay 付款；例外是官方標明可用的 skm Pay、HAPPY GO Pay（遠百、SOGO）、屈臣氏官網與 App、寶雅線上購物與寶雅 Pay。",
+     "exclusions": "康是美不含線上購物；新光三越、遠百、SOGO 的網路購物未列入；門市不支援上述行動支付時不計。",
+     "audience": "condition",
+     "validFrom": "2026-07-01",
+     "validUntil": "2026-12-31",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/e-card",
+      "title": "玉山數位e卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "指定百貨/美妝通路消費最高享3%玉山e point回饋(含基本回饋0.5%+指定百貨/美妝加碼2.5%)。",
+      "note": "上限出自同頁「加碼2.5%歸戶每期回饋上限250點」；付款方式限制出自同頁注意事項。活動期間 2026/7/1~2026/12/31，官方尚未公告 2027 年權益。"
+     }
+    },
+    {
+     "id": "esun-ecard-life",
+     "title": "寵生活版：指定咖啡、支付最高 3%",
+     "channels": [
+      "louisa",
+      "starbucks"
+     ],
+     "rate": 3,
+     "baseRate": 0.5,
+     "cap": {
+      "type": "reward",
+      "amount": 250,
+      "period": "statement",
+      "text": "加碼 2.5% 部分每歸戶每期上限 250 點（約等於每期 1 萬元指定消費）"
+     },
+     "minSpend": null,
+     "requirements": [
+      "限寵生活版卡片",
+      "官方清單另含 cama、全盈+PAY、悠遊付、icash Pay",
+      "需同時申請帳單 e 化與玉山銀行臺幣帳戶自動扣繳卡費"
+     ],
+     "needRegistration": false,
+     "paymentNote": "咖啡通路原則上只限實體門市，且須以玉山 Wallet（不含電子支付）、Apple Pay、Google Pay、Samsung Pay、Garmin Pay、Fitbit Pay 付款；例外是官方標明可用的星巴克線上儲值、cama 官網與 cama pay。",
+     "exclusions": "只限開立該店發票的門市，百貨、車站、大賣場內的門市不適用；門市不支援上述行動支付時不計。",
+     "audience": "condition",
+     "validFrom": "2026-07-01",
+     "validUntil": "2026-12-31",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/e-card",
+      "title": "玉山數位e卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "指定咖啡/支付通路消費最高享3%玉山e point回饋(含基本回饋0.5%+指定咖啡/支付加碼2.5%)。",
+      "note": "上限出自同頁「加碼2.5%歸戶每期回饋上限250點」；門市與付款方式限制出自同頁注意事項。活動期間 2026/7/1~2026/12/31，官方尚未公告 2027 年權益。"
+     }
+    }
+   ]
+  }
+ ],
+ "newChannels": [
+  {
+   "id": "pi-wallet",
+   "name": "Pi 拍錢包付款",
+   "category": "cat-mobilepay",
+   "aliases": [
+    "Pi 拍錢包",
+    "Pi錢包",
+    "拍錢包"
+   ]
+  },
+  {
+   "id": "esun-kumamon-japan-stores",
+   "name": "玉山熊本熊卡指定日本商店（Suica 儲值、唐吉軻德、松本清、BicCamera、UNIQLO 等）",
+   "category": "cat-overseas",
+   "aliases": [
+    "熊本熊指定日本商店",
+    "日本指定商店"
+   ]
+  }
+ ],
+ "blockedHosts": [
+  "event.esunbank.com.tw"
+ ],
+ "researchNotes": "全部資料於 2026-12-23 以無頭瀏覽器讀取 www.esunbank.com 各卡官方介紹頁（含頁面內收合的注意事項與常見問題），未使用任何比較網站內容。玉山活動專屬網域 event.esunbank.com.tw 被網路政策擋下，因此各卡專屬活動頁、非一般消費公告與登錄頁未能讀取，相關細節以卡片介紹頁為準。Unicard 的 2026 下半年與 2027 上半年百大指定消費清單不同，方案回饋分成兩期各三筆；一般消費等條件不變的延長活動則以單筆呈現到延長後的期限。未收錄：玉山 Only 卡（官方標示 2026/1/1 起停止申辦）、家樂福聯名卡（官方標示聯名合約 2025/8/30 屆期不續約、已停發）。Pi 拍錢包信用卡官方頁未載明年費，數位 e 卡官方頁未載明發卡組織，皆未臆測。各卡限時加碼活動（中油滿額、餐飲加碼、新戶禮、旅遊滿額禮等）多於 2026/12/31 到期且需限量登錄，未逐一收錄。 【查核】2026-12-23 另以無頭瀏覽器重新讀取五張卡的官方介紹頁（含收合的注意事項與常見問題），27 筆的回饋率、上限、期間與引句逐筆比對一致；查核修正集中在通路對應（移除 UNIQLO、台塑加油兩個過寬的對應，補上 Apple 直營店與外送平台）、數位 e 卡的付款方式限制與上限、以及若干排除條件。",
+ "verified": true,
+ "polished": false
+}

@@ -1,5 +1,5 @@
 # 選用：若改用 GitHub Pages 代管，到 repo 的 Settings → Pages 把 Source 設為「GitHub Actions」即可。
-# 每天台灣時間 06:20 重新建置一次，讓「到期清單」與首頁統計保持最新。
+# 每天台灣時間 06:20 重新建置一次（在每日新鮮度檢查之後），過期優惠自動下架、「到期清單」與統計保持最新。
 name: Deploy to GitHub Pages
 on:
   push:
@@ -24,6 +24,9 @@ jobs:
           node-version: 22
       - id: pages
         uses: actions/configure-pages@v5
+      # 依當天日期重新合併資料：過期的優惠在這一步被剔除
+      - run: node scripts/merge-research.mjs
+      - run: node scripts/validate-site-data.mjs
       - run: node --test tests/*.test.mjs
       - run: node build.mjs
         env:

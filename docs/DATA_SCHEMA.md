@@ -1,4 +1,6 @@
-# 省錢羅盤｜資料規格（research 檔）
+# 省錢羅盤｜資料規格
+
+> 目前資料的唯一來源是 `data/catalog/<領域>.json`，格式與本文件描述的 research 檔相同，另多兩個檔案層級的欄位：`verified`（false 代表整份未經獨立查核，合併時信心降一級）與 `polished`。驗證指令：`npm run validate`。下文提到的 `data/research/` 是首次建站時的原始紀錄。更新流程見 [AUTO_UPDATE.md](AUTO_UPDATE.md)。
 
 所有研究檔放在 `data/research/<key>.json`，查核後另存 `data/research/<key>.verified.json`。
 寫完一定要執行 `node scripts/validate-research.mjs <檔案>`，通過才算完成。

@@ -1,0 +1,19 @@
+{
+  "about": "人工覆寫層。只用來收窄適用範圍：把條款已寫明排除的通路補成 excludeChannels，或把「限可使用該支付的通路」的優惠從全類別改成確定可用的通路。每筆都要寫理由；資料重新蒐集並整理後，若原始資料已含相同設定即可移除。",
+  "rewards": {
+    "cathay-cube-general-2026": { "excludeChannels": ["cat-convenience", "pxmart"], "reason": "排除條款載明不含超商、全聯／大全聯" },
+    "cathay-cube-flat-general-2026": { "excludeChannels": ["cat-convenience", "pxmart"], "reason": "排除條款載明一般消費排除超商、全聯" },
+    "cathay-cube-general-2027h1": { "excludeChannels": ["cat-convenience", "pxmart"], "reason": "排除條款載明不含超商、全聯／大全聯" },
+    "cathay-cube-flat-general-2027h1": { "excludeChannels": ["cat-convenience", "pxmart"], "reason": "排除條款載明一般消費排除超商、全聯" },
+    "ctbc-linepay-general": { "excludeChannels": ["cat-convenience"], "reason": "中國信託不回饋交易項目含四大超商一般刷卡（同一份清單，見 ALL ME 卡排除條款）" },
+    "ctbc-allme-general": { "excludeChannels": ["cat-convenience"], "reason": "排除條款載明四大超商一般刷卡屬不回饋項目" },
+    "ctbc-foodpanda-general": { "excludeChannels": ["cat-convenience"], "reason": "中國信託不回饋交易項目含四大超商一般刷卡（同一份清單）" },
+    "ctbc-cpc-general": { "excludeChannels": ["cat-convenience"], "reason": "中國信託不回饋交易項目含四大超商一般刷卡（同一份清單）" },
+    "esun-unicard-general": { "excludeChannels": ["cat-convenience", "pxmart"], "reason": "排除條款載明不含四大超商、全聯交易" },
+    "esun-pi-general": { "excludeChannels": ["cat-convenience", "pxmart"], "reason": "排除條款載明不含四大超商、全聯交易" },
+    "esun-pi-tier-10k": { "excludeChannels": ["cat-convenience", "pxmart"], "reason": "排除條款載明不含四大超商、全聯交易" },
+    "esun-pi-tier-30k": { "excludeChannels": ["cat-convenience", "pxmart"], "reason": "排除條款載明不含四大超商、全聯交易" },
+    "icash-pay-sunday-7": { "channels": ["seven-eleven", "cosmed", "starbucks"], "reason": "官方條件為「限可使用 icash Pay 的通路」且只限週日；掛在全類別會被套到不能用 icash Pay 的商店，改列本站已收錄、確定可用 icash Pay 的統一集團通路" },
+    "easy-wallet-xmas-2": { "channels": ["cat-convenience"], "reason": "官方條件為悠遊付錢包／帳戶扣款，只在可使用悠遊付的通路成立；掛在全類別會被套到不能用悠遊付的商店，改列確定可用的四大超商" }
+  }
+}

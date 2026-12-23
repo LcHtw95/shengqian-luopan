@@ -12,6 +12,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: node scripts/validate-research.mjs data/catalog/*.json
+      - run: node scripts/merge-research.mjs
       - run: node --test tests/*.test.mjs
       - run: node scripts/validate-site-data.mjs
       - run: node build.mjs

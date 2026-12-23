@@ -1,0 +1,1231 @@
+{
+ "https://activity.ubot.com.tw/2026JiHoCard/domestic.htm": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://activity.ubot.com.tw/2026JiHoCard/japan.htm": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://activity.ubot.com.tw/2026LaiDianCard/index.htm": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWAY.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 21097,
+  "watch": "hash",
+  "hash": "f0038fe686f31d8aede8"
+ },
+ "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWHO.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 8887,
+  "watch": "hash",
+  "hash": "1fadc870dee6036fd0ad"
+ },
+ "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcard.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 27669,
+  "watch": "hash",
+  "hash": "2f7b1533cb7669d3cfc4"
+ },
+ "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcardJCB.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 17437,
+  "watch": "hash",
+  "hash": "bcbb0d58c47da165432c"
+ },
+ "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/dual-currency-card.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 20295,
+  "watch": "hash",
+  "hash": "5f055b93bfc14d35c888"
+ },
+ "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/insurance-card.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 28802,
+  "watch": "hash",
+  "hash": "de6806e5b056abbb8362"
+ },
+ "https://buy.line.me/u/partner/4321335": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://card.firstbank.com.tw/sites/card/zh_TW/1565690685937": {
+  "status": 403,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://dawho.tw/about/memberloyalty/": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://dawho.tw/hot/2026h2dawhoplus/": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://dawho.tw/hot/2026h2offer/": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://famipoint-marketing.family.com.tw/qa/": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://help.netflix.com/en/node/123279": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://help.shopee.tw/portal/4/article/79775": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://help.shopee.tw/portal/4/article/79782": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://help.shopee.tw/portal/4/article/79927": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://help2.line.me/tw_line_shopping/web/sp?contentId=50005542&lang=zh-Hant&country=TW": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://law.fsc.gov.tw/LawContent.aspx?id=GL001164": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://law.fsc.gov.tw/LawContent.aspx?id=GL002600": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=G0380055": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=G0340078&flno=2-1": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=G0340078&flno=2-2": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=G0380001&flno=47-1": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://mkt.jkopay.com/en/event/jkopayment": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://online.carrefour.com.tw/en/faq/?type=member": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://pages.tw.coupang.com/f/533": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://paytax.nat.gov.tw/mtax/Documentation.aspx?CATALOG=EB.SE.mTax.Dictionary": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://paytax.nat.gov.tw/mtax/Documentation.aspx?CATALOG=EB.SE.mTax.Operation": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://richart.tw/TSDIB_RichartWeb/discount/discount-details?discount=40": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 7977,
+  "watch": "hash",
+  "hash": "31f0e6cb5ee2958fee41"
+ },
+ "https://shop.cosmed.com.tw/Article/Detail/111309": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://support.claude.com/en/articles/8325606-what-is-the-pro-plan": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 5339,
+  "watch": "hash",
+  "hash": "f7b8fc981c0613dc79ca"
+ },
+ "https://support.google.com/youtube/answer/15976004?hl=zh-Hant": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://support.google.com/youtube/answer/7507349?hl=zh-Hant": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://support.shopback.com.tw/hc/zh-tw/articles/360039163074": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://support.shopback.com.tw/hc/zh-tw/articles/360039163614": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://tpctax.gov.taipei/News_Content.aspx?n=849C10320042D04E&sms=031BCF595120AABC&s=F846016E9E9CEC12": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://twse-regulation.twse.com.tw/TW/law/DOC01.aspx?FLCODE=FL007304&FLNO=94": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://web.piapp.com.tw/2612p24/": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://web.piapp.com.tw/pcoin/": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.7-11.com.tw/openpoint_event1/22_exchange/index.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 848,
+  "watch": "hash",
+  "hash": "2c895607f27daacc0dee"
+ },
+ "https://www.7-11.com.tw/service/Pay.aspx": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 6759,
+  "watch": "hash",
+  "hash": "6278eca9ebac482e7bfe"
+ },
+ "https://www.agoda.com/zh-tw/info/termsofuse.html": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.bankee.com.tw/deposit.html": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.bankee.com.tw/event/adDepo/index.html": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.bankee.com.tw/kh_circle.html": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.bli.gov.tw/0108501.html": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.booking.com/genius.zh-tw.html": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.books.com.tw/activity/vip/": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 62,
+  "watch": "date-only"
+ },
+ "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube-list": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 66,
+  "watch": "date-only"
+ },
+ "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube-list?tab=tab2": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 66,
+  "watch": "date-only"
+ },
+ "https://www.cathaybk.com.tw/cathaybk/personal/campaigns/ebanking/secmission/": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 8525,
+  "watch": "hash",
+  "hash": "bb57829cfd0ccabfa9b0"
+ },
+ "https://www.cathaybk.com.tw/cathaybk/personal/product/deposit/rate/": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 7822,
+  "watch": "hash",
+  "hash": "9a6ae76cc28eea6cc32e"
+ },
+ "https://www.cbc.gov.tw/public/data/OpenData/Rate.csv": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 285958,
+  "watch": "hash",
+  "hash": "d04d49baa5fcffbfa73e"
+ },
+ "https://www.cbc.gov.tw/tw/cp-302-197347-b0c83-1.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 7101,
+  "watch": "hash",
+  "hash": "f8b16e3b463332f88694"
+ },
+ "https://www.cbc.gov.tw/tw/lp-370-1.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 3598,
+  "watch": "hash",
+  "hash": "36ef40d9c97553feed74"
+ },
+ "https://www.cdic.gov.tw/main_ch/docdetail.aspx?uid=33&pid=8&docid=9": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 3141,
+  "watch": "date-only"
+ },
+ "https://www.cdic.gov.tw/main_deposit/faq.aspx?uid=59&pid=59": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 9869,
+  "watch": "date-only"
+ },
+ "https://www.cht.com.tw/home/cht/-/media/web/pdf/bill/calles-payway/8/internet-instructions.pdf?sc_lang=zh-tw": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.cht.com.tw/home/consumer/member/payandbill": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.cht.com.tw/zh-tw/home/cht/bill/autopay": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.costco.com.tw/CustomerServiceFAQExecutiveMembership2": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.costco.com.tw/member-privileges-conditions": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.costco.com.tw/newspage20240307": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.cpc.com.tw/News_Content.aspx?n=30&s=112364": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.cpc.com.tw/cp.aspx?n=3421": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.ctbcbank.com/content/dam/cdn/long/creditcard/foodpanda/index.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 1047,
+  "watch": "hash",
+  "hash": "a8b71ff664b00646d678"
+ },
+ "https://www.ctbcbank.com/content/dam/cdn/long/creditcard/foodpanda/rewards.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 4308,
+  "watch": "hash",
+  "hash": "4c1bdbcfbb7f0f965a19"
+ },
+ "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/ALLME/index.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 2760,
+  "watch": "hash",
+  "hash": "443be5f69262ca7624f0"
+ },
+ "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/ALLME/promotions.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 3739,
+  "watch": "hash",
+  "hash": "12f35fe6e1c8e31a25e9"
+ },
+ "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/CPC/index.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 6335,
+  "watch": "hash",
+  "hash": "3096203f5fc49c07f590"
+ },
+ "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/CPC/primer.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 953,
+  "watch": "hash",
+  "hash": "b5d6f81359cd9ceb6a28"
+ },
+ "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/CPC/share-article-01.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 1981,
+  "watch": "hash",
+  "hash": "5079fab99bab53e1dd5f"
+ },
+ "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/LINEPay/index.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 2162,
+  "watch": "hash",
+  "hash": "3eba73e947310efbd749"
+ },
+ "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/LINEPay/notice.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 4987,
+  "watch": "hash",
+  "hash": "f12a3b7f4761eba9a6ba"
+ },
+ "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index/C_uniopen.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 21933,
+  "watch": "hash",
+  "hash": "e8ba274e9b4b64af9d04"
+ },
+ "https://www.dbs.com.tw/personal-zh/cards/dbs_eco/index.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 15894,
+  "watch": "hash",
+  "hash": "253e798371362b04658c"
+ },
+ "https://www.easycard.com.tw/easycard?cls=1682492497&id=1683186954": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 2111,
+  "watch": "hash",
+  "hash": "031b1ab6367b246c9a16"
+ },
+ "https://www.easycard.com.tw/easycard?cls=1736413647&id=1736753390": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 1378,
+  "watch": "hash",
+  "hash": "a49191ba280762a946b8"
+ },
+ "https://www.easycard.com.tw/easycards?cls=1560149426": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 3467,
+  "watch": "hash",
+  "hash": "8ea23dd18ae2159b1f4e"
+ },
+ "https://www.easycard.com.tw/offer?cls=1506473490,1506473503,1508721809,1508721884,&id=1797731722": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 3183,
+  "watch": "hash",
+  "hash": "a7ef5edef5656c424f0e"
+ },
+ "https://www.esunbank.com/zh-tw/about/faq/content?q=credit_card%2F018": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 1550,
+  "watch": "hash",
+  "hash": "e7df18b9521e2e1c94fb"
+ },
+ "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/e-card": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 6857,
+  "watch": "hash",
+  "hash": "63a25ec0df3be1e77a4c"
+ },
+ "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/kumamon_card": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 38064,
+  "watch": "hash",
+  "hash": "553402df5101909aa6aa"
+ },
+ "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/u-bear": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 25978,
+  "watch": "hash",
+  "hash": "783f8bedafe0bffb0e52"
+ },
+ "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/unicard": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 46726,
+  "watch": "hash",
+  "hash": "3af74e5fe6c15a3d3b18"
+ },
+ "https://www.esunbank.com/zh-tw/personal/credit-card/intro/co-branded-card/pi-card": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 24469,
+  "watch": "hash",
+  "hash": "08faf495dea78b9e3ca2"
+ },
+ "https://www.esunbank.com/zh-tw/personal/credit-card/loan/insurance": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 15488,
+  "watch": "hash",
+  "hash": "715f2ff3764678d7eda0"
+ },
+ "https://www.etax.nat.gov.tw/etwmain/online-service/file-e-tax-payment-service/credit-card": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.etax.nat.gov.tw/etwmain/tax-info/understanding/tax-knowledge/rMpwNwB": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.etax.nat.gov.tw/etwmain/tax-info/understanding/tax-knowledge/rwG2M1N": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.etax.nat.gov.tw/etwmain/tax-info/understanding/tax-q-and-a/national/individual-income-tax/exemption-scope/filling/DP95za": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.etax.nat.gov.tw/etwmain/tax-info/understanding/tax-q-and-a/national/individual-income-tax/taxation-scope/which-income/YmDoYM2": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.etax.nat.gov.tw/etwmain/tax-info/understanding/tax-saving-manual/national/individual-income-tax/gLA3Vax": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.family.com.tw/Marketing/fami_member/famipay.html": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.feib.com.tw/upload/creditcard/HappyCardRed/index.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 13943,
+  "watch": "hash",
+  "hash": "cf9f3ee85fec95a79b91"
+ },
+ "https://www.feib.com.tw/upload/creditcard/YACard/page2.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 5572,
+  "watch": "hash",
+  "hash": "b90d6e6892df7579589c"
+ },
+ "https://www.feib.com.tw/upload/creditcard/YACard/page4.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 2160,
+  "watch": "hash",
+  "hash": "6e115a30d983a3c18a90"
+ },
+ "https://www.firstbank.com.tw/sites/fcb/touch/zh_TW/1565709822909": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 212,
+  "watch": "date-only"
+ },
+ "https://www.firstbank.com.tw/sites/fcb/touch/zh_TW/1565714654982": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 212,
+  "watch": "date-only"
+ },
+ "https://www.foodpanda.com.tw/contents/subscription-faq": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.foodpanda.com.tw/contents/subscription-terms": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.fsc.gov.tw/ch/home.jsp?id=96&parentpath=0%2C2&mcustomize=news_view.jsp&dataserno=201908020002&dtable=News": {
+  "status": 403,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.fsc.gov.tw/ch/home.jsp?id=96&parentpath=0%2C2&mcustomize=news_view.jsp&dataserno=202609030001&dtable=News": {
+  "status": 403,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.fubon.com/banking/Personal/credit_card/all_card/momo/momo.htm": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 29447,
+  "watch": "hash",
+  "hash": "2806124470258fa0b411"
+ },
+ "https://www.fubon.com/banking/event/deposit/FubonDSAPromotion/index.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 10555,
+  "watch": "hash",
+  "hash": "d25bc6c2628b0066b082"
+ },
+ "https://www.fubon.com/banking/personal/credit_card/all_card/costco/costco.htm": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 36266,
+  "watch": "hash",
+  "hash": "40e8b2966c1686ce2187"
+ },
+ "https://www.fubon.com/banking/personal/credit_card/all_card/insurance/insurance.htm": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 12681,
+  "watch": "hash",
+  "hash": "34b80f8cdda5aca7d52a"
+ },
+ "https://www.fubon.com/banking/personal/credit_card/all_card/momo/momo.htm": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 29447,
+  "watch": "hash",
+  "hash": "2806124470258fa0b411"
+ },
+ "https://www.fubon.com/banking/personal/credit_card/all_card/omiyage/omiyage.htm": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 44219,
+  "watch": "hash",
+  "hash": "6490bcfe14573583f6b5"
+ },
+ "https://www.fubon.com/banking/personal/credit_card/all_card/openpossible/openpossible.htm": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 24131,
+  "watch": "hash",
+  "hash": "f306f7924e1ea8f9005b"
+ },
+ "https://www.happygocard.com.tw/official/FAQD4983.html": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.hncb.com.tw/wps/portal/HNCB/card/introduce/cash_feedback_card/card_i_shopping": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 21047,
+  "watch": "date-only"
+ },
+ "https://www.hncb.com.tw/wps/portal/HNCB/card/introduce/cash_feedback_card/card_rich_plus": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 17672,
+  "watch": "hash",
+  "hash": "2f6b011da5c8f7759c78"
+ },
+ "https://www.hncb.com.tw/wps/wcm/connect/30403cc6-14f1-42d7-a429-dc99f23e3a4a/115%E5%B9%B4%E5%BA%A6%E5%8F%B0%E5%B9%A3SnY%E6%95%B8%E4%BD%8D%E5%B8%B3%E6%88%B6%E5%84%AA%E6%83%A0%E6%B4%BB%E5%8B%95%E8%BE%A6%E6%B3%95(%E6%96%B0).pdf?MOD=AJPERES&CONVERT_TO=url&CACHEID=ROOTWORKSPACE-30403cc6-14f1-42d7-a429-dc99f23e3a4a-pHJxCPo": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 74073,
+  "watch": "hash",
+  "hash": "38651527ef12dfc6ea57"
+ },
+ "https://www.hncb.com.tw/wps/wcm/connect/551b296b-76db-4a75-9ca2-6947cc496c24/%E9%99%84%E4%BB%B6%E4%B8%80%E3%80%81116%E5%B9%B4%E5%BA%A6%E5%8F%B0%E5%B9%A3SnY%E6%95%B8%E4%BD%8D%E5%B8%B3%E6%88%B6%E5%84%AA%E6%83%A0%E6%B4%BB%E5%8B%95%E8%BE%A6%E6%B3%95.pdf?MOD=AJPERES&CONVERT_TO=url&CACHEID=ROOTWORKSPACE-551b296b-76db-4a75-9ca2-6947cc496c24-q7KoZEl": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 88126,
+  "watch": "hash",
+  "hash": "e3a1ccf1bb1caec88f18"
+ },
+ "https://www.hsbc.com.tw/content/dam/hsbc/tw/docs/credit-cards/live-plus/cashback-cash-points-method.pdf": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 157336,
+  "watch": "hash",
+  "hash": "1b2a29d26fe32d81bbdf"
+ },
+ "https://www.hsbc.com.tw/credit-cards/products/cashback-signature/": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 12221,
+  "watch": "hash",
+  "hash": "27401b7fa7fede2f45f9"
+ },
+ "https://www.hsbc.com.tw/credit-cards/products/cashback-titanium/": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 18517,
+  "watch": "hash",
+  "hash": "aff6dd8be5a572a995e9"
+ },
+ "https://www.hsbc.com.tw/credit-cards/products/liveplus/": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 11260,
+  "watch": "hash",
+  "hash": "17f87ee5a5feba2fb16f"
+ },
+ "https://www.icashpay.com.tw/Activity/Detail/2271": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 2749,
+  "watch": "hash",
+  "hash": "19fa9db257fabab6736d"
+ },
+ "https://www.icashpay.com.tw/Activity/Detail/2292": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 4617,
+  "watch": "hash",
+  "hash": "e48f3ff66bedd7504653"
+ },
+ "https://www.icashpay.com.tw/Activity/Detail/2316": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 3222,
+  "watch": "hash",
+  "hash": "043577ed87c257262b5c"
+ },
+ "https://www.icashpay.com.tw/Points": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 2015,
+  "watch": "hash",
+  "hash": "e50788528b234ab29c61"
+ },
+ "https://www.icashpay.com.tw/advertMessage/view/id/2356": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 711,
+  "watch": "date-only"
+ },
+ "https://www.icashpay.com.tw/icash2-card-auto-addcash": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 2965,
+  "watch": "hash",
+  "hash": "8fa17678f7ecb0ad08c1"
+ },
+ "https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 8024,
+  "watch": "hash",
+  "hash": "d4708a20654ddce8e3d3"
+ },
+ "https://www.kgibank.com.tw/zh-tw/personal/credit-card/list/more-buy-credit-card": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 6001,
+  "watch": "hash",
+  "hash": "14aca65d411ddadaf57e"
+ },
+ "https://www.kkday.com/static/zh-tw/about/points.html": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.kkday.com/zh-tw/blog/237764/kkday-membership-rewards": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.klook.com/zh-TW/klookcash/landing/": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.linebank.com.tw/board-rate": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 352,
+  "watch": "date-only"
+ },
+ "https://www.linebank.com.tw/deposit/pocket-account": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 2400,
+  "watch": "date-only"
+ },
+ "https://www.linebank.com.tw/payment/debitcard": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 4090,
+  "watch": "date-only"
+ },
+ "https://www.mcdonalds.com/tw/zh-tw/digital/mcdapp/faq.html": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.mcdonalds.com/tw/zh-tw/digital/mcdappreward.html": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.megabank.com.tw/personal/credit-card/card/overview/mega-one": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 8350,
+  "watch": "hash",
+  "hash": "c6c9aa81479d7723ac4e"
+ },
+ "https://www.megabank.com.tw/personal/credit-card/card/overview/young": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 10491,
+  "watch": "hash",
+  "hash": "e6ab49b9acbca6e074d1"
+ },
+ "https://www.megabank.com.tw/personal/savings/deposit-service/rate/twd-rate": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 4210,
+  "watch": "hash",
+  "hash": "946d758017dfa64824a1"
+ },
+ "https://www.megabank.com.tw/personal/savings/deposit-service/rate/twd-rate/project-deposit-rate": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 6265,
+  "watch": "hash",
+  "hash": "a247c551e609b75d50dc"
+ },
+ "https://www.mof.gov.tw/multiplehtml/384fb3077bb349ea973e7fc6f13b6974": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.mol.gov.tw/announcement/2099/45232/": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.momoshop.com.tw/edm/cmmedm.jsp?lpn=O3VBEwen2rZ&n=1": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1186": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 3772,
+  "watch": "hash",
+  "hash": "40a2f3584b24c6151233"
+ },
+ "https://www.nhi.gov.tw/ch/cp-4516-74b0f-2613-1.html": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.ntbt.gov.tw/singlehtml/19a350a4e0824eb98568d8880555a328?cntId=cac534ead53f488eaf0d8d6925a2d24e": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.ntbt.gov.tw/singlehtml/41ae3594197f4f69b47753ce08188516?cntId=f7a74dff00ec4046b323f63750ce54a2": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.o-bank.com/retail/debit/cardmain_new": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 22863,
+  "watch": "hash",
+  "hash": "5bdf33f588f9cd964247"
+ },
+ "https://www.o-bank.com/web/Event/CM_108022801/index.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 34852,
+  "watch": "hash",
+  "hash": "a647803fde0f1de08287"
+ },
+ "https://www.o-bank.com/zh-tw/retail/cm/ratemain/cm-deprate": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 6406,
+  "watch": "hash",
+  "hash": "d4e146d40a02d06e5b1e"
+ },
+ "https://www.openpoint.com.tw/cdn/QA.html": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.openpoint.com.tw/cdn/point_notice.html": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.pluspay.com.tw/Instructions/Points": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.poya.com.tw/member/member-benefits": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.pxmart.com.tw/campaign/pxpay-card/2026%20%20%E5%85%A8%E8%81%AF%20%E9%80%B1%E4%B8%89%20%E7%8E%89%E5%B1%B1%E6%97%A5": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 2356,
+  "watch": "hash",
+  "hash": "85e8b5fea64e2a22d11b"
+ },
+ "https://www.pxmart.com.tw/campaign/pxpay-card/2026Q4%E5%85%A8%E8%81%AF%E5%8D%A1%E5%8F%8B%E6%97%A5%20PX%20Pay.%E5%85%A8%E6%94%AF%E4%BB%98%20%E9%80%B1%E5%85%AD%E6%97%A5%E6%B6%88%E8%B2%BB%E6%9C%80%E9%AB%983%25%E6%B4%BB%E5%8B%95": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 3132,
+  "watch": "hash",
+  "hash": "dd663ea80c81e323ff23"
+ },
+ "https://www.pxmart.com.tw/customer-service/card/terms": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 17477,
+  "watch": "hash",
+  "hash": "2d9b02d164a2b1a2d4a7"
+ },
+ "https://www.rakuten-bank.com.tw/portal/campaign/time-deposit": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 21,
+  "watch": "date-only"
+ },
+ "https://www.rakuten-bank.com.tw/portal/product/interest": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 21,
+  "watch": "date-only"
+ },
+ "https://www.sc.com/tw/credit-cards/signature-card/": {
+  "status": 403,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.sc.com/tw/save/justone/": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 4470,
+  "watch": "hash",
+  "hash": "22265e8c9c4d5a6039dd"
+ },
+ "https://www.skm.com.tw/MemberPay": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.skm.com.tw/MemberVIP": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.spotify.com/tw/family/": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.spotify.com/tw/premium/": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.starbucks.com.tw/faq/msr_1.jspx": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.taipower.com.tw/2289/2323/2324/7626/": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.taipower.com.tw/2289/2558/2705/22983/normalPost": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg008/card001/": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 13081,
+  "watch": "hash",
+  "hash": "73aea3af7a7a0d6f824c"
+ },
+ "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg038/card001/": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 33568,
+  "watch": "hash",
+  "hash": "d2be46c7f0ab4d5e27f3"
+ },
+ "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg047/card001/": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 35553,
+  "watch": "hash",
+  "hash": "fff15676ded383e19327"
+ },
+ "https://www.taishinbank.com.tw/TSB/personal/credit/intro/rights/notice/-00001": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 4627,
+  "watch": "hash",
+  "hash": "30e6adab2bd710879462"
+ },
+ "https://www.tcb-bank.com.tw/personal-banking/credit-card/intro/overview/icash-kanahei": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 5082,
+  "watch": "hash",
+  "hash": "d58ad0d3e1100ea35a58"
+ },
+ "https://www.tcb-bank.com.tw/personal-banking/credit-card/intro/overview/kanahei": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 6509,
+  "watch": "hash",
+  "hash": "0f36fca409da7d1fadc1"
+ },
+ "https://www.tcb-bank.com.tw/personal-banking/deposit-exchange/twd-services/digital-demand-deposit/promotion-01": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 3931,
+  "watch": "hash",
+  "hash": "477cde388aa5dde90019"
+ },
+ "https://www.tdcc.com.tw/portal/zh/news/content/4028c0b396fc8f5901971b11657b003d": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.tdcc.com.tw/portal/zh/news/content/4028c0b396fc8f590197c014ede200df": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.thsrc.com.tw/ArticleContent/49a66775-e16b-48cc-865a-63649d37634a": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.thsrc.com.tw/ArticleContent/7039d17d-1463-4c14-ad93-4d491dedcad5": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.thsrc.com.tw/ArticleContent/caa6fac8-b875-4ad6-b1e6-96c2902d12a6": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.twse.com.tw/zh/products/system/ftfa-trading.html": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.uber.com/tw/zh-tw/blog/uber-one-benefits-update-2026/": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.water.gov.tw/ebill": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.watsons.com.tw/member-benefits": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.watsons.com.tw/member-point": {
+  "status": 0,
+  "checkedAt": "2026-12-24",
+  "failCount": 1
+ },
+ "https://www.yuantabank.com.tw/bank/creditCard/creditCard/in.do?id=275bac7b2e000004dddb": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 7551,
+  "watch": "hash",
+  "hash": "5c5abfe1a38b21735220"
+ },
+ "https://www.yuantabank.com.tw/bankwebIMG/event/Bank_Act2026/savingrewards/index.html": {
+  "status": 200,
+  "checkedAt": "2026-12-24",
+  "failCount": 0,
+  "len": 4440,
+  "watch": "hash",
+  "hash": "75354d32d2c231b1d9aa"
+ }
+}

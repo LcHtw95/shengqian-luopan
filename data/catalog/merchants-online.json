@@ -1,0 +1,1203 @@
+{
+ "kind": "merchants",
+ "merchants": [
+  {
+   "channelId": "momo",
+   "program": "momo 購物網的回饋以「mo 幣」為主：1 mo 幣可折 1 元，各檔活動發的 mo 幣效期不同，到期自動失效。另有品牌加碼用的「mo 點」，只能在 momo 購物網折抵。",
+   "ownPay": "富邦 momo 聯名卡（店內消費回饋 mo 幣）；momo 本身沒有獨立的電子支付。",
+   "tips": [
+    {
+     "text": "先分清楚 mo 幣和 mo 點：兩者都是 1 點折 1 元，但 mo 幣可到外部合作通路兌換使用，mo 點只能在 momo 購物網折抵。活動頁寫的是哪一種，決定了你能用的地方。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.fubon.com/banking/Personal/credit_card/all_card/momo/momo.htm",
+      "title": "momo卡－台北富邦銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "mo幣：1 點＝1 元，可在 momo 購物網折抵，也可於外部合作通路兌幣使用。"
+     }
+    },
+    {
+     "text": "刷 momo 聯名卡在 momo 通路最高回饋 3% mo 幣（官方活動期間 2026/7/1～12/31）。每期帳單有回饋上限，正附卡合併計算：2026 年 10 月～2027 年 1 月結帳帳單的上限為 2,000 mo 幣（先前為 1,000 mo 幣）。大額採購可分散到不同帳單期。momo 旅遊商品只算一般消費 1%；精選品牌加碼活動則註明分期訂單不計回饋。",
+     "validFrom": "2026-07-01",
+     "validUntil": "2026-12-31",
+     "source": {
+      "url": "https://www.fubon.com/banking/Personal/credit_card/all_card/momo/momo.htm",
+      "title": "momo卡－台北富邦銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "係正附卡合併計算，自2026年10月結帳帳單起歸戶每期帳單回饋上限2,000 mo幣",
+      "note": "親讀頁面：3% 權益所屬活動期間為 2026/7/1～2026/12/31；上限 2,000 mo 幣適用 2026 年 10 月～2027 年 1 月結帳帳單。2027 年起的權益頁面尚未公告，屆時需重新查核。「不計分期訂單」出自同頁精選品牌活動的說明。"
+     }
+    },
+    {
+     "text": "mo 幣不是所有商品都能折：旅遊商品、點數卡類商品與結帳頁未標示可用者不適用。取消或退貨完成後，折抵掉的 mo 幣會自動退回帳戶，但多數活動條款寫明效期不再往後延，快到期的 mo 幣要優先用掉。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.momoshop.com.tw/edm/cmmedm.jsp?lpn=O3VBEwen2rZ&n=1",
+      "title": "momo幣使用說明－momo購物網",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。退回時若 mo 幣已過期的處理方式，官方不同頁面說法不一（有的寫效期不遞延，有的寫提供一次 10 天展延的 mo 點），請以會員中心顯示為準。"
+     }
+    }
+   ],
+   "stacking": [
+    "步驟 1：先到會員中心確認 mo 幣餘額與到期日，結帳時從快到期的 mo 幣開始折抵。",
+    "步驟 2：momo 沒有自有電子支付，直接選信用卡結帳；部分回饋活動不計分期訂單，選分期前先看活動條款。",
+    "步驟 3：信用卡選 momo 通路有加碼的卡（聯名卡或指定網購卡），留意每期回饋上限。",
+    "步驟 4：若要走導購平台，需從導購平台點進 momo 再下單；導購回饋與 momo 站內活動能否併用，以導購平台當檔說明為準。"
+   ]
+  },
+  {
+   "channelId": "shopee",
+   "program": "蝦皮的回饋點數是「蝦幣」：1 蝦幣折 1 元，效期約 3 個月（從獲得的次月起算），可折抵部分訂單金額或兌換優惠券。運費優惠分為免運活動與「運費抵用券」。",
+   "ownPay": "蝦皮錢包（回饋細節請以蝦皮 App 內的說明為準）。",
+   "tips": [
+    {
+     "text": "蝦幣折抵有比例上限：一般日單筆訂單最多折 25%，每月 1 號與 25 號提高到 50%（促銷組合與電子票券除外），且每 24 小時最多用 2,000 蝦幣。手上蝦幣多的人，把大單排在 1 號或 25 號最划算。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://help.shopee.tw/portal/4/article/79927",
+      "title": "[蝦幣相關] 什麼是蝦幣，我該如何使用／折抵蝦幣？以及是否有折抵上限？－蝦皮幫助中心",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    },
+    {
+     "text": "蝦幣以月為單位到期：當月拿到的蝦幣，一律在 3 個月後的月底失效（例如 8 月獲得，11/30 到期）。可在 App「我的 → 我的蝦幣」查到期日。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://help.shopee.tw/portal/4/article/79775",
+      "title": "[蝦幣相關] 我的蝦幣使用期限何時到期？哪裡可以查看蝦幣狀態？－蝦皮幫助中心",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    },
+    {
+     "text": "運費抵用券每次結帳只能用 1 張（單張最多可涵蓋 3 個不同賣場的訂單），而且要在結帳當下選用，結帳完成後不能補用。免運門檻是以扣掉賣場優惠券與商品折扣後的金額計算，門檻金額會調整，下單前以結帳頁顯示為準。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://help.shopee.tw/portal/4/article/79782",
+      "title": "[運費優惠] 如何使用運費抵用券？為什麼無法使用？－蝦皮幫助中心",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。各物流的免運門檻金額會不定期調整，故未收錄具體金額。"
+     }
+    }
+   ],
+   "stacking": [
+    "步驟 1：先領賣場／商城優惠券與運費抵用券（每次結帳限 1 張），並確認折扣後金額仍達免運門檻。",
+    "步驟 2：結帳時開啟蝦幣折抵（一般日上限 25%，1 號與 25 號 50%）。",
+    "步驟 3：付款選有蝦皮／網購加碼的信用卡；用蝦皮錢包或其他支付前，先確認該卡是否仍計回饋。",
+    "步驟 4：走導購平台時，必須從導購平台跳轉進蝦皮後直接下單，不要從直播或短影音連結進入。"
+   ]
+  },
+  {
+   "channelId": "pchome",
+   "program": "PChome 24h 購物的點數是「P 幣」，1 P 幣折 1 元。P 幣的效期依發放來源與活動而定，Pi 拍錢包發放的 P 幣一般為入帳後 180 天。",
+   "ownPay": "Pi 拍錢包：綁定信用卡在 PChome 24h 結帳，常有滿額贈 P 幣活動（需看各檔活動頁）。",
+   "tips": [
+    {
+     "text": "Pi 拍錢包發放的 P 幣，效期是從「匯入 App 那天」起算 180 天，逾期直接歸零、不能展延或換現金；實際到期日以 App 內點數紀錄為準。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://web.piapp.com.tw/pcoin/",
+      "title": "P幣－Pi 拍錢包",
+      "type": "official",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。180 天效期同時出現在 Pi 拍錢包 P 幣說明頁與多檔 PChome 24h 活動頁的注意事項；個別活動若另有效期，以 App 顯示為準。"
+     }
+    },
+    {
+     "text": "Pi 拍錢包的滿額回饋是用「實際支付金額」計算，用 P 幣折掉的部分不算進門檻；想衝滿額級距時，先算好折抵後的實付金額。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://web.piapp.com.tw/2612p24/",
+      "title": "PChome 24h購物 1212 回饋盛典－Pi 拍錢包活動頁",
+      "type": "official",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。各檔活動的級距、上限與期間不同，本筆只收共通的計算原則。"
+     }
+    }
+   ],
+   "stacking": [
+    "步驟 1：先確認帳戶內 P 幣餘額與到期日，快到期的先折抵。",
+    "步驟 2：付款方式選 Pi 拍錢包（如有當檔活動並完成登錄），回饋以折抵後實付金額計算。",
+    "步驟 3：Pi 拍錢包內綁定有網購或指定支付加碼的信用卡。",
+    "步驟 4：走導購平台時，從導購平台點進 PChome 後在限定時間內完成結帳（LINE 購物對 PChome 24h 的要求較短）；儲值與門號型商品通常不計回饋。"
+   ]
+  },
+  {
+   "channelId": "coupang",
+   "program": "酷澎（Coupang）台灣以「火箭速配」（台灣倉出貨）與「火箭跨境」為主，付費會員稱為 WOW 會員，主打免運無低消。",
+   "ownPay": null,
+   "tips": [
+    {
+     "text": "WOW 會員月費為 59 元，火箭速配與火箭跨境商品可不限次數免運、沒有最低訂購金額；火箭速配另有 30 天內免費退換貨。常買小額日用品的人較容易回本。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://pages.tw.coupang.com/f/533",
+      "title": "酷澎 WOW 會員方案 無限次無條件免運－Coupang 酷澎",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    },
+    {
+     "text": "非 WOW 會員要湊單：火箭速配需達最低訂購金額 490 元才能下單，火箭跨境單筆滿 690 元才免運（未滿收運費 195 元）。最新門檻以 App 顯示為準。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://pages.tw.coupang.com/f/533",
+      "title": "酷澎 WOW 會員方案 無限次無條件免運－Coupang 酷澎",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "low",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。搜尋摘要未能確認頁面更新日期，門檻金額可能已調整，故列 low。"
+     }
+    },
+    {
+     "text": "WOW 會員若當期完全沒用到會員權益，可取消並全額退當月費用；已用過權益者也有一次立即取消並全額退款的機會，試用後不合用可以退。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://pages.tw.coupang.com/f/533",
+      "title": "酷澎 WOW 會員方案 無限次無條件免運－Coupang 酷澎",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    }
+   ],
+   "stacking": [
+    "步驟 1：先判斷要不要訂 WOW：單筆常低於免運門檻就訂，否則湊單即可。",
+    "步驟 2：酷澎沒有自有支付，直接以信用卡結帳。",
+    "步驟 3：信用卡選網購類別有加碼的卡，並確認該卡的網購定義是否包含酷澎。",
+    "步驟 4：導購平台是否與酷澎合作、回饋率多少，以導購平台當下顯示為準。"
+   ]
+  },
+  {
+   "channelId": "books",
+   "program": "博客來會員依年度消費分為黃金、白金、鑽石三級，等級於每年 1/1 公布，回饋點數為 OPENPOINT。官方已公告 2027 年新制。",
+   "ownPay": null,
+   "tips": [
+    {
+     "text": "官方公告的 2027 年會員門檻：年度累計消費滿 1 元即為黃金會員；滿 5,000 元且 3 次交易為白金；滿 10,000 元且 5 次交易（或直接滿 20,000 元）為鑽石。達成條件後於次次月自動升等。",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-12-31",
+     "source": {
+      "url": "https://www.books.com.tw/activity/vip/",
+      "title": "2027 博客來會員權益全新升級",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。官方頁面載明 2027 年權益有效期間為 2027/1/1～2027/12/31；2026 年度現行門檻本次未查得，僅收官方已公告的 2027 年版本。"
+     }
+    },
+    {
+     "text": "2027 年新制下，每月逢 7 的會員日消費，OPENPOINT 回饋率依等級為鑽石 1.5%、白金 1%、黃金 0.5%；不急的書可以集中在會員日買。",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-12-31",
+     "source": {
+      "url": "https://www.books.com.tw/activity/vip/",
+      "title": "2027 博客來會員權益全新升級",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。2027 年權益有效期間 2027/1/1～2027/12/31；回饋上限與排除品項未查得。"
+     }
+    }
+   ],
+   "stacking": [
+    "步驟 1：登入會員並確認等級，把採購排在逢 7 會員日或大檔活動，先用 OPENPOINT 與購物金折抵。",
+    "步驟 2：博客來沒有自有支付，可選信用卡或站內支援的行動支付。",
+    "步驟 3：信用卡選網購或書店類別有加碼的卡。",
+    "步驟 4：走導購平台時從導購平台點進博客來再下單，並留意導購回饋是否排除特定品類。"
+   ]
+  },
+  {
+   "channelId": "ubereats",
+   "program": "Uber Eats 的付費會員是 Uber One，採月訂或年訂、到期自動續訂，主要權益是指定商家達最低訂單金額享 0 元外送費，以及依訂單而定的額外折抵優惠。",
+   "ownPay": null,
+   "tips": [
+    {
+     "text": "Uber One 已調價：官方公告月訂由 120 元調為 199 元、年訂由 1,200 元調為 1,990 元（學生方案為月訂 139 元、年訂 1,393 元）。既有會員自 2026/7/13 之後的下一個續訂扣款日起適用。訂閱會自動續訂，不想續約要在下次扣款日前取消；年訂會員需透過 App 的「幫助」聯繫客服取消。",
+     "validFrom": "2026-07-13",
+     "validUntil": null,
+     "source": {
+      "url": "https://www.uber.com/tw/zh-tw/blog/uber-one-benefits-update-2026/",
+      "title": "2026 年 Uber One 會員方案更新－Uber 台灣",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。原資料所列 120／1,200 元為調價前的舊價格。實際扣款金額請以 App 內 Uber One 訂閱頁為準。"
+     }
+    },
+    {
+     "text": "0 元外送費只適用標有「Uber One」圖示的商家，而且訂單要達到 App 商家頁／結帳頁顯示的最低訂單金額；外送費、優先費等其他費用與折扣都不算進這個金額。下單前看結帳頁是否真的顯示 0 元外送費。",
+     "validFrom": "2026-07-13",
+     "validUntil": null,
+     "source": {
+      "url": "https://www.uber.com/tw/zh-tw/blog/uber-one-benefits-update-2026/",
+      "title": "2026 年 Uber One 會員方案更新－Uber 台灣",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。新版條款自 2026-07-13 起適用，官方不再列固定門檻金額，改以 App 顯示為準。"
+     }
+    },
+    {
+     "text": "服務費折抵已改為依訂單金額與訂單類型而定的「額外折抵優惠」，同樣要達 App 顯示的最低金額才有，不要再用舊的固定折抵比例來估算是否回本。",
+     "validFrom": "2026-07-13",
+     "validUntil": null,
+     "source": {
+      "url": "https://www.uber.com/tw/zh-tw/blog/uber-one-benefits-update-2026/",
+      "title": "2026 年 Uber One 會員方案更新－Uber 台灣",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    }
+   ],
+   "stacking": [
+    "步驟 1：先用新月費（199 元）估算每月訂單數是否划算再訂 Uber One，並選有 Uber One 圖示的商家、湊到 App 顯示的最低訂單金額。",
+    "步驟 2：結帳前套用 App 內的優惠碼或會員專屬優惠（通常擇一）。",
+    "步驟 3：付款用外送類別有加碼的信用卡，直接綁卡或透過該卡指定的行動支付。",
+    "步驟 4：外送平台一般不經導購平台，這一步可略過。"
+   ]
+  },
+  {
+   "channelId": "foodpanda",
+   "program": "foodpanda 的付費訂閱是 pandapro，分月、半年、年方案並自動續訂，主要權益是達低消免外送服務費、外帶自取折扣與專屬優惠券。",
+   "ownPay": null,
+   "tips": [
+    {
+     "text": "pandapro 的免外送服務費有低消：官方頁面列的是美食外送單筆滿 179 元、生鮮雜貨滿 279 元，且低消不含外送服務費、平台費與塑膠袋費。金額以 App 現況為準。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.foodpanda.com.tw/contents/subscription-faq",
+      "title": "pandapro 常見問題－foodpanda",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "low",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。搜尋摘要顯示相關頁面年份較舊，門檻可能已調整，且未查得現行月費，故列 low。"
+     }
+    },
+    {
+     "text": "pandapro 取消續訂要在方案到期日 24 小時前操作，取消是從下一期才生效，已扣的費用不退也不按比例退；訂半年或年方案前先確定用得到。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.foodpanda.com.tw/contents/subscription-terms",
+      "title": "pandapro 條款與細則－foodpanda",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    },
+    {
+     "text": "免外送服務費與外帶自取折扣會自動套用；折扣優惠券則要在結帳時手動選。只要達到最低消費，免外送服務費之外還能再用一張優惠券或優惠碼。但 pandapro 專屬優惠券不能和 foodpanda 其他優惠券一起用，結帳前比較哪一張折得多。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.foodpanda.com.tw/contents/subscription-faq",
+      "title": "pandapro 常見問題－foodpanda",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    }
+   ],
+   "stacking": [
+    "步驟 1：常用再訂 pandapro，訂單湊到免外送服務費的低消。",
+    "步驟 2：結帳時在優惠券與其他平台優惠間擇優套用。",
+    "步驟 3：付款用外送類別有加碼的信用卡或該卡指定的行動支付。",
+    "步驟 4：外送平台一般不經導購平台，這一步可略過。"
+   ]
+  },
+  {
+   "channelId": "agoda",
+   "program": "Agoda 的會員計畫是 AgodaVIP，分 Bronze、Silver、Gold、Platinum、Diamond 等級，等級越高可看到的 VIP 折扣越多；各級門檻由 Agoda 訂定，以登入後的會員頁為準。",
+   "ownPay": null,
+   "tips": [
+    {
+     "text": "Agoda 這類跨國訂房網站可能被發卡行視為國外交易：即使以新臺幣計價，只要收單行在國外，仍會加收國外交易服務費（以玉山為例為 1.5%）。比價時把這筆費用加進去，並優先用海外回饋高於 1.5% 的卡；是否被收以實際帳單為準。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/about/faq/content?q=credit_card%2F018",
+      "title": "持信用卡在國外消費會收取什麼費用?－玉山銀行常見問題",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "quote": "如交易(含網路交易)或辦理退款之貨幣為外幣或於國外以新臺幣交易(含收單行設於國外特約商店或網路交易)",
+      "note": "親讀玉山頁面，同頁費率表列 VISA／Mastercard／JCB 國外交易服務費皆為 1.5%（各發卡行略有差異）。頁面佐證的是銀行規則，並未佐證 Agoda 的收單地，故信心列 medium；實際是否收費以帳單為準。"
+     }
+    },
+    {
+     "text": "Agoda 條款區分「顯示貨幣」與「收費貨幣」：兩者相同時不加收；選了不同的收費貨幣時，價格最多可能增加 5%。結帳前確認實際扣款幣別與最終金額。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.agoda.com/zh-tw/info/termsofuse.html",
+      "title": "服務條款－Agoda",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    },
+    {
+     "text": "到店付款或線上結帳被問要用新臺幣還是當地貨幣時，選新臺幣（DCC）會用商家提供的匯率換算，而且仍要付 1.5% 國外交易服務費；一般選當地貨幣較划算。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/rights/notice/-00001",
+      "title": "海外刷卡交易須知－台新銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "如於海外交易選擇 DCC 並以新臺幣結帳，交易仍須經信用卡國際組織國際清算機制，仍會收取國外交易服務費 1.5%。",
+      "note": "以台新銀行為例；各發卡行費率請查自己的卡。"
+     }
+    }
+   ],
+   "stacking": [
+    "步驟 1：登入 AgodaVIP 帳號看會員價，並比較銀行專屬優惠頁的價格。",
+    "步驟 2：付款幣別與顯示幣別保持一致，避免額外的幣別附加金額。",
+    "步驟 3：刷海外／訂房網回饋高於國外交易服務費的信用卡；銀行優惠頁通常要從專屬連結進入。",
+    "步驟 4：導購平台與銀行專屬連結通常只能擇一，下單前比較兩者回饋。"
+   ]
+  },
+  {
+   "channelId": "booking",
+   "program": "Booking.com 的會員計畫是 Genius，共三級：註冊登入即為 Level 1；2 年內完成 5 筆訂單升 Level 2；2 年內完成 15 筆升 Level 3。等級終身有效、不會降級。",
+   "ownPay": null,
+   "tips": [
+    {
+     "text": "Genius 折扣依等級為：Level 1 住宿 10%；Level 2 為 10–15%，部分住宿加送早餐或升等；Level 3 為 10–20% 並有優先客服。折扣只適用於參與的住宿，登入後自動套用；訂房前一定要先登入。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.booking.com/genius.zh-tw.html",
+      "title": "Genius 會員計畫－Booking.com",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    },
+    {
+     "text": "升等看的是 2 年內「完成」的訂單筆數，住宿、機票、租車、計程車與景點票券訂單都算；訂單完成後要一段時間才會更新到進度，等級一旦達到就不會降。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.booking.com/genius.zh-tw.html",
+      "title": "Genius 會員計畫－Booking.com",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    },
+    {
+     "text": "線上預付或到店刷卡時若出現「以新臺幣付款」的選項（DCC），仍會被收 1.5% 國外交易服務費，還要吃商家自訂匯率；選當地貨幣結帳通常較划算。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/rights/notice/-00001",
+      "title": "海外刷卡交易須知－台新銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "如於海外交易選擇 DCC 並以新臺幣結帳，交易仍須經信用卡國際組織國際清算機制，仍會收取國外交易服務費 1.5%。",
+      "note": "以台新銀行為例；各發卡行費率請查自己的卡。"
+     }
+    },
+    {
+     "text": "常用免費取消的人要注意：以玉山銀行為例，VISA 卡刷退時不會退回原交易的國外交易服務費，Mastercard 與 JCB 會退。預付後又取消的訂單，可能白付一筆手續費。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/about/faq/content?q=credit_card%2F018",
+      "title": "持信用卡在國外消費會收取什麼費用?－玉山銀行常見問題",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "使用VISA信用卡，將不會退回原本正向交易產生的國外交易服務費。",
+      "note": "此為玉山銀行的規定，其他發卡行請另行確認。"
+     }
+    }
+   ],
+   "stacking": [
+    "步驟 1：登入 Genius 帳號看會員價。",
+    "步驟 2：付款時選當地貨幣，不選新臺幣（DCC）。",
+    "步驟 3：刷海外／訂房網回饋高於國外交易服務費的信用卡。",
+    "步驟 4：走導購平台時從導購平台進入再訂房，旅遊類回饋通常要等入住後才確認。"
+   ]
+  },
+  {
+   "channelId": "klook",
+   "program": "Klook 的回饋是「Klook 酷幣」，會員分領航員、黃金、白金三級，等級越高回饋比例越高；升等門檻各地區不同，以台灣站會員頁為準。",
+   "ownPay": null,
+   "tips": [
+    {
+     "text": "酷幣回饋比例依等級與商品而定：領航員約 0.10%–0.80%、黃金 0.28%–2.40%、白金 0.48%–4%；電子禮物卡等部分商品不回饋。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.klook.com/zh-TW/klookcash/landing/",
+      "title": "Klook 酷幣介紹",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。摘要顯示回饋率於 2026-03-12 更新。"
+     }
+    },
+    {
+     "text": "酷幣自獲得日起 365 天後過期（活動加碼的酷幣可能更短），不能轉讓或換現金；有快到期的酷幣就在下次訂票時折掉。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.klook.com/zh-TW/klookcash/landing/",
+      "title": "Klook 酷幣介紹",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    },
+    {
+     "text": "結帳若被歸為國外交易，即使以新臺幣計價也會多 1.5% 左右的國外交易服務費（以玉山為例）。第一次用某張卡在 Klook 付款後，看帳單是否出現這筆費用，再決定之後刷哪張卡。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/about/faq/content?q=credit_card%2F018",
+      "title": "持信用卡在國外消費會收取什麼費用?－玉山銀行常見問題",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "quote": "如交易(含網路交易)或辦理退款之貨幣為外幣或於國外以新臺幣交易(含收單行設於國外特約商店或網路交易)",
+      "note": "親讀玉山頁面，同頁費率表列 VISA／Mastercard／JCB 國外交易服務費皆為 1.5%（各發卡行略有差異）。頁面佐證的是銀行規則；Klook 交易是否由國外收單未取得官方說明，故信心列 medium，請以實際帳單為準。"
+     }
+    }
+   ],
+   "stacking": [
+    "步驟 1：登入會員，先套用優惠碼並折抵快到期的酷幣。",
+    "步驟 2：選擇銀行或支付工具的專屬活動頁（多數需從專屬連結進入或輸入指定優惠碼）。",
+    "步驟 3：刷旅遊平台有加碼的信用卡，並確認是否會被收國外交易服務費。",
+    "步驟 4：導購平台回饋通常不能與銀行專屬優惠碼併用，擇優使用。"
+   ]
+  },
+  {
+   "channelId": "kkday",
+   "program": "KKday 的回饋是 KKday Points，會員分白銀、黃金、白金、黑鑽；「經驗值」用來升等，「點數」用來折抵，兩者是分開計算的。",
+   "ownPay": null,
+   "tips": [
+    {
+     "text": "KKday Points 的效期從入帳當月起算 12 個月、到期月的月底失效（例如 10 月入帳，隔年 9/30 到期），逾期自動作廢；有快到期的點數就在下次訂購時先折掉。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.kkday.com/static/zh-tw/about/points.html",
+      "title": "KKday Points 介紹",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。點數折抵比率在不同官方頁面版本不一致，未收錄。"
+     }
+    },
+    {
+     "text": "會員等級越高，消費回饋的點數倍率越高：官方部落格列的是黃金 1.3 倍、白金 1.5 倍、黑鑽 2 倍（白銀為基本 1 倍）；每月會員日另有限時加倍活動。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.kkday.com/zh-tw/blog/237764/kkday-membership-rewards",
+      "title": "KKday 新會員制度大升級－KKday 官方部落格",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "low",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。倍率出自官方部落格文章，發布日期不明；會籍期限與升等經驗值在新舊版條款說法不一致，已自本筆移除，請以會員中心為準，故列 low。"
+     }
+    }
+   ],
+   "stacking": [
+    "步驟 1：登入會員，先用優惠碼與快到期的 KKday Points。",
+    "步驟 2：選擇銀行或支付工具的專屬活動頁（多數需專屬連結或優惠碼）。",
+    "步驟 3：刷旅遊平台有加碼的信用卡。",
+    "步驟 4：導購平台回饋通常不能與其他優惠碼併用，擇優使用。"
+   ]
+  },
+  {
+   "channelId": "netflix",
+   "program": "Netflix 沒有點數制度，省錢重點在選對方案與合法共用：帳號限同住的家庭成員使用，家庭以外的人要以「額外成員」加購。",
+   "ownPay": null,
+   "tips": [
+    {
+     "text": "帳號限同住的人共用。想和不同住的人分攤，要在標準或高級方案加購「額外成員」（標準最多 1 位、高級最多 2 位）；含廣告方案不能加購。透過電信等合作夥伴訂閱的人，要看該業者是否支援。即使支援，額外成員的費用也不會併入套裝帳單，需另外用信用卡直接付給 Netflix。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://help.netflix.com/en/node/123279",
+      "title": "Extra Members－Netflix Help Center",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。來源為 Netflix 說明中心英文版通則；台灣現行新臺幣月費與額外成員費用本次未查得，未收錄。"
+     }
+    },
+    {
+     "text": "訂閱屬於每月自動扣款的網路交易；即使以新臺幣計價，只要收單行在國外，發卡行仍可能加收國外交易服務費（以玉山為例 1.5%）。看信用卡帳單有沒有這筆費用，有的話改刷海外或串流類別有加碼的卡。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/about/faq/content?q=credit_card%2F018",
+      "title": "持信用卡在國外消費會收取什麼費用?－玉山銀行常見問題",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "quote": "如交易(含網路交易)或辦理退款之貨幣為外幣或於國外以新臺幣交易(含收單行設於國外特約商店或網路交易)",
+      "note": "親讀玉山頁面，同頁費率表列 VISA／Mastercard／JCB 國外交易服務費皆為 1.5%（各發卡行略有差異）。頁面佐證的是銀行規則；Netflix 台灣訂閱是否由國外收單未取得官方說明，故信心列 medium，請以實際帳單為準。"
+     }
+    }
+   ],
+   "stacking": [
+    "步驟 1：依同住人數與畫質需求選方案，需要跨戶才加購額外成員。",
+    "步驟 2：直接向 Netflix 訂閱與透過電信／第三方帳單訂閱擇一；後者能否加購額外成員要看業者是否支援。",
+    "步驟 3：綁定串流影音類別有加碼的信用卡，並留意是否被收國外交易服務費。",
+    "步驟 4：訂閱服務一般不適用導購平台。"
+   ]
+  },
+  {
+   "channelId": "spotify",
+   "program": "Spotify Premium 以方案分級而非點數：台灣官網列有 Individual、Duo（雙人）、Family（家庭）與 Student（學生）方案。",
+   "ownPay": null,
+   "tips": [
+    {
+     "text": "台灣官網月費：Individual 168 元、Duo 228 元（2 個帳戶）、Family 298 元（最多 6 個帳戶）、Student 88 元。兩人同住選 Duo、三人以上選 Family，平均每人最低。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.spotify.com/tw/premium/",
+      "title": "Spotify Premium（台灣）",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。搜尋結果中另有顯示舊價（149／198／268／75 元）的官網頁面快照，判斷為調價前版本；實際價格以官網結帳頁為準。"
+     }
+    },
+    {
+     "text": "Duo 與 Family 都限同住一個地址的成員使用，加入時可能需要驗證地址；Student 方案要通過大專院校在學身分驗證，優惠期結束且已畢業後會改為 Individual 價格。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.spotify.com/tw/family/",
+      "title": "Spotify Premium Family（台灣）",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    },
+    {
+     "text": "每月自動扣款的訂閱，若收單行在國外，即使以新臺幣計價也可能被加收國外交易服務費（以玉山為例 1.5%）；看帳單確認後，再決定綁哪張卡。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/about/faq/content?q=credit_card%2F018",
+      "title": "持信用卡在國外消費會收取什麼費用?－玉山銀行常見問題",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "quote": "如交易(含網路交易)或辦理退款之貨幣為外幣或於國外以新臺幣交易(含收單行設於國外特約商店或網路交易)",
+      "note": "親讀玉山頁面，同頁費率表列 VISA／Mastercard／JCB 國外交易服務費皆為 1.5%（各發卡行略有差異）。頁面佐證的是銀行規則；Spotify 台灣訂閱是否由國外收單未取得官方說明，故信心列 medium，請以實際帳單為準。"
+     }
+    }
+   ],
+   "stacking": [
+    "步驟 1：依同住人數選 Individual／Duo／Family，學生先驗證學生方案。",
+    "步驟 2：直接在 Spotify 官網訂閱，價格以官網為準。",
+    "步驟 3：綁定串流影音類別有加碼的信用卡。",
+    "步驟 4：訂閱服務一般不適用導購平台。"
+   ]
+  },
+  {
+   "channelId": "youtube-premium",
+   "program": "YouTube Premium 以方案分級：個人、雙人、家庭與學生方案；共用方案都要求成員與管理員同住。",
+   "ownPay": null,
+   "tips": [
+    {
+     "text": "家庭方案可與最多 5 位同住家人共用（含管理員共 6 人），成員須與管理員住在同一地址，系統約每 30 天會以電子方式確認；每 12 個月只能更換一次家庭群組，加入前想清楚。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://support.google.com/youtube/answer/7507349?hl=zh-Hant",
+      "title": "YouTube Premium 和 YouTube Music Premium 家庭方案規定－YouTube 說明",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。台灣各方案現行月費本次未查得，未收錄。"
+     }
+    },
+    {
+     "text": "台灣也有「雙人方案」，可與另 1 位同住成員共用；只有兩個人用時，先比較雙人方案與家庭方案的價格。學生方案需每年通過第三方學生身分驗證，最長可用 4 年。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://support.google.com/youtube/answer/15976004?hl=zh-Hant",
+      "title": "訂閱 YouTube Premium 或 YouTube Music Premium 雙人方案－YouTube 說明",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    },
+    {
+     "text": "每月自動扣款的訂閱，若收單行在國外，即使以新臺幣計價也可能被加收國外交易服務費（以玉山為例 1.5%）；看帳單確認後再決定綁哪張卡。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/about/faq/content?q=credit_card%2F018",
+      "title": "持信用卡在國外消費會收取什麼費用?－玉山銀行常見問題",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "quote": "如交易(含網路交易)或辦理退款之貨幣為外幣或於國外以新臺幣交易(含收單行設於國外特約商店或網路交易)",
+      "note": "親讀玉山頁面，同頁費率表列 VISA／Mastercard／JCB 國外交易服務費皆為 1.5%（各發卡行略有差異）。頁面佐證的是銀行規則；YouTube Premium 台灣訂閱是否由國外收單未取得官方說明，故信心列 medium，請以實際帳單為準。"
+     }
+    }
+   ],
+   "stacking": [
+    "步驟 1：依同住人數選個人／雙人／家庭方案，學生先驗證學生方案。",
+    "步驟 2：在 YouTube 網頁或 App 訂閱，價格以購買頁顯示為準。",
+    "步驟 3：綁定串流影音類別有加碼的信用卡。",
+    "步驟 4：訂閱服務一般不適用導購平台。"
+   ]
+  },
+  {
+   "channelId": "ai-subscription",
+   "program": "ChatGPT、Claude 等 AI 訂閱沒有點數制度，多以美元定價（部分地區顯示當地幣別），屬於海外訂閱，省錢重點在幣別、稅與信用卡海外回饋。",
+   "ownPay": null,
+   "tips": [
+    {
+     "text": "Claude Pro 官方定價為每月 20 美元（美國）。支援的地區會以當地幣別顯示；有的地區價格已含稅，有的在結帳時另加。年繳有折扣。實際金額以 claude.ai/upgrade 或 App 商店顯示為準。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://support.claude.com/en/articles/8325606-what-is-the-pro-plan",
+      "title": "What is the Pro plan?－Claude Help Center",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "The Pro plan is available for $20 per month (US)",
+      "note": "同頁另載：年繳以折扣價一次收取；各地區價格與含稅方式不同。"
+     }
+    },
+    {
+     "text": "ChatGPT Plus 為每月 20 美元、按月計費，官方說明目前不提供年繳或一次預付多個月，所以沒有「年繳比較便宜」的選項。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus",
+      "title": "What is ChatGPT Plus?－OpenAI Help Center",
+      "type": "official",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。各地區實際含稅金額未查得。"
+     }
+    },
+    {
+     "text": "以外幣扣款的訂閱，一般會被發卡行加收國外交易服務費（以玉山為例，VISA／Mastercard／JCB 皆 1.5%）；用海外消費回饋高於 1.5% 的卡付款才不會倒貼。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/about/faq/content?q=credit_card%2F018",
+      "title": "持信用卡在國外消費會收取什麼費用?－玉山銀行常見問題",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "如交易(含網路交易)或辦理退款之貨幣為外幣或於國外以新臺幣交易(含收單行設於國外特約商店或網路交易)",
+      "note": "同頁費率表列 VISA／Mastercard／JCB 國外交易服務費皆為 1.5%（以玉山銀行為例，各發卡行略有差異）。"
+     }
+    }
+   ],
+   "stacking": [
+    "步驟 1：先確認需要的方案，能年繳且確定長期使用再選年繳。",
+    "步驟 2：在官網訂閱與在 App 商店內購的價格可能不同，訂閱前兩邊比較。",
+    "步驟 3：刷海外消費或 AI／數位訂閱有加碼的信用卡，回饋需高於國外交易服務費。",
+    "步驟 4：訂閱服務一般不適用導購平台。"
+   ]
+  },
+  {
+   "channelId": "insurance-premium",
+   "program": "保費刷卡沒有通路會員制度，規則全看發卡銀行：保費的回饋通常另外訂定、常低於一般消費，而且「拿回饋」和「分期 0 利率」多半只能二選一，並需事先設定或登錄。",
+   "ownPay": null,
+   "tips": [
+    {
+     "text": "保費回饋率常與一般消費不同，且要先選權益：以富邦 momo 卡為例，保費是「0.5% 現金回饋」或「分期 0 利率」二選一（一般消費為 1%），沒設定就預設拿回饋。繳保費前先到網銀或 App 確認設定。",
+     "validFrom": "2026-04-01",
+     "validUntil": "2026-12-31",
+     "source": {
+      "url": "https://www.fubon.com/banking/Personal/credit_card/all_card/momo/momo.htm",
+      "title": "momo卡－台北富邦銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "持momo卡刷保費，依設定享0.5% 現金回饋或分期0利率優惠二選一"
+     }
+    },
+    {
+     "text": "保費加碼活動多半要「登錄」且有險種限制：以玉山為例，限新臺幣計價的壽險首、續期保費，躉繳與投資型保單不適用。已登錄分期 0 利率者不能再登錄回饋活動，而且每年要重新登錄。",
+     "validFrom": "2026-01-01",
+     "validUntil": "2026-12-31",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/loan/insurance",
+      "title": "保費優惠／分期0利率－玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "適用國內任一壽險保險公司銷售之新臺幣計價之首、續期保費 (躉繳保費及玉山人壽投資型保單不適用)。",
+      "note": "同頁載明活動期間 2026/1/1~2026/12/31，且「欲參加…須重新登錄」。"
+     }
+    },
+    {
+     "text": "保費分期 0 利率通常只在信用卡可用額度內自動分期：以玉山 Unicard 扣繳玉山人壽保費分 12 期活動為例，超過額度的保費會一次入帳，未繳完的期數本金也會持續占用額度。另外，要在結帳日前 3 個營業日完成登錄。大額保費先確認額度夠不夠。",
+     "validFrom": "2026-11-01",
+     "validUntil": "2027-12-31",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/loan/insurance",
+      "title": "保費優惠／分期0利率－玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "quote": "僅限於「信用卡原額度可用餘額內」自動分期，超額之保費金額將一次列入帳單",
+      "note": "親讀頁面：出自玉山 Unicard 扣繳玉山人壽保費專屬分 12 期活動條款，活動期間 2026/11/1～2027/12/31；其他銀行與卡別規定請另行確認。"
+     }
+    },
+    {
+     "text": "銀行是用收單機構設定的保險類別代碼（MCC 6300）判斷是不是保費，代碼不符就不適用保費優惠。以永豐保倍卡為例，保費是「1.2% 現金回饋」與「最高 12 期分期 0 利率」二選一，選了分期的那筆交易就不再有 1.2% 回饋。",
+     "validFrom": null,
+     "validUntil": "2027-06-30",
+     "source": {
+      "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/insurance-card.html",
+      "title": "永豐保倍卡－永豐銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2026-12-23",
+      "confidence": "high",
+      "note": "親讀永豐銀行保倍卡頁面；引句出自頁面所列「扣繳保費優惠 2 選 1」活動條款，頁面標示活動期間 2027/1/1～2027/6/30（查核日頁面已改列 2027 年上半年活動）。同頁載明「使用保費分期0利率優惠者將不再享1.2%現金回饋」。此為永豐銀行條款，其他銀行判定方式請另行確認。",
+      "quote": "適用之保費：係依其收單機構設定保險分類代碼(MC code為6300)為判斷依據"
+     }
+    }
+   ],
+   "stacking": [
+    "步驟 1：保險公司端先確認可否刷卡、是否有信用卡自動扣繳或電子保單折扣。",
+    "步驟 2：決定要「回饋」還是「分期 0 利率」，並在扣款前完成銀行端的設定或活動登錄。",
+    "步驟 3：選保費專屬回饋較高的信用卡；一般消費回饋通常不適用保費。",
+    "步驟 4：保費不適用導購平台。"
+   ]
+  },
+  {
+   "channelId": "income-tax",
+   "program": "綜合所得稅可用信用卡繳納，官方管道是報稅軟體／手機報稅內的繳稅功能與財政部網路繳稅服務網站（paytax.nat.gov.tw）。有沒有手續費、分期或回饋，全由各發卡機構自訂。",
+   "ownPay": null,
+   "tips": [
+    {
+     "text": "綜所稅自繳稅款只能用納稅義務人本人或配偶名下的信用卡，而且一個申報戶限用一張，額度不夠不能拆兩張刷；報稅前先確認那張卡的額度。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.etax.nat.gov.tw/etwmain/online-service/file-e-tax-payment-service/credit-card",
+      "title": "信用卡繳稅－財政部稅務入口網",
+      "type": "gov",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    },
+    {
+     "text": "信用卡繳稅要不要付發卡機構服務費，以及當年度優惠（免手續費、分期、回饋），各家都不同；官方說明請納稅人先洽發卡機構。繳稅前到自己發卡銀行官網的繳稅專區查當年公告；若刷卡要收費又沒有回饋，可改用活期存款帳戶轉帳等其他官方管道。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://paytax.nat.gov.tw/mtax/Documentation.aspx?CATALOG=EB.SE.mTax.Dictionary",
+      "title": "行動繳稅－使用說明－財政部網路繳稅服務",
+      "type": "gov",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    },
+    {
+     "text": "綜所稅自繳稅款的信用卡授權只限 1 次，授權完成後不能重複申請。稅額或卡片填錯時，要在結算申報截止日前向發卡機構申請取消授權，確認取消後才能重新授權。查定開徵的稅款則是授權成功就不能取消或更正。不要拖到最後一天才繳。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.ntbt.gov.tw/singlehtml/19a350a4e0824eb98568d8880555a328?cntId=cac534ead53f488eaf0d8d6925a2d24e",
+      "title": "繳稅類型－綜合所得稅結算申報_信用卡(含行動支付)－財政部臺北國稅局",
+      "type": "gov",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。取消授權的作業細節（受理時間、確認方式）各官方頁面寫法略有出入，請以當年度國稅局公告與發卡機構說明為準。"
+     }
+    }
+   ],
+   "stacking": [
+    "步驟 1：5 月申報時在報稅系統選「信用卡」繳稅，僅限本人或配偶的一張卡。",
+    "步驟 2：若銀行活動指定透過特定行動支付或需先登錄，先完成登錄再繳。",
+    "步驟 3：比較各發卡銀行當年度公告的繳稅方案與手續費，選對自己最有利的一張。",
+    "步驟 4：繳稅不適用導購平台。"
+   ]
+  },
+  {
+   "channelId": "local-tax",
+   "program": "使用牌照稅、房屋稅、地價稅可用信用卡繳納：透過財政部網路繳稅服務網站（paytax.nat.gov.tw）、電話語音，或掃描繳款書上的 QR Code。各銀行是否有回饋或分期，由發卡機構自訂。",
+   "ownPay": null,
+   "tips": [
+    {
+     "text": "信用卡繳地方稅的官方管道是網路繳稅服務網站（paytax.nat.gov.tw）或電話語音（412-1366，服務代碼 166#），也可掃繳款書 QR Code 連到繳稅網站輸入卡號。查定開徵的地方稅不限用納稅義務人本人的信用卡。授權成功後不能取消或更正，送出前先核對稅單與金額。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.etax.nat.gov.tw/etwmain/tax-info/understanding/tax-knowledge/rMpwNwB",
+      "title": "繳稅－財政部稅務入口網",
+      "type": "gov",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    },
+    {
+     "text": "信用卡繳稅可能有發卡機構手續費，收費標準各家不同；收到稅單後先到發卡銀行官網查當期繳稅活動，再決定刷哪張或改用帳戶轉帳。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://paytax.nat.gov.tw/mtax/Documentation.aspx?CATALOG=EB.SE.mTax.Operation",
+      "title": "行動繳稅－使用說明－財政部網路繳稅服務",
+      "type": "gov",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    },
+    {
+     "text": "也可用行動支付 App 掃繳款書 QR Code 繳納（例如台灣 Pay 等），或用活期存款帳戶、電子支付帳戶繳稅；有些銀行或支付業者的繳稅回饋會指定管道，照活動指定的方式繳才算。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://tpctax.gov.taipei/News_Content.aspx?n=849C10320042D04E&sms=031BCF595120AABC&s=F846016E9E9CEC12",
+      "title": "繳稅方式－行動支付工具繳稅－臺北市稅捐稽徵處",
+      "type": "gov",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。可用的 App 名單各縣市與年度不同，請以稅單與稅捐機關公告為準。"
+     }
+    }
+   ],
+   "stacking": [
+    "步驟 1：收到稅單後確認繳納期限，逾期會有滯納金。",
+    "步驟 2：若銀行或支付業者活動指定行動支付管道或需登錄，先完成登錄並照指定方式繳。",
+    "步驟 3：比較各發卡銀行當期公告的繳稅方案與手續費，選一張刷。",
+    "步驟 4：繳稅不適用導購平台。"
+   ]
+  },
+  {
+   "channelId": "utility-bill",
+   "program": "水、電費沒有會員點數，省錢靠兩件事：向事業單位申辦電子帳單的固定減收，以及把帳單設成信用卡代繳、賺發卡銀行給的代扣回饋（有無回饋與上限依各銀行規定）。",
+   "ownPay": null,
+   "tips": [
+    {
+     "text": "台電：申辦電子帳單並取消紙本帳單，每期電費減收 10 元，代繳戶與非代繳戶都適用；可在台電電子帳單服務系統或各服務據點辦理。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.taipower.com.tw/2289/2323/2324/7626/",
+      "title": "台電「電子帳單」輕鬆賺回饋 電費減收優惠再加碼－台灣電力公司新聞稿",
+      "type": "gov",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。每期 10 元自 110 年 1 月電費月份起實施，官方未載明截止日；搜尋到的公告多為 110 年前後發布，現行金額請以台電電子帳單服務系統為準。"
+     }
+    },
+    {
+     "text": "台電電費可委託金融機構以信用卡轉帳代繳：向發卡銀行申請，或填「委託代繳電費約定書」寄給銀行／交台電服務單位轉送；設定後每期自動扣款，是否有回饋看該卡的代扣繳規定。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.taipower.com.tw/2289/2558/2705/22983/normalPost",
+      "title": "常見問答－電費代繳要怎麼申請？－台灣電力公司",
+      "type": "gov",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    },
+    {
+     "text": "台灣自來水公司：申辦電子帳單後，每期水費減收 5 元，官方公告優惠至 2028 年（民國 117 年）12 月底。（臺北自來水事業處為另一套方案，住臺北市者請查北水處公告。）",
+     "validFrom": null,
+     "validUntil": "2028-12-31",
+     "source": {
+      "url": "https://www.water.gov.tw/ebill",
+      "title": "電子帳單專區－台灣自來水公司",
+      "type": "gov",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    }
+   ],
+   "stacking": [
+    "步驟 1：先向台電、自來水公司申辦電子帳單，拿每期固定減收。",
+    "步驟 2：若用行動支付繳費，確認該支付當期是否有繳費回饋與手續費。",
+    "步驟 3：把帳單設為信用卡代繳，選代扣繳有回饋的卡，並確認回饋上限與是否需登錄。",
+    "步驟 4：公用事業費不適用導購平台。"
+   ]
+  },
+  {
+   "channelId": "telecom-bill",
+   "program": "電信費沒有共通的點數制度，省錢重點是用信用卡代繳或指定行動支付繳費，回饋由發卡銀行或支付業者提供。以下以中華電信的官方繳費規定為例。",
+   "ownPay": null,
+   "tips": [
+    {
+     "text": "中華電信的信用卡代繳可直接在官網連到各合作銀行線上申辦，不必填紙本；多數銀行只接受正卡申請，少數銀行正、附卡皆可，申請前看約定書附註的名單。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.cht.com.tw/zh-tw/home/cht/bill/autopay",
+      "title": "轉帳代繳－中華電信",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    },
+    {
+     "text": "中華電信網路繳費用信用卡或活存帳戶時，只能繳持卡人本人名下的電信費；要幫家人繳，官方說明是晶片金融卡繳費才可繳納他人電信費。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.cht.com.tw/home/cht/-/media/web/pdf/bill/calles-payway/8/internet-instructions.pdf?sc_lang=zh-tw",
+      "title": "中華電信網際網路繳費說明",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    },
+    {
+     "text": "中華電信帳單也可用街口支付、全支付、icash Pay、橘子支付、一卡通 MONEY 等行動支付繳；支付業者或銀行有繳費回饋檔期時，可改用該管道，但要先確認是否排除電信費。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://www.cht.com.tw/home/consumer/member/payandbill",
+      "title": "中華電信帳單繳費",
+      "type": "merchant",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    }
+   ],
+   "stacking": [
+    "步驟 1：先申辦電子帳單並確認資費方案本身的折扣（續約、家庭方案等）。",
+    "步驟 2：比較「行動支付繳費」與「信用卡代繳」哪個當期回饋高，擇一。",
+    "步驟 3：信用卡代繳選電信費有回饋的卡，留意每期回饋上限與是否需登錄。",
+    "步驟 4：電信帳單不適用導購平台。"
+   ]
+  },
+  {
+   "channelId": "cat-online",
+   "program": "導購平台（ShopBack、LINE 購物）：從導購平台點連結跳轉到商家下單，商家付給平台的佣金一部分回饋給你。ShopBack 回饋現金，LINE 購物回饋 LINE POINTS；兩者都是在商家確認訂單無退貨後才發放。",
+   "ownPay": null,
+   "tips": [
+    {
+     "text": "ShopBack：每一筆訂單都要從 ShopBack 跳轉到商家後直接完成結帳，中途另開分頁、點其他廣告或換瀏覽器都可能追蹤失敗；開著廣告攔截器（Ad-Block）也會讓商家追不到紀錄。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://support.shopback.com.tw/hc/zh-tw/articles/360039163074",
+      "title": "如何獲得回饋－ShopBack 幫助中心",
+      "type": "official",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。"
+     }
+    },
+    {
+     "text": "ShopBack 的回饋會先顯示「處理中」（多數商家 48 小時內回傳紀錄）。商家審核約需 45–120 天才確認，旅遊住宿類要等入住後再算。取消、退換貨、修改訂單，或使用不符規定的優惠碼，都可能讓回饋被拒絕。從蝦皮直播或短影音連結進入的訂單也追蹤不到。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://support.shopback.com.tw/hc/zh-tw/articles/360039163614",
+      "title": "現金回饋流程－ShopBack 幫助中心",
+      "type": "official",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。蝦皮直播／短影音不計回饋出自 ShopBack 蝦皮商家頁的說明。"
+     }
+    },
+    {
+     "text": "LINE 購物：要從 LINE 購物點進商家後，在同一個瀏覽器視窗內完成結帳；一般商家期限為 24 小時，PChome 24h 為 1 小時。中途另開新視窗、點其他廣告或網站、清除 cookie，或改用商家 App 下單（如 PChome 24h App），都可能拿不到點數。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://buy.line.me/u/partner/4321335",
+      "title": "PChome 24h購物－LINE購物",
+      "type": "official",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。PChome 24h 的 1 小時規定出自 LINE 購物的 PChome 商家頁；一般商家 24 小時內同一瀏覽視窗結帳的規定出自 LINE 購物活動辦法。各商家條件不同，以商家頁標示為準。"
+     }
+    },
+    {
+     "text": "LINE 購物的點數多以單一商品計算：扣除優惠券與點數折抵後的實付金額（通常不含運費）× 商家回饋率，小數點無條件捨去。各商家設有單一商品回饋上限；部分商家改以整筆訂單計算。點數發放時間依商家而異，常要等收貨或出貨後一至數個月；退貨退款會調整或取消點數。",
+     "validFrom": null,
+     "validUntil": null,
+     "source": {
+      "url": "https://help2.line.me/tw_line_shopping/web/sp?contentId=50005542&lang=zh-Hant&country=TW",
+      "title": "LINE購物的LINE POINTS點數回饋是怎麼計算的呢?－LINE 購物支援中心",
+      "type": "official",
+      "method": "search",
+      "verifiedAt": "2026-12-23",
+      "confidence": "medium",
+      "note": "僅由 WebSearch 摘要得知，官方網域在本環境被擋，未能親讀頁面；數字請以官方頁面／App 為準。發放天數在各商家／活動頁出現 30、70、90 天等不同版本，故不收錄固定天數。"
+     }
+    }
+   ],
+   "stacking": [
+    "步驟 1：先決定用哪一個導購平台（導購回饋彼此不能疊加），從該平台點進商家後直接下單。",
+    "步驟 2：進入商家後照常登入會員、使用商家點數；商家折價券折抵的金額通常不計導購回饋，非導購平台提供的優惠碼可能讓回饋失效。",
+    "步驟 3：付款用商家支援的支付工具與該通路有加碼的信用卡；信用卡回饋由銀行另計，與導購回饋分開。",
+    "步驟 4：結帳後到導購平台確認訂單是否被追蹤，等商家審核期滿（約 1–4 個月）才會入帳；期間退貨或改單會取消回饋。"
+   ]
+  }
+ ],
+ "blockedHosts": [
+  "www.momoshop.com.tw",
+  "help.shopee.tw",
+  "shopee.tw",
+  "24h.pchome.com.tw",
+  "web.piapp.com.tw",
+  "www.tw.coupang.com",
+  "www.books.com.tw",
+  "www.ubereats.com",
+  "help.uber.com",
+  "www.foodpanda.com.tw",
+  "www.agoda.com",
+  "www.booking.com",
+  "www.klook.com",
+  "www.kkday.com",
+  "help.netflix.com",
+  "support.spotify.com",
+  "support.google.com",
+  "www.youtube.com",
+  "help.openai.com",
+  "www.etax.nat.gov.tw",
+  "paytax.nat.gov.tw",
+  "www.taipower.com.tw",
+  "www.water.gov.tw",
+  "www.cht.com.tw",
+  "www.fetnet.net",
+  "www.taiwanmobile.com",
+  "www.shopback.com.tw",
+  "buy.line.me",
+  "service.ctbcbank.com",
+  "www.spotify.com",
+  "www.uber.com",
+  "help2.line.me",
+  "support.shopback.com.tw",
+  "pages.tw.coupang.com",
+  "event.kkday.com",
+  "www.ntbt.gov.tw",
+  "tpctax.gov.taipei",
+  "event-web.line.me"
+ ],
+ "researchNotes": "查核日 2026-12-23（對抗式查核版）。重新親讀並逐字比對的官方頁面（method=page）：台北富邦 momo 卡頁、玉山銀行國外交易費用 FAQ、玉山銀行保費優惠頁、台新銀行海外刷卡交易須知、Claude Help Center（Pro 方案），以及本次新增親讀的永豐銀行保倍卡頁。其餘商家、平台、稅務與公用事業官網在本環境連線被拒，只能以限定官方網域的 WebSearch 摘要複核，method 一律為 search、confidence 最高 medium。查核重點修正：Uber One 已於 2026/7/13 起調價（月訂 199 元、年訂 1,990 元），原資料為舊價；momo 卡 3% 權益補上官方活動期間 2026/7/1～12/31；Netflix 合作夥伴訂閱並非一律不能加購額外成員；LINE 購物點數發放天數各商家不同，改為不寫固定天數；Klook 酷幣來源網址更正；刪除 PChome 端 30 天效期 P 幣一筆（個別活動條款、無法確認）。引用玉山國外交易服務費 FAQ 來說明 Agoda、Klook、Netflix、Spotify、YouTube Premium 的五筆，頁面只能佐證銀行規則、不能佐證各商家的收單地，信心由 high 降為 medium。未收錄：蝦皮各物流免運門檻金額與蝦皮錢包回饋、Netflix 與 YouTube Premium 台灣現行月費、pandapro 現行月費、Agoda VIP 各級門檻、KKday 點數折抵比率／升等經驗值／會籍期限、Klook 升等門檻、博客來 2026 年現行門檻（只查到官方已公告的 2027 年新制）、台灣大哥大與遠傳的繳費規定、各銀行繳稅活動的具體回饋率（屬各卡資料）。blockedHosts 只列實際連線被拒的網域；bank.sinopac.com 可連線。各通路的 stacking 為一般性作法，未逐條附來源。",
+ "verified": true,
+ "polished": true
+}

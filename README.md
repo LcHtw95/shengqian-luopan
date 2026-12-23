@@ -9,8 +9,10 @@
 ## 指令
 
 ```bash
-npm run merge      # data/research/*.json → data/site/*.json（合併、去除過期、去重）
-npm run validate   # 驗證研究檔是否符合 docs/DATA_SCHEMA.md
+npm run merge      # data/catalog/*.json → data/site/*.json（合併、去除過期、去重、套用覆寫）
+npm run validate   # 驗證 data/catalog 是否符合 docs/DATA_SCHEMA.md
+npm run freshness  # 比對官方來源頁面，列出有變動、即將到期、查核過久的資料
+npm run refresh    # 合併 → 驗證 → 測試 → 建置 → 檢查，一次跑完
 npm test           # 回饋試算引擎的單元測試
 npm run build      # 產生 dist/
 npm run check      # 檢查 dist/ 的連結、必要標記、無外部資源與追蹤碼
@@ -25,9 +27,13 @@ node tests/e2e.mjs http://localhost:4173 # 桌機與手機的實機驗收（需 
 | 路徑 | 內容 |
 | --- | --- |
 | `data/channels.json` | 通路與類別分類表（含類別回退鏈） |
-| `data/research/` | 各領域的原始研究檔與查核後版本（`.verified.json`） |
+| `data/catalog/` | **唯一的資料來源**：各領域的卡片、帳戶、支付、通路、理財資料 |
+| `data/overrides.json` | 人工覆寫層：補條款排除的通路、收窄適用範圍，每筆附理由 |
+| `data/research/` | 首次建站時的蒐集、查核、整理原始紀錄（只供追溯，不參與建置） |
+| `data/source-state.json`、`data/freshness.json` | 官方來源監看的狀態與結果（程式寫入） |
 | `data/site/` | 合併後、網站實際使用的資料與合併報告 |
 | `docs/DATA_SCHEMA.md` | 資料規格 |
+| `docs/AUTO_UPDATE.md` | 自動更新機制與資料更新作業手冊 |
 | `src/assets/engine.js` | 回饋試算與排序（建置與瀏覽器共用） |
 | `src/assets/render.js` | 共用版面片段 |
 | `src/assets/app.js` | 瀏覽器端互動：查詢器、到期重算、我的卡、利息試算 |
@@ -37,9 +43,17 @@ node tests/e2e.mjs http://localhost:4173 # 桌機與手機的實機驗收（需 
 
 ## 更新資料
 
-1. 依 `docs/DATA_SCHEMA.md` 修改 `data/research/<領域>.verified.json`，每筆都要有官方來源、查核日與有效期間。
-2. `npm run validate && npm run merge && npm test && npm run build && npm run check`。
-3. 推送後由代管平台自動部署。
+網站設計成自動保持最新，完整說明與作業手冊在 [docs/AUTO_UPDATE.md](docs/AUTO_UPDATE.md)：
+
+- **每天**：`pages.yml` 依當天日期重新合併與建置，過期優惠自動下架；`watch.yml` 讀取每筆資料的官方來源比對內容，把有變動、即將到期、查核過久的資料列成待複查清單（`data/freshness.json` 與 `data-refresh` 議題），網站上同步標示「官方頁面有更新，待複查」。
+- **每週與每月 1 日**：由 Claude Code 排程工作（或人工）依作業手冊複查清單上的資料、補上新一期權益，送出只含 `data/` 的合併請求。
+- **自動合併**：只改 `data/` 且檢查全過的合併請求由 `data-pr.yml` 自動合併並重新部署（可用 repo 變數 `AUTO_MERGE_DATA=off` 改成人工審核）。
+
+手動更新：
+
+1. 依 `docs/DATA_SCHEMA.md` 修改 `data/catalog/<領域>.json`，每筆都要有官方來源、查核日與有效期間。
+2. `npm run validate && npm run refresh`。
+3. 推送後自動部署。
 
 資料只採用銀行、支付業者、商家與政府機關的官方一手來源，不轉載其他比較網站的整理內容。文字為自行改寫的摘要，不使用卡面圖片與機構標誌。
 

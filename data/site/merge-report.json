@@ -5,7 +5,7 @@
    "key": "accounts-main",
    "kind": "accounts",
    "verified": true,
-   "polished": false,
+   "polished": true,
    "status": "ok",
    "kept": 18,
    "dropped": 0
@@ -14,7 +14,7 @@
    "key": "accounts-more",
    "kind": "accounts",
    "verified": true,
-   "polished": false,
+   "polished": true,
    "status": "ok",
    "kept": 26,
    "dropped": 0
@@ -50,7 +50,7 @@
    "key": "cards-foreign",
    "kind": "cards",
    "verified": true,
-   "polished": false,
+   "polished": true,
    "status": "ok",
    "kept": 17,
    "dropped": 0
@@ -59,7 +59,7 @@
    "key": "cards-fubon",
    "kind": "cards",
    "verified": true,
-   "polished": false,
+   "polished": true,
    "status": "ok",
    "kept": 28,
    "dropped": 0
@@ -68,7 +68,7 @@
    "key": "cards-others",
    "kind": "cards",
    "verified": true,
-   "polished": false,
+   "polished": true,
    "status": "ok",
    "kept": 21,
    "dropped": 0
@@ -77,7 +77,7 @@
    "key": "cards-public",
    "kind": "cards",
    "verified": true,
-   "polished": false,
+   "polished": true,
    "status": "ok",
    "kept": 20,
    "dropped": 0
@@ -86,7 +86,7 @@
    "key": "cards-sinopac-ubot",
    "kind": "cards",
    "verified": true,
-   "polished": false,
+   "polished": true,
    "status": "ok",
    "kept": 47,
    "dropped": 0
@@ -95,7 +95,7 @@
    "key": "cards-taishin",
    "kind": "cards",
    "verified": true,
-   "polished": false,
+   "polished": true,
    "status": "ok",
    "kept": 21,
    "dropped": 0
@@ -113,7 +113,7 @@
    "key": "merchants-online",
    "kind": "merchants",
    "verified": true,
-   "polished": false,
+   "polished": true,
    "status": "ok",
    "kept": 62,
    "dropped": 0
@@ -122,7 +122,7 @@
    "key": "merchants-physical",
    "kind": "merchants",
    "verified": true,
-   "polished": false,
+   "polished": true,
    "status": "ok",
    "kept": 39,
    "dropped": 0
@@ -131,7 +131,7 @@
    "key": "payments",
    "kind": "payments",
    "verified": true,
-   "polished": false,
+   "polished": true,
    "status": "ok",
    "kept": 8,
    "dropped": 0
@@ -247,6 +247,10 @@
   "www.youtube.com",
   "wwwfile.megabank.com.tw"
  ],
+ "overrides": {
+  "applied": 14,
+  "unused": []
+ },
  "counts": {
   "cards": 45,
   "accounts": 15,
