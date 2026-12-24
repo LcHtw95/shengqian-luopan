@@ -35,7 +35,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   BATCH_IDS, COUNTIES, checkAreas, checkBrands, gate, namesText, osmRef, report, scrubBranches, serialize, serializeAreas, serializeMeta,
-  splitAreaBlocks, toAreas, toPlaces, validateAreas, validateMeta, validateOverrides, validatePlaces,
+  splitAreaBlocks, toAreas, toPlaces, validateAreas, validateMeta, validateOverrides, validOsmBase, validatePlaces,
 } from './geo-match.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -230,7 +230,7 @@ export async function requestOverpass(url, query, { timeoutMs = (QUERY_LEVELS[0]
     try { json = JSON.parse(text); } catch { return { kind: 'not-json', status: 200, ms, bytes, detail: clip(text.replace(/<[^>]*>/g, ' ')) }; }
     if (json && typeof json === 'object' && json.remark !== undefined) return { kind: 'remark', status: 200, ms, bytes, detail: clip(json.remark) };
     if (!json || typeof json !== 'object' || !Array.isArray(json.elements)) return { kind: 'not-json', status: 200, ms, bytes, detail: '回應沒有 elements 陣列' };
-    const base = json.osm3s && typeof json.osm3s.timestamp_osm_base === 'string' && !Number.isNaN(Date.parse(json.osm3s.timestamp_osm_base)) ? json.osm3s.timestamp_osm_base : null;
+    const base = json.osm3s && validOsmBase(json.osm3s.timestamp_osm_base) ? json.osm3s.timestamp_osm_base : null; // 格式不對就當成沒有（這個字串會寫進快照與報告）
     return { kind: 'ok', status: 200, ms, bytes, elements: json.elements, osmBase: base, fixture: json.fixture === true, text };
   } catch (e) {
     const ms = now() - t0;
@@ -397,7 +397,7 @@ export function readBatchesFromDir(dir, log = console.log) {
     try { json = JSON.parse(text); } catch { fail('不是 JSON'); continue; }
     if (json && typeof json === 'object' && json.remark !== undefined) { fail(`回應帶 remark：${String(json.remark).replace(/\s+/g, ' ').slice(0, 200)}`); continue; }
     if (!json || typeof json !== 'object' || !Array.isArray(json.elements)) { fail('回應沒有 elements 陣列'); continue; }
-    const base = json.osm3s && typeof json.osm3s.timestamp_osm_base === 'string' && !Number.isNaN(Date.parse(json.osm3s.timestamp_osm_base)) ? json.osm3s.timestamp_osm_base : null;
+    const base = json.osm3s && validOsmBase(json.osm3s.timestamp_osm_base) ? json.osm3s.timestamp_osm_base : null; // 格式不對就當成沒有（這個字串會寫進快照與報告）
     results[batch.id] = { ok: true, ...base0, elements: json.elements, osmBase: base, fixture: json.fixture === true, text, error: '' };
     log(`第 ${batch.id} 批（${batch.label}）：${file} → ${json.elements.length} 個元素，資料時間 ${base || '（沒有）'}`);
   }
@@ -536,35 +536,7 @@ export async function main(argv = process.argv.slice(2), env = process.env, hook
   const bases = BATCHES.map((b) => batches[b.id].osmBase).filter(Boolean).sort();
   const osmBase = bases.length ? bases[0] : null; // 各批裡最舊的那個時間：快照的資料至少有這麼新
 
-  // 3. 比對
-  // 各批的元素合在一起比對（同一個元素被兩批查到只算一次）；「沒比對到」的統計則記在每一個查到它的批次底下
-  const elements = [];
-  const batchesOfEl = new Map();
-  for (const b of BATCHES) {
-    for (const el of batches[b.id].elements) {
-      const ref = osmRef(el);
-      if (!ref) continue;
-      if (!batchesOfEl.has(ref)) { batchesOfEl.set(ref, []); elements.push(el); }
-      if (!batchesOfEl.get(ref).includes(b.id)) batchesOfEl.get(ref).push(b.id);
-    }
-  }
-  const unmatchedByBatch = new Map();
-  const result = toPlaces(elements, brands, overrides, {
-    today,
-    onUnmatched(el, label) {
-      for (const id of batchesOfEl.get(osmRef(el)) || []) {
-        if (!unmatchedByBatch.has(id)) unmatchedByBatch.set(id, new Map());
-        const m = unmatchedByBatch.get(id);
-        m.set(label, (m.get(label) || 0) + 1);
-      }
-    },
-  });
-  const matchedCounts = new Map();
-  for (const p of result.places) matchedCounts.set(p[0], (matchedCounts.get(p[0]) || 0) + 1);
-  const blankTotal = Object.values(result.blankedCount).reduce((s, v) => s + v, 0);
-  log(`比對：${elements.length} 個元素 → ${result.places.length} 筆店點（去重後）；沒比對到 ${[...result.unmatched.values()].reduce((s, v) => s + v, 0)} 個、同時符合兩個通路 ${result.dual.length} 個、範圍外 ${result.outside.length} 個、排除 ${result.dropped.length} 個、門市名清空 ${blankTotal} 筆`);
-
-  // 4. 上一份快照
+  // 3. 上一份快照（比對之前就要讀：去重時上一份已有的元素優先留下）
   const placesFile = join(args.outDir, 'places.json');
   const metaFile = join(args.outDir, 'meta.json');
   const areasFile = join(args.outDir, 'areas.json');
@@ -595,6 +567,35 @@ export async function main(argv = process.argv.slice(2), env = process.env, hook
   const prevCounts = new Map();
   for (const p of prev ? prev.places : []) prevCounts.set(p[0], (prevCounts.get(p[0]) || 0) + 1);
   log(prev ? `上一份快照：${prev.places.length} 筆（${prev.generatedAt}）${prev.meta && Array.isArray(prev.meta.pending) ? `，待觀察 ${prev.meta.pending.length} 筆` : ''}` : '沒有上一份快照：各通路用 expect 的範圍把關，不隔離');
+
+  // 4. 比對
+  // 各批的元素合在一起比對（同一個元素被兩批查到只算一次）；「沒比對到」的統計則記在每一個查到它的批次底下
+  const elements = [];
+  const batchesOfEl = new Map();
+  for (const b of BATCHES) {
+    for (const el of batches[b.id].elements) {
+      const ref = osmRef(el);
+      if (!ref) continue;
+      if (!batchesOfEl.has(ref)) { batchesOfEl.set(ref, []); elements.push(el); }
+      if (!batchesOfEl.get(ref).includes(b.id)) batchesOfEl.get(ref).push(b.id);
+    }
+  }
+  const unmatchedByBatch = new Map();
+  const result = toPlaces(elements, brands, overrides, {
+    today,
+    known: prev ? prev.places : null,
+    onUnmatched(el, label) {
+      for (const id of batchesOfEl.get(osmRef(el)) || []) {
+        if (!unmatchedByBatch.has(id)) unmatchedByBatch.set(id, new Map());
+        const m = unmatchedByBatch.get(id);
+        m.set(label, (m.get(label) || 0) + 1);
+      }
+    },
+  });
+  const matchedCounts = new Map();
+  for (const p of result.places) matchedCounts.set(p[0], (matchedCounts.get(p[0]) || 0) + 1);
+  const blankTotal = Object.values(result.blankedCount).reduce((s, v) => s + v, 0);
+  log(`比對：${elements.length} 個元素 → ${result.places.length} 筆店點（去重後）；沒比對到 ${[...result.unmatched.values()].reduce((s, v) => s + v, 0)} 個、同時符合兩個通路 ${result.dual.length} 個、範圍外 ${result.outside.length} 個、排除 ${result.dropped.length} 個、門市名清空 ${blankTotal} 筆`);
 
   // 5. 把關
   // 示範資料（測試用的一小塊樣本）不可能落在 expect 的範圍內：不套用那一條，其餘把關照舊

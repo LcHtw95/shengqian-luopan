@@ -9,23 +9,29 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  BAD_ROW_LIMIT, BATCH_IDS, COUNTIES, MOVE_LIMIT_M, batchesOf, checkAreas, checkBrands, cleanBranch, dedupe, dropReason, gate, matchElement, mdSafe, namesText, norm, osmRef,
+  BAD_ROW_LIMIT, BATCH_IDS, COUNTIES, MOVE_LIMIT_M, SAME_NAME_DEDUPE_M, batchesOf, checkAreas, checkBrands, cleanBranch, dedupe, dropReason, gate, lifecycleTag, matchElement, mdSafe, namesText, norm, osmRef,
   report, scrubBranches, serialize, serializeAreas, serializeMeta, splitAreaBlocks, toAreas, toPlaces, typesOf, typesOfBatch,
-  validAreaName, validateAreas, validateBrands, validateMeta, validateOverrides, validatePlaces, validatePlacesDoc,
+  validAreaName, validOsmBase, validateAreas, validateBrands, validateMeta, validateOverrides, validatePlaces, validatePlacesDoc,
 } from '../scripts/geo-match.mjs';
 import {
   AREA, AREA_BATCH, BATCHES, QUERY_LEVELS, batchSelects, batchStatements, buildAreaQuery, buildQuery, checkStatus, contactOf, fetchAll, fetchBatch, main, parseStatus, parseUrls,
   readBatchesFromDir, requestOverpass, statusUrl, userAgent,
 } from '../scripts/fetch-places.mjs';
-import { inTaiwan, norm as geoNorm, validBranch } from '../src/assets/geo.js';
+import { BRANCH_ENDS, inTaiwan, norm as geoNorm, validBranch } from '../src/assets/geo.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FIX = join(root, 'tests/fixtures/overpass');
 const SCRIPT = join(root, 'scripts/fetch-places.mjs');
 const readJson = (f) => JSON.parse(readFileSync(f, 'utf8'));
-const brandsDoc = readJson(join(root, 'data/geo/brands.json'));
+// 測試用的對照表與人工修正是固定的一份（tests/fixtures/overpass/config/），不讀 repo 的 data/geo：
+// 實際的對照表會跟著營運調整（下架一個通路、加一筆人工修正），不可以因此讓示範資料的斷言失敗。
+// 實際那一份另外有測試檢查它本身合不合規則（見「實際的 brands.json 與 overrides.json」）。
+const CFG = join(FIX, 'config');
+const brandsDoc = readJson(join(CFG, 'brands.json'));
 const brands = brandsDoc.brands;
-const overrides = readJson(join(root, 'data/geo/overrides.json'));
+const overrides = readJson(join(CFG, 'overrides.json'));
+const realBrandsDoc = readJson(join(root, 'data/geo/brands.json'));
+const realOverrides = readJson(join(root, 'data/geo/overrides.json'));
 const channels = readJson(join(root, 'data/channels.json')).channels;
 const brand = (id) => brands.find((b) => b.channel === id);
 const TODAY = '2026-12-24';
@@ -36,14 +42,15 @@ const byRef = new Map(fixtureElements.map((e) => [osmRef(e), e]));
 const el = (ref) => { const e = byRef.get(ref); assert.ok(e, `示範資料裡要有 ${ref}`); return e; };
 const node = (id, tags, lat = 25.0478, lon = 121.517) => ({ type: 'node', id, lat, lon, tags });
 const tmp = () => mkdtempSync(join(tmpdir(), 'luopan-geo-'));
-/** 測試用的設定資料夾：repo 的 brands.json 與 overrides.json，加上指定的種子地名表（不給就沒有，管線不做地名的部分）。 */
-const cfgDir = (seed) => {
+/** 測試用的設定資料夾：固定的那一份 brands.json 與 overrides.json，加上指定的種子地名表（不給就沒有，管線不做地名的部分）。patch(對照表) 選填。 */
+const cfgDir = (seed, patch) => {
   const d = tmp();
-  for (const f of ['brands.json', 'overrides.json']) cpSync(join(root, 'data/geo', f), join(d, f));
+  for (const f of ['brands.json', 'overrides.json']) cpSync(join(CFG, f), join(d, f));
+  if (patch) writeFileSync(join(d, 'brands.json'), JSON.stringify(patch(readJson(join(CFG, 'brands.json')))));
   if (seed) writeFileSync(join(d, 'areas.seed.json'), JSON.stringify(seed));
   return d;
 };
-const cli = (args, env = {}) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', env: { ...process.env, BUILD_DATE: TODAY, GITHUB_OUTPUT: '', GITHUB_STEP_SUMMARY: '', GEO_DRY_RUN: '', GEO_ACCEPT_DROP: '', GEO_ACCEPT_NEW: '', ...env } });
+const cli = (args, env = {}) => spawnSync(process.execPath, [SCRIPT, ...(args.some((a) => a.startsWith('--config-dir=')) ? [] : [`--config-dir=${CFG}`]), ...args], { encoding: 'utf8', env: { ...process.env, BUILD_DATE: TODAY, GITHUB_OUTPUT: '', GITHUB_STEP_SUMMARY: '', GEO_DRY_RUN: '', GEO_ACCEPT_DROP: '', GEO_ACCEPT_NEW: '', ...env } });
 
 // ---- 正規化與比對 ----
 
@@ -181,7 +188,27 @@ test('cleanBranch：去品牌字首、全名尾巴、括號；不過 validBranch
   assert.equal(c({ name: '全家 加我line領優惠店' }), '');
   assert.equal(c({ name: '全家 0912345678店' }), '');
   assert.equal(c({ name: '全家 賴厝店' }), '', '寧可錯殺');
-  assert.equal(c({ name: '肯德基 台北承德餐廳' }, brand('kfc')), '', '「餐廳」不在結尾字清單裡');
+  // 「餐廳」「藥局」是結尾字（麥當勞、肯德基的門市叫「○○餐廳」，康是美有「○○藥局」）；只剩通稱的不算門市名
+  assert.equal(c({ name: '肯德基 台北承德餐廳' }, brand('kfc')), '台北承德餐廳');
+  assert.equal(c({ name: '麥當勞', branch: '台北木柵餐廳' }, brand('mcdonalds')), '台北木柵餐廳');
+  assert.equal(c({ name: '康是美 廣福藥局' }, brand('cosmed')), '廣福藥局');
+  assert.equal(c({ name: '屈臣氏大藥局' }, brand('watsons')), '', '只剩通稱');
+  assert.equal(c({ name: '肯德基餐廳' }, brand('kfc')), '');
+  assert.equal(c({ name: '康是美藥局' }, brand('cosmed')), '');
+  // 對照表有 branchSuffix 的通路（百貨）：OpenStreetMap 上只寫地名的，補上結尾字再檢查
+  assert.equal(brand('breeze').branchSuffix, '店');
+  assert.equal(c({ name: '微風信義' }, brand('breeze')), '信義店');
+  assert.equal(c({ name: 'Mitsui Outlet Park 台中港' }, brand('mitsui')), '台中港店');
+  assert.equal(c({ name: '遠東百貨 信義A13' }, brand('feds')), '信義A13店');
+  assert.equal(c({ name: '新光三越', branch: '小西門' }, brand('skm')), '小西門店');
+  assert.equal(c({ name: '新光三越 信義新天地A8館' }, brand('skm')), '信義新天地A8館', '本來就合規則的不動');
+  assert.equal(c({ name: '微風 加我line' }, brand('breeze')), '', '補了結尾字還是要過 validBranch()');
+  assert.equal(c({ name: '微風 加賴領獎' }, brand('breeze')), '');
+  assert.equal(c({ name: '微風 信義 0912345678' }, brand('breeze')), '', '只有純地名（漢字，後面可以接一個 A13 這種館別）才補');
+  assert.equal(c({ name: '微風 Xinyi' }, brand('breeze')), '');
+  assert.equal(c({ name: '微風 信' }, brand('breeze')), '', '至少兩個字');
+  assert.equal(c({ name: '全家便利商店 松高' }, { ...f, branchSuffix: '店' }), '松高店', '任何通路開了都一樣');
+  assert.equal(c({ name: '全家便利商店 松高' }, { ...f, branchSuffix: '好康' }), '', 'branchSuffix 不是允許的結尾字就不補');
   assert.equal(c({ name: '台灣中油 大同站' }, brand('cpc')), '大同站');
   assert.equal(c({ name: '全家便利商店 松高店 (二樓)' }), '松高店 (二樓)');
   for (const tags of [{ name: '全家便利商店 松高店' }, { branch: ' 松高店 ' }, { name: '全家', branch: '松高' }, { name: '全家 <b>店' }]) {
@@ -200,6 +227,19 @@ test('dropReason：歇業、廢棄、已過的結束日、不對外', () => {
   assert.equal(r({ shop: 'convenience', disused: 'yes' }), 'disused=yes');
   assert.equal(r({ shop: 'supermarket', 'disused:shop': 'supermarket' }), 'disused:shop');
   assert.equal(r({ amenity: 'fuel', 'abandoned:amenity': 'fuel' }), 'abandoned:amenity');
+  // 生命週期前綴有兩個意思：「這家店歇業了」與「這裡以前是別的店」。現行的類型標記還在、而且和前綴記的不一樣，就是後者，要收
+  assert.equal(r({ shop: 'convenience', 'brand:wikidata': 'Q259340', 'disused:amenity': 'restaurant' }), '', '以前是餐廳，現在是超商');
+  assert.equal(r({ shop: 'convenience', 'disused:shop': 'supermarket' }), '', '以前是超市，現在是超商');
+  assert.equal(r({ amenity: 'cafe', 'abandoned:shop': 'clothes', 'was:shop': 'clothes' }), '');
+  assert.equal(r({ 'disused:shop': 'convenience', name: '7-ELEVEN 松高門市' }), 'disused:shop', '沒有現行的類型標記：歇業');
+  assert.equal(r({ 'disused:amenity': 'fuel', building: 'yes' }), 'disused:amenity');
+  assert.equal(r({ shop: 'convenience', 'disused:shop': 'yes' }), 'disused:shop', '值是 yes：整個元素停用');
+  assert.equal(r({ shop: 'convenience', 'disused:shop': 'convenience' }), 'disused:shop', '同一個鍵、同一個值：停用了但現行標記忘了拿掉');
+  assert.equal(r({ shop: 'convenience', 'demolished:building': 'yes' }), '', '不是類型標記的前綴不看');
+  assert.equal(r({ shop: 'convenience', 'disused:amenity': 'restaurant', disused: 'yes' }), 'disused=yes');
+  assert.equal(lifecycleTag({ tags: { shop: 'convenience', 'disused:amenity': 'restaurant' } }), 'disused:amenity');
+  assert.equal(lifecycleTag({ tags: { shop: 'convenience' } }), '');
+  assert.equal(lifecycleTag({}), '');
   assert.equal(r({ shop: 'convenience', end_date: '2025-06-30' }), 'end_date 已過');
   assert.equal(r({ shop: 'convenience', end_date: '2026-12-24' }), '', '結束日是今天還算營業');
   assert.equal(r({ shop: 'convenience', end_date: '2027' }), '');
@@ -220,11 +260,15 @@ test('toPlaces：示範資料的整體結果', () => {
   assert.deepEqual([checked.errors, checked.warnings, checked.unusable, checked.places.length], [[], [], false, 132], '輸出通過 validatePlaces()');
   assert.ok(r.places.every((p) => p.length === 5 && (p[4] === '' || validBranch(p[4]))), '每一筆都是五欄，門市名不是空白就是通過正面表列');
   // 被 validBranch() 清空的：各通路的筆數與樣本（樣本是外部文字，只給報告用）
-  assert.deepEqual(r.blankedCount, { breeze: 1, familymart: 2, feds: 2, hilife: 1, kfc: 1, mitsui: 1, okmart: 1, poya: 1, 'seven-eleven': 4, skm: 1, sogo: 1 });
-  assert.deepEqual(r.blanked.get('kfc'), ['台北承德餐廳']);
+  assert.deepEqual(r.blankedCount, { familymart: 2, hilife: 1, okmart: 1, poya: 1, 'seven-eleven': 4, sogo: 1 });
+  assert.deepEqual(r.blanked.get('sogo'), ['新竹SOGO'], '帶英文的地名不補結尾字');
+  // 「餐廳」結尾的門市名收得進來；百貨只寫地名的補上「店」
+  assert.equal(at('n4205230073')[4], '台北承德餐廳');
+  assert.deepEqual(['n3186194979', 'n99000000000021', 'w1009409905'].map((ref) => at(ref)[4]), ['信義店', '台中大遠百店', '南港店']);
+  assert.deepEqual(r.lifecycleKept, [], '示範資料裡沒有「以前是別的店」的元素');
   assert.deepEqual(r.blanked.get('familymart'), ['<script>alert(1)</script>', '加我line領優惠店']);
   // 樣本裡可疑的（禁用字樣、不允許的字元）排在單純少了結尾字的前面
-  assert.deepEqual(r.blanked.get('seven-eleven').slice(0, 2), ['刷卡回饋5成加賴abc123', '![x](https://example.com/a.png)']);
+  assert.deepEqual(r.blanked.get('seven-eleven').slice(0, 3), ['刷卡回饋5成加賴abc123', 'someuser 來領獎', '![x](https://example.com/a.png)']);
   // 手寫的惡意名稱：店點留著（那個位置確實有一家店），門市名一律清空或只留合規則的部分
   for (const ref of ['n99000000000015', 'n99000000000016', 'n99000000000018', 'n99000000000019', 'n99000000000020']) assert.equal(at(ref)[4], '', ref);
   assert.equal(at('n99000000000017')[4], '', '「@someuser 來領獎」沒有結尾字');
@@ -328,9 +372,16 @@ test('dedupe：同通路 25 公尺內留一筆（有門市名、節點、編號�
   const twin = toPlaces([
     { type: 'way', id: 71, center: { lat: 25.0383, lon: 121.5668 }, tags: { shop: 'department_store', name: '新光三越 信義新天地A8' } },
     { type: 'way', id: 72, center: { lat: 25.0366, lon: 121.5667 }, tags: { shop: 'department_store', name: '新光三越 信義新天地A9' } },
-  ], brands, {}, { today: TODAY });
+  ], brands.map((x) => (x.channel === 'skm' ? { ...x, branchSuffix: undefined } : x)), {}, { today: TODAY });
   assert.deepEqual(twin.places.map((p) => [p[1], p[4], p.length]), [['w71', '', 5], ['w72', '', 5]]);
   assert.deepEqual(twin.blankedCount, { skm: 2 });
+  // 對照表開了 branchSuffix（固定的那一份有開）：兩棟各自補上結尾字，一樣不合併
+  const twin2 = toPlaces([
+    { type: 'way', id: 71, center: { lat: 25.0383, lon: 121.5668 }, tags: { shop: 'department_store', name: '新光三越 信義新天地A8' } },
+    { type: 'way', id: 72, center: { lat: 25.0366, lon: 121.5667 }, tags: { shop: 'department_store', name: '新光三越 信義新天地A9' } },
+  ], brands, {}, { today: TODAY });
+  assert.deepEqual(twin2.places.map((p) => [p[1], p[4]]), [['w71', '信義新天地A8店'], ['w72', '信義新天地A9店']]);
+  assert.deepEqual(twin2.blankedCount, {});
   // 結果與輸入順序無關
   const many = [];
   for (let i = 0; i < 60; i++) many.push(['a', `n${i + 1}`, lat + ((i * 37) % 200), 12151700 + ((i * 53) % 200), i % 3 ? '' : `店${i}`]);
@@ -339,7 +390,74 @@ test('dedupe：同通路 25 公尺內留一筆（有門市名、節點、編號�
 
 // ---- 把關 ----
 
-const P = (ch, n, start = 0) => Array.from({ length: n }, (_, i) => [ch, `n${start + i + 1}`, 2500000 + i, 12150000 + i, '']);
+test('dedupe：上一份已有的元素優先留下；新出現的帶名稱節點擠不掉既有的店', () => {
+  const b = [{ channel: 'a', dedupeM: 25 }];
+  const lat = 2504780;
+  const old = ['a', 'n100', lat, 12151700, ''];
+  const intruder = ['a', 'n999', lat + 10, 12151700, '松高門市']; // 既有門市旁邊 11 公尺，新加的、帶名稱的節點
+  // 沒有上一份：有門市名的優先（原本的規則）
+  assert.deepEqual(dedupe([old, intruder], b).map((p) => p[1]), ['n999']);
+  // 有上一份：既有的留下，新來的被當成重複
+  const dropped = [];
+  assert.deepEqual(dedupe([old, intruder], b, (gone, keep) => dropped.push([gone[1], keep[1]]), { known: new Set(['a|n100']) }).map((p) => p[1]), ['n100']);
+  assert.deepEqual(dropped, [['n999', 'n100']]);
+  // 兩筆都在上一份裡：照原本的順序
+  assert.deepEqual(dedupe([old, intruder], b, null, { known: new Set(['a|n100', 'a|n999']) }).map((p) => p[1]), ['n999']);
+  // known 記的是「通路|元素」：元素在上一份屬於別的通路不算
+  assert.deepEqual(dedupe([old, intruder], b, null, { known: new Set(['b|n100']) }).map((p) => p[1]), ['n999']);
+  // toPlaces 的 opts.known 收上一份的列（陣列）或 Set
+  const seven = (id, name, la) => node(id, { shop: 'convenience', 'brand:wikidata': 'Q259340', name }, la, 121.517);
+  const els = [seven(100, '7-ELEVEN', 25.0478), seven(999, '7-ELEVEN 松高門市', 25.0479)];
+  assert.deepEqual(toPlaces(els, brands, {}, { today: TODAY }).places.map((p) => p[1]), ['n999']);
+  const prevRows = [['seven-eleven', 'n100', 2504780, 12151700, '']];
+  for (const known of [prevRows, new Set(['seven-eleven|n100'])]) {
+    const r = toPlaces(els, brands, {}, { today: TODAY, known });
+    assert.deepEqual(r.places, prevRows);
+    assert.deepEqual(r.dropped, [{ osm: 'n999', channel: 'seven-eleven', reason: '與 n100 重複' }]);
+  }
+  // 一整輪：既有的店不會消失，新節點也不會進待觀察（它被當成重複，根本不在這一輪的比對結果裡）
+  const G = [{ channel: 'seven-eleven', batch: 'A', expect: [1, 99] }];
+  const now = toPlaces(els, brands, {}, { today: TODAY, known: prevRows });
+  const g = gate(prevRows, { generatedAt: '2026-12-17', pending: [] }, { places: now.places, generatedAt: TODAY, osmBase: null }, G);
+  assert.deepEqual([g.places, g.meta.pending, g.removed], [prevRows, [], {}]);
+  // 沒有把上一份傳進去的話（修正前的行為）：既有的被擠掉、當輪移除，新節點待觀察，這家店從地圖上消失一輪
+  const before = toPlaces(els, brands, {}, { today: TODAY });
+  const gb = gate(prevRows, { generatedAt: '2026-12-17', pending: [] }, { places: before.places, generatedAt: TODAY, osmBase: null }, G, { acceptDrop: 'all' });
+  assert.deepEqual(gb.places, []);
+});
+
+test('dedupe：門市名正規化後去掉結尾字再比；同名的兩筆 100 公尺內合併；兩筆都有合格門市名而且不同就不合併', () => {
+  const b = [{ channel: 'a', dedupeM: 25 }, { channel: 'f', dedupeM: 60, dedupeSameBranch: true }];
+  const lat = 2504780;
+  const ids = (rows, opts) => dedupe(rows, b, null, opts).map((p) => p[1]);
+  assert.equal(SAME_NAME_DEDUPE_M, 100);
+  // 加油站（dedupeSameBranch）：「金旺加油站」與「金旺站」是同一站
+  assert.deepEqual(ids([['f', 'n1', lat, 12151700, '金旺加油站'], ['f', 'w2', lat + 8, 12151700, '金旺站']]), ['n1']);
+  assert.deepEqual(ids([['f', 'n1', lat, 12151700, '新平加油站'], ['f', 'w2', lat + 8, 12151700, '', '中油新平站']]), ['n1', 'w2'], '比較用的名稱不同（中油新平 與 新平）不合併');
+  assert.deepEqual(ids([['f', 'n1', lat, 12151700, '新平加油站'], ['f', 'w2', lat + 8, 12151700, '新平站', '新平站']]), ['n1']);
+  assert.deepEqual(ids([['f', 'n1', lat, 12151700, '大同站'], ['f', 'n2', lat + 8, 12151700, '大安站']]), ['n1', 'n2']);
+  // 全形、大小寫、空白不同也算同名
+  assert.deepEqual(ids([['f', 'n1', lat, 12151700, '林口A9站'], ['f', 'n2', lat + 8, 12151700, '林口 a9站']]), ['n1']);
+  // 一般通路：有一筆沒名稱就照距離合併；兩筆都有合格的門市名而且不同 → 兩家店
+  assert.deepEqual(ids([['a', 'n1', lat, 12151700, '路思義門市'], ['a', 'n2', lat + 12, 12151700, '校友會館門市']]), ['n1', 'n2']);
+  assert.deepEqual(ids([['a', 'n1', lat, 12151700, '路思義門市'], ['a', 'n2', lat + 12, 12151700, '']]), ['n1']);
+  assert.deepEqual(ids([['a', 'n1', lat, 12151700, '豐原成功店'], ['a', 'w2', lat + 12, 12151700, '', '豐原成功']]), ['n1'], '輸出是空白的那一筆照距離合併');
+  assert.deepEqual(ids([['a', 'n1', lat, 12151700, '松高門市'], ['a', 'n2', lat + 12, 12151700, '松高店']]), ['n1'], '只差結尾字：同一家');
+  // 同通路同名：超過 dedupeM（25 公尺）但在 100 公尺內也合併；超過 100 公尺不合併
+  assert.deepEqual(ids([['a', 'n1', lat, 12151700, '潭濟門市'], ['a', 'n2', lat + 80, 12151700, '潭濟門市']]), ['n1']);
+  assert.deepEqual(ids([['a', 'n1', lat, 12151700, '潭濟門市'], ['a', 'n2', lat + 95, 12151700, '潭濟門市']]), ['n1', 'n2'], '約 105 公尺');
+  assert.deepEqual(ids([['a', 'n1', lat, 12151700, '', '潭濟'], ['a', 'n2', lat + 80, 12151700, '', '潭濟']]), ['n1'], '比較用的名稱相同也算');
+  assert.deepEqual(ids([['a', 'n1', lat, 12151700, '', '甲'], ['a', 'n2', lat + 80, 12151700, '', '甲']]), ['n1', 'n2'], '名稱只有一個字不適用（太容易撞名）');
+  assert.deepEqual(ids([['a', 'n1', lat, 12151700, ''], ['a', 'n2', lat + 80, 12151700, '']]), ['n1', 'n2'], '沒有名稱不適用');
+  // 不同通路同名不合併
+  assert.deepEqual(ids([['a', 'n1', lat, 12151700, '潭濟門市'], ['f', 'n2', lat + 5, 12151700, '潭濟門市']]), ['n1', 'n2']);
+  // 上一份已有的優先，同名合併時也一樣
+  assert.deepEqual(ids([['a', 'n1', lat, 12151700, '潭濟門市'], ['a', 'n2', lat + 80, 12151700, '潭濟門市']], { known: new Set(['a|n2']) }), ['n2']);
+});
+
+// 同一個來源元素只會屬於一個通路（validatePlaces 會擋重複），所以 b、c 兩個通路預設從別的編號起跳
+const P_START = { b: 100000, c: 200000 };
+const P = (ch, n, start = P_START[ch] ?? 0) => Array.from({ length: n }, (_, i) => [ch, `n${start + i + 1}`, 2500000 + i, 12150000 + i, '']);
 const GB = [
   { channel: 'a', batch: 'A', expect: [50, 200] },
   { channel: 'b', batch: 'B', expect: [5, 20] },
@@ -516,11 +634,11 @@ test('gate：新元素隔離一輪；下一輪名稱與位置都沒變才轉正�
 test('gate：既有元素改名或移動超過 50 公尺 → 先輸出舊值，新值待觀察；下一輪一樣才換', () => {
   const old = [['a', 'n1', 2500000, 12150000, '一店'], ['a', 'n2', 2500100, 12150100, '二店'], ['a', 'n3', 2500200, 12150200, '']];
   const G1 = [{ channel: 'a', batch: 'A', expect: [1, 99] }];
-  const renamed = ['a', 'n2', 2500100, 12150100, '好康店'];
+  const renamed = ['a', 'n2', 2500100, 12150100, '二號店'];
   const r1 = gz(old, null, next([old[0], renamed, old[2]]), G1);
   assert.deepEqual(r1.places, old, '這一輪照舊');
-  assert.deepEqual(r1.meta.pending, [['a', 'n2', 2500100, 12150100, '好康店', '2026-12-24']]);
-  assert.deepEqual(r1.quarantined.map((q) => [q.osm, q.kind, q.was, q.branch]), [['n2', 'renamed', '二店', '好康店']]);
+  assert.deepEqual(r1.meta.pending, [['a', 'n2', 2500100, 12150100, '二號店', '2026-12-24']]);
+  assert.deepEqual(r1.quarantined.map((q) => [q.osm, q.kind, q.was, q.branch]), [['n2', 'renamed', '二店', '二號店']]);
   const r2 = gz(r1.places, r1.meta, next([old[0], renamed, old[2]]), G1);
   assert.deepEqual(r2.places[1], renamed);
   assert.deepEqual(r2.meta.pending, []);
@@ -540,7 +658,7 @@ test('gate：既有元素改名或移動超過 50 公尺 → 先輸出舊值，�
   assert.equal(manual.places.length, 4);
   assert.deepEqual(manual.meta.pending, []);
   const acc = gz(old, null, next([old[0], renamed, old[2], ['a', 'n9', 2500900, 12150900, '九店']]), G1, { acceptNew: ['a'] });
-  assert.deepEqual(acc.places.map((p) => p[4]), ['一店', '好康店', '', '九店']);
+  assert.deepEqual(acc.places.map((p) => p[4]), ['一店', '二號店', '', '九店']);
   assert.deepEqual(acc.promoted.map((p) => p.by), ['accept-new', 'accept-new']);
 });
 
@@ -558,6 +676,86 @@ test('gate：整批元素換了編號（刪掉重畫）時，隔離不可以把�
   assert.deepEqual(r2.carried, []);
   assert.deepEqual(r2.places, redrawn);
   assert.deepEqual(r2.removed, { a: 30 });
+});
+
+test('gate：門市持續汰換的通路不會永遠沿用：期滿的留在 pending 等下一輪一起換（第一次看到的日期不變）', () => {
+  // 100 家店；第一週 30 家換了編號、第二週又有 30 家換了編號，之後不再變
+  const G = [{ channel: 'a', batch: 'A', expect: [1, 999] }, { channel: 'z', batch: 'A', expect: [1, 9999] }];
+  const z = P('z', 1000, 90000); // 墊一個不變的大通路，免得撞到總量檢查
+  const week = (day, prev, meta, a) => gate(prev, meta, { places: [...a, ...z], generatedAt: day, osmBase: null }, G, { minPendingDays: 6 });
+  const w1 = week('2027-01-08', [...P('a', 100), ...z], { generatedAt: '2027-01-01', pending: [] }, [...P('a', 70), ...P('a', 30, 1000)]);
+  assert.deepEqual(w1.carried.map((c) => c.channel), ['a']);
+  assert.equal(w1.meta.pending.length, 30);
+  const after = [...P('a', 40), ...P('a', 30, 1000), ...P('a', 30, 2000)];
+  const w2 = week('2027-01-15', w1.places, w1.meta, after);
+  assert.deepEqual(w2.carried.map((c) => c.channel), ['a'], '第一批期滿了，但加上去也只有 70 筆，低於門檻 80 筆：再沿用一輪');
+  assert.match(w2.carried[0].reason, /套用隔離之後只剩 70 筆，低於門檻 80 筆（上一份 100 筆；有 60 筆新元素或新值在觀察中，其中 30 筆已觀察期滿、下一輪一起換）.*accept_new/);
+  assert.equal(w2.places.filter((p) => p[0] === 'a').length, 100);
+  assert.equal(w2.meta.pending.length, 60, '期滿的 30 筆沒有被丟掉');
+  assert.deepEqual([...new Set(w2.meta.pending.filter((p) => Number(p[1].slice(1)) <= 1030).map((p) => p[5]))], ['2027-01-08'], '第一次看到的日期不變');
+  assert.deepEqual([...new Set(w2.meta.pending.filter((p) => Number(p[1].slice(1)) > 2000).map((p) => p[5]))], ['2027-01-15']);
+  assert.deepEqual([w2.promoted, w2.quarantined.length], [[], 30], '沿用的那一輪不算轉正');
+  assert.equal(w2.held.filter((h) => h.ready).length, 30);
+  assert.deepEqual(w2.held[0], { channel: 'a', osm: 'n1001', lat: 2500000, lng: 12150000, branch: '', kind: 'new', was: null, since: '2027-01-08', ready: true });
+  const w3 = week('2027-01-22', w2.places, w2.meta, after);
+  assert.deepEqual(w3.carried, [], '第三週兩批都期滿：一起換過去');
+  assert.equal(w3.promoted.length, 60);
+  assert.deepEqual(w3.meta.pending, []);
+  assert.deepEqual(w3.places.filter((p) => p[0] === 'a'), after.sort((x, y) => (x[1].length - y[1].length) || (x[1] < y[1] ? -1 : 1)));
+  assert.deepEqual(w3.removed, { a: 60 });
+  assert.deepEqual(week('2027-01-29', w3.places, w3.meta, after).carried, []);
+  // 修正前：w2 把期滿的 30 筆丟掉、w3 又把它們當成新元素，於是每一週都沿用、pending 在兩批之間來回，永遠換不過去
+  // 期滿的那一筆這一輪改了名字：照規則重新計，不是留著舊值
+  const renamed = after.map((r) => (r[1] === 'n1001' ? [r[0], r[1], r[2], r[3], '松高門市'] : r));
+  const w2b = week('2027-01-15', w1.places, w1.meta, renamed);
+  assert.deepEqual(w2b.meta.pending.find((p) => p[1] === 'n1001'), ['a', 'n1001', 2500000, 12150000, '松高門市', '2027-01-15']);
+  assert.equal(w2b.held.filter((h) => h.ready).length, 29);
+});
+
+test('gate：沿用的通路裡，來源元素這一輪已經歸到別的通路的那幾列拿掉（同一個元素不出現兩次）', () => {
+  const G = [{ channel: 'a', batch: 'A', expect: [1, 999] }, { channel: 'b', batch: 'B', expect: [1, 999] }];
+  const check = (g, day) => {
+    const doc = JSON.parse(serialize({ fixture: false, generatedAt: day, osmBase: null, places: g.places }));
+    const meta = JSON.parse(serializeMeta(g.meta));
+    return [...validatePlaces(doc, { meta }).errors, ...validateMeta(meta, doc)];
+  };
+  const ids = (g) => g.places.map((p) => p[1]);
+  const moved = ['b', 'n5', 2500004, 12150004, ''];
+  // 一、第 A 批失敗（a 沿用），n5 這一輪歸到 b。b 沒有舊資料：第一次收進來不隔離，當輪就會重複
+  const fresh = gate(P('a', 30), { generatedAt: '2027-01-01', pending: [] }, { places: [moved], generatedAt: '2027-01-08', osmBase: null }, G, { failedBatches: ['A'] });
+  assert.equal(ids(fresh).filter((id) => id === 'n5').length, 1);
+  assert.deepEqual(fresh.places.find((p) => p[1] === 'n5'), moved, '留下的是這一輪查到的那一列');
+  assert.deepEqual([fresh.meta.channels.a.count, fresh.meta.channels.a.carried, fresh.meta.channels.b.count, fresh.meta.total], [29, true, 1, 30]);
+  assert.deepEqual(fresh.moved, { a: 1 });
+  assert.ok(fresh.reasons.some((r) => /^a：沿用的 30 筆裡有 1 筆的來源元素這一輪已經歸到別的通路/.test(r)));
+  assert.deepEqual(check(fresh, '2027-01-08'), []);
+  // 二、b 有舊資料：n5 先觀察一輪（這一輪還沒重複），下一輪轉正時才拿掉 a 的那一列
+  const prev = [...P('a', 30), ...P('b', 30)];
+  const next = [...P('b', 30), moved];
+  const w1 = gate(prev, { generatedAt: '2027-01-01', pending: [] }, { places: next, generatedAt: '2027-01-08', osmBase: null }, G, { failedBatches: ['A'], minPendingDays: 6 });
+  assert.deepEqual([w1.places.length, w1.moved, w1.meta.pending.map((p) => p[1])], [60, {}, ['n5']]);
+  assert.deepEqual(check(w1, '2027-01-08'), []);
+  const w2 = gate(w1.places, w1.meta, { places: next, generatedAt: '2027-01-15', osmBase: null }, G, { failedBatches: ['A'], minPendingDays: 6 });
+  assert.equal(ids(w2).filter((id) => id === 'n5').length, 1);
+  assert.deepEqual([w2.places.length, w2.meta.channels.a.count, w2.meta.channels.b.count, w2.moved], [60, 29, 31, { a: 1 }]);
+  assert.deepEqual(check(w2, '2027-01-15'), []);
+  // 三、沒有批次失敗：a 掉到門檻以下而沿用（對照表把 10 家改歸到 b）
+  const G2 = [G[0], { channel: 'b', batch: 'A', expect: [1, 999] }];
+  const prev3 = [...P('a', 30), ...P('b', 300)];
+  const next3 = [...P('a', 20), ...P('b', 300), ...P('a', 30).slice(20).map((r) => ['b', ...r.slice(1)])];
+  const d1 = gate(prev3, { generatedAt: '2027-01-01', pending: [] }, { places: next3, generatedAt: '2027-01-08', osmBase: null }, G2, { minPendingDays: 6 });
+  const d2 = gate(d1.places, d1.meta, { places: next3, generatedAt: '2027-01-15', osmBase: null }, G2, { minPendingDays: 6 });
+  assert.deepEqual(d2.carried.map((c) => c.channel), ['a']);
+  assert.equal(new Set(ids(d2)).size, d2.places.length, '沒有重複的來源元素');
+  assert.deepEqual([d2.meta.channels.a.count, d2.meta.channels.b.count, d2.moved], [20, 310, { a: 10 }]);
+  assert.deepEqual(check(d2, '2027-01-15'), []);
+  // 四、兩個通路都沿用（兩批都失敗）：舊資料原樣保留，不互相刪
+  const both = gate(prev, { generatedAt: '2027-01-01', pending: [] }, { places: next, generatedAt: '2027-01-08', osmBase: null }, G, { failedBatches: ['A', 'B'] });
+  assert.deepEqual([both.places.length, both.moved], [60, {}]);
+  // 五、沿用的列全部都歸到別的通路：那個通路從快照消失，不留 0 筆的項目
+  const all = gate(P('a', 3), { generatedAt: '2027-01-01', pending: [] }, { places: P('a', 3).map((r) => ['b', ...r.slice(1)]), generatedAt: '2027-01-08', osmBase: null }, G, { failedBatches: ['A'] });
+  assert.deepEqual([Object.keys(all.meta.channels), all.places.length, all.moved], [['b'], 3, { a: 3 }]);
+  assert.deepEqual(check(all, '2027-01-08'), []);
 });
 
 test('gate：查詢失敗的批次沿用舊資料，fetchedAt 與 pending 都保留；沒有舊資料就不收', () => {
@@ -651,12 +849,14 @@ test('serialize：一筆一行、固定排序、來回一致；過渡期的 vali
   assert.ok(validateMeta({ ...meta, channels: { a: meta.channels.a } }, doc).length > 0);
 });
 
-test('brands.json：27 個通路、格式正確、expect 涵蓋 2026-12-24 的實測筆數', () => {
+const MEASURED = { 'seven-eleven': 5967, familymart: 3648, hilife: 1720, okmart: 525, pxmart: 1104, carrefour: 289, costco: 14, amart: 15, simplemart: 488, watsons: 392, cosmed: 329, poya: 276, sogo: 8, feds: 11, skm: 17, breeze: 7, mitsui: 4, 'uni-ustyle': 2, taipei101: 1, mcdonalds: 401, starbucks: 458, louisa: 270, kfc: 175, mos: 225, cpc: 1350, 'formosa-fuel': 222, npc: 89 };
+
+test('測試用的對照表（固定的一份）：27 個通路、格式正確、expect 涵蓋 2026-12-24 的實測筆數', () => {
   assert.deepEqual(validateBrands(brandsDoc, channels), []);
   assert.equal(brands.length, 27);
   const want = ['seven-eleven', 'familymart', 'hilife', 'okmart', 'pxmart', 'carrefour', 'costco', 'amart', 'simplemart', 'watsons', 'cosmed', 'poya', 'sogo', 'feds', 'skm', 'breeze', 'mitsui', 'uni-ustyle', 'taipei101', 'mcdonalds', 'starbucks', 'louisa', 'kfc', 'mos', 'cpc', 'formosa-fuel', 'npc'];
   assert.deepEqual(brands.map((b) => b.channel).sort(), [...want].sort());
-  const measured = { 'seven-eleven': 5967, familymart: 3648, hilife: 1720, okmart: 525, pxmart: 1104, carrefour: 289, costco: 14, amart: 15, simplemart: 488, watsons: 392, cosmed: 329, poya: 276, sogo: 8, feds: 11, skm: 17, breeze: 7, mitsui: 4, 'uni-ustyle': 2, taipei101: 1, mcdonalds: 401, starbucks: 458, louisa: 270, kfc: 175, mos: 225, cpc: 1352, 'formosa-fuel': 222, npc: 89 };
+  const measured = MEASURED;
   for (const b of brands) {
     assert.ok(b.expect[0] <= measured[b.channel] && measured[b.channel] <= b.expect[1], `${b.channel} 的 expect`);
     assert.ok(b.expect[0] >= 1, `${b.channel} 的下限不可以是 0`);
@@ -689,6 +889,66 @@ test('brands.json：27 個通路、格式正確、expect 涵蓋 2026-12-24 的�
   assert.ok(brands.length - chk.warnings.length >= 20, `對得上的通路只有 ${brands.length - chk.warnings.length} 個`);
 });
 
+test('實際的 brands.json 與 overrides.json：只檢查本身合不合規則，不寫死有哪些通路（下架一個通路不可以讓測試失敗）', () => {
+  const real = realBrandsDoc.brands;
+  assert.deepEqual(checkBrands(realBrandsDoc, channels).errors, []);
+  assert.ok(Array.isArray(real) && real.length >= 1);
+  for (const b of real) {
+    assert.ok(b.expect[0] >= 1, `${b.channel} 的下限不可以是 0`);
+    assert.ok(BATCH_IDS.includes(b.batch), `${b.channel} 的 batch`);
+    assert.ok(b.operator === (b.batch === 'E'), 'operator 只有加油站通路開');
+    assert.ok([undefined, 'prefix', 'contains'].includes(b.match), `${b.channel} 的 match`);
+    assert.ok(b.branchSuffix === undefined || BRANCH_ENDS.includes(b.branchSuffix), `${b.channel} 的 branchSuffix`);
+    for (const n of [...b.names, ...b.exclude]) assert.equal(norm(n), n, `${b.channel} 的 ${n} 要先正規化`);
+    // 有實測筆數的通路：expect 要涵蓋它。新加的通路沒有實測值，不檢查
+    if (MEASURED[b.channel] !== undefined) assert.ok(b.expect[0] <= MEASURED[b.channel] && MEASURED[b.channel] <= b.expect[1], `${b.channel} 的 expect`);
+    // 每個通路的類型都查得到：它那一批（或依類型推算的批）的查詢涵蓋得到
+    assert.ok(batchesOf(b).length >= 1 && batchesOf(b).every((id) => BATCH_IDS.includes(id)), `${b.channel} 的類型沒有對應的批次`);
+  }
+  assert.deepEqual(validateOverrides(realOverrides, real), [], '人工修正指到的通路都在對照表裡（下架通路時要一起清掉它的 assign 與 add）');
+  // 實際的那一份跑示範資料：不當掉、輸出通過檢查。筆數不寫死
+  const r = toPlaces(fixtureElements, real, realOverrides, { today: TODAY });
+  const doc = JSON.parse(serialize({ fixture: true, generatedAt: TODAY, places: r.places }));
+  assert.deepEqual(validatePlaces(doc, { channels }).errors, []);
+  assert.ok(r.places.length >= 1);
+  const ids = new Set(real.map((b) => b.channel));
+  assert.ok(r.places.every((p) => ids.has(p[0])));
+});
+
+test('下架一個通路（從對照表拿掉）：管線照跑，那個通路的店點當輪從快照消失，其他通路不受影響', () => {
+  const out = tmp();
+  const full = cfgDir();
+  const less = cfgDir(null, (doc) => ({ ...doc, brands: doc.brands.filter((b) => b.channel !== 'seven-eleven') }));
+  try {
+    assert.equal(cli([`--from-dir=${FIX}`, `--out=${out}`, `--config-dir=${full}`], { BUILD_DATE: '2026-12-17' }).status, 0);
+    const before = readJson(join(out, 'places.json')).places;
+    const had = before.filter((p) => p[0] === 'seven-eleven').length;
+    assert.ok(had >= 30, '7-ELEVEN 是示範資料裡最大的通路（占四分之一以上）');
+    const res = cli([`--from-dir=${FIX}`, `--out=${out}`, `--config-dir=${less}`, `--report=${join(out, 'report.md')}`]);
+    assert.equal(res.status, 0, res.stderr + res.stdout);
+    assert.match(res.stdout, /aborted=false/, '拿掉的通路不計入總量檢查，不會因為少了四分之一就整次放棄');
+    const doc = readJson(join(out, 'places.json'));
+    const meta = readJson(join(out, 'meta.json'));
+    assert.deepEqual(doc.places, before.filter((p) => p[0] !== 'seven-eleven'));
+    assert.equal(meta.channels['seven-eleven'], undefined);
+    assert.deepEqual(validatePlaces(doc, { channels, meta }).errors, []);
+    assert.deepEqual(validateMeta(meta, doc), []);
+    assert.match(readFileSync(join(out, 'report.md'), 'utf8'), new RegExp(`seven-eleven：對照表已沒有這個通路，上一份的 ${had} 筆不再保留`));
+    // 加回來：當成第一次收進來的通路，不隔離
+    assert.equal(cli([`--from-dir=${FIX}`, `--out=${out}`, `--config-dir=${full}`], { BUILD_DATE: '2026-12-31' }).status, 0);
+    assert.deepEqual(readJson(join(out, 'places.json')).places, before);
+    // 對照表拿掉了通路，但 overrides.json 還有指到它的人工修正：設定錯誤，結束碼 1，不寫檔
+    const stale = cfgDir(null, (doc) => ({ ...doc, brands: doc.brands.filter((b) => b.channel !== 'feds') }));
+    try {
+      const text = readFileSync(join(out, 'places.json'), 'utf8');
+      const bad = cli([`--from-dir=${FIX}`, `--out=${out}`, `--config-dir=${stale}`]);
+      assert.equal(bad.status, 1);
+      assert.match(bad.stderr + bad.stdout, /overrides\.json: assign 第 1 筆 channel 不在對照表/);
+      assert.equal(readFileSync(join(out, 'places.json'), 'utf8'), text);
+    } finally { rmSync(stale, { recursive: true, force: true }); }
+  } finally { for (const d of [out, full, less]) rmSync(d, { recursive: true, force: true }); }
+});
+
 test('checkBrands：格式問題是 errors；通路不在通路表或是純線上只是 warnings', () => {
   assert.deepEqual(checkBrands(brandsDoc, channels), { errors: [], warnings: [] });
   assert.deepEqual(checkBrands(brandsDoc), { errors: [], warnings: [] }, '沒給通路表就只檢查格式');
@@ -718,6 +978,9 @@ test('checkBrands：格式問題是 errors；通路不在通路表或是純線�
   assert.ok(broken({ types: ['convenience'] }));
   assert.ok(broken({ wikidata: ['259340'] }));
   for (const match of ['prefix', 'contains']) assert.deepEqual(one({ match }), { errors: [], warnings: [] }, match);
+  // branchSuffix（選填）：只能是門市名允許的結尾字，免得對照表寫錯就把任意文字接到每一家的名稱後面
+  for (const branchSuffix of BRANCH_ENDS) assert.deepEqual(one({ branchSuffix }), { errors: [], warnings: [] }, branchSuffix);
+  for (const branchSuffix of ['', '好康', '店 ', 'line店', 5, null]) assert.ok(broken({ branchSuffix }), String(branchSuffix));
   assert.ok(checkBrands({ v: 1, brands: [brands[0], brands[0]] }, channels).errors.length > 0, '重複');
   assert.ok(checkBrands({ v: 2, brands: [] }).errors.length > 0);
   assert.ok(checkBrands(null).errors.length > 0);
@@ -868,7 +1131,7 @@ test('validatePlaces：v、排序、筆數不符等結構性錯誤 → 整份不
 });
 
 test('validatePlaces 與 validatePlacesDoc：第一版管線寫出的門市名（沒有結尾字）只有過渡期的舊介面讀得進去', () => {
-  const v1 = docOf([['a', 'n1', 2500000, 12150000, '松高'], ['a', 'n2', 2500001, 12150001, '景美店'], ['a', 'n3', 2500002, 12150002, '台中永福餐廳']]);
+  const v1 = docOf([['a', 'n1', 2500000, 12150000, '松高'], ['a', 'n2', 2500001, 12150001, '景美店'], ['a', 'n3', 2500002, 12150002, '台南仁德']]);
   assert.deepEqual(validatePlacesDoc(v1), []);
   const strict = validatePlaces(v1);
   assert.deepEqual([strict.badRows, strict.unusable], [[0, 2], true]);
@@ -1340,7 +1603,8 @@ test('report：惡意名稱不會變成可解析的提及、連結或圖片；�
   assert.equal(ctx.gated.quarantined.length, 10);
   assert.ok(ctx.gated.places.every((p) => p[4] === '' || /門市$/.test(p[4])), '這一輪輸出的還是舊值');
   // 清空的樣本、失敗的批次、地名的樣本都過濾過
-  assert.match(text, /`刷卡回饋5成加賴abc123`/);
+  assert.match(text, /`加我line領優惠店`/);
+  assert.match(text, /`someuser 來領獎店`/, '去掉開頭的 @ 之後看起來像門市名的招攬字樣，一樣被清空並列在樣本裡');
   assert.match(text, /第 E 批失敗：`HTTP 429：＜html＞＠admin see ［網址］evil\.example\/status＜\/html＞`/u);
   assert.match(text, /`加我line領優惠區 ＠someuser ［點我］（［網址］exampl`/u, '超過 40 個字的截斷');
   assert.match(text, /連線的時間預算：20 分鐘，沒有用完/);
@@ -1473,16 +1737,16 @@ test('toAreas：名稱不合規則的丟掉、筆數不在範圍內不採用、�
   // 第二輪：多了一個新地名、一個改名 → 都先隔離；下一輪一樣才採用
   const rename = (bs, from, to) => bs.map((b) => ({ ...b, nodes: b.nodes.map((n) => (n.tags.name === from ? { ...n, tags: { ...n.tags, name: to } } : n)) }));
   const added = blocks.map((b) => (b.group === '台北市' ? { ...b, nodes: [...b.nodes, { type: 'node', id: 99000000000199, lat: 25.045, lon: 121.52, tags: { name: '萬華區', place: 'suburb' } }] } : b));
-  const second = toAreas(rename(added, '大安區', '好康區'), SEED, places, { min: 5, max: 10, prevAreas: t.doc, pending: [], today: '2026-12-31' });
+  const second = toAreas(rename(added, '大安區', '文山區'), SEED, places, { min: 5, max: 10, prevAreas: t.doc, pending: [], today: '2026-12-31' });
   assert.equal(second.first, false);
-  assert.deepEqual(second.quarantined.map((q) => [q.id, q.name, q.kind, q.was]), [['d-99000000000102', '好康區', 'renamed', '大安區'], ['d-99000000000199', '萬華區', 'new', null]]);
-  assert.deepEqual(second.pending, [['d-99000000000102', '好康區', '2026-12-31'], ['d-99000000000199', '萬華區', '2026-12-31']]);
+  assert.deepEqual(second.quarantined.map((q) => [q.id, q.name, q.kind, q.was]), [['d-99000000000102', '文山區', 'renamed', '大安區'], ['d-99000000000199', '萬華區', 'new', null]]);
+  assert.deepEqual(second.pending, [['d-99000000000102', '文山區', '2026-12-31'], ['d-99000000000199', '萬華區', '2026-12-31']]);
   const names2 = second.doc.areas.map((a) => a.name);
-  assert.ok(names2.includes('大安區') && !names2.includes('好康區') && !names2.includes('萬華區'), '這一輪照舊');
-  const tooEarly = toAreas(rename(added, '大安區', '好康區'), SEED, places, { min: 5, max: 10, prevAreas: second.doc, pending: second.pending, today: '2027-01-01', minPendingDays: 6 });
+  assert.ok(names2.includes('大安區') && !names2.includes('文山區') && !names2.includes('萬華區'), '這一輪照舊');
+  const tooEarly = toAreas(rename(added, '大安區', '文山區'), SEED, places, { min: 5, max: 10, prevAreas: second.doc, pending: second.pending, today: '2027-01-01', minPendingDays: 6 });
   assert.deepEqual([tooEarly.promoted, tooEarly.quarantined, tooEarly.pending], [[], [], second.pending], '還沒放滿天數：繼續觀察，日期不變');
-  const third = toAreas(rename(added, '大安區', '好康區'), SEED, places, { min: 5, max: 10, prevAreas: second.doc, pending: second.pending, today: '2027-01-07', minPendingDays: 6 });
-  assert.deepEqual(third.promoted.map((p) => p.name), ['好康區', '萬華區']);
+  const third = toAreas(rename(added, '大安區', '文山區'), SEED, places, { min: 5, max: 10, prevAreas: second.doc, pending: second.pending, today: '2027-01-07', minPendingDays: 6 });
+  assert.deepEqual(third.promoted.map((p) => p.name), ['文山區', '萬華區']);
   assert.deepEqual(third.pending, []);
   assert.ok(third.doc.areas.some((a) => a.name === '萬華區') && !third.doc.areas.some((a) => a.name === '大安區'));
   // 上一份是種子（src 不是 osm）：當成第一次產生
@@ -1561,6 +1825,122 @@ test('第二週（命令列）：新元素與改名先待觀察、下一輪轉�
     assert.equal(run('2027-01-07', ['--accept-new=Seven Eleven;rm']).status, 1);
     assert.equal(run('2027-01-07', [], { GEO_ACCEPT_NEW: 'no-such-channel' }).status, 1);
   } finally { for (const d of [out, dir, cfg]) rmSync(d, { recursive: true, force: true }); }
+});
+
+test('第二週（命令列）：既有門市旁邊多了一個帶名稱的新節點 → 既有的那一筆留著，快照不變', () => {
+  const out = tmp();
+  const dir = tmp();
+  const cfg = cfgDir();
+  const run = (day) => cli([`--from-dir=${dir}`, `--out=${out}`, `--config-dir=${cfg}`, `--report=${join(out, 'report.md')}`], { BUILD_DATE: day });
+  try {
+    for (const id of BATCH_IDS) cpSync(join(FIX, `${id}.json`), join(dir, `${id}.json`));
+    assert.equal(run('2026-12-17').status, 0);
+    const week1 = readJson(join(out, 'places.json'));
+    // 挑一家沒有門市名的 7-ELEVEN，在它旁邊約 6 公尺加一個帶名稱的新節點
+    const victim = week1.places.find((p) => p[0] === 'seven-eleven' && p[4] === '' && p[1][0] === 'n' && week1.places.filter((q) => q[0] === p[0] && Math.abs(q[2] - p[2]) < 200 && Math.abs(q[3] - p[3]) < 200).length === 1);
+    assert.ok(victim, '示範資料裡要有一家沒有門市名、附近沒有別家的 7-ELEVEN');
+    const a = readJson(join(FIX, 'A.json'));
+    a.elements.push(seven(99000000000301, '松高門市', victim[2] / 1e5 + 0.00005, victim[3] / 1e5));
+    writeFileSync(join(dir, 'A.json'), JSON.stringify(a));
+    for (const day of ['2026-12-24', '2026-12-31', '2027-01-07']) {
+      const r = run(day);
+      assert.equal(r.status, 0, r.stderr + r.stdout);
+      assert.ok(!/進待觀察/.test(r.stdout), day);
+      const doc = readJson(join(out, 'places.json'));
+      assert.deepEqual(doc.places, week1.places, `${day}：既有的那一筆還在，新節點沒有取代它`);
+      assert.deepEqual(readJson(join(out, 'meta.json')).pending, [], day);
+    }
+    assert.match(readFileSync(join(out, 'report.md'), 'utf8'), /與同通路的另一筆重複（去重）：5 筆/, '示範資料原本就有 4 筆重複，加上新節點這一筆');
+    // 既有的那個元素真的被刪掉之後，新節點才照一般的新元素處理（先觀察一輪）
+    a.elements = a.elements.filter((e) => `n${e.id}` !== victim[1]);
+    writeFileSync(join(dir, 'A.json'), JSON.stringify(a));
+    assert.equal(run('2027-01-14').status, 0);
+    assert.deepEqual(readJson(join(out, 'meta.json')).pending.map((p) => [p[1], p[4]]), [['n99000000000301', '松高門市']]);
+    assert.ok(!readJson(join(out, 'places.json')).places.some((p) => p[1] === victim[1]));
+  } finally { for (const d of [out, dir, cfg]) rmSync(d, { recursive: true, force: true }); }
+});
+
+test('toPlaces 與 report：「以前是別的店」的元素照常收錄，並在報告列出來讓人複查', () => {
+  const els = [
+    seven(1, '甲門市', 25.04),
+    node(2, { shop: 'convenience', 'brand:wikidata': 'Q259340', name: '7-ELEVEN 乙門市', 'disused:amenity': 'restaurant' }, 25.05, 121.52), // 以前是餐廳
+    node(3, { shop: 'convenience', 'brand:wikidata': 'Q259340', name: '7-ELEVEN 丙門市', 'abandoned:shop': 'clothes' }, 25.06, 121.52),
+    node(4, { 'disused:shop': 'convenience', 'brand:wikidata': 'Q259340', name: '7-ELEVEN 丁門市' }, 25.07, 121.52), // 歇業：沒有現行類型（不在白名單，連比對都不會進）
+    node(5, { shop: 'convenience', 'disused:shop': 'convenience', 'brand:wikidata': 'Q259340', name: '7-ELEVEN 戊門市' }, 25.08, 121.52), // 歇業但現行標記沒拿掉
+    node(6, { shop: 'convenience', 'brand:wikidata': 'Q259340', name: '7-ELEVEN 己門市', 'disused:amenity': 'restaurant' }, 25.04002, 121.517), // 和甲門市重複的話不列
+  ];
+  const r = toPlaces(els, brands, {}, { today: TODAY });
+  assert.deepEqual(r.places.map((p) => p[1]), ['n1', 'n2', 'n3', 'n6']);
+  assert.deepEqual(r.lifecycleKept, [{ osm: 'n2', channel: 'seven-eleven', tag: 'disused:amenity' }, { osm: 'n3', channel: 'seven-eleven', tag: 'abandoned:shop' }, { osm: 'n6', channel: 'seven-eleven', tag: 'disused:amenity' }]);
+  assert.deepEqual(r.dropped, [{ osm: 'n5', channel: 'seven-eleven', reason: 'disused:shop' }]);
+  const text = report(reportCtx({ elements: els }));
+  assert.match(text, /另有 3 筆帶著「這裡以前是什麼」的標記（`disused:amenity` 2 筆、`abandoned:shop` 1 筆），但現行的類型標記還在，照常收錄。.*`data\/geo\/overrides\.json` 的 `exclude`。前 3 筆：`n2`、`n3`、`n6`/);
+  assert.match(text, /- disused:shop：1 筆/);
+  // 沒有這種元素就不出現那一段
+  assert.ok(!report(reportCtx({ elements: [seven(1, '甲門市', 25.04)] })).includes('以前是什麼'));
+});
+
+test('資料時間（osmBase）只認 YYYY-MM-DDTHH:MM:SSZ：Date.parse 讀得懂的其他寫法一律當成沒有', async () => {
+  const evil = '24 Dec 2026 02:58:17 GMT (@everyone [x](https://evil.example/a) <img src=x>)';
+  assert.ok(!Number.isNaN(Date.parse(evil)), '這個字串 Date.parse 讀得懂（括號裡的字被當成註解），所以不能只靠 Date.parse 把關');
+  assert.equal(validOsmBase('2026-12-24T02:58:17Z'), true);
+  for (const bad of [evil, '2026-12-24', '2026-12-24T02:58:17+08:00', '2026-12-24T02:58:17.123Z', '2026-12-24 02:58:17Z', ' 2026-12-24T02:58:17Z', '2026-12-24T02:58:17Z\n', '2026-13-45T00:00:00Z', 'Dec 24, 2026 (<b>)', '', null, undefined, 1798081097000, {}]) {
+    assert.equal(validOsmBase(bad), false, JSON.stringify(bad));
+  }
+  // 快照與 meta 的驗證器
+  assert.equal(validatePlaces(docOf(rowsOf('a', 3), { osmBase: evil })).unusable, true);
+  assert.equal(validatePlaces(docOf(rowsOf('a', 3), { osmBase: '2026-12-24' })).unusable, true);
+  assert.equal(validatePlaces(docOf(rowsOf('a', 3))).unusable, false);
+  const doc = docOf(rowsOf('a', 3));
+  const meta = { v: 1, generatedAt: TODAY, osmBase: doc.osmBase, total: 3, channels: { a: { count: 3, fetchedAt: TODAY, carried: false } } };
+  assert.deepEqual(validateMeta(meta, doc), []);
+  assert.deepEqual(validateMeta({ ...meta, osmBase: null }, doc), []);
+  assert.ok(validateMeta({ ...meta, osmBase: evil }, doc).some((e) => /osmBase/.test(e)));
+  // 連線：伺服器回的資料時間格式不對 → 當成沒有
+  const s = await fakeOverpass(() => ({ body: okBody([el('n2326369629')], evil) }));
+  try {
+    const r = await requestOverpass(s.url, buildQuery(A, brands), {});
+    assert.deepEqual([r.kind, r.elements.length, r.osmBase], ['ok', 1, null]);
+  } finally { await s.close(); }
+  // 離線重播：六批的資料時間都被換成那個字串 → 快照的 osmBase 是 null，報告與標準輸出都沒有它
+  const dir = tmp();
+  const out = tmp();
+  try {
+    for (const id of BATCH_IDS) { const j = readJson(join(FIX, `${id}.json`)); j.osm3s = { ...j.osm3s, timestamp_osm_base: evil }; writeFileSync(join(dir, `${id}.json`), JSON.stringify(j)); }
+    assert.ok(BATCH_IDS.every((id) => readBatchesFromDir(dir, () => {})[id].osmBase === null));
+    const res = cli([`--from-dir=${dir}`, `--out=${out}`, `--report=${join(out, 'report.md')}`]);
+    assert.equal(res.status, 0, res.stderr + res.stdout);
+    const written = readJson(join(out, 'places.json'));
+    assert.equal(written.osmBase, null);
+    assert.deepEqual(validatePlaces(written, { channels, meta: readJson(join(out, 'meta.json')) }).errors, []);
+    for (const text of [readFileSync(join(out, 'report.md'), 'utf8'), readFileSync(join(out, 'places.json'), 'utf8'), readFileSync(join(out, 'meta.json'), 'utf8'), res.stdout]) {
+      assert.ok(!/everyone|evil\.example|<img/.test(text));
+    }
+  } finally { for (const d of [dir, out]) rmSync(d, { recursive: true, force: true }); }
+});
+
+test('report 與 splitAreaBlocks：地名表不採用的原因、資料時間都過濾過；分隔的筆數只認純數字', () => {
+  const evil = '@everyone [x](https://evil.example/a) <img src=x>';
+  // 分隔元素的 total 來自伺服器：不是純數字就不採用，錯誤訊息裡不帶原字串
+  const two = [['TW-AAA', '甲市'], ['TW-BBB', '乙縣']];
+  const bad = splitAreaBlocks([{ type: 'node', id: 1 }, { type: 'count', tags: { total: evil } }, { type: 'count', tags: { total: '0' } }], two);
+  assert.equal(bad.ok, false);
+  assert.equal(bad.error, '第 1 段的分隔回報的不是數字，實際是 1 筆');
+  for (const total of ['1e0', '0x1', ' 1', '1 ', '1.0', '-1', '１', true, [1], { a: 1 }, null]) {
+    const r = splitAreaBlocks([{ type: 'node', id: 1 }, { type: 'count', tags: { total } }, { type: 'count', tags: { total: '0' } }], two);
+    assert.equal(r.ok, false, JSON.stringify(total));
+    assert.ok(!/[@<[\]]|https?/.test(r.error));
+  }
+  assert.equal(splitAreaBlocks([{ type: 'node', id: 1 }, { type: 'count', tags: { total: '1' } }, { type: 'count', tags: { total: 0 } }], two).ok, true, '字串或數字的純數字都收');
+  assert.equal(splitAreaBlocks([{ type: 'node', id: 1 }, { type: 'count', tags: { total: '2' } }, { type: 'count', tags: { total: '0' } }], two).error, '第 1 段的分隔回報 2 筆，實際是 1 筆');
+  // 報告：就算哪天有外部字串被接進原因或資料時間，也不會變成提及、連結、圖片
+  const ctx = reportCtx({ elements: [seven(1, '甲門市', 25.04)], patch: { osmBase: `2026-12-24T02:58:17Z ${evil}` } });
+  ctx.batches.A = { ...ctx.batches.A, osmBase: evil };
+  ctx.areas = { seed: true, checked: false, note: '', check: [], gen: { ok: false, reason: `地名批的回應對不回 22 個縣市：${evil}` } };
+  const text = report(ctx);
+  assert.ok(!text.includes('@') && !text.includes('](') && !/<img|https?:|:\/\//.test(text));
+  assert.match(text, /鄉鎮市區地名表：\*\*這一輪不採用\*\*（地名批的回應對不回 22 個縣市：＠everyone ［x］（［網址］evil\.example\/a） ＜img src=x＞），沿用上一份或種子。/u);
+  assert.match(text, /- OpenStreetMap 資料時間：`2026-12-24T02:58:17Z ＠everyone/u);
 });
 
 test('第二週（命令列）：一個通路暴增就沿用上一份並標記需要處理；--from-dir 也能存原始回應', () => {
@@ -2037,7 +2417,7 @@ test('連線整輪（main）：走假伺服器取得六批，結果和離線重�
     return { body: readFileSync(join(FIX, `${batch.id}.json`), 'utf8') };
   });
   const env = { OVERPASS_URLS: s.url, OVERPASS_CONTACT: 'https://example.com/repo', BUILD_DATE: '2026-12-17' };
-  const hooks = { log: () => {}, net: { sleep: async () => {}, batchPauseMs: 0 } };
+  const hooks = { log: () => {}, net: { sleep: async () => {}, batchPauseMs: 0, now: NOW } }; // 時鐘固定：示範資料的資料時間是寫死的，用真的時鐘過幾天就會被當成過舊
   const cfg = cfgDir(); // 沒有種子地名表：只跑六批
   const raw = join(out, 'raw');
   try {
@@ -2075,6 +2455,38 @@ test('連線整輪（main）：走假伺服器取得六批，結果和離線重�
   } finally { await s.close(); for (const d of [out, offline, cfg]) rmSync(d, { recursive: true, force: true }); }
 });
 
+test('連線整輪（main）：測試不看真的時鐘。系統時間往後撥 3 天、400 天，結果都一樣；沒固定時鐘才會把示範資料當成過舊', async () => {
+  const s = await fakeOverpass((req, body) => {
+    const q = decodeURIComponent(body.slice(5));
+    const batch = BATCHES.find((b) => buildQuery(b, brands) === q || buildQuery(b, brands, 1) === q);
+    return batch ? { body: readFileSync(join(FIX, `${batch.id}.json`), 'utf8') } : { status: 400, body: 'unknown query' };
+  });
+  const cfg = cfgDir();
+  const offline = tmp();
+  const realNow = Date.now;
+  const outs = [];
+  try {
+    assert.equal(cli([`--from-dir=${FIX}`, `--out=${offline}`, `--config-dir=${cfg}`], { BUILD_DATE: '2026-12-17' }).status, 0);
+    const want = readFileSync(join(offline, 'places.json'), 'utf8');
+    const round = async (shiftDays, net) => {
+      const out = tmp();
+      outs.push(out);
+      Date.now = () => realNow() + shiftDays * 86400000;
+      try {
+        const r = await main([`--out=${out}`, `--config-dir=${cfg}`], { OVERPASS_URLS: s.url, BUILD_DATE: '2026-12-17' }, { log: () => {}, net: { sleep: async () => {}, batchPauseMs: 0, ...net } });
+        return { r, text: existsSync(join(out, 'places.json')) ? readFileSync(join(out, 'places.json'), 'utf8') : null };
+      } finally { Date.now = realNow; }
+    };
+    for (const days of [0, 3, 10, 400, -400]) {
+      const { r, text } = await round(days, { now: NOW });
+      assert.deepEqual([r.code, r.needsAttention, text === want], [0, false, true], `系統時間位移 ${days} 天`);
+    }
+    // 對照：把「現在」設成資料時間的 3 天多以後（等於沒固定時鐘、過幾天再跑），每一批都被當成鏡像落後
+    const late = await round(0, { now: () => Date.parse('2026-12-27T04:00:00Z') });
+    assert.deepEqual([late.r.code, late.r.needsAttention], [0, true]);
+  } finally { Date.now = realNow; await s.close(); for (const d of [cfg, offline, ...outs]) rmSync(d, { recursive: true, force: true }); }
+});
+
 test('連線整輪（main）：有種子地名表時多跑地名批（G）；G 失敗不影響店點，只標記需要注意', async () => {
   const out = tmp();
   const cfg = cfgDir(SEED);
@@ -2085,7 +2497,7 @@ test('連線整輪（main）：有種子地名表時多跑地名批（G）；G �
     const batch = BATCHES.find((b) => buildQuery(b, brands) === q);
     return batch ? { body: readFileSync(join(FIX, `${batch.id}.json`), 'utf8') } : { status: 400, body: 'unknown query' };
   });
-  const hooks = { log: () => {}, net: { sleep: async () => {}, batchPauseMs: 0 } };
+  const hooks = { log: () => {}, net: { sleep: async () => {}, batchPauseMs: 0, now: NOW } }; // 時鐘固定：示範資料的資料時間是寫死的，用真的時鐘過幾天就會被當成過舊
   try {
     const r = await main([`--out=${out}`, `--config-dir=${cfg}`], { OVERPASS_URLS: s.url, BUILD_DATE: '2026-12-17' }, hooks);
     assert.equal(r.code, 0);
@@ -2119,7 +2531,7 @@ test('連線整輪（main）：端點全部連不上而且沒有舊資料時，�
   const url = dead.url;
   await dead.close();
   try {
-    const r = await main([`--out=${out}`, '--no-areas'], { OVERPASS_URLS: url, BUILD_DATE: TODAY }, { log: () => {}, net: { sleep: async () => {}, batchPauseMs: 0 } });
+    const r = await main([`--out=${out}`, '--no-areas', `--config-dir=${CFG}`], { OVERPASS_URLS: url, BUILD_DATE: TODAY }, { log: () => {}, net: { sleep: async () => {}, batchPauseMs: 0, now: NOW } });
     assert.equal(r.code, 2);
     assert.equal(r.changed, false);
     assert.equal(r.needsAttention, true);

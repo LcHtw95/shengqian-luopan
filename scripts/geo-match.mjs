@@ -3,7 +3,7 @@
 //
 // Overpass 回傳的內容（名稱、品牌等標記）是任何人都能編輯的外部資料：
 // 這裡只拿來和對照表比對；會寫進快照的只有通路 id、元素編號、座標，以及通過正面表列（geo.js 的 validBranch()）的門市名。
-import { inTaiwan, distanceM, toE5, validBranch, hasBannedWord, norm } from '../src/assets/geo.js';
+import { inTaiwan, distanceM, toE5, validBranch, hasBannedWord, norm, BRANCH_ENDS } from '../src/assets/geo.js';
 
 /**
  * 正規化：NFKC → 小寫 →「臺」改「台」→ 去掉空白與 -－‐·・.'’_。例：'7-ELEVEN' → '7eleven'、'7－11' → '711'。
@@ -22,6 +22,16 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ABBR_RE = /^[\p{L}\p{N}-]{1,4}$/u;
 const TYPE_RE = /^[a-z_]+=[a-z0-9_]+$/;
 const WIKIDATA_RE = /^Q[1-9]\d*$/;
+const OSM_BASE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+
+/**
+ * Overpass 回報的資料時間（osm3s.timestamp_osm_base）合不合格式：只收 'YYYY-MM-DDTHH:MM:SSZ' 而且是真的時間。
+ * 這個字串來自 Overpass 伺服器，會寫進快照、meta.json 與報告；Date.parse() 讀得懂的寫法太寬
+ * （前後可以夾任意文字），所以用固定樣式。連線、離線重播、快照檢查三處共用。
+ */
+export function validOsmBase(s) {
+  return typeof s === 'string' && OSM_BASE_RE.test(s) && !Number.isNaN(Date.parse(s));
+}
 /** 查詢批次的代號。對照表的 batch 必須是其中之一，或 null（不靠查詢、只由 overrides.json 指定的通路）。 */
 export const BATCH_IDS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
@@ -124,8 +134,10 @@ export function matchElement(el, brands) {
 // 品牌名之後緊接的全名尾巴（便利商店、福利中心…）一併去掉，否則「全家便利商店松高店」會留下「便利商店松高店」。
 const TAILS = ['便利商店', '便利店', '超商', '福利中心', '量販店', '量販', '超市', '百貨公司', '百貨', '加油站', '石油', '咖啡', '漢堡'];
 // 去掉品牌名之後只剩這些字，等於沒有門市名
-const GENERIC = new Set([...TAILS, '購物中心', '商場', '商店', '門市', '店', '生活館', '藥局', '餐廳', '直營', '加盟', '自助', '含自助', '含自助加油', '股份有限公司']);
+const GENERIC = new Set([...TAILS, '購物中心', '商場', '商店', '門市', '店', '生活館', '藥局', '大藥局', '藥妝', '藥妝店', '餐廳', '直營', '加盟', '自助', '含自助', '含自助加油', '股份有限公司']);
 const SEP = /^[\s\-－‐—–·・.'’_:：,，、/|@+＋]+|[\s\-－‐—–·・.'’_:：,，、/|@+＋]+$/gu;
+// 可以補結尾字的候選：2 到 8 個漢字，後面最多再接一個棟別（A8、A13）
+const SUFFIXABLE_RE = /^[\p{Script=Han}]{2,8}(?: ?[A-Z][0-9]{1,2})?$/u;
 function stripBrandPrefix(raw, brand) {
   let s = raw.trim().replace(SEP, '');
   const names = (brand.names || []).filter(Boolean);
@@ -160,14 +172,22 @@ function branchInfo(el, brand) {
   let branch = '';
   let rejected = '';
   let label = '';
+  const cands = [];
   sources.forEach((src, i) => {
     const s = stripBrandPrefix(src, brand || {});
     if (!s) return;
+    cands.push(s);
     if (i === 0 && LEGACY_BRANCH_RE.test(s) && /\p{Script=Han}/u.test(s)) label = s;
     if (branch) return;
     if (validBranch(s)) branch = s;
     else if (!rejected) rejected = s;
   });
+  // 對照表有 branchSuffix 的通路（百貨）：候選是純地名（「信義」「台中港」「信義A13」）時補上結尾字再檢查一次。
+  // 百貨要靠名稱才分得出是哪一間，而 OpenStreetMap 上多半只寫地名、不寫「店」。
+  const suffix = brand && BRANCH_ENDS.includes(brand.branchSuffix) ? brand.branchSuffix : '';
+  if (!branch && suffix) {
+    for (const s of cands) if (SUFFIXABLE_RE.test(s) && validBranch(s + suffix)) { branch = s + suffix; break; }
+  }
   return { branch, label: label || branch, rejected: branch ? '' : rejected.slice(0, 60) };
 }
 
@@ -181,15 +201,41 @@ export function cleanBranch(el, brand) {
 
 const LIFECYCLE = ['disused', 'abandoned', 'demolished', 'removed', 'razed'];
 
-/** 元素是否該排除（歇業、廢棄、不對外）。回傳原因字串，不排除回 ''。 */
+/**
+ * 元素帶著的「生命週期前綴」類型標記（disused:shop、abandoned:amenity 這種），回傳第一個的鍵；沒有回 ''。
+ * 這種標記有兩個意思，要看現行標記才分得出來（見 dropReason）。
+ */
+export function lifecycleTag(el) {
+  const tags = tagsOf(el);
+  for (const p of LIFECYCLE) for (const k of TYPE_KEYS) if (tags[`${p}:${k}`] !== undefined) return `${p}:${k}`;
+  return '';
+}
+
+/**
+ * 元素是否該排除（歇業、廢棄、不對外）。回傳原因字串，不排除回 ''。
+ *
+ * 生命週期前綴（disused:、abandoned:、demolished:、removed:、razed: 加 shop、amenity 等）的判斷：
+ * OpenStreetMap 上常把「這個位置以前是什麼」記成 disused:amenity=restaurant，同一個元素仍有現行的 shop=convenience
+ * 與品牌標記——那是一間營業中的超商，不能排除。所以只有下面兩種情況才因為它排除：
+ *   - 元素沒有任何現行的類型標記（shop、amenity…都沒有）：整個元素就是歇業的；
+ *   - 同一個鍵的現行值和前綴值相同（shop=supermarket 加 disused:shop=supermarket），或前綴值是 yes：
+ *     標記互相矛盾，寧可不收。
+ * 其餘（現行標記還在、前綴標記講的是別的鍵或別的值）照常收錄，toPlaces() 會把它們記在 lifecycleKept 給報告列出來。
+ * 2026-12-24 第一次真實抓取因為舊規則（有前綴標記就排除）少了約 145 間有現行標記的門市。
+ */
 export function dropReason(el, today) {
   const tags = tagsOf(el);
   if (tags.shop === 'vacant') return 'shop=vacant';
   const oh = str(tags.opening_hours).trim().toLowerCase();
   if (oh === 'closed' || oh === 'off') return `opening_hours=${oh}`;
+  const live = TYPE_KEYS.some((k) => typeof tags[k] === 'string' && tags[k]);
   for (const p of LIFECYCLE) {
     if (tags[p] === 'yes') return `${p}=yes`;
-    for (const k of TYPE_KEYS) if (tags[`${p}:${k}`] !== undefined) return `${p}:${k}`;
+    for (const k of TYPE_KEYS) {
+      const was = tags[`${p}:${k}`];
+      if (was === undefined) continue;
+      if (!live || was === 'yes' || (typeof tags[k] === 'string' && tags[k] === was)) return `${p}:${k}`;
+    }
   }
   const end = str(tags.end_date).trim();
   if (/^\d{4}(-\d{2}(-\d{2})?)?$/.test(end) && today && end < today.slice(0, end.length)) return 'end_date 已過';
@@ -230,7 +276,10 @@ function labelOf(el) {
  *   by: { 通路: { wikidata, brand, name, operator, assign, add } },
  *   blanked: Map<通路, 樣本[]>,        // 門市名被 validBranch() 清空的樣本，每個通路最多 5 個，可疑的排前面（外部文字，寫進報告前要過濾）
  *   blankedCount: { 通路: 筆數 },      // 留在 places 裡、門市名被清空的筆數
+ *   lifecycleKept: [{ osm, channel, tag }], // 帶 disused:* 這類標記、但現行標記仍在而照常收錄的（見 dropReason）
  * }
+ * opts.known：上一份快照的列（或 '通路|來源元素' 的 Set）。去重時上一份已有的元素優先留下，
+ *   新出現的元素不可以把既有的擠掉（見 dedupe）。
  */
 export function toPlaces(elements, brands, overrides = {}, opts = {}) {
   const today = opts.today || '';
@@ -238,7 +287,7 @@ export function toPlaces(elements, brands, overrides = {}, opts = {}) {
   const brandOf = new Map(brands.map((b) => [b.channel, b]));
   const excluded = new Map((overrides.exclude || []).map((o) => [o.osm, o]));
   const assigned = new Map((overrides.assign || []).map((o) => [o.osm, o]));
-  const out = { places: [], unmatched: new Map(), unmatchedByType: new Map(), dual: [], outside: [], dropped: [], by: {}, blanked: new Map(), blankedCount: {} };
+  const out = { places: [], unmatched: new Map(), unmatchedByType: new Map(), dual: [], outside: [], dropped: [], by: {}, blanked: new Map(), blankedCount: {}, lifecycleKept: [] };
   const rejectedOf = new Map(); // 來源元素 → 沒通過 validBranch() 的候選門市名
   const count = (channel, by) => { (out.by[channel] ||= {})[by] = (out.by[channel][by] || 0) + 1; };
   const seen = new Set();
@@ -275,6 +324,8 @@ export function toPlaces(elements, brands, overrides = {}, opts = {}) {
     if (!pos) { out.dropped.push({ osm, channel: res.channel, reason: '沒有座標' }); continue; }
     const why = dropReason(el, today);
     if (why) { out.dropped.push({ osm, channel: res.channel, reason: why }); continue; }
+    const past = lifecycleTag(el);
+    if (past) out.lifecycleKept.push({ osm, channel: res.channel, tag: past });
     if (!inTaiwan(pos[0], pos[1])) { out.outside.push({ osm, channel: res.channel, lat: pos[0], lng: pos[1], name: labelOf(el) }); continue; }
     if (res.also.length) out.dual.push({ osm, channel: res.channel, also: res.also, name: labelOf(el) });
     // 人工指定而且給了合格的門市名就用它；其餘情況都從元素自己的標記清理出來
@@ -293,7 +344,10 @@ export function toPlaces(elements, brands, overrides = {}, opts = {}) {
     raw.push({ row: [a.channel, `x${i + 1}`, toE5(a.lat), toE5(a.lng), branch, branch], by: 'add' });
   });
   const byOf = new Map(raw.map((r) => [r.row[1], r.by]));
-  const kept = dedupe(raw.map((r) => r.row), brands, (gone, keep) => out.dropped.push({ osm: gone[1], channel: gone[0], reason: `與 ${keep[1]} 重複` }));
+  const known = opts.known instanceof Set ? opts.known : new Set((Array.isArray(opts.known) ? opts.known : []).map((p) => `${p[0]}|${p[1]}`));
+  const kept = dedupe(raw.map((r) => r.row), brands, (gone, keep) => out.dropped.push({ osm: gone[1], channel: gone[0], reason: `與 ${keep[1]} 重複` }), { known });
+  const keptIds = new Set(kept.map((p) => p[1]));
+  out.lifecycleKept = out.lifecycleKept.filter((x) => keptIds.has(x.osm));
   const samples = new Map();
   for (const p of kept) {
     count(p[0], byOf.get(p[1]));
@@ -311,25 +365,50 @@ export function toPlaces(elements, brands, overrides = {}, opts = {}) {
   return out;
 }
 
+/** 同通路、門市名相同的兩筆，相距這個距離（公尺）以內就當成同一家（即使超過通路的 dedupeM）。 */
+export const SAME_NAME_DEDUPE_M = 100;
+
+// 比較門市名用：正規化後去掉結尾字，「金旺加油站」「金旺站」「金旺」都當成同一個名稱
+const NAME_TAILS = ['加油站', ...BRANCH_ENDS, '分店'].sort((x, y) => y.length - x.length);
+function nameKey(s) {
+  const n = norm(s);
+  for (const t of NAME_TAILS) if (n.endsWith(t) && n.length > t.length) return n.slice(0, -t.length);
+  return n;
+}
+
 /**
- * 去重：同一個通路在 dedupeM 公尺內只留一筆（優先留有門市名的、節點、編號小的）。
- * dedupeSameBranch 為真的通路（百貨）只有在門市名相同、或其中一筆沒有門市名時才合併：
- * 信義新天地 A4、A8、A9、A11 是不同建築，不能因為靠得近就併成一筆。
+ * 去重：同一個通路在 dedupeM 公尺內只留一筆。
+ * 留哪一筆的順序：上一份快照已有的（opts.known）→ 有門市名的 → 節點 → 編號小的。
+ *   「上一份已有」排最前面，是為了不讓新出現的元素把既有的擠掉：任何人都能在既有門市旁邊加一個帶名稱的新節點，
+ *   如果新節點贏了，既有的那一筆會被當成「消失」當輪移除，新節點又要先觀察一輪，這家店就從地圖上消失至少一輪，
+ *   之後上線的還是新節點自己帶的名稱。
+ * dedupeSameBranch 為真的通路（百貨、加油站）只有在門市名相同、或其中一筆沒有門市名時才合併：
+ *   信義新天地 A4、A8、A9、A11 是不同建築，不能因為靠得近就併成一筆。
+ * 門市名的比較先正規化並去掉結尾字（「金旺加油站」與「金旺站」、「豐原成功」與「豐原成功店」算相同）。
+ * 其他通路：兩筆都有合格的門市名（輸出的第五欄）而且不一樣時不合併；有一筆沒有門市名就照距離合併。
+ * 另外，同通路、門市名相同（至少兩個字）的兩筆，相距 SAME_NAME_DEDUPE_M 公尺以內也合併：
+ *   同一家店的節點與建築、或重複畫的兩個點，常常相距超過 dedupeM。
  * 每一列可以多帶第六欄「比較用的名稱」（toPlaces() 內部使用：不合正面表列、輸出是空白的名稱，
  * 去重時仍然拿來分辨是不是同一家）；沒有第六欄就用門市名。
+ * opts.known：'通路|來源元素' 的 Set（上一份快照已有的）。
  * 回傳已排序的陣列（原本的列，不複製）。onDrop(被丟掉的, 留下的) 選填。
  */
-export function dedupe(places, brands, onDrop) {
+export function dedupe(places, brands, onDrop, opts = {}) {
   const brandOf = new Map(brands.map((b) => [b.channel, b]));
+  const known = opts.known instanceof Set ? opts.known : new Set();
   const dedupeName = (p) => (typeof p[5] === 'string' ? p[5] : p[4]);
-  const order = (p) => [p[4] ? 0 : dedupeName(p) ? 1 : 2, p[1][0] === 'n' ? 0 : p[1][0] === 'x' ? 1 : 2];
+  const keyOf = new Map();
+  const key = (p) => { if (!keyOf.has(p)) keyOf.set(p, nameKey(dedupeName(p))); return keyOf.get(p); };
+  const order = (p) => [known.has(`${p[0]}|${p[1]}`) ? 0 : 1, p[4] ? 0 : dedupeName(p) ? 1 : 2, p[1][0] === 'n' ? 0 : p[1][0] === 'x' ? 1 : 2];
   const sorted = [...places].sort((a, b) => {
-    const [a1, a2] = order(a);
-    const [b1, b2] = order(b);
-    return cmpStr(a[0], b[0]) || a1 - b1 || a2 - b2 || comparePlaces(a, b);
+    const [a0, a1, a2] = order(a);
+    const [b0, b1, b2] = order(b);
+    return cmpStr(a[0], b[0]) || a0 - b0 || a1 - b1 || a2 - b2 || comparePlaces(a, b);
   });
   const kept = [];
   const grids = new Map();
+  const byName = new Map(); // '通路|名稱' → 已留下的列
+  const dist = (p, q) => distanceM(p[2] / 1e5, p[3] / 1e5, q[2] / 1e5, q[3] / 1e5);
   for (const p of sorted) {
     const b = brandOf.get(p[0]);
     const limit = b && Number.isFinite(b.dedupeM) ? b.dedupeM : 25;
@@ -340,19 +419,25 @@ export function dedupe(places, brands, onDrop) {
     const grid = grids.get(p[0]);
     const gx = Math.floor(p[3] / size);
     const gy = Math.floor(p[2] / size);
+    const k = key(p);
     let dup = null;
     for (let x = gx - 1; x <= gx + 1 && !dup; x++) {
       for (let y = gy - 1; y <= gy + 1 && !dup; y++) {
         for (const q of grid.get(`${x}_${y}`) || []) {
-          if (sameBranchOnly && dedupeName(q) !== dedupeName(p) && dedupeName(q) && dedupeName(p)) continue;
-          if (distanceM(p[2] / 1e5, p[3] / 1e5, q[2] / 1e5, q[3] / 1e5) <= limit) { dup = q; break; }
+          if (sameBranchOnly && k && key(q) && key(q) !== k) continue;
+          // 兩筆都有合格的門市名而且不一樣：是兩家店（同一棟樓的兩個門市），不合併
+          if (p[4] && q[4] && nameKey(p[4]) !== nameKey(q[4])) continue;
+          if (dist(p, q) <= limit) { dup = q; break; }
         }
       }
     }
+    const nk = [...k].length >= 2 ? `${p[0]}|${k}` : '';
+    if (!dup && nk) dup = (byName.get(nk) || []).find((q) => dist(p, q) <= Math.max(limit, SAME_NAME_DEDUPE_M)) || null;
     if (dup) { if (onDrop) onDrop(p, dup); continue; }
-    const key = `${gx}_${gy}`;
-    if (!grid.has(key)) grid.set(key, []);
-    grid.get(key).push(p);
+    const cell = `${gx}_${gy}`;
+    if (!grid.has(cell)) grid.set(cell, []);
+    grid.get(cell).push(p);
+    if (nk) { if (!byName.has(nk)) byName.set(nk, []); byName.get(nk).push(p); }
     kept.push(p);
   }
   return kept.sort(comparePlaces);
@@ -406,7 +491,11 @@ const groupBy = (rows) => {
  *        （還沒放滿 minPendingDays 天的繼續留在 pending，第一次看到的日期不變，記在 held）。
  *        既有元素改了門市名或移動超過 50 公尺 → 先輸出舊值，新值進 pending；上一輪 pending 的就是這個新值 → 改用新值。
  *        舊資料有、這一輪沒有的元素 → 當輪移除。x 開頭（人工新增）的不隔離。acceptNew 指名的通路全部直接採用。
- *        隔離之後剩下的筆數低於第 3 條的門檻（例如整批元素被刪掉重畫、編號全換）：這一輪先沿用舊資料，新元素照樣進 pending，下一輪再換。
+ *        隔離之後剩下的筆數低於第 3 條的門檻（例如整批元素被刪掉重畫、編號全換）：這一輪先沿用舊資料，新元素照樣進 pending；
+ *        這一輪已經觀察期滿、本來可以轉正的項目也留在 pending（第一次看到的日期不變，記在 held），下一輪和後來的一起換。
+ *        （要是把期滿的丟掉，門市持續汰換的通路會永遠湊不滿門檻、一直沿用。）
+ *   5b. 沿用舊資料的通路，其中的元素這一輪已經出現在別的通路的輸出裡（對照表改了歸屬、或元素的品牌標記改了）：
+ *        沿用的那一列拿掉，同一個來源元素不會在快照裡出現兩次。
  *   6. 有舊資料的通路合計，候選筆數（沿用的通路算舊筆數；acceptNew 指名的不計）超過舊合計的 110%：整次放棄。
  *   7. 套用以上之後的總筆數低於舊總筆數的 85%（acceptDrop 指名與對照表已移除的通路不計）：整次放棄。
  *   8. 結果是 0 筆：整次放棄，永遠不寫出空檔。
@@ -416,8 +505,10 @@ const groupBy = (rows) => {
  *   carried: [{ channel, reason }], rejected: [{ channel, reason }],
  *   quarantined: [{ channel, osm, lat, lng, branch, kind: 'new'|'renamed'|'moved', was }],   // 這一輪進 pending 的（lat、lng 是 E5 整數；was 是原本的門市名）
  *   promoted: [{ channel, osm, lat, lng, branch, kind, was, by: 'confirmed'|'accept-new' }], // 這一輪採用的新元素與新值
- *   held: [{ channel, osm, lat, lng, branch, kind, was, since }],                          // 上一輪就在觀察、這一輪沒變，但還沒放滿天數的
+ *   held: [{ channel, osm, lat, lng, branch, kind, was, since, ready }],                   // 上一輪就在觀察、這一輪沒變，但還沒放滿天數的；
+ *                                                                                          // ready 為真：天數滿了，但通路這一輪沿用，下一輪才換
  *   removed: { 通路: 筆數 },    // 當輪移除的既有元素
+ *   moved: { 通路: 筆數 },      // 沿用的通路裡，因為元素已經歸到別的通路而拿掉的筆數（第 5b 條）
  *   fresh: [通路 id],          // 沒有舊資料、這一輪第一次收進來的通路（全量門市名要另外列給人看）
  *   abort, reasons: [],
  * }
@@ -440,10 +531,9 @@ export function gate(prev, prevMeta, next, brands, opts = {}) {
   const pendBy = groupBy((Array.isArray(meta0.pending) ? meta0.pending : []).filter(pendingRowOk));
   const known = new Set(brands.map((b) => b.channel));
 
-  const res = { places: [], meta: null, carried: [], rejected: [], quarantined: [], promoted: [], held: [], removed: {}, fresh: [], abort: false, reasons: [] };
-  const places = [];
+  const res = { places: [], meta: null, carried: [], rejected: [], quarantined: [], promoted: [], held: [], removed: {}, moved: {}, fresh: [], abort: false, reasons: [] };
+  const outOf = new Map(); // 通路 → { rows, carried }：全部通路決定之後再組成 places（第 5b 條要先看別的通路輸出了什麼）
   const pending = [];
-  const channels = {};
   let growOld = 0; // 第 6 條用：有舊資料的通路合計
   let growNew = 0;
 
@@ -454,13 +544,7 @@ export function gate(prev, prevMeta, next, brands, opts = {}) {
     const pendRows = pendBy.get(ch) || [];
     const o = oldRows.length;
     const n = newRows.length;
-    const put = (rows, carried) => {
-      if (!rows.length) return;
-      for (const p of rows) places.push(p);
-      channels[ch] = carried
-        ? { count: rows.length, fetchedAt: (prevChannels[ch] && prevChannels[ch].fetchedAt) || prevDate || next.generatedAt, carried: true }
-        : { count: rows.length, fetchedAt: next.generatedAt, carried: false };
-    };
+    const put = (rows, carried) => { if (rows.length) outOf.set(ch, { rows, carried }); };
     const carry = (reason, keepPending = true) => {
       put(oldRows, true);
       if (keepPending) for (const p of pendRows) pending.push(p);
@@ -520,9 +604,17 @@ export function gate(prev, prevMeta, next, brands, opts = {}) {
     }
     const gone = oldRows.filter((r) => !seen.has(r[1])).length;
     if (out.length < floor && !acceptDrop(ch)) {
-      // 隔離之後筆數掉太多：這一輪先沿用舊資料，新元素照樣進 pending（下一輪就能轉正）
-      carry(`套用隔離之後只剩 ${out.length} 筆，低於門檻 ${floor} 筆（上一份 ${o} 筆；有 ${pend.length} 筆新元素或新值在觀察中），這一輪先沿用上一份`, false);
+      // 隔離之後筆數掉太多：這一輪先沿用舊資料，新元素照樣進 pending（下一輪就能轉正）。
+      // 這一輪已經觀察期滿的也要留在 pending（日期不變）：丟掉的話下一輪又從頭算，門市持續汰換的通路永遠湊不滿門檻
+      const ready = promoted.map((q) => ({ item: q, row: pendOf.get(q.osm) })).filter((x) => x.row);
+      const waiting = pend.length + ready.length;
+      carry(`套用隔離之後只剩 ${out.length} 筆，低於門檻 ${floor} 筆（上一份 ${o} 筆；有 ${waiting} 筆新元素或新值在觀察中${ready.length ? `，其中 ${ready.length} 筆已觀察期滿、下一輪一起換` : ''}），這一輪先沿用上一份${ready.length ? '。連續幾輪都這樣，表示這個通路的門市汰換得比觀察期快：確認是真的之後用 accept_new 放行' : ''}`, false);
       for (const p of pend) pending.push(p);
+      for (const x of ready) {
+        pending.push(x.row);
+        const { by, ...item } = x.item;
+        res.held.push({ ...item, since: x.row[5], ready: true });
+      }
       res.quarantined.push(...quarantined);
       res.held.push(...held);
       continue;
@@ -536,6 +628,28 @@ export function gate(prev, prevMeta, next, brands, opts = {}) {
     if (!bypass) { growOld += o; growNew += n; }
   }
   for (const [ch, rows] of oldBy) if (!known.has(ch)) res.reasons.push(`${ch}：對照表已沒有這個通路，上一份的 ${rows.length} 筆不再保留`);
+
+  // 第 5b 條：沿用的舊列裡，來源元素這一輪已經出現在別的通路的輸出 → 拿掉舊的那一列（同一個元素不可以出現兩次）
+  const liveIds = new Set();
+  for (const e of outOf.values()) if (!e.carried) for (const r of e.rows) liveIds.add(r[1]);
+  const places = [];
+  const channels = {};
+  for (const [ch, e] of outOf) {
+    let rows = e.rows;
+    if (e.carried) {
+      rows = rows.filter((r) => !liveIds.has(r[1]));
+      const gone = e.rows.length - rows.length;
+      if (gone) {
+        res.moved[ch] = gone;
+        res.reasons.push(`${ch}：沿用的 ${e.rows.length} 筆裡有 ${gone} 筆的來源元素這一輪已經歸到別的通路，不重複保留`);
+      }
+    }
+    if (!rows.length) continue;
+    for (const r of rows) places.push(r);
+    channels[ch] = e.carried
+      ? { count: rows.length, fetchedAt: (prevChannels[ch] && prevChannels[ch].fetchedAt) || prevDate || next.generatedAt, carried: true }
+      : { count: rows.length, fetchedAt: next.generatedAt, carried: false };
+  }
 
   // 總量檢查。驟減那一條不算「已放行」與「對照表已移除」的通路：那是人明確決定的變動
   const skip = (ch) => acceptDrop(ch) || !known.has(ch);
@@ -635,7 +749,7 @@ function checkPlaces(doc, ctx, rule) {
     if (typeof doc.attribution !== 'string' || !doc.attribution.includes('OpenStreetMap')) fatal.push('places.json: attribution 必須標示 OpenStreetMap');
   }
   if (typeof doc.generatedAt !== 'string' || !DAY_RE.test(doc.generatedAt) || Number.isNaN(Date.parse(doc.generatedAt))) fatal.push('places.json: generatedAt 必須是 YYYY-MM-DD');
-  if (doc.osmBase !== null && (typeof doc.osmBase !== 'string' || Number.isNaN(Date.parse(doc.osmBase)))) fatal.push('places.json: osmBase 必須是時間字串或 null');
+  if (doc.osmBase !== null && !validOsmBase(doc.osmBase)) fatal.push('places.json: osmBase 必須是 YYYY-MM-DDTHH:MM:SSZ 或 null');
   if (!Array.isArray(doc.places)) { fatal.push('places.json: places 必須是陣列'); return finish(); }
   res.total = doc.places.length;
 
@@ -751,6 +865,7 @@ export function validateMeta(meta, placesDoc) {
   const errors = [];
   if (!meta || typeof meta !== 'object' || meta.v !== 1) return ['meta.json: v 必須是 1'];
   if (typeof meta.generatedAt !== 'string' || !DAY_RE.test(meta.generatedAt)) errors.push('meta.json: generatedAt 必須是 YYYY-MM-DD');
+  if (meta.osmBase !== undefined && meta.osmBase !== null && !validOsmBase(meta.osmBase)) errors.push('meta.json: osmBase 必須是 YYYY-MM-DDTHH:MM:SSZ 或 null');
   if (!Number.isInteger(meta.total) || meta.total < 0) errors.push('meta.json: total 必須是非負整數');
   if (meta.areasChecked !== undefined && typeof meta.areasChecked !== 'boolean') errors.push('meta.json: areasChecked 必須是布林值');
   if (meta.pending !== undefined) {
@@ -789,7 +904,7 @@ export function validateMeta(meta, placesDoc) {
  * channels：通路表的 channels 陣列（選填；有給才檢查通路存在而且不是純線上）。
  * 回傳 { errors, warnings }：
  *   errors：格式問題（人工維護的檔，錯了要修）——channel、abbr、batch、types、match、wikidata、names 與 exclude
- *           沒有正規化（norm(x) !== x）、operator、expect、dedupeM、dedupeSameBranch、note、channel 重複。
+ *           沒有正規化（norm(x) !== x）、operator、expect、dedupeM、dedupeSameBranch、branchSuffix、note、channel 重複。
  *   warnings：通路不在通路表裡、或是純線上通路（通路表每天會重新合併，這不算對照表寫錯）。
  */
 export function checkBrands(doc, channels) {
@@ -821,6 +936,7 @@ export function checkBrands(doc, channels) {
     if (!Array.isArray(b.expect) || b.expect.length !== 2 || !b.expect.every((n) => Number.isInteger(n) && n >= 0) || b.expect[0] > b.expect[1]) errors.push(`${at} expect 必須是 [下限, 上限]（非負整數，下限不大於上限）`);
     if (!Number.isFinite(b.dedupeM) || b.dedupeM < 0 || b.dedupeM > 500) errors.push(`${at} dedupeM 必須是 0 到 500 的數字`);
     if (b.dedupeSameBranch !== undefined && typeof b.dedupeSameBranch !== 'boolean') errors.push(`${at} dedupeSameBranch 必須是布林值`);
+    if (b.branchSuffix !== undefined && !BRANCH_ENDS.includes(b.branchSuffix)) errors.push(`${at} branchSuffix 必須是門市名允許的結尾字之一（${BRANCH_ENDS.join('、')}）`);
     if (b.note !== undefined && (typeof b.note !== 'string' || [...b.note].length > 60 || /[<>&"'`]/.test(b.note))) errors.push(`${at} note 必須是 60 字內的純文字`);
   }
   return { errors, warnings };
@@ -942,8 +1058,10 @@ export function splitAreaBlocks(elements, counties = COUNTIES) {
   for (const el of Array.isArray(elements) ? elements : []) {
     if (el && el.type === 'count') {
       const t = el.tags && typeof el.tags === 'object' ? el.tags : {};
-      const said = Number(t.total ?? t.nodes);
-      if (!Number.isInteger(said) || said !== nodes.length) return { ok: false, blocks: [], error: `第 ${blocks.length + 1} 段的分隔回報 ${t.total ?? t.nodes ?? '（沒有）'} 筆，實際是 ${nodes.length} 筆` };
+      // 分隔的內容來自 Overpass 伺服器：只認純數字，訊息裡也只放數字（這段文字會進報告）
+      const raw = t.total ?? t.nodes;
+      const said = (typeof raw === 'string' || typeof raw === 'number') && /^\d{1,9}$/.test(String(raw)) ? Number(raw) : NaN;
+      if (said !== nodes.length) return { ok: false, blocks: [], error: `第 ${blocks.length + 1} 段的分隔回報${Number.isNaN(said) ? '的不是數字' : ` ${said} 筆`}，實際是 ${nodes.length} 筆` };
       if (blocks.length >= counties.length) return { ok: false, blocks: [], error: `分隔比縣市數（${counties.length}）多` };
       blocks.push({ group: counties[blocks.length][1], nodes });
       nodes = [];
@@ -1107,6 +1225,9 @@ export function mdSafe(s, max = 40) {
   return `\`${t || ' '}\``;
 }
 
+// 管線自己組出來的句子（不採用的原因這類）：照 mdSafe() 過濾但不包成行內程式碼。
+// 這些句子本來就只該有本站的文字與數字；多這一層是防呆，哪天有人把外部字串接進去也不會變成提及、連結或圖片。
+const plain = (s, max = 200) => mdSafe(s, max).slice(1, -1);
 // 本站自己的值（通路 id、檔名、設定值）：放進行內程式碼，只去掉反引號與換行
 const code = (s) => `\`${String(s ?? '').replace(/[`\r\n]/g, ' ').trim() || ' '}\``;
 const secs = (ms) => `${((ms || 0) / 1000).toFixed(1)} 秒`;
@@ -1119,7 +1240,7 @@ function changeRows(gated) {
   if (!gated) return [];
   const rows = [
     ...gated.quarantined.map((q) => ({ ...q, state: '待觀察' })),
-    ...(gated.held || []).map((q) => ({ ...q, state: '觀察中' })),
+    ...(gated.held || []).map((q) => ({ ...q, state: q.ready ? '期滿待換' : '觀察中' })),
     ...gated.promoted.map((q) => ({ ...q, state: q.by === 'accept-new' ? '已放行' : '轉正' })),
   ];
   return rows.sort((a, b) => comparePlaces([a.channel, a.osm], [b.channel, b.osm]));
@@ -1167,7 +1288,7 @@ export function report(ctx) {
   L.push(`- 模式：${mdSafe(mode, 120)}${dryRun ? '（dry-run，不寫檔）' : ''}`);
   L.push(`- 結果：**${outcome}**`);
   L.push(`- 輸出資料夾：${code(outDir)}`);
-  L.push(`- OpenStreetMap 資料時間：${osmBase ? code(osmBase) : '（沒有）'}${stale.length ? `（第 ${stale.join('、')} 批的資料落後超過 3 天）` : ''}`);
+  L.push(`- OpenStreetMap 資料時間：${osmBase ? mdSafe(osmBase) : '（沒有）'}${stale.length ? `（第 ${stale.join('、')} 批的資料落後超過 3 天）` : ''}`);
   if (gated) L.push(`- 筆數：上一份 ${num(ctx.prevTotal)} 筆 → 這一輪 ${gated.abort ? '（放棄，不寫檔）' : `${gated.places.length} 筆；另有 ${gated.meta.pending.length} 筆在觀察中（不會出現在網站上）`}`);
   if (ctx.budget) L.push(`- 連線的時間預算：${ctx.budget.minutes} 分鐘，${ctx.budget.hit ? '**已用完**，沒做完的批次視為失敗' : '沒有用完'}`);
   if (ctx.accept && (ctx.accept.drop.length || ctx.accept.new.length)) L.push(`- 這一次放行：${[ctx.accept.drop.length ? `accept_drop=${code(ctx.accept.drop.join(','))}` : '', ctx.accept.new.length ? `accept_new=${code(ctx.accept.new.join(','))}` : ''].filter(Boolean).join('、')}`);
@@ -1201,7 +1322,7 @@ export function report(ctx) {
   // 2. 本週新增（待觀察）、轉正與改名
   const rows = changeRows(gated);
   L.push('', '## 本週新增（待觀察）、轉正與改名的門市', '');
-  L.push(`「待觀察」的項目這一輪不會出現在網站上，下一輪（至少隔 ${ctx.minPendingDays ?? 6} 天）名稱與位置都沒變才轉正；「觀察中」是之前就在觀察、還沒滿天數的；「轉正」「已放行」的從這一輪開始出現。名稱是 OpenStreetMap 上的文字，請看一眼有沒有不該出現的內容；要下架某一筆，把它的來源元素加進 \`data/geo/overrides.json\` 的 \`exclude\`。`, '');
+  L.push(`「待觀察」的項目這一輪不會出現在網站上，下一輪（至少隔 ${ctx.minPendingDays ?? 6} 天）名稱與位置都沒變才轉正；「觀察中」是之前就在觀察、還沒滿天數的；「期滿待換」是天數滿了、但那個通路這一輪沿用上一份，下一輪才換；「轉正」「已放行」的從這一輪開始出現。名稱是 OpenStreetMap 上的文字，請看一眼有沒有不該出現的內容；要下架某一筆，把它的來源元素加進 \`data/geo/overrides.json\` 的 \`exclude\`。`, '');
   if (!rows.length) L.push('（沒有）');
   else {
     L.push('| 狀態 | 類別 | 通路 | 來源元素 | 門市名 | 原本的門市名 | 座標 |', '| --- | --- | --- | --- | --- | --- | --- |');
@@ -1246,6 +1367,12 @@ export function report(ctx) {
   for (const d of result.dropped) { const k = d.reason.startsWith('與 ') ? '與同通路的另一筆重複（去重）' : d.reason; why.set(k, (why.get(k) || 0) + 1); }
   L.push('', '## 排除的元素（歇業、沒有座標、人工排除、去重）', '');
   L.push(...(why.size ? [...why].sort((a, b) => b[1] - a[1] || cmpStr(a[0], b[0])).map(([k, v]) => `- ${k}：${v} 筆`) : ['（沒有）']));
+  const past = result.lifecycleKept || [];
+  if (past.length) {
+    const tagCount = new Map();
+    for (const x of past) tagCount.set(x.tag, (tagCount.get(x.tag) || 0) + 1);
+    L.push('', `另有 ${past.length} 筆帶著「這裡以前是什麼」的標記（${[...tagCount].sort((a, b) => b[1] - a[1] || cmpStr(a[0], b[0])).map(([k, v]) => `${code(k)} ${v} 筆`).join('、')}），但現行的類型標記還在，照常收錄。裡面如果有已經歇業的，把來源元素加進 \`data/geo/overrides.json\` 的 \`exclude\`。前 ${Math.min(60, past.length)} 筆：${past.slice(0, 60).map((x) => code(x.osm)).join('、')}`);
+  }
 
   // 5. 地名
   L.push('', '## 地名檢核與地名表', '');
@@ -1257,7 +1384,7 @@ export function report(ctx) {
     if (areas.note) L.push('', areas.note);
     const g = areas.gen;
     if (g) {
-      if (!g.ok) L.push('', `鄉鎮市區地名表：**這一輪不採用**（${g.reason}），沿用上一份或種子。`);
+      if (!g.ok) L.push('', `鄉鎮市區地名表：**這一輪不採用**（${plain(g.reason, 200)}），沿用上一份或種子。`);
       else {
         L.push('', `鄉鎮市區地名表：合格 ${g.count} 筆，輸出 ${g.doc.areas.length} 筆（含種子的車站與縣市中心）${g.first ? '；第一次產生，不隔離' : ''}。`);
         const d = g.dropped;
@@ -1276,7 +1403,7 @@ export function report(ctx) {
   for (const b of batchList) {
     const r = batches[b.id];
     if (!r) continue;
-    L.push(`| ${b.id} | ${b.label} | ${r.ok ? (r.stale ? '成功（資料落後）' : '成功') : (r.skipped ? '沒有執行' : '**失敗**')} | ${r.ok ? mdSafe(hostOf(r.endpoint), 80) : ''} | ${r.attempts.length} | ${secs(r.ms)} | ${r.ok ? r.elements.length : ''} | ${r.osmBase ? code(r.osmBase) : ''} |`);
+    L.push(`| ${b.id} | ${b.label} | ${r.ok ? (r.stale ? '成功（資料落後）' : '成功') : (r.skipped ? '沒有執行' : '**失敗**')} | ${r.ok ? mdSafe(hostOf(r.endpoint), 80) : ''} | ${r.attempts.length} | ${secs(r.ms)} | ${r.ok ? r.elements.length : ''} | ${r.osmBase ? mdSafe(r.osmBase) : ''} |`);
   }
   const fails = batchList.filter((b) => batches[b.id] && !batches[b.id].ok && !batches[b.id].skipped).map((b) => `- 第 ${b.id} 批失敗：${mdSafe(batches[b.id].error, 160)}`);
   if (fails.length) L.push('', ...fails);

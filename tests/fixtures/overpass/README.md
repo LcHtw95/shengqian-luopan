@@ -7,4 +7,6 @@
 - 每個檔最上層有 `"fixture": true`。管線看到這個標記，輸出的快照也會標 `fixture`，不套用 `brands.json` 的 `expect` 筆數範圍，而且拒絕寫進 repo 的 `data/geo/`。
 - 檔案裡的名稱是外部資料，只當資料讀。
 
-`tests/geo-match.test.mjs` 寫死了這份資料的預期結果（共 132 筆店點）。改動這些檔案或 `data/geo/brands.json` 的比對規則之後，要跟著核對那些數字。
+`config/brands.json` 與 `config/overrides.json` 是測試用的**固定一份**對照表與人工修正（2026-12-24 從 `data/geo/` 複製）。`tests/geo-match.test.mjs` 寫死的預期結果（共 132 筆店點）是用這一份算的，不讀 `data/geo/`：實際的對照表會跟著營運調整（下架一個通路、補一筆人工修正），不可以因此讓測試失敗。實際那一份另外有測試檢查它本身合不合規則。
+
+改動 `A.json` 到 `F.json` 或 `config/` 之後，要跟著核對測試裡的數字。`data/geo/brands.json` 的比對規則有實質調整（新的欄位、新的比對方式）時，把 `config/brands.json` 同步過來，讓示範資料測得到新規則。

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   TW_BOX, aggregateCells, bearingText, cellKey, cellsAround, cellsForBox, decodeCell, densePoint, distanceM, fmtDistance, groupNearby,
-  hasBannedWord, inTaiwan, norm, pickMarkers, sliceCells, toE5, validBranch,
+  BRANCH_ENDS, hasBannedWord, inTaiwan, norm, pickMarkers, sliceCells, toE5, validBranch,
 } from '../src/assets/geo.js';
 import * as geo from '../src/assets/geo.js';
 
@@ -259,6 +259,12 @@ test('inTaiwan：本島與離島為真，福建沿海與外國為否', () => {
   assert.equal(inTaiwan(NaN, 121), false);
   assert.equal(inTaiwan('25', '121'), false, '不接受字串');
   assert.equal(inTaiwan(TW_BOX.minLat - 0.01, 121), false);
+  // 金門北邊的對岸（廈門翔安的大嶝、小嶝、角嶼一帶）與福建平潭外海：修正前落在範圍內
+  for (const [lat, lng] of [[24.544, 118.355], [24.549, 118.413], [24.56, 118.38], [24.54, 118.30], [25.33, 119.70], [25.35, 119.73], [25.30, 119.65]]) assert.equal(inTaiwan(lat, lng), false, `${lat},${lng}`);
+  // 金門本島最北的馬山、古寧頭、烈嶼、大膽，以及本島西北角（富貴角、淡水、桃園外海的離岸）不受影響
+  for (const [lat, lng] of [[24.527, 118.41], [24.526, 118.415], [24.48, 118.31], [24.43, 118.24], [24.39, 118.22], [24.4325, 118.318], [25.29, 121.53], [25.18, 121.41], [25.12, 121.24], [23.57, 119.58], [23.2, 119.43], [26.22, 119.99], [26.37, 120.49], [24.99, 122.0]]) {
+    assert.equal(inTaiwan(lat, lng), true, `${lat},${lng}`);
+  }
 });
 
 test('groupNearby：一個通路只有一組；組內與各組的排序；等於半徑算在內', () => {
@@ -326,4 +332,41 @@ test('validBranch：門市名正面表列', () => {
   assert.equal(hasBannedWord('加我 LINE'), true);
   assert.equal(hasBannedWord('５％'), true);
   assert.equal(hasBannedWord('松高門市'), false);
+});
+
+test('validBranch：結構規則（數字總量、中文數字、英文字、相容字元）擋下繞過禁用字樣的寫法', () => {
+  // 獨立驗證找到的繞過寫法：每一個在修正前都會通過
+  const no = {
+    '幹你娘店': '粗話', '操你媽門市': '粗話', '09 12 34 56 78店': '數字用空白隔開', '09-12-34-56-78店': '數字用連字號隔開', '0 9 1 2 3 4 5 6店': '',
+    '加微信abc888店': '通訊軟體', 'Telegram abc888店': '通訊軟體', 'L1NE abc888店': '替換字母', '零九一二三四五六七八店': '中文數字的電話', '〇九一二三四五六店': '',
+    '松高店 (TG abc123)': '括號裡的帳號', '松高店（IG abc）': '', '卐卐卐店': '符號', '徵才時薪兩百門市': '徵才', '投資保證獲利中心': '投資', '套現中心': '', '買一送一店': '優惠用語',
+    '某某某下台門市': '政治口號', 'WeChat店': '', 'whatsapp店': '', '小紅書店': '', '抖音店': '', '我愛你店': '人稱', '請勿停車店': '告示', '已歇業店': '假的營業狀態', '沒開店': '',
+    '松高abc店': '三個字母以上、不在允許清單的英文字', 'ab cd店': '零散的英文字母合計超過兩個', 'xyz123店': '', '壹貳參肆伍陸店': '大寫的中文數字', '12a34店': '數字合計超過三個',
+    '松高㈱店': '相容字元（NFKC 會變形）', '松高①店': '', 'ｓｏｇｏ店': '全形字母', '松高ﬁ店': '連字',
+  };
+  for (const [s, why] of Object.entries(no)) assert.equal(validBranch(s), false, `${JSON.stringify(s)} ${why}`);
+  // 2026-12-24 實測資料裡出現過的寫法都要過（8,592 個通過舊規則的門市名，新規則沒有擋掉任何一個）
+  const yes = ['明德195站', '中山536站', '101門市', '東來站（加盟）', '興隆加油站（加盟）', '林口A9門市', '信義A13店', '台北101店', '新竹SOGO店', '忠孝SOGO館', 'Formosa站', 'SOHO門市', 'mini店',
+    'Store門市', 'Mitsui店', '三井Outlet店', 'LaLaport店', 'F門市', 'B1店', 'X門市', '一二三門市', '三重二店', '第二航廈', '九如一門市', '五福四店', '台北承德餐廳', '台北松江二餐廳', '廣福藥局',
+    '大同站', '松江-南京店', '內湖店 (二樓)'];
+  for (const s of yes) assert.equal(validBranch(s), true, s);
+  // 邊界：數字最多 3 個（不論連不連續）；中文數字連續最多 3 個；數字加中文數字合計最多 5 個；零散的英文字母最多 2 個
+  assert.equal(validBranch('1松2高3店'), true);
+  assert.equal(validBranch('1松2高3路4店'), false);
+  assert.equal(validBranch('一二三門市'), true);
+  assert.equal(validBranch('一二三四門市'), false);
+  assert.equal(validBranch('一二松三四高五店'), true);
+  assert.equal(validBranch('一二松三四高五六店'), false);
+  assert.equal(validBranch('12三四五店'), true);
+  assert.equal(validBranch('123四五六店'), false);
+  assert.equal(validBranch('A松B店'), true);
+  assert.equal(validBranch('A松B高C店'), false);
+  // 結尾字清單：有「餐廳」「藥局」，而且匯出給管線檢查對照表的 branchSuffix 用
+  assert.ok(BRANCH_ENDS.includes('餐廳') && BRANCH_ENDS.includes('藥局') && BRANCH_ENDS.includes('店'));
+  for (const e of BRANCH_ENDS) assert.equal(validBranch(`松高${e}`), true, e);
+  assert.ok(BRANCH_ENDS.every((e) => typeof e === 'string' && e.length >= 1 && e.length <= 3));
+  // 禁用字樣清單不可能列完：這條只是其中一層，另外還有一週的隔離期、每週報告的清單、以及結構規則
+  assert.equal(hasBannedWord('加我微信'), true);
+  assert.equal(hasBannedWord('Tele gram'), true);
+  assert.equal(validBranch('北港笨港店'), true, '笨港是地名，不列入禁用字樣');
 });

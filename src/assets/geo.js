@@ -11,7 +11,7 @@ export const TW_BOX = { minLat: 21.7, maxLat: 26.5, minLng: 117.9, maxLng: 122.3
 // 2026-12-24 用 OpenStreetMap 台灣區域內的 37,506 個店點座標實測：沒有任何一筆被擋掉
 // （金門 76、馬祖 32、東引 4、澎湖 98、蘭嶼 5、綠島 8、小琉球 11 筆全數通過）。
 const ISLAND_BOXES = [
-  [24.35, 24.55, 118.21, 118.55], // 金門、烈嶼
+  [24.35, 24.535, 118.21, 118.55], // 金門、烈嶼。北緣只到金門本島最北端（約 24.53）再多一點：24.54 以北是對岸的大嶝、角嶼
   [24.95, 25.02, 119.42, 119.49], // 烏坵
   [25.93, 26.30, 119.90, 120.10], // 馬祖：南竿、北竿、莒光
   [26.33, 26.40, 120.44, 120.53], // 東引
@@ -26,7 +26,9 @@ export function inTaiwan(lat, lng) {
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
   if (lat < TW_BOX.minLat || lat > TW_BOX.maxLat || lng < TW_BOX.minLng || lng > TW_BOX.maxLng) return false;
   for (const [s, n, w, e] of ISLAND_BOXES) if (lat >= s && lat <= n && lng >= w && lng <= e) return true;
-  if (lng >= 119.6 && lat <= 25.35) return true; // 本島、澎湖東半、小琉球、綠島、蘭嶼
+  // 本島、澎湖東半、小琉球、綠島、蘭嶼。東經 120 度以西的緯度上限收到 25.25：
+  // 那一段在北緯 24 度以北沒有台灣的陸地（本島最西端約東經 120.03 度），25.3 度附近是平潭南方的對岸島嶼
+  if (lng >= 119.6 && lat <= (lng >= 120.0 ? 25.35 : 25.25)) return true;
   if (lng >= 119.3 && lat <= 24.0) return true; // 澎湖西側（花嶼、貓嶼）
   if (lng >= 121.0 && lat <= 25.7) return true; // 北方三島（彭佳嶼、棉花嶼、花瓶嶼）、基隆嶼
   return false;
@@ -285,11 +287,38 @@ export function norm(s) {
 
 // 門市名正面表列（規則寫在下面 validBranch() 的說明）。
 const BRANCH_CHARS = /^[\p{Script=Han}A-Za-z0-9 \-()（）]{1,24}$/u;
-const BRANCH_ENDS = ['服務區', '門市', '中心', '廣場', '百貨', '商場', '大樓', '航廈', '店', '館', '站'];
+/** 門市名允許的結尾字（去掉結尾的括號段之後）。brands.json 的 branchSuffix 也只能是其中之一。 */
+export const BRANCH_ENDS = ['服務區', '門市', '中心', '廣場', '百貨', '商場', '大樓', '航廈', '餐廳', '藥局', '店', '館', '站'];
 const BRANCH_TRAILING_PAREN = /\s*[(（][^()（）]*[)）]\s*$/u;
-// 已正規化（norm）的禁用字樣：招攬、聯絡方式、網址與優惠用語。全形的 ＠、％、＄ 正規化後就是半形。
+// 門市名裡可以出現的英文單字（小寫）。2026-12-24 的真實資料裡，通過檢查的 8,592 個門市名只有 19 個帶英文字母，
+// 用到的單字就是前六個；其餘是百貨、商場名稱常見的字。不在這裡的英文字母，整個名稱最多只能有 2 個（A8、B1、1F 這種）。
+const BRANCH_LATIN_OK = new Set(['sogo', 'soho', 'mini', 'store', 'mitsui', 'formosa', 'outlet', 'lalaport', 'park', 'mall', 'plaza', 'city']);
+// 兩個字母以內、但常拿來指通訊軟體或社群帳號的縮寫
+const BRANCH_LATIN_BAD = new Set(['ig', 'fb', 'tg', 'qq', 'wx', 'vx', 'dm']);
+const CN_DIGITS = '零〇一二三四五六七八九壹貳參叁肆伍陸柒捌玖';
+const CN_DIGIT_RUN = new RegExp(`[${CN_DIGITS}]{4,}`, 'u');
+const CN_DIGIT_ALL = new RegExp(`[${CN_DIGITS}]`, 'gu');
+// 已正規化（norm）的禁用字樣。全形的 ＠、％、＄ 正規化後就是半形。
 // 寧可錯殺：「賴厝店」這種正常門市名也會被清空，代價只是少一個名稱，不是顯示錯誤資訊。
-const BANNED = ['賴', 'line', 'http', 'www', 'com', '@', '%', '$', '回饋', '優惠', '折', '免費', '現金', '貸', '借', '代辦', '額度', '加我', '私訊', '客服'];
+// 第二組以後是 2026-12-24 追加的；追加時逐一對過當天真實資料裡通過檢查的 8,592 個門市名，沒有任何一個因此被清空。
+// 這是黑名單，一定列不完：它只是其中一層，另外還有字元與結尾的正面表列、數字與英文字母的限制、
+// 新名稱先觀察一輪（scripts/geo-match.mjs 的 gate()）與每週議題的人工檢視。
+const BANNED = [
+  // 招攬、聯絡方式、網址與優惠用語（規格 3.1）
+  '賴', 'line', 'http', 'www', 'com', '@', '%', '$', '回饋', '優惠', '折', '免費', '現金', '貸', '借', '代辦', '額度', '加我', '私訊', '客服',
+  // 通訊軟體與聯絡方式
+  '微信', 'wechat', 'weixin', 'telegram', '電報', '籟', '帳號', '密碼', '電話', '手機', '聯絡', '小紅書', '抖音', '臉書', '推特', '粉專', '直播',
+  // 人稱與語氣詞：門市名不會是一句話
+  '我', '你', '妳', '您', '嗎', '喔', '啦', '請', '勿', '已', '沒',
+  // 金錢、招攬與徵人
+  '投資', '獲利', '保證', '博弈', '娛樂城', '賭', '獎', '款', '儲值', '換匯', '貨幣', '幣', 'usdt', '盜', '詐', '騙', '賺', '好康', '贈', '刷卡',
+  '賣', '售', '租', '徵', '打工', '兼職', '時薪', '月薪', '日領', '套現', '買一', '送一',
+  // 假的營業狀態與評價
+  '倒閉', '歇業', '停業', '不要', '別來', '黑店', '難吃', '難喝', '下台',
+  // 不雅、色情與暴力字眼
+  '幹', '操', '屌', '屄', '肏', '婊', '妓', '淫', '奸', '姦', '賤', '爛', '屎', '尿', '屁', '死', '殺', '毒', '槍', '臭', '髒', '滾', '廢物', '垃圾',
+  '白癡', '白痴', '智障', '蠢', '醜', '恨', '媽的', '靠北', '靠腰', '機掰', '雞掰', '援交', '外送茶', '約炮', '色情', '成人', '情趣', '裸', '卐', '卍',
+];
 
 /** 字串正規化後是否含禁用字樣（門市名與管線產生的地名共用）。 */
 export function hasBannedWord(s) {
@@ -300,19 +329,35 @@ export function hasBannedWord(s) {
 /**
  * 門市名是否符合正面表列。管線、資料驗證、建置共用這一個函式；不合的一律存成空字串，畫面顯示「未命名門市」。
  * 去頭尾空白後要同時符合：
- *   1. 只有漢字、英文字母、數字、半形空白、連字號與括號，1 到 24 個字。
- *   2. 去掉結尾的括號段之後，結尾是：店、門市、館、站、中心、廣場、百貨、商場、大樓、航廈、服務區 之一。
- *   3. 不含連續 4 個以上的數字。
- *   4. 正規化後不含禁用字樣。
+ *   1. 只有漢字、英文字母、數字、半形空白、連字號與括號，1 到 24 個字，而且已經是 NFKC 正規化後的寫法
+ *      （相容字、部首字這類看起來一樣、正規化後才現形的字不收）。
+ *   2. 去掉結尾的括號段之後，結尾是：店、門市、館、站、中心、廣場、百貨、商場、大樓、航廈、服務區、餐廳、藥局 之一。
+ *   3. 數字：整個名稱（含括號段）的阿拉伯數字最多 3 個——不是「連續」3 個，中間插空白、連字號或文字都一樣；
+ *      國字數字（零到九與大寫）不可以連續 4 個以上；兩種合計最多 5 個。電話號碼不管怎麼拆都過不了。
+ *   4. 英文字母：只能是允許清單裡的單字（SOGO、Outlet、Mall 這類），此外整個名稱最多再 2 個字母（A8、B1、1F），
+ *      而且不能是 IG、FB、TG 這類帳號縮寫。括號段裡的也算。
+ *   5. 正規化後不含禁用字樣。
  * 不是字串回 false；空字串回 false（快照裡的空字串表示「沒有門市名」，由呼叫端另外允許）。
  */
 export function validBranch(s) {
   if (typeof s !== 'string') return false;
   const t = s.trim();
   if (!BRANCH_CHARS.test(t)) return false;
+  const bare = t.replace(/[（）]/g, ''); // 全形括號是明列允許的字元，不算
+  if (bare !== bare.normalize('NFKC')) return false;
   let core = t;
   while (BRANCH_TRAILING_PAREN.test(core)) core = core.replace(BRANCH_TRAILING_PAREN, '');
   if (!BRANCH_ENDS.some((e) => core.endsWith(e))) return false;
-  if (/[0-9]{4,}/.test(t)) return false;
+  const digits = (t.match(/[0-9]/g) || []).length;
+  if (digits > 3) return false;
+  const n = norm(t); // 去掉空白與連字號之後再看「連續」
+  if (CN_DIGIT_RUN.test(n) || digits + (n.match(CN_DIGIT_ALL) || []).length > 5) return false;
+  let loose = 0;
+  for (const w of t.toLowerCase().match(/[a-z]+/g) || []) {
+    if (BRANCH_LATIN_OK.has(w)) continue;
+    if (w.length > 2 || BRANCH_LATIN_BAD.has(w)) return false;
+    loose += w.length;
+  }
+  if (loose > 2) return false;
   return !hasBannedWord(t);
 }
