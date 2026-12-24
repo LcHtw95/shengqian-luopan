@@ -1,4 +1,4 @@
-// 店家活動的看門狗（P50）：H1 到 H10 各一個觸發案例、全部正常的案例、影子期的 H8、每週一的抽查樣本。
+// 店家活動的看門狗（P50）：H1 到 H12 各一個觸發案例、全部正常的案例、影子期的 H8、每週一的抽查樣本。
 // 對正式站的請求用假的執行器；整個過程不連網路，也不會有任何對品牌主機的請求。
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -53,16 +53,16 @@ function good(today = TODAY) {
 const failing = (r) => r.checks.filter((c) => !c.ok).map((c) => c.id);
 const linesOf = (r, id) => r.checks.find((c) => c.id === id).lines.join('\n');
 
-test('P50 全部正常：十項都成立', () => {
+test('P50 全部正常：十二項都成立', () => {
   const input = good();
   assert.deepEqual(validatePromoState(input.state), []);
   const r = checkHealth(input);
   assert.equal(r.ok, true);
-  assert.deepEqual(r.checks.map((c) => c.id), ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8', 'H9', 'H10']);
+  assert.deepEqual(r.checks.map((c) => c.id), ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8', 'H9', 'H10', 'H11', 'H12']);
   assert.ok(r.checks.every((c) => c.ok && c.lines.length === 0 && c.title));
 });
 
-test('P50 H1 到 H10 各一個觸發案例，都只讓對應的那一項不成立，並附說明', () => {
+test('P50 H1 到 H12 各一個觸發案例，都只讓對應的那一項不成立，並附說明', () => {
   const cases = {
     H1: [(x) => { x.state.run.date = '2026-12-23'; }, /run\.date 是 2026-12-23，不是今天/],
     H2: [(x) => { x.state.brands.louisa.reconciledAt = '2026-12-22'; }, /louisa：上次對照成功是 2026-12-22（2 天前）/],
@@ -74,6 +74,8 @@ test('P50 H1 到 H10 各一個觸發案例，都只讓對應的那一項不成�
     H8: [(x) => { x.site.body = x.site.body.replace(`"builtFor":"${TODAY}"`, '"builtFor":"2026-12-23"'); }, /正式站是 2026-12-23 建置的，不是今天/],
     H9: [(x) => { x.state.brands.cosmed.review = true; }, /cosmed：review 是 true/],
     H10: [(x) => { for (const s of [x.state, ...x.history]) s.brands['seven-eleven'].backlog = 5; }, /seven-eleven：連續 3 天都有沒整理的新公告/],
+    H11: [(x) => { Object.assign(x.state.brands.mos, { status: 'quota', todoAsked: 3, todoRead: 0 }); }, /mos：清單對照成功，但待辦都沒讀到（今天排了 3 項）。今天的圖片或請求額度用完了/],
+    H12: [(x) => { const px = (d) => ({ fp: 'aaaaaaaaaaaaaaaa', dh: null, first: d, last: d, cls: 'promo' }); x.state.seen.pxmart = { 'edm-20261218': px('2026-12-23'), 'edm-20261224': px(TODAY) }; x.docs.pxmart = [rec('pxmart-20261218-edm-20261218', 'pxmart')]; }, /pxmart-20261218-edm-20261218：檔期頁已經換成 edm-20261224/],
   };
   for (const [id, [mutate, want]] of Object.entries(cases)) {
     const input = good();
