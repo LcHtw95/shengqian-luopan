@@ -3,7 +3,7 @@ name: Geo first fetch
 on:
   push:
     branches: [claude/geo-fetch]
-    paths: ['.github/workflows/geo-first-fetch.yml', 'scripts/fetch-places.mjs', 'scripts/geo-match.mjs', 'data/geo/brands.json', 'data/geo/overrides.json']
+    paths: ['.github/workflows/geo-first-fetch.yml']
 permissions:
   contents: write
 concurrency:
@@ -24,14 +24,15 @@ jobs:
           OVERPASS_URLS: https://overpass-api.de/api/interpreter,https://overpass.private.coffee/api/interpreter
         run: |
           set +e
-          node scripts/fetch-places.mjs --report=geo-report.md
+          node scripts/fetch-places.mjs --accept-new=all --report=geo-report.md --names=geo-names.txt --save-raw=geo-raw
           echo "exit=$?" | tee fetch-exit.txt
           exit 0
       - name: 提交結果
         if: always()
         run: |
           mkdir -p probe
-          cp geo-report.md fetch-exit.txt probe/ 2>/dev/null || true
+          cp geo-report.md geo-names.txt fetch-exit.txt probe/ 2>/dev/null || true
+          mkdir -p probe/raw && cp geo-raw/G.json probe/raw/ 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add probe data/geo
