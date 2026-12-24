@@ -150,6 +150,12 @@ test('P50 H8 讀正式站：建置日期、各品牌對照日不比主線舊；�
   assert.match(linesOf(shadow('<html><body></body></html>'), 'H8'), /讀不到 data-built/);
   const off = shadow('<html><body data-built="2026-12-23"></body></html>');
   assert.deepEqual(failing(off), ['H8'], '影子期其他項目照樣檢查，這裡只有 H8 不成立');
+  // 開關開著、站主把全站暫停：正式站本來就沒有 data/promos.json，H8 一樣改看首頁，不會每天誤報
+  const paused = good();
+  paused.state.paused = true;
+  paused.site = { url: `${SITE}/`, status: 200, body: `<html><body data-built="${TODAY}"></body></html>`, error: null };
+  assert.equal(checkHealth(paused).ok, true);
+  assert.equal(siteTarget(CFG, { SITE_URL: SITE }, paused.state).target, `${SITE}/`);
 });
 
 test('P50 每週一輸出 5 筆抽查樣本，圖片來源至少 3 筆（不足就全抽）；不是週一不輸出', () => {

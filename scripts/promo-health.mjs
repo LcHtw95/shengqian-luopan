@@ -108,10 +108,10 @@ export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Da
     return recent.length >= 7 && okCount < 5 ? [`${id}：最近 7 個有執行的日子只有 ${okCount} 天對照成功（${recent}）。建議把它在 promos.config.json 改成 off（要人改設定檔，不會自動合併）。`] : [];
   }));
 
-  // H8
+  // H8（全站暫停時正式站本來就沒有店家活動，和開關關著一樣改看首頁；見 siteTarget）
   const h8 = [];
-  if (!site || site.error || site.status !== 200) h8.push(`讀不到正式站${site?.url ? `（${site.url}）` : ''}：${site?.error || (site ? `HTTP ${site.status}` : '沒有執行')}。${cfg.enabled && site?.status === 404 ? '店家活動已經打開，正式站卻沒有 data/promos.json（建置可能退回「不輸出店家活動」了）。' : ''}`);
-  else if (cfg.enabled) {
+  if (!site || site.error || site.status !== 200) h8.push(`讀不到正式站${site?.url ? `（${site.url}）` : ''}：${site?.error || (site ? `HTTP ${site.status}` : '沒有執行')}。${siteOpen(cfg, state) && site?.status === 404 ? '店家活動已經打開，正式站卻沒有 data/promos.json（建置可能退回「不輸出店家活動」了）。' : ''}`);
+  else if (siteOpen(cfg, state)) {
     let data = null;
     try { data = JSON.parse(site.body); } catch { /* 下面一起報 */ }
     if (!data || data.kind !== 'promos' || !Array.isArray(data.brands)) h8.push(`正式站的 data/promos.json 不是預期的內容（${site.url}）。`);
@@ -157,13 +157,13 @@ export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Da
 }
 
 /** 看門狗議題的內文（每天覆蓋）。 */
-export function healthMarkdown(result, { today, enabled, siteUrl }) {
+export function healthMarkdown(result, { today, enabled, paused = false, siteUrl }) {
   const bad = result.checks.filter((c) => !c.ok);
   const lines = [
     `店家活動看門狗｜${today}（台灣日期）`,
     '',
     result.ok ? '全部正常。' : `有 ${bad.length} 項不成立：${bad.map((c) => c.id).join('、')}。每一項代表什麼、該怎麼處理，見 docs/PROMOS_RUNBOOK.md 的「看門狗議題」一節。`,
-    enabled ? '' : '（店家活動目前是關閉的影子期：照樣檢查，正式站那一項改看首頁的建置日期。）',
+    !enabled ? '（店家活動目前是關閉的影子期：照樣檢查，正式站那一項改看首頁的建置日期。）' : paused ? '（店家活動目前由站主整個暫停：照樣檢查，正式站那一項改看首頁的建置日期。）' : '',
     '',
   ];
   for (const c of result.checks) {
@@ -230,12 +230,15 @@ export async function curlSite(url) {
   return { url, status: Number(r.stdout.slice(cut + 1)) || 0, body: r.stdout.slice(0, cut), error: null };
 }
 
+/** 正式站現在應不應該有店家活動：總開關開著，而且站主沒有整個暫停。 */
+const siteOpen = (cfg, state) => cfg.enabled === true && state?.paused !== true;
+
 /** H8 要讀的網址；主機出現在任何品牌的白名單裡就拒絕（這支程式不讀品牌官網）。 */
-export function siteTarget(cfg, env = process.env) {
+export function siteTarget(cfg, env = process.env, state = null) {
   const { url } = resolveSiteUrl(env);
   const host = new URL(url).hostname;
   if (cfg.brands.some((b) => (b.hosts || []).includes(host))) throw new Error(`本站網址的主機 ${host} 出現在品牌白名單裡，看門狗不讀品牌官網`);
-  return { siteUrl: url, target: cfg.enabled ? `${url}/data/promos.json` : `${url}/` };
+  return { siteUrl: url, target: siteOpen(cfg, state) ? `${url}/data/promos.json` : `${url}/` };
 }
 
 /** 主線在某個台灣日期結束時的狀態檔（從 git 歷史讀；讀不到回 null）。 */
@@ -271,7 +274,7 @@ export async function runHealth({ root = ROOT, env = process.env, prs = [], deps
   const now = deps.now ? deps.now() : Date.now();
   const today = env.BUILD_DATE && isDate(env.BUILD_DATE) ? env.BUILD_DATE : taiwanDate(now);
   const docs = loadDocs(root, cfg);
-  const { siteUrl, target } = siteTarget(cfg, env);
+  const { siteUrl, target } = siteTarget(cfg, env, state);
   const site = await (deps.fetchSite || curlSite)(target);
   const past = deps.stateOn || ((date) => stateOn(root, date));
   const history = [await past(addDays(today, -1)), await past(addDays(today, -2))];
@@ -287,7 +290,7 @@ export async function runHealth({ root = ROOT, env = process.env, prs = [], deps
   if (sample) output.push(`今天是週一：抽查樣本 ${sample.length} 筆（圖片來源 ${sample.filter((x) => x.source.method === 'image').length} 筆）`);
   return {
     today, result, sample, output, siteUrl, target,
-    markdown: healthMarkdown(result, { today, enabled: cfg.enabled, siteUrl }),
+    markdown: healthMarkdown(result, { today, enabled: cfg.enabled, paused: state.paused === true, siteUrl }),
     auditMarkdown: sample ? auditMarkdown(sample, { today }) : null,
   };
 }
