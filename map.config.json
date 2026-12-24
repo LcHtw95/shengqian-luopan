@@ -1,5 +1,6 @@
 { "v": 1,
-  "tiles": { "url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  "tiles": { "name": "OpenStreetMap",
+             "url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
              "attribution": "© OpenStreetMap 貢獻者",
              "attributionUrl": "https://www.openstreetmap.org/copyright",
              "privacyUrl": "https://osmfoundation.org/wiki/Privacy_Policy",

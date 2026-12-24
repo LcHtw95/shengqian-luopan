@@ -117,7 +117,8 @@ const vercelHeaders = existsSync(join(root, 'vercel.json'))
 
 // 內容安全政策的 img-src 只為設定檔裡的圖磚網域放寬；政策裡不能有其他外部網域
 let tileOrigin = '';
-try { tileOrigin = loadSiteConfig(root, process.env).tileOrigin; } catch (e) { errors.push(e.message); }
+let tiles = null;
+try { const cfg = loadSiteConfig(root, process.env); tileOrigin = cfg.tileOrigin; tiles = cfg.map.tiles; } catch (e) { errors.push(e.message); }
 if (metaCsp) {
   const img = metaCsp.split(';').map((x) => x.trim().replace(/\s+/g, ' ')).find((x) => x.startsWith('img-src ')) || '';
   const want = `img-src 'self' data:${tileOrigin ? ` ${tileOrigin}` : ''}`;
@@ -150,6 +151,17 @@ if (hasGeo) {
     } else {
       if (idx.license !== 'ODbL-1.0') errors.push('data/geo/index.json 的 license 必須是 ODbL-1.0');
       if (!nearby.includes('href="https://www.openstreetmap.org/copyright"')) errors.push('首頁 #nearby 必須有連到 https://www.openstreetmap.org/copyright 的出處連結');
+    }
+    // 圖磚來源的稱呼：告訴使用者「載入底圖時資料交給誰」的句子，要用設定檔的 tiles.name（換了供應者，不能留著上一家的名字）
+    if (tiles && nearby) {
+      const inner = (re) => textOf((nearby.match(re) || [])[1] || '');
+      const spots = [['常駐短說明（#n-privacy-tiles）', /<span id="n-privacy-tiles">([\s\S]*?)<\/span>/], ['底圖詢問（#n-tiles-ask-t）', /<p id="n-tiles-ask-t">([\s\S]*?)<\/p>/],
+        ['底圖勾選框的標籤（label.n-tiles）', /<label class="n-tiles">([\s\S]*?)<\/label>/], ['勾選框旁的說明（#n-tiles-note）', /<p[^>]* id="n-tiles-note">([\s\S]*?)<\/p>/]];
+      for (const [label, re] of spots) {
+        const t = inner(re);
+        if (!t.includes(tiles.name)) errors.push(`首頁 #nearby 的${label}必須寫出圖磚來源「${tiles.name}」（map.config.json 的 tiles.name）`);
+        else if (!tiles.name.includes('OpenStreetMap') && t.includes('OpenStreetMap')) errors.push(`首頁 #nearby 的${label}寫的是 OpenStreetMap，但設定的圖磚來源是「${tiles.name}」`);
+      }
     }
     const about = pageHtml('about/');
     for (const w of ['Leaflet', ...(idx.fixture === true ? [] : ['OpenStreetMap', 'ODbL', 'data/geo/index.json'])]) if (!about.includes(w)) errors.push(`關於頁必須提到 ${w}`);

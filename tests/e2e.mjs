@@ -672,6 +672,81 @@ for (const broken of ['app', 'engine', 'render']) {
   ok('列印時展開收合的條件與其餘排行，印完還原', det.before > 0 && det.during === 0 && det.after === det.before, JSON.stringify(det));
   await ctx.close();
 }
+// 首頁有「附近的實體通路」時的骨架版面（build.mjs 輸出的 DOM 加 style.css；地圖與清單的行為由 tests/e2e-map.mjs 驗）。
+// nearby.js 換成不做事的模組，量到的就是骨架本身；沒有店點資料的建置沒有 #nearby，這一段整個不跑。
+{
+  const NOOP = 'export async function init(){}\nexport function destroy(){}\n';
+  const open = async (viewport, day) => {
+    const ctx = await newCtx({ viewport, locale: 'zh-TW' });
+    await ctx.route(/\/assets\/nearby\.js/, (r) => r.fulfill({ contentType: 'text/javascript; charset=utf-8', body: NOOP }));
+    const page = await ctx.newPage();
+    if (day) await page.clock.install({ time: new Date(`${day}T04:00:00Z`) });
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    return { ctx, page };
+  };
+  // 規格 M26 的量法：捲動在最上面，min(視窗高, 地圖底) − 地圖頂
+  const measure = (page) => page.evaluate(() => {
+    const box = (sel) => { const e = document.querySelector(sel); if (!e || e.hidden) return null; const b = e.getBoundingClientRect(); const c = getComputedStyle(e); return { top: Math.round(b.top), bottom: Math.round(b.bottom), w: Math.round(b.width), h: Math.round(b.height), outer: Math.round(b.height + parseFloat(c.marginTop) + parseFloat(c.marginBottom)), text: e.textContent }; };
+    const map = document.querySelector('#n-map').getBoundingClientRect();
+    return { top: Math.round(map.top), visible: Math.round(Math.min(innerHeight, map.bottom) - map.top), pending: box('#pending-note'), stale: box('#stale-note'), results: document.querySelector('.hero').classList.contains('has-results'), scrollY };
+  });
+  const phone = { width: 390, height: 844 };
+  const first = await open(phone);
+  if (await first.page.locator('#nearby').count()) {
+    const today = await measure(first.page);
+    ok('附近區塊骨架：390×844 第一屏看得到至少 200px 的地圖', today.visible >= 200 && today.scrollY === 0, `地圖頂端 ${today.top}、第一屏可見 ${today.visible}px`);
+    // 換期日：首頁的換期提醒（約 134px）在手機上、還沒有排行時不佔版面，地圖不被它往下推
+    const ny = await open(phone, '2027-01-02');
+    const before = await measure(ny.page);
+    const pushed = before.top - today.top - (before.stale ? before.stale.outer : 0);
+    ok('換期日（390×844）：還沒選通路時，換期提醒不把地圖往下推', before.pending && before.pending.text.includes('換期提醒') && before.pending.h <= 2 && !before.results && Math.abs(pushed) <= 2,
+      `地圖頂端 ${before.top}（平常 ${today.top}${before.stale ? `，過期提示佔 ${before.stale.outer}` : ''}），第一屏可見 ${before.visible}px，換期提醒高 ${before.pending?.h}`);
+    // 提醒還在文件裡給輔助科技：沒有 hidden 屬性、沒有 display:none
+    const a11y = await ny.page.evaluate(() => { const e = document.querySelector('#pending-note'); const c = getComputedStyle(e); return { hidden: e.hidden, display: c.display, visibility: c.visibility, aria: e.getAttribute('aria-hidden') }; });
+    ok('換期日（390×844）：收起來的換期提醒仍然留給螢幕閱讀器', a11y.hidden === false && a11y.display !== 'none' && a11y.visibility === 'visible' && a11y.aria === null, JSON.stringify(a11y));
+    // 選了通路、畫出排行之後，提醒要完整顯示（它講的就是「目前的排行不含這些卡」）
+    await openMore(ny.page);
+    await ny.page.selectOption('#f-channel', 'momo');
+    await ny.page.waitForSelector('#results .result, #results .empty');
+    const after = await measure(ny.page);
+    ok('換期日（390×844）：畫出排行後換期提醒完整顯示', after.results && after.pending && after.pending.h >= 40 && after.pending.w >= 300 && /目前的排行不含這些卡/.test(after.pending.text), `高 ${after.pending?.h}、寬 ${after.pending?.w}`);
+    await ny.ctx.close();
+    // 桌機寬度不收：提醒照常顯示在 h1 下面
+    const wide = await open({ width: 1280, height: 900 }, '2027-01-02');
+    const w = await measure(wide.page);
+    ok('換期日（1280×900）：換期提醒照常顯示', w.pending && w.pending.h >= 40 && !w.results, `高 ${w.pending?.h}`);
+    await wide.ctx.close();
+    // 「示範資料」標籤疊在地圖左上角：不可以蓋到 Leaflet 預設放在左上角的縮放鈕（44px 的按鈕；用站內附的 Leaflet 實際畫出來量）
+    for (const vp of [phone, { width: 320, height: 700 }, { width: 1280, height: 900 }]) {
+      const t = vp === phone ? first : await open(vp);
+      if (await t.page.locator('.n-fixture-tag').count()) {
+        const dir = await t.page.evaluate(() => new URL(document.querySelector('#nearby').dataset.leaflet, document.baseURI).href);
+        await t.page.addStyleTag({ url: dir + 'leaflet.css' });
+        await t.page.addScriptTag({ url: dir + 'leaflet.js' });
+        const hit = await t.page.evaluate(() => {
+          document.querySelector('#n-map').scrollIntoView({ behavior: 'instant', block: 'center' });
+          const map = window.L.map('n-map', { zoomControl: true, attributionControl: false }).setView([25.0478, 121.517], 15);
+          // 地圖線會把縮放鈕放大到 44px（觸控目標）；這裡用同樣的大小量
+          for (const a of document.querySelectorAll('.leaflet-control-zoom a')) { a.style.width = '44px'; a.style.height = '44px'; a.style.lineHeight = '44px'; }
+          const r = (e) => { const b = e.getBoundingClientRect(); return { l: Math.round(b.left), t: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom) }; };
+          const tag = r(document.querySelector('.n-fixture-tag'));
+          const zoom = r(document.querySelector('.leaflet-control-zoom'));
+          const box = r(document.querySelector('#n-map'));
+          const overlap = !(tag.r <= zoom.l || tag.l >= zoom.r || tag.b <= zoom.t || tag.t >= zoom.b);
+          const inside = tag.l >= box.l && tag.r <= box.r && tag.t >= box.t && tag.b <= box.b;
+          // 縮放鈕中心最上層的元素就是按鈕自己（或它裡面的符號），沒有被標籤或別的東西蓋住
+          const top = (x, y) => document.elementFromPoint(x, y);
+          const zoomHit = [...document.querySelectorAll('.leaflet-control-zoom a')].every((a) => { const b = a.getBoundingClientRect(); return a.contains(top(b.left + b.width / 2, b.top + b.height / 2)); });
+          map.remove();
+          return { overlap, inside, zoomHit, tag, zoom, gap: tag.l - zoom.r };
+        });
+        ok(`示範資料標籤不蓋到地圖的縮放鈕（${vp.width}px）`, !hit.overlap && hit.inside && hit.zoomHit && hit.gap >= 4, JSON.stringify(hit));
+      }
+      if (t !== first) await t.ctx.close();
+    }
+  }
+  await first.ctx.close();
+}
 // 極窄畫面（320px，以及放大到 400% 時的 195px）不出現橫向捲動
 for (const width of [320, 195]) {
   const ctx = await newCtx({ viewport: { width, height: 640 }, locale: 'zh-TW' });

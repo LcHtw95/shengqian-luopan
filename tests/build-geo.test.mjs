@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeGeoOsm } from './make-geo-osm.mjs';
+import { serialize } from '../scripts/geo-match.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // 不讓外面的環境變數影響這裡的建置
@@ -118,7 +119,8 @@ test('附近區塊的 DOM：順序、必要的 id、沒有 JavaScript 時的替�
     'id="n-fixture"', 'id="n-area"', 'id="n-radius"', 'id="n-last"', 'id="n-tiles"', 'id="n-tiles-note"', 'id="n-privacy-more"', 'id="n-list-h"', 'id="n-summary"', 'id="n-attr"', 'id="n-list"', 'id="n-more"', 'id="n-tail"'];
   let at = -1;
   for (const id of order) { const i = nearby.indexOf(id); assert.ok(i > at, `${id} 不存在或順序不對`); at = i; }
-  assert.match(nearby, /<p class="muted small" id="n-privacy">按下後瀏覽器會先問你要不要提供位置。[^<]*約 10 公里見方的方格。街道底圖來自 OpenStreetMap，載入前會先問你。<a href="#n-privacy-more">了解詳情<\/a><\/p>/);
+  // 常駐短說明：位置那一段與底圖那一段各有 id（給兩顆按鈕的 aria-describedby 用），「了解詳情」接在最後
+  assert.match(nearby, /<p class="muted small" id="n-privacy"><span id="n-privacy-loc">按下後瀏覽器會先問你要不要提供位置。[^<]*約 10 公里見方的方格。<\/span><span id="n-privacy-tiles">街道底圖來自 OpenStreetMap：[^<]*<\/span><a href="#n-privacy-more">了解詳情<\/a><\/p>/);
   assert.match(nearby, /<option value="500">500 公尺<\/option><option value="1000" selected>1 公里<\/option><option value="2000">2 公里<\/option><option value="5000">5 公里<\/option>/);
   assert.match(nearby, /<a href="https:\/\/osmfoundation\.org\/wiki\/Privacy_Policy" target="_blank" rel="noopener">OpenStreetMap 基金會及其內容傳遞服務商的隱私政策 ↗<\/a>/);
   assert.ok(text(nearby).includes('回饋是看通路、不是看分店'));
@@ -235,6 +237,114 @@ test('內容安全政策：img-src 只為設定檔的圖磚網域放寬；tiles 
   const mismatch = run('scripts/check-dist.mjs', [t.name]);
   assert.equal(mismatch.status, 1);
   assert.match(mismatch.out, /img-src 必須正好是/);
+});
+
+test('底圖什麼時候會問：常駐短說明照實寫「定位才先問、其他方式直接載入」，而且和按鈕關聯；詳細說明與關於頁一致', () => {
+  for (const t of [fx, osm]) {
+    const nearby = nearbyOf(read(t.dir, 'index.html'));
+    const tiles = text((nearby.match(/<span id="n-privacy-tiles">([\s\S]*?)<\/span>/) || [])[1] || '');
+    assert.equal(tiles, '街道底圖來自 OpenStreetMap：用定位找附近時，第一次載入前會先問你；選地區、示範或點地圖時會直接載入。不想連過去，先取消勾選「載入街道底圖」。');
+    // 規格 4.8 的行為：選地區、示範、點泡泡在還沒選過底圖時是直接載入。短說明不可以只寫「載入前會先問你」
+    assert.ok(!text(nearby).includes('街道底圖來自 OpenStreetMap，載入前會先問你。'), '不可以對所有情況都承諾「載入前會先問你」');
+    assert.ok(tiles.includes('載入前會先問你') && tiles.includes('直接載入') && tiles.includes('取消勾選「載入街道底圖」'));
+    // 按鈕在 DOM 裡排在說明前面：用 aria-describedby 讓螢幕閱讀器在按之前就讀到
+    assert.match(nearby, /<button type="button" class="btn" id="n-locate" aria-describedby="n-privacy-loc">用我的位置找附近<\/button>/);
+    assert.match(nearby, /<button type="button" class="btn-ghost" id="n-demo" aria-describedby="n-privacy-tiles">先用台北車站示範<\/button>/);
+    const loc = text((nearby.match(/<span id="n-privacy-loc">([\s\S]*?)<\/span>/) || [])[1] || '');
+    assert.ok(loc.includes('瀏覽器會先問你要不要提供位置') && loc.includes('不會把座標傳到任何伺服器') && loc.includes('方格'));
+    for (const id of ['n-privacy-loc', 'n-privacy-tiles']) assert.equal(nearby.split(`id="${id}"`).length - 1, 1, `${id} 只出現一次`);
+    // 詳細說明與關於頁講的是同一件事
+    const more = text(block(nearby, 'n-privacy-more', /<\/details>/));
+    assert.ok(more.includes('這次瀏覽用過定位找附近的話，第一次會先問你') && more.includes('會直接載入，這時地圖範圍和你的位置無關'));
+    const privacy = text(sectionOf(read(t.dir, 'about/index.html'), 'privacy'));
+    assert.ok(privacy.includes('這次瀏覽用過定位找附近的話，第一次會先問你；沒用過定位時（選地區、示範、點地圖上的數字或搜尋這個區域）會直接載入。'));
+    assert.ok(!privacy.includes('才可能載入；用定位找附近時會先問你。'));
+  }
+  // 沒有設定圖磚：沒有底圖那一段，示範鈕也就沒有要關聯的說明；定位鈕的關聯照舊
+  const t = build({ GEO_DIR: FIXTURE, MAP_CONFIG: configFile({ ...mapConfig(), tiles: null }) });
+  assert.equal(t.status, 0, t.out);
+  const nearby = nearbyOf(read(t.dir, 'index.html'));
+  assert.ok(!nearby.includes('n-privacy-tiles') && !text(nearby).includes('街道底圖'));
+  assert.match(nearby, /<button type="button" class="btn-ghost" id="n-demo">先用台北車站示範<\/button>/);
+  assert.match(nearby, /id="n-locate" aria-describedby="n-privacy-loc"/);
+  assert.match(nearby, /<span id="n-privacy-loc">[^<]*方格。<\/span><a href="#n-privacy-more">了解詳情<\/a><\/p>/);
+});
+
+test('換圖磚供應者：告訴使用者「資料交給誰」的句子跟著設定檔的 tiles.name，不留 OpenStreetMap；check-dist 擋寫死的名字', () => {
+  const other = { ...mapConfig(), tiles: { ...mapConfig().tiles, name: '範例圖磚', url: 'https://tiles.example.com/{z}/{x}/{y}.png', attribution: '© 範例圖磚公司', attributionUrl: 'https://tiles.example.com/copyright', privacyUrl: 'https://tiles.example.com/privacy', provider: '範例圖磚公司（美國）' } };
+  const cfg = configFile(other);
+  // 預設的設定：名稱就是 OpenStreetMap，五個地方都有它
+  const base = nearbyOf(read(fx.dir, 'index.html'));
+  assert.match(base, /data-tile-max="19" data-tile-name="OpenStreetMap"/);
+  for (const s of ['街道底圖來自 OpenStreetMap：', '會連到 OpenStreetMap，對方會收到你的 IP 位址', '載入街道底圖（OpenStreetMap）', '勾選時，OpenStreetMap 的伺服器會收到你的 IP 位址']) assert.ok(text(base).includes(s), s);
+  // 示範資料（店點出處本來就不掛 OpenStreetMap）換供應者：整個附近區塊與關於頁的底圖說明都不該再出現 OpenStreetMap
+  const t = build({ GEO_DIR: FIXTURE, MAP_CONFIG: cfg });
+  assert.equal(t.status, 0, t.out);
+  const home = read(t.dir, 'index.html');
+  const nearby = nearbyOf(home);
+  assert.match(home, /img-src &#39;self&#39; data: https:\/\/tiles\.example\.com;/);
+  assert.match(nearby, /data-tiles="https:\/\/tiles\.example\.com\/\{z\}\/\{x\}\/\{y\}\.png"/);
+  assert.match(nearby, /data-tile-name="範例圖磚"/);
+  for (const s of ['街道底圖來自 範例圖磚：', '會連到 範例圖磚，對方會收到你的 IP 位址', '載入街道底圖（範例圖磚）', '勾選時，範例圖磚 的伺服器會收到你的 IP 位址', '街道底圖由 範例圖磚公司（美國） 提供']) assert.ok(text(nearby).includes(s), s);
+  // 剩下的「OpenStreetMap」只能是在講店點資料不是它的（示範資料的聲明），不能是在講底圖交給誰
+  const rest = text(nearby).replace(/示範用的虛構店點，不是 OpenStreetMap 資料。|這是示範用的虛構店點，不是真實門市，也不是 OpenStreetMap 資料，只用來預覽功能。/g, '');
+  assert.ok(!rest.includes('OpenStreetMap'), rest.slice(Math.max(0, rest.indexOf('OpenStreetMap') - 40), rest.indexOf('OpenStreetMap') + 40));
+  const about = read(t.dir, 'about/index.html');
+  assert.ok(text(sectionOf(about, 'disclaimer')).includes('首頁地圖的街道底圖來自 範例圖磚，是使用者開啟後才載入的外部內容。'));
+  assert.ok(!text(sectionOf(about, 'disclaimer')).includes('OpenStreetMap'));
+  assert.match(sectionOf(about, 'privacy'), /街道底圖（圖磚）由 範例圖磚公司（美國） 提供/);
+  // check-dist：同一份設定檔下，名稱這一塊沒有問題（只剩 vercel.json 的 CSP 要人工同步）
+  const chk = run('scripts/check-dist.mjs', [t.name], { MAP_CONFIG: cfg });
+  assert.ok(!/圖磚來源/.test(chk.out), chk.out);
+  assert.match(chk.out, /vercel\.json：Content-Security-Policy 缺少與頁面一致的/);
+  // 有人把名字寫死回去（或漏改其中一處）：check-dist 要擋
+  for (const [from, to, label] of [['勾選時，範例圖磚 的伺服器', '勾選時，OpenStreetMap 的伺服器', '勾選框旁的說明'], ['街道底圖來自 範例圖磚：', '街道底圖來自 OpenStreetMap：', '常駐短說明'],
+    ['會連到 範例圖磚，', '會連到 OpenStreetMap，', '底圖詢問'], ['載入街道底圖（範例圖磚）', '載入街道底圖（OpenStreetMap）', '底圖勾選框的標籤']]) {
+    assert.ok(home.includes(from), from);
+    writeFileSync(join(t.dir, 'index.html'), home.replace(from, to));
+    const hard = run('scripts/check-dist.mjs', [t.name], { MAP_CONFIG: cfg });
+    assert.equal(hard.status, 1);
+    assert.match(hard.out, new RegExp(`首頁 #nearby 的${label}（[^）]*）必須寫出圖磚來源「範例圖磚」`), hard.out);
+  }
+  writeFileSync(join(t.dir, 'index.html'), home);
+  // tiles.name 必填，而且是短的純文字
+  for (const name of [undefined, '', ' OpenStreetMap', 'x'.repeat(21), '<b>圖磚</b>', 'A&B', 5]) {
+    const doc = JSON.parse(JSON.stringify(other));
+    if (name === undefined) delete doc.tiles.name; else doc.tiles.name = name;
+    const bad = build({ GEO_DIR: FIXTURE, MAP_CONFIG: configFile(doc) });
+    assert.notEqual(bad.status, 0, JSON.stringify(name));
+    assert.match(bad.out, /tiles\.name 必須是 1 到 20 個字的純文字/);
+  }
+});
+
+test('快照檔頭的 osmBase 是外部字串：不是固定的時間格式就不寫進公開的索引檔', () => {
+  const withBase = (osmBase) => {
+    const dir = join(tmp('luopan-geo-base-'), 'geo');
+    cpSync(OSM_DIR, dir, { recursive: true });
+    const doc = JSON.parse(readFileSync(join(dir, 'places.json'), 'utf8'));
+    writeFileSync(join(dir, 'places.json'), serialize({ ...doc, osmBase }));
+    return build({ GEO_DIR: dir });
+  };
+  // 正常的值原樣帶出去
+  const good = withBase('2026-12-24T03:43:06Z');
+  assert.equal(good.status, 0, good.out);
+  assert.equal(json(good.dir, 'data/geo/index.json').osmBase, '2026-12-24T03:43:06Z');
+  assert.ok(!good.out.includes('osmBase'));
+  // Date.parse 會接受「任意文字加一個年份」：這種值不可以出現在建置產物的任何地方
+  for (const evil of ['<img src=x onerror=alert(9)> 2026', 'December 24, 2026 <script>alert(1)</script>', '2026-12-24', '2026-12-24T03:43:06+08:00', '2026-13-45T99:99:99Z']) {
+    const t = withBase(evil);
+    assert.equal(t.status, 0, t.out);
+    // 兩種處理都可以：整份快照被判定不可用（沒有地圖），或照常輸出但索引裡的 osmBase 是 null
+    if (existsSync(join(t.dir, 'data/geo/index.json'))) {
+      assert.equal(json(t.dir, 'data/geo/index.json').osmBase, null, evil);
+      assert.match(t.out, /osmBase 不是 YYYY-MM-DDTHH:MM:SSZ 格式/);
+    } else assert.match(t.out, /不輸出地圖/);
+    // 帶標籤的那兩個值：建置產物的任何檔案都不可以出現（其餘三個是長得像日期的字串，建置日本來就會出現在頁面上，只看索引檔）
+    for (const f of walk(t.dir).filter((x) => /\.(json|html|js)$/.test(x))) {
+      const body = readFileSync(f, 'utf8');
+      assert.ok(!body.includes('onerror=alert') && !body.includes('<script>alert(1)') && !(evil.includes('<') && body.includes(evil)), `${f} 含有外部字串`);
+    }
+  }
 });
 
 test('map.config.json 不合格就中止建置：不是 https、含萬用字元、缺少 {z}、其他欄位不對', () => {
@@ -481,6 +591,9 @@ test('關於頁：隱私的例外與限制、位置與地圖各段、圖磚提�
     assert.ok(text(privacy).includes('也沒有啟用代管商的流量分析功能或把紀錄轉送到別處'));
     assert.match(privacy, /<strong>進度與徽章<\/strong>：「我的羅盤」的等級、徽章與任務<strong>要你按「好，開始記錄」之後才會儲存<\/strong>/);
     assert.ok(text(privacy).includes('不記金額，也不記位置'));
+    // 當天的清單不是時間到就自己消失：要等使用者隔天以後再開啟本站才清（規格 3.9），文案要照實寫
+    assert.ok(text(privacy).includes('只用來避免重複計算；隔天以後再開啟本站時才會清掉，在那之前會留在瀏覽器裡'));
+    assert.ok(!text(privacy).includes('隔天清掉'));
     assert.ok(text(sectionOf(about, 'disclaimer')).includes('不以未成年人為對象'));
     assert.ok(text(sectionOf(about, 'disclaimer')).includes('沒有價值、不能兌換'));
   }

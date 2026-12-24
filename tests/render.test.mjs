@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildIndex, rank, headlineTier, headlineRate } from '../src/assets/engine.js';
-import { resultsList, matchLabel, answerLine, isPick, isFree, bestFree, pickNote, scopeNote, pendingText, safeUrl, sourceLine, rewardRow, rateCell, tierRange, rewardDetail, placeSummary, hasCap } from '../src/assets/render.js';
+import { resultsList, matchLabel, answerLine, isPick, isFree, bestFree, pickNote, scopeNote, pendingText, safeUrl, sourceLine, rewardRow, rateCell, tierRange, rewardDetail, placeSummary, hasCap, capText, capBrief, CAP_BRIEF_MAX } from '../src/assets/render.js';
 
 const T = '2026-12-24';
 const src = { url: 'https://example.com/a', title: '官方頁', verifiedAt: '2026-12-23', confidence: 'high', method: 'page' };
@@ -293,4 +293,65 @@ test('結果卡：標題層級預設 h3、可以指定成 h6；回饋有上限�
   assert.match(h3, /<li class="result" data-owner="c">/);
   assert.match(h3, /<li class="result" data-owner="d">/);
   assert.deepEqual([capReward, capSpend, { type: 'none' }, { type: 'unknown' }, null].map((cap) => hasCap({ cap })), [true, true, false, false, false]);
+});
+
+// 查核發現（C-2）：真實資料裡 27 個有店點的通路有 24 個是兩列，而且兩列常常不是同一個比對層級；上限說明多半是一整段
+const LONG_BONUS = '加碼 4% 部分每月帳單週期上限 1,000 元（國內外合併，正附卡合併計算）；超過後仍有基本 1%（無上限）';
+const LONG_SPEND = '加碼 3% 每期帳單上限 888 點，餐飲、購物、娛樂三類共用，約等於當期合計 29,600 元消費可拿滿 3.88%；超過部分只剩 0.88%';
+const plain = (html) => html.replace(/<[^>]+>/g, '');
+
+test('capBrief：說明夠短照用；太長時只留週期、種類與數字（估算用的同一個數字）', () => {
+  // 沒有自訂說明：和 capText 完全相同
+  for (const cap of [null, undefined, { type: 'none' }, { type: 'unknown' }, capReward, capSpend, { type: 'reward', scope: 'bonus', amount: 300, period: 'month' }]) assert.equal(capBrief(cap), capText(cap));
+  // 自訂說明不超過上限：照用（正好等於上限也照用）
+  assert.equal(capBrief({ type: 'reward', scope: 'total', amount: 6000, period: 'month', text: '每月每戶回饋上限 6,000 元' }), '每月每戶回饋上限 6,000 元');
+  const edge = '字'.repeat(CAP_BRIEF_MAX);
+  assert.equal(capBrief({ type: 'reward', amount: 1, period: 'month', text: edge }), edge);
+  assert.equal(capBrief({ type: 'reward', amount: 1, period: 'month', text: edge + '字' }), '每月回饋上限 1');
+  // 太長：回饋上限（加碼的寫明是加碼）、適用消費上限（數字是換算的，加「約」）、未載明、沒有固定上限
+  assert.equal(capBrief({ type: 'reward', scope: 'bonus', amount: 1000, period: 'statement', text: LONG_BONUS }), '每期帳單加碼回饋上限 1,000');
+  assert.equal(capBrief({ type: 'reward', scope: 'total', amount: 2000, period: 'statement', text: LONG_BONUS }), '每期帳單回饋上限 2,000');
+  assert.equal(capBrief({ type: 'spend', amount: 29600, period: 'statement', text: LONG_SPEND }), '每期帳單適用消費上限約 NT$29,600');
+  assert.equal(capBrief({ type: 'unknown', amount: null, period: null, text: '官方使用分享頁載明天天 2% 的部分每月上限 200 元；週一加碼 2% 官方未載明上限' }), '上限：官方未載明');
+  assert.equal(capBrief({ type: 'none', amount: null, period: null, text: '沒有固定的點數上限；每月指定消費累計金額以「當日信用額度＋50 萬元」為限，超過部分只有 0.3%' }), '無固定回饋上限');
+  // 數字不對的資料不會印出 NaN 或 undefined
+  for (const amount of [null, undefined, NaN, 0, -5, '300']) assert.equal(capBrief({ type: 'reward', amount, period: 'month', text: LONG_BONUS }), '上限：官方未載明');
+  // 任何輸入都不超過上限太多（週期 4 字＋種類 8 字＋數字）
+  for (const cap of [{ type: 'reward', scope: 'bonus', amount: 10000000, period: 'statement', text: LONG_BONUS }, { type: 'spend', amount: 10000000, period: 'statement', text: LONG_SPEND }]) assert.ok([...capBrief(cap)].length <= 26, capBrief(cap));
+});
+
+test('placeSummary：兩列時比對層級跟著各自那一列；每一列都只命中一般消費才加 only-general；長的上限說明不帶進摘要', () => {
+  const target = idx.get('momo');
+  const ctx = ctxFor(target);
+  const opts = { today: T, amount: 1000 };
+  const condGeneral = (id) => card(id, [R({ rate: 5, audience: 'condition', cap: { type: 'reward', scope: 'bonus', amount: 1000, period: 'statement', text: LONG_BONUS } })]);
+  // 一、不需條件的那一列指名此通路，達成條件後的那一列是一般消費回饋（好市多聯名卡對上高回饋的一般消費卡就是這種）
+  const mixed = placeSummary(rank([card('x', [R({ channels: ['momo'], rate: 2 })]), condGeneral('y')], target, opts), ctx);
+  assert.equal(mixed, '<p class="n-sum"><span class="answer-row"><span class="answer-k">不需資格或登錄，估算最高</span><strong>測試銀行 x 卡</strong> 2% <span class="n-level">指名此通路</span></span>'
+    + '<span class="answer-row"><span class="answer-k alt">達成條件後最高</span><strong>測試銀行 y 卡</strong> 5%，每期帳單加碼回饋上限 1,000 <span class="chip">需達成條件</span> <span class="n-level">一般消費回饋</span></span></p>');
+  assert.ok(!mixed.includes('only-general'), '第一列是指名此通路的回饋，整段不可以標成只有一般消費');
+  assert.equal(count(mixed, /class="n-level"/g), 2, '兩列各有自己的層級標籤');
+  // 二、反過來：不需條件的是一般消費，達成條件後的是指名此通路
+  const flipped = placeSummary(rank([card('g', [R({ rate: 1.2 })]), card('n', [R({ channels: ['momo'], rate: 7, needRegistration: true, cap: { type: 'spend', amount: 29600, period: 'statement', text: LONG_SPEND } })])], target, opts), ctx);
+  assert.equal(flipped, '<p class="n-sum"><span class="answer-row"><span class="answer-k">不需資格或登錄，估算最高</span><strong>測試銀行 g 卡</strong> 1.2% <span class="n-level">一般消費回饋</span></span>'
+    + '<span class="answer-row"><span class="answer-k alt">登錄後最高</span><strong>測試銀行 n 卡</strong> 7%，每期帳單適用消費上限約 NT$29,600 <span class="chip warn">需登錄</span> <span class="n-level">指名此通路</span></span></p>');
+  // 三、兩列都只命中一般消費：才加 only-general
+  const both = placeSummary(rank([card('g', [R({ rate: 1.2 })]), condGeneral('y')], target, opts), ctx);
+  assert.match(both, /^<p class="n-sum only-general"><span class="answer-row">/);
+  assert.deepEqual([...both.matchAll(/<span class="n-level">([^<]*)<\/span>/g)].map((m) => m[1]), ['一般消費回饋', '一般消費回饋']);
+  // 四、不需條件的最高回饋是某張卡的「其他方案」（不是排行上的第一筆）：層級照那個方案自己命中的
+  const alt = placeSummary(rank([card('z', [R({ id: 'r1', rate: 6, audience: 'condition' }), R({ id: 'r2', channels: ['cat-online'], rate: 2 })])], target, opts), ctx);
+  assert.deepEqual([...alt.matchAll(/<span class="n-level">([^<]*)<\/span>/g)].map((m) => m[1]), ['網購類別適用', '一般消費回饋']);
+  assert.ok(!alt.includes('only-general'));
+  // 五、只有一列、而且有門檻（沒有不需條件的回饋）：標籤寫明門檻，層級照舊接在後面
+  const only = placeSummary(rank([condGeneral('y')], target, opts), ctx);
+  assert.equal(only, '<p class="n-sum only-general"><span class="answer-k alt">估算最高（需達成條件）</span><strong>測試銀行 y 卡</strong> 5%，每期帳單加碼回饋上限 1,000 <span class="n-level">一般消費回饋</span></p>');
+  // 長的上限說明不會整段帶進摘要；摘要仍然不含金額估算
+  for (const out of [mixed, flipped, both, alt, only]) {
+    assert.ok(!out.includes('國內外合併') && !out.includes('三類共用'), out);
+    assert.ok(!/約回饋|已達上限|消費 NT\$|href=/.test(out), out);
+    assert.ok([...plain(out)].length <= 100, `摘要 ${[...plain(out)].length} 字：${plain(out)}`);
+  }
+  // 展開後的結果卡照舊顯示完整的上限說明
+  assert.ok(resultsList(rank([condGeneral('y')], target, opts), ctx).includes(LONG_BONUS));
 });

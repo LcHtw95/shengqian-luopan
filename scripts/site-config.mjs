@@ -27,6 +27,9 @@ export function validateMapConfig(doc) {
       }
       for (const k of ['attributionUrl', 'privacyUrl']) if (typeof t[k] !== 'string' || !HTTPS.test(t[k])) e.push(`map.config.json: tiles.${k} 必須是 https 網址`);
       for (const k of ['attribution', 'provider']) if (typeof t[k] !== 'string' || !t[k].trim() || t[k].length > 60 || !TEXT.test(t[k])) e.push(`map.config.json: tiles.${k} 必須是 1 到 60 個字的純文字`);
+      // name：畫面上稱呼這個圖磚來源的短名稱（「街道底圖來自 {name}」「{name} 的伺服器會收到你的 IP 位址」）。
+      // 必填：換供應者時，告訴使用者「資料交給誰」的那幾句話要跟著換，不能留著上一家的名字
+      if (typeof t.name !== 'string' || !t.name.trim() || t.name !== t.name.trim() || [...t.name].length > 20 || !TEXT.test(t.name) || /[&"'`]/.test(t.name)) e.push('map.config.json: tiles.name 必須是 1 到 20 個字的純文字（畫面上稱呼圖磚來源的短名稱，例如 OpenStreetMap）');
       if (t.crossOrigin !== 'anonymous' && t.crossOrigin !== null) e.push('map.config.json: tiles.crossOrigin 必須是 "anonymous" 或 null');
       if (!isInt(t.maxZoom, 1, 22)) e.push('map.config.json: tiles.maxZoom 必須是 1 到 22 的整數');
     }

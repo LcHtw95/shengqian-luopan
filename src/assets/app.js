@@ -358,6 +358,8 @@ async function initFinder(finder, more) {
     } else {
       box.dataset.ch = target.id;
       box.dataset.cat = cat;
+      // 首頁已經有排行可看：手機上先收著的換期提醒（style.css 的 .hero.has-nearby:not(.has-results) #pending-note）這時要顯示
+      box.closest('.hero')?.classList.add('has-results');
       box.innerHTML = `<h2 id="r-cards" tabindex="-1">${esc(target.name)}：信用卡回饋排行</h2><p class="muted">${esc(note)}</p>${cardsHtml}` +
         (payList.length ? `<h2>支付工具本身的回饋</h2>${resultsList(payList, pctx)}` : '') +
         `<p><a class="btn" href="${esc(href(`channels/${target.id}/`))}">看${esc(target.name)}的完整頁面（含會員疊加攻略）→</a></p>`;
