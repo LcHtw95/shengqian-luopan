@@ -34,37 +34,40 @@ function tmp(t) {
 
 // ----- 根目錄的設定檔 -----
 
-test('根目錄的 promos.config.json：合格、總開關關著、用戶端名稱不含站名與網址', () => {
+test('根目錄的 promos.config.json：合格、用戶端名稱不含站名與網址', () => {
   const cfg = rootConfig();
   assert.deepEqual(validatePromoConfig(cfg, channels), []);
-  assert.equal(cfg.enabled, false);
-  assert.equal(cfg.imageSources, 'on');
+  // enabled、imageSources、initialization 是站主平常會切換的開關（手冊第 1、8 節與「上線與回復」），這裡不寫死現在的值：
+  // 寫死的話，站主照手冊改了開關，CI 與每一個資料合併請求的檢查都會失敗。值合不合格由上面的 validatePromoConfig 管
+  assert.equal(typeof cfg.enabled, 'boolean');
   assert.equal(cfg.userAgent, USER_AGENT);
   assert.ok(!/https?:|luopan|www\./i.test(cfg.userAgent));
   assert.deepEqual(cfg.fresh, { agingDays: 2, hideDays: 4, contentNoteDays: 14, contentHideDays: 21 });
   assert.deepEqual(Object.keys(cfg.limits).sort(), [...Object.keys(PROMO_LIMIT_BOUNDS), ...Object.keys(PROMO_LIMIT_OPTIONAL)].sort());
-  assert.equal(cfg.initialization, null, '平常不開初始化');
   assert.equal(cfg.limits.perBrandPublished, 8);
   assert.equal(cfg.limits.delayMs, 3000);
   assert.ok(cfg.limits.minutesPerRun <= 30);
 });
 
-test('根目錄的設定檔：6 個自動對照的品牌與 9 個不收錄的品牌，原因照規格', () => {
+test('根目錄的設定檔：自動對照的品牌只能是這 6 個、另外 9 個不收錄，原因照規格', () => {
   const cfg = rootConfig();
   assert.equal(cfg.brands.length, 15);
-  assert.deepEqual(cfg.brands.filter((b) => b.tier === 'auto').map((b) => b.channel), AUTO);
-  assert.deepEqual(Object.fromEntries(cfg.brands.filter((b) => b.tier === 'off').map((b) => [b.channel, b.offReason])), {
+  // 站主可以照手冊第 8 節把 6 個裡的某一個改成 off（官網開始擋、讀不準），所以只要求「自動對照的不會多出別的」
+  assert.deepEqual(cfg.brands.filter((b) => AUTO.includes(b.channel)).map((b) => b.channel), AUTO);
+  assert.deepEqual(cfg.brands.filter((b) => b.tier === 'auto' && !AUTO.includes(b.channel)), []);
+  assert.deepEqual(Object.fromEntries(cfg.brands.filter((b) => b.tier === 'off' && !AUTO.includes(b.channel)).map((b) => [b.channel, b.offReason])), {
     hilife: 'blocked', familymart: 'host-closed', carrefour: 'host-closed', kfc: 'host-closed',
     mcdonalds: 'blocked', okmart: 'blocked', watsons: 'blocked', poya: 'blocked', costco: 'terms',
   });
   // 可以發請求的主機只有這六個
-  assert.deepEqual(cfg.brands.flatMap((b) => b.hosts).sort(), ['www.7-11.com.tw', 'www.cosmed.com.tw', 'www.louisacoffee.co', 'www.mos.com.tw', 'www.pxmart.com.tw', 'www.starbucks.com.tw']);
+  const HOSTS = ['www.7-11.com.tw', 'www.cosmed.com.tw', 'www.louisacoffee.co', 'www.mos.com.tw', 'www.pxmart.com.tw', 'www.starbucks.com.tw'];
+  assert.deepEqual(cfg.brands.flatMap((b) => b.hosts).filter((h) => !HOSTS.includes(h)), []);
   for (const b of cfg.brands.filter((x) => x.tier === 'auto')) {
     assert.ok(b.robots.summary && b.terms.summary, b.channel);
     assert.ok(b.listUrls.every((u) => b.hosts.includes(new URL(u).hostname)), b.channel);
     assert.ok(b.note, b.channel);
   }
-  for (const b of cfg.brands.filter((x) => x.tier === 'off')) {
+  for (const b of cfg.brands.filter((x) => x.tier === 'off' && !AUTO.includes(x.channel))) {
     assert.deepEqual(b.hosts, [], b.channel);
     assert.equal(b.listUrls, undefined, b.channel);
     assert.ok(b.note, b.channel);
@@ -178,8 +181,8 @@ test('loadPromoConfig：沒有檔案回傳 null，PROMO_CONFIG 可以指到別�
   assert.equal(promoConfigPath(dir, { PROMO_CONFIG: 'x/y.json' }), join(dir, 'x/y.json'));
   assert.equal(promoConfigPath(dir, { PROMO_CONFIG: '/abs/y.json' }), '/abs/y.json');
 
-  // 專案根目錄：預設讀根目錄那一份（關著），PROMO_CONFIG 指到固定資料（開著）
-  assert.equal(loadPromoConfig(ROOT, {}).enabled, false);
+  // 專案根目錄：預設讀根目錄那一份，PROMO_CONFIG 指到固定資料（開著）
+  assert.deepEqual(loadPromoConfig(ROOT, {}), rootConfig());
   const fixture = loadPromoConfig(ROOT, { PROMO_CONFIG: 'tests/fixtures/promos/promos.config.json' });
   assert.equal(fixture.enabled, true);
   assert.deepEqual(fixture, fixConfig());
