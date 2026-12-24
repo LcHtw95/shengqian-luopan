@@ -1,8 +1,704 @@
 {
   "version": 1,
   "paused": false,
-  "run": null,
-  "brands": {},
-  "seen": {},
-  "attest": {}
+  "run": {
+    "date": "2026-12-24",
+    "runs": 1,
+    "requests": 65,
+    "images": 35,
+    "minutes": 9,
+    "brandsOk": 6,
+    "brandsFailed": 0,
+    "backlog": 142,
+    "pruned": 0
+  },
+  "brands": {
+    "starbucks": {
+      "checkedAt": "2026-12-24",
+      "reconciledAt": "2026-12-24",
+      "status": "ok",
+      "failStreak": 0,
+      "recent": "1",
+      "listed": 21,
+      "backlog": 18,
+      "review": false,
+      "paused": false
+    },
+    "louisa": {
+      "checkedAt": "2026-12-24",
+      "reconciledAt": "2026-12-24",
+      "status": "ok",
+      "failStreak": 0,
+      "recent": "1",
+      "listed": 5,
+      "backlog": 2,
+      "review": false,
+      "paused": false
+    },
+    "seven-eleven": {
+      "checkedAt": "2026-12-24",
+      "reconciledAt": "2026-12-24",
+      "status": "ok",
+      "failStreak": 0,
+      "recent": "1",
+      "listed": 88,
+      "backlog": 62,
+      "review": false,
+      "paused": false
+    },
+    "mos": {
+      "checkedAt": "2026-12-24",
+      "reconciledAt": "2026-12-24",
+      "status": "ok",
+      "failStreak": 0,
+      "recent": "1",
+      "listed": 10,
+      "backlog": 9,
+      "review": false,
+      "paused": false
+    },
+    "pxmart": {
+      "checkedAt": "2026-12-24",
+      "reconciledAt": "2026-12-24",
+      "status": "ok",
+      "failStreak": 0,
+      "recent": "1",
+      "listed": 41,
+      "backlog": 7,
+      "review": false,
+      "paused": false
+    },
+    "cosmed": {
+      "checkedAt": "2026-12-24",
+      "reconciledAt": "2026-12-24",
+      "status": "ok",
+      "failStreak": 0,
+      "recent": "1",
+      "listed": 51,
+      "backlog": 44,
+      "review": false,
+      "paused": false
+    }
+  },
+  "seen": {
+    "starbucks": {
+      "n5552": {
+        "fp": "35b10c5c2d3d6501",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "要先下載 LINE 貼圖才可能拿到兌換券，屬 LINE 限定且不保證取得"
+      },
+      "n5415": {
+        "fp": "834fd1ff7a6c6e85",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "非飲料品項雙倍贈星要全額用隨行卡或 App 行動支付，屬付款工具回饋"
+      },
+      "n5410": {
+        "fp": "91225e6473f1df00",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "滿額贈星沒有指定日期的倍數，而且要全額用隨行卡或 App 行動支付"
+      }
+    },
+    "louisa": {
+      "id467": {
+        "fp": "06bd257b98a29ce8",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "新品上市介紹，只有售價，沒有優惠內容與期間"
+      },
+      "id466": {
+        "fp": "efed4de965b2f685",
+        "dh": "9e323b07d31c7f3d",
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "id465": {
+        "fp": "b36d9a5546755ad4",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "要在 LINE Pay 領券並用該支付結帳，屬付款工具的優惠"
+      }
+    },
+    "seven-eleven": {
+      "event-e051-20261222001": {
+        "fp": "2303d076e2a0b59b",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "演唱會售票訊息與持卡購票折扣，不是門市商品活動"
+      },
+      "event-e050-20261215001": {
+        "fp": "fe4e5ab14f550292",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "點燈活動宣傳，沒有門市優惠內容與期間"
+      },
+      "event-e049-20261201002": {
+        "fp": "0ba4327230bb6af1",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "聯名商品販售訊息，沒有優惠內容與期間"
+      },
+      "ep-479": {
+        "fp": "3cdf9295714dcb9d",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-466": {
+        "fp": "7ff22e2de22dc1fa",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-465": {
+        "fp": "bb4328aef606fe11",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-464": {
+        "fp": "24bda531ae031e93",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-463": {
+        "fp": "6a53da0bcd0578db",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-455": {
+        "fp": "feb3916e421bbb7b",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-454": {
+        "fp": "0a1e5cbbb8f6f859",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-453": {
+        "fp": "c65a4dfea1820c67",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-452": {
+        "fp": "56584183eb2bc03d",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-450": {
+        "fp": "4e81f73d0b4ab733",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-447": {
+        "fp": "76989f9e984573de",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-446": {
+        "fp": "27b2519b7cdba71d",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-444": {
+        "fp": "b00ebc195e9aa146",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-443": {
+        "fp": "aca512fcb5aefbff",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-442": {
+        "fp": "4264ccf4fea6e523",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-439": {
+        "fp": "af40d0ae993631be",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-435": {
+        "fp": "8bd1cd4a4b86156e",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-433": {
+        "fp": "4f6e61f7dccd6322",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-432": {
+        "fp": "5ecc299da551ce30",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-431": {
+        "fp": "2ae0208e25e8039c",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-430": {
+        "fp": "6664019d91bbddcf",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-429": {
+        "fp": "7bbe7bee7f02be5b",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "ep-425": {
+        "fp": "7f14845ee227ac29",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      }
+    },
+    "mos": {
+      "id1094": {
+        "fp": "4e01addba9d7a76a",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "hold"
+      }
+    },
+    "pxmart": {
+      "edm-20261218": {
+        "fp": "3529d9ca460026ca",
+        "dh": "2d791c3f0c558f55",
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "bb-20261218-7236c8": {
+        "fp": "e0dda3319f29fc65",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "hold"
+      },
+      "lt-ee5b0c": {
+        "fp": "17f12f9533752d8e",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-cca14f": {
+        "fp": "b04a537fff3a9d64",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-306787": {
+        "fp": "9cfef8729dc362be",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-b28fe8": {
+        "fp": "338ff6c535c90b26",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-b26698": {
+        "fp": "168adf8214fce1cb",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-3da53a": {
+        "fp": "35ad23480889ca1e",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-8bef7f": {
+        "fp": "9e31b8524894f02a",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-0dc0cf": {
+        "fp": "a9a2947ddd30d070",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-cf1a81": {
+        "fp": "294d171c01f809ed",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-14b697": {
+        "fp": "50629192f7b7b689",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-21d132": {
+        "fp": "48103b655e37dc56",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-1a675c": {
+        "fp": "58f48e95c1f94c56",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-49f86e": {
+        "fp": "5638dae3809eeefc",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-4e0b16": {
+        "fp": "eb2954814199773f",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-b4adad": {
+        "fp": "5c7983338aa2d45a",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-bba51d": {
+        "fp": "90ffc7f939f84c3a",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-bec588": {
+        "fp": "d253946439c4e61f",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-c208cf": {
+        "fp": "69ac1e15979bef55",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-7ceee6": {
+        "fp": "75b32023727e071b",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-9f9c53": {
+        "fp": "2ab3a7fca75e7496",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-053c40": {
+        "fp": "96bd8e6a2614fdbc",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-0d834d": {
+        "fp": "8a3dcb7b48e6d0f3",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-053fce": {
+        "fp": "73fa42317416ca81",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-4f9de0": {
+        "fp": "d768b2fc419d2e80",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-68faa1": {
+        "fp": "626f6d8a00f30a00",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-54615a": {
+        "fp": "dec9e5e4edb7da83",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-e3d82c": {
+        "fp": "476a6102a99dba10",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-e253fd": {
+        "fp": "b6edbc431794f4bf",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-551316": {
+        "fp": "a50a39bdba6fa1fe",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-5a1944": {
+        "fp": "1e744c011b1ff633",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-53cfdd": {
+        "fp": "0d2ea824fc68784e",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "lt-fdb729": {
+        "fp": "43c5dcbc88efa83d",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      }
+    },
+    "cosmed": {
+      "id3205": {
+        "fp": "48136106209dc36c",
+        "dh": "08ae4a529a4811e9",
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "id3182": {
+        "fp": "4cd034a349c694bc",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "要用 icash2.0 或 icash Pay 全額支付才有點數回饋，屬付款工具的優惠"
+      },
+      "id3184": {
+        "fp": "86b381ce1efb70f7",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "id3163": {
+        "fp": "bb78ddf9e9b320ae",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "id3130": {
+        "fp": "67e1d123217ed2d6",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "id3129": {
+        "fp": "0bb3cc8bc365bce2",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      },
+      "id2711": {
+        "fp": "b65239ddc0b5f12f",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      }
+    }
+  },
+  "attest": {
+    "louisa-20261201-id466": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "829ac44ab6f2990f",
+      "reads": 1
+    },
+    "pxmart-20261218-edm-20261218-choco": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "99e3d51e111cc89f",
+      "reads": 1
+    },
+    "cosmed-20261225-id3205": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "207a41ce2fff27bf",
+      "reads": 1
+    }
+  }
 }

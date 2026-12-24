@@ -1,5 +1,55 @@
 {
   "kind": "promos",
   "channelId": "cosmed",
-  "promos": []
+  "promos": [
+    {
+      "id": "cosmed-20261225-id3205",
+      "sourceKey": "id3205",
+      "title": "指定商品單筆滿 1,000 元折 150 元",
+      "summary": "在實體門市買指定商品，單筆滿 1,000 元可折 150 元，金額可累計折抵。",
+      "mechanic": "price-off",
+      "items": [],
+      "validFrom": "2026-12-25",
+      "validUntil": "2026-12-27",
+      "ongoing": false,
+      "period": {
+        "text": "12/25-12/27",
+        "basis": "year-inferred",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "排除品項很多，例如奶粉、尿布、紙品、專櫃、香水、隱形眼鏡與多個保健及彩妝品牌，以門市結帳為準",
+        "買一送一、兩件五折、加購與期間限定商品不列入；官方註明面膜可享優惠",
+        "不能和其他滿額折扣、折價券或行銷活動合併使用",
+        "門檻以折扣後的單筆金額計算",
+        "限實體門市；商品數量以門市現貨為準"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.cosmed.com.tw/news_detail.aspx?id=3205",
+        "title": "12/25-12/27 全店指定商品滿$1000現折$150",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "活動期間於實體門市購買指定商品滿$1,000現折$150(可累折)",
+        "note": "標題沒有年份，公告日是 2026-12-24。同頁的活動圖寫 12.25-12.27、滿$1000 現折$150，和頁面文字一致；「折扣後滿額」的說法出自活動圖上的注意事項。排除清單很長，條件只舉例。"
+      }
+    }
+  ]
 }

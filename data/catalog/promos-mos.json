@@ -1,5 +1,56 @@
 {
   "kind": "promos",
   "channelId": "mos",
-  "promos": []
+  "promos": [
+    {
+      "id": "mos-20261224-id1094",
+      "sourceKey": "id1094",
+      "title": "買春節禮品滿 300 元送春聯",
+      "summary": "購買春節禮品型錄上的商品，單筆滿 300 元送斗方春聯一組（2 入），送完為止。",
+      "mechanic": "gift",
+      "items": [
+        "吉羊報喜斗方春聯"
+      ],
+      "validFrom": null,
+      "validUntil": null,
+      "ongoing": false,
+      "period": {
+        "text": null,
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": {
+        "reason": "image-unclear",
+        "since": "2026-12-24",
+        "note": "型錄共 11 張圖，圖片額度只切出前 6 張（18 段），第 7 張起沒有切段、今天不能讀。只讀了封面那張的三段：春節好禮 2027.1.8~2.10、購買春節DM禮品單筆滿 300 元贈斗方春聯 1 組（2 入）、數量有限贈完為止；封面另寫型錄的活動日期 2026/12/16~2027/2/28。適用條件可能寫在還沒讀到的頁面，先保留，期間欄位留空。"
+      },
+      "source": {
+        "url": "https://www.mos.com.tw/news/news.aspx?id=1094",
+        "title": "2027春節禮盒",
+        "type": "merchant",
+        "method": "image",
+        "image": "https://www.mos.com.tw/Upload/images/202612/2027%E6%98%A5%E7%AF%80%E5%A4%96%E5%95%86/2027%20%E6%98%A5%E7%AF%80%E5%A4%96%E5%95%86_A4DM_V2ol_%E5%B0%81%E9%9D%A2-compressed(1).jpg",
+        "verifiedAt": "2026-12-24",
+        "confidence": "medium",
+        "quote": "2027.1.8~2.10 購買春節DM禮品 單筆消費滿300元",
+        "note": "引句是從封面活動圖上讀到的字。封面另有儲值卡累積消費贈點的說明，屬付款工具回饋，沒有收。"
+      }
+    }
+  ]
 }
