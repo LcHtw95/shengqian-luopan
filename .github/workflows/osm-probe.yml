@@ -1,20 +1,25 @@
-# 暫時性：從 GitHub 的網路環境確認正式站不用登入就讀得到。只在 claude/osm-probe 分支執行。
-name: Public access check
+# 暫時性：抓台灣行政區與車站的名稱與中心點，供建立地名表。只在 claude/osm-probe 分支執行。
+name: OSM areas probe
 on:
   push:
     branches: [claude/osm-probe]
-    paths: ['.github/workflows/osm-probe.yml']
+    paths: ['scripts/osm-areas-probe.mjs']
 permissions:
-  contents: read
+  contents: write
 jobs:
-  check:
+  probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30
     steps:
-      - name: 以匿名訪客讀取正式站
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/osm-areas-probe.mjs
+      - name: 提交結果
         run: |
-          for p in / /cards/ /me/ /data/site-data.json /robots.txt; do
-            curl -sS -o /tmp/body -w "$p → %{http_code} %{content_type} %{size_download}B\n" "https://shengqian-luopan.vercel.app$p" || true
-          done
-          curl -sS https://shengqian-luopan.vercel.app/ | grep -o '<title>[^<]*</title>' | head -1
-          curl -sSI https://shengqian-luopan.vercel.app/ | grep -i -E '^(content-security-policy|permissions-policy|x-robots-tag|x-vercel-id|server):' | cut -c1-200
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add probe
+          git commit -m "行政區與車站探查結果" || exit 0
+          git push
