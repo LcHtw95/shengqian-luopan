@@ -1,6 +1,7 @@
 // 省錢羅盤｜瀏覽器端互動（查詢器、到期標示、我的卡、帳戶試算；附近店點與「我的羅盤」是另外動態載入的模組）
 import { buildIndex, rank, validity, todayTaipei, daysBetween, fmtDate, fmtMoney, searchChannels, accountInterest, headlineTier } from './engine.js';
 import { esc, resultsList, interestCell, answerLine, rateCell, isPick, bestFree, pickNote, scopeNote, pendingText, TOP_N, MAX_AMOUNT } from './render.js';
+import { initPromos, loadPromos } from './promos.js';
 
 // 這個模組（連同它匯入的 engine.js、render.js）載入成功的記號。theme.js 在 DOMContentLoaded 時看不到這個記號，
 // 就把 <html> 的 js 類別拿掉，版面退回「沒有 JavaScript」的樣子（選單展開、只靠指令運作的元件不顯示）。
@@ -509,6 +510,12 @@ function startCalc() {
 // ----- 動態載入的模組：附近店點（nearby.js）與「我的羅盤」（game-ui.js） -----
 // 兩個模組拿到的是同一份 deps。動態匯入一定寫成字面字串，建置時才補得上版本（build.mjs）。
 const deps = { loadData, store, href, BASE, TODAY, SPA, owned, saveOwned, calm, emit, drain };
+// 店家活動的資料（只給附近清單用）；<body> 沒有 data-promos 時不會發請求
+deps.loadPromos = () => loadPromos(deps);
+// 店家活動的「今天」：分頁開著沒重新整理、跨過午夜時要跟著換日，不然昨天就結束的活動還寫著「今天在活動期間內」。
+// 只有店家活動用這個日期；其餘功能照舊用載入當下的 TODAY。日期只會往後，不會倒退
+let promoDay = TODAY;
+deps.today = () => promoDay;
 
 let nearbyMod = null;
 /** 首頁有 #nearby 就載入附近模組；沒有（單頁版換到別頁）而模組載入過，就讓它收拾。 */
@@ -556,6 +563,25 @@ function initPage() {
   startCalc();
   startNearby();
   if (gameFailed) gameFail(); else gameUi?.page(); // 單頁版換頁後重畫任務條與「我的羅盤」
+  // 店家活動：自己包起來，前面的模組出錯不影響它，它出錯也不影響別人（出錯時頁面上「程式沒有執行」的說明會留著）
+  try { initPromos(document, deps); } catch (e) { console.error(e); }
+}
+
+// ----- 店家活動：頁面開著換了日期就重新判斷一次（只在這次建置有輸出店家活動時） -----
+if (body.dataset.promos === '1') {
+  const rollDay = () => {
+    if (document.visibilityState === 'hidden') return;
+    const now = todayTaipei();
+    if (!(now > promoDay)) return;
+    promoDay = now;
+    try { initPromos(document, deps); } catch (e) { console.error(e); }
+    try { nearbyMod?.promoDayChanged?.(); } catch (e) { console.error(e); }
+  };
+  // 回到這個分頁、從上一頁下一頁的快取回來、視窗重新取得焦點時檢查；一直開在前景的分頁每分鐘看一次
+  document.addEventListener('visibilitychange', rollDay);
+  addEventListener('pageshow', rollDay);
+  addEventListener('focus', rollDay);
+  setInterval(rollDay, 60000);
 }
 
 // ----- 列印：收合的條件、級距與其餘排行也要印出來 -----
@@ -565,6 +591,7 @@ addEventListener('afterprint', () => { for (const d of printOpened) d.open = fal
 
 // ----- 單頁模式的路由 -----
 const SECTIONS = ['home', 'channels', 'cards', 'accounts', 'payments', 'guides', 'invest', 'deadlines', 'about', 'me'];
+if (body.dataset.promos === '1') SECTIONS.push('promos'); // 店家活動頁只在這次建置有輸出時才是路由
 const isRoute = (name) => { const parts = name.split('--'); return SECTIONS.includes(parts[0]) && parts.length <= 2; };
 const pageCache = new Map();
 function loadSection(section) {

@@ -526,11 +526,15 @@ test('官網存檔（raw/）：清單和檔案一致，只有自動對照的品�
 
 // ----- 階段 0 的殼 -----
 
-test('殼：三個檔都能載入，簽名在，功能還沒實作時照「關閉」回傳', async () => {
+test('殼：三個檔都能載入，簽名在；沒有頁面（功能關閉）時瀏覽器端四個函式照「關閉」回傳', async () => {
   const render = await import('../src/assets/promo-render.js');
   assert.equal(typeof render.promoCard, 'function');
   assert.equal(render.promoCard.length, 2);
-  assert.equal(render.promoCard(find('starbucks-20261202-n5542'), { idPrefix: 'p-', heading: 'h3', variant: 'full', brandName: '星巴克', today: null }), '');
+  // 卡片已經由畫面這條線實作（細節在 tests/promo-build.test.mjs）：這裡只確認簽名沒變、畫得出來。
+  // 吃的是合併輸出的紀錄（多了 channelId 與 confirmed）；目錄檔的紀錄沒有 channelId，資料不齊就不畫
+  const ctx = { idPrefix: 'p-', heading: 'h3', variant: 'full', brandName: '星巴克', today: null };
+  assert.match(render.promoCard({ ...find('starbucks-20261202-n5542'), channelId: 'starbucks', confirmed: true }, ctx), /^<article class="p-card" id="p-starbucks-20261202-n5542" data-promo /);
+  assert.equal(render.promoCard(find('starbucks-20261202-n5542'), ctx), '');
 
   const browser = await import('../src/assets/promos.js');
   assert.deepEqual(Object.keys(browser).sort(), ['initPromos', 'loadPromos', 'nearbyPromoDetail', 'nearbyPromoLine']);
@@ -549,11 +553,19 @@ test('殼：三個檔都能載入，簽名在，功能還沒實作時照「關�
   assert.deepEqual(adapter.detailAssets('<img src="/a.jpg">', 'https://example.com/'), []);
 });
 
-test('瀏覽器也會載入的三個檔不匯入任何模組；轉接器範本不自己連線', () => {
+test('瀏覽器也會載入的檔不匯入共用模組以外的東西；轉接器範本不自己連線', () => {
   // promo-core.js 會被合併測試單獨複製到暫存目錄執行；promo-text.js 與它都要能在瀏覽器直接載入
-  for (const f of ['src/assets/promo-core.js', 'src/assets/promo-text.js', 'src/assets/promo-render.js', 'scripts/promo-dates.mjs']) {
+  for (const f of ['src/assets/promo-core.js', 'src/assets/promo-text.js', 'scripts/promo-dates.mjs']) {
     const src = readFileSync(join(ROOT, f), 'utf8');
     assert.ok(!/^\s*import\s/m.test(src) && !/\bimport\s*\(/.test(src) && !/\brequire\s*\(/.test(src), `${f} 不該匯入其他模組`);
+  }
+  // 卡片（promo-render.js）建置時與瀏覽器端共用：文字取自 promo-text.js、日期判斷用 promo-core.js、跳脫用 render.js，
+  // 所以只能匯入同一個資料夾裡這三個共用模組，不能有其他相依
+  {
+    const src = readFileSync(join(ROOT, 'src/assets/promo-render.js'), 'utf8');
+    const from = [...src.matchAll(/^\s*import\s[^;]*?from\s+'([^']+)'/gm)].map((m) => m[1]).sort();
+    assert.deepEqual(from, ['./promo-core.js', './promo-text.js', './render.js']);
+    assert.ok(!/\bimport\s*\(/.test(src) && !/\brequire\s*\(/.test(src) && !/\bfetch\s*\(|localStorage|document\./.test(src), 'promo-render.js 應該是純函式');
   }
   for (const f of ['src/assets/promo-core.js', 'src/assets/promo-text.js', 'scripts/promo-dates.mjs']) {
     const src = readFileSync(join(ROOT, f), 'utf8');
