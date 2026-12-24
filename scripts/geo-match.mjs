@@ -1271,7 +1271,7 @@ export function namesText(ctx) {
  *   batchList: [{ id, label }], batches: { 批: { ok, stale, endpoint, attempts, ms, elements, osmBase, error } },
  *   brands, prevCounts: Map, prevTotal, matchedCounts: Map, result: toPlaces() 的結果, gated: gate() 的結果（或 null）,
  *   unmatchedByBatch: Map<批, Map<名稱, 次數>>, budget: { minutes, hit }, accept: { drop: [], new: [] },
- *   scrubbed: 上一份快照裡被清空的舊門市名筆數, warnings: [設定檔的警告], namesFile: 門市名清單的檔名,
+ *   scrubbed: 上一份快照裡被清空的舊門市名筆數, warnings: [設定檔的警告], uaNote: User-Agent 用了預設聯絡網址時的提醒（沒有就是空字串）, namesFile: 門市名清單的檔名,
  *   areas: { seed: 有沒有種子, check: checkAreas() 的結果, checked: 布林, gen: toAreas() 的結果或 null, note: 文字 },
  *   limit: 「本週新增」一節最多列幾列（預設 300）, minPendingDays: 待觀察至少放幾天（只用在說明文字，預設 6）。
  * 報告裡所有來自外部的字串都經 mdSafe()；報告本身不輸出任何來自外部資料的 URL。
@@ -1294,6 +1294,7 @@ export function report(ctx) {
   if (ctx.accept && (ctx.accept.drop.length || ctx.accept.new.length)) L.push(`- 這一次放行：${[ctx.accept.drop.length ? `accept_drop=${code(ctx.accept.drop.join(','))}` : '', ctx.accept.new.length ? `accept_new=${code(ctx.accept.new.join(','))}` : ''].filter(Boolean).join('、')}`);
   if (ctx.scrubbed) L.push(`- 上一份快照裡有 ${ctx.scrubbed} 筆門市名不合現在的規則，比較時已當成空白`);
   for (const w of ctx.warnings || []) L.push(`- 設定檔提醒：${mdSafe(w, 120)}`);
+  if (ctx.uaNote) L.push(`- 提醒：${ctx.uaNote}`); // 本站自己寫死的句子（fetch-places.mjs），不是外部字串
 
   // 1. 各通路筆數
   const carried = new Map((gated ? gated.carried : []).map((c) => [c.channel, c.reason]));

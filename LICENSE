@@ -29,3 +29,8 @@ Exception: data/geo/places.json, data/geo/meta.json and data/geo/areas.json
 OpenStreetMap data, (c) OpenStreetMap contributors, and are made available
 under the Open Database License (ODbL) 1.0, not the MIT License. See
 data/geo/README.md.
+
+The simplified outline of Taiwan embedded in src/assets/nearby-map.js (COAST)
+is derived from Natural Earth 1:10m land data (public domain,
+naturalearthdata.com), taken from the world-atlas 2.0.2 TopoJSON package
+(ISC License, Copyright 2013-2019 Michael Bostock).

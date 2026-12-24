@@ -33,6 +33,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { DEFAULT_SITE_URL } from './site-url.mjs';
 import {
   BATCH_IDS, COUNTIES, checkAreas, checkBrands, gate, namesText, osmRef, report, scrubBranches, serialize, serializeAreas, serializeMeta,
   splitAreaBlocks, toAreas, toPlaces, validateAreas, validateMeta, validateOverrides, validOsmBase, validatePlaces,
@@ -140,15 +141,21 @@ export function userAgent(contact) {
 }
 
 /**
- * User-Agent 要帶的聯絡資訊：OVERPASS_CONTACT；沒有就用 SITE_URL 加 about/（正式站的關於頁，上面有聯絡方式）；都沒有回 ''。
- * 不預設帶 repo 網址（repo 可能是私有的，對 Overpass 的管理者沒有用）。
+ * User-Agent 要帶的聯絡資訊：OVERPASS_CONTACT；沒有就用 SITE_URL 加 about/（正式站的關於頁，上面有聯絡方式）；
+ * 兩個都沒有設定時退回建置用的同一個預設正式網址（scripts/site-url.mjs 的 DEFAULT_SITE_URL）加 about/，不送出沒有聯絡資訊的請求。
+ * 不預設帶 repo 網址（repo 可能是私有的，對 Overpass 的管理者沒有用）。SITE_URL 有設定但不是 https 時不採用，同樣退回預設。
  */
 export function contactOf(env) {
   const c = typeof env.OVERPASS_CONTACT === 'string' ? env.OVERPASS_CONTACT.trim() : '';
   if (c) return c;
   const site = typeof env.SITE_URL === 'string' ? env.SITE_URL.trim() : '';
-  if (!/^https:\/\//.test(site)) return '';
-  return `${site.replace(/\/+$/, '')}/about/`;
+  return `${(/^https:\/\//.test(site) ? site : DEFAULT_SITE_URL).replace(/\/+$/, '')}/about/`;
+}
+/** 聯絡資訊是不是退回預設值（兩個變數都沒有可用的值）：報告開頭會提醒站主設定。 */
+export function contactIsDefault(env) {
+  const c = typeof env.OVERPASS_CONTACT === 'string' ? env.OVERPASS_CONTACT.trim() : '';
+  const site = typeof env.SITE_URL === 'string' ? env.SITE_URL.trim() : '';
+  return !c && !/^https:\/\//.test(site);
 }
 
 /** 端點清單：https 才收（本機測試用的 http://127.0.0.1 與 localhost 例外），去重，最多 5 個。 */
@@ -503,6 +510,7 @@ export async function main(argv = process.argv.slice(2), env = process.env, hook
   let batches;
   let mode;
   let budgetHit = false;
+  let uaNote = '';
   if (args.fromDir) {
     mode = `離線重播（${args.fromDir}）`;
     log(`模式：離線重播，讀 ${args.fromDir}`);
@@ -511,6 +519,10 @@ export async function main(argv = process.argv.slice(2), env = process.env, hook
     const urls = parseUrls(env.OVERPASS_URLS);
     const list = urls.length ? urls : DEFAULT_URLS;
     const ua = userAgent(contactOf(env));
+    if (contactIsDefault(env)) {
+      uaNote = '這次請求的 User-Agent 帶的是預設正式網址的關於頁，不是你設定的聯絡方式。請在 repo 變數設定 OVERPASS_CONTACT（網址或電子郵件）或 SITE_URL，讓 Overpass 的管理者找得到你';
+      log(`提醒：${uaNote}（目前帶的是 ${contactOf(env)}）`);
+    }
     mode = `連線（${list.map(host).join('、')}）`;
     log(`模式：連線。端點：${list.join('、')}；User-Agent：${ua}；時間預算 ${args.budgetMin} 分鐘`);
     batches = await fetchAll(brands, { urls: list, ua, budgetMs: args.budgetMin * 60000, areas: !!seed, log, ...(hooks.net || {}) });
@@ -690,7 +702,7 @@ export async function main(argv = process.argv.slice(2), env = process.env, hook
   const ctx = {
     today, mode, dryRun: args.dryRun, outcome, batches, batchList: [...BATCHES, AREA_BATCH], brands, prevCounts, prevTotal: prev ? prev.places.length : 0, matchedCounts, result, gated,
     unmatchedByBatch, stale, osmBase, outDir: args.outDir, budget: args.fromDir ? null : { minutes: args.budgetMin, hit: budgetHit }, accept: { drop: args.acceptDrop, new: args.acceptNew },
-    scrubbed, warnings: cfgWarnings, minPendingDays: args.minPendingDays, namesFile: args.names ? basename(args.names) : 'geo-names.txt', areas,
+    scrubbed, warnings: cfgWarnings, uaNote, minPendingDays: args.minPendingDays, namesFile: args.names ? basename(args.names) : 'geo-names.txt', areas,
   };
   const reportText = report(ctx);
   if (args.names) { writeFileSync(args.names, namesText(ctx)); log(`門市名清單：${args.names}`); }

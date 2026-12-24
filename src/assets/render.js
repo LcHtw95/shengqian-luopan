@@ -29,7 +29,8 @@ export function capText(cap) {
 export const CAP_BRIEF_MAX = 24;
 /**
  * 上限的短句（附近清單收合的一列用）：資料裡的上限說明常是一整段（合併計算、換算、但書），放進一列摘要會變成六到九行。
- * 說明不超過 CAP_BRIEF_MAX 個字就照用；超過時只留「週期＋回饋上限或適用消費上限＋數字」，數字是估算回饋時用的同一個。
+ * 說明不超過 CAP_BRIEF_MAX 個字就照用；超過時只留「週期＋回饋上限或適用消費上限＋數字＋單位」，數字是估算回饋時用的同一個。
+ * 回饋上限的單位（元、點…）從完整說明讀出來（capUnit）；讀不出來就寫「單位見條件」，不讓一個沒有單位的數字和旁邊的 NT$ 混在一起。
  */
 export function capBrief(cap) {
   const full = capText(cap);
@@ -37,9 +38,33 @@ export function capBrief(cap) {
   const p = PERIOD[cap.period] || '';
   const ok = Number.isFinite(cap.amount) && cap.amount > 0;
   if (cap.type === 'spend' && ok) return `${p}適用消費上限約 ${fmtMoney(cap.amount)}`;
-  if (cap.type === 'reward' && ok) return `${p}${cap.scope === 'bonus' ? '加碼' : ''}回饋上限 ${cap.amount.toLocaleString('en-US')}`;
+  if (cap.type === 'reward' && ok) return `${p}${cap.scope === 'bonus' ? '加碼' : ''}回饋上限 ${cap.amount.toLocaleString('en-US')}${capUnit(cap) ? ` ${capUnit(cap)}` : '（單位見條件）'}`;
   if (cap.type === 'none') return '無固定回饋上限';
   return '上限：官方未載明';
+}
+
+/** 回饋上限的單位只認這幾種寫法（資料裡實際出現的）；認不出來就不猜。長的排前面，「元街口幣」才不會只比對到「元」。 */
+const CAP_UNITS = ['元街口幣', '元街口券', 'P 幣', 'mo 幣', 'N 點', '全點', '元', '點'];
+/**
+ * 回饋上限的單位：資料沒有獨立的單位欄位，從完整說明裡「那個數字後面接的字」讀出來（例如「上限 1,000 元」「上限 888 點」）。
+ * 數字要完整比對（不是更長的數字的一部分），後面接的字要在 CAP_UNITS 裡；讀不出來回 ''，由呼叫端寫「單位見條件」，不猜是元還是點。
+ */
+export function capUnit(cap) {
+  if (!cap || typeof cap.text !== 'string' || !Number.isFinite(cap.amount) || cap.amount <= 0) return '';
+  for (const n of new Set([cap.amount.toLocaleString('en-US'), String(cap.amount)])) {
+    let from = 0;
+    for (;;) {
+      const i = cap.text.indexOf(n, from);
+      if (i < 0) break;
+      from = i + 1;
+      if (/[\d,.]/.test(cap.text[i - 1] || '')) continue;
+      const rest = cap.text.slice(i + n.length);
+      if (/^[\d,]|^\.\d/.test(rest)) continue;
+      const unit = CAP_UNITS.find((u) => rest.replace(/^\s+/, '').startsWith(u));
+      if (unit) return unit;
+    }
+  }
+  return '';
 }
 
 /** 帳戶「估算一年利息」儲存格（建置與瀏覽器共用）。res 是 accountInterest 的結果。 */

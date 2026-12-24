@@ -40,9 +40,9 @@ node tests/make-geo-osm.mjs && GEO_DIR=tests/.tmp/geo-osm OUT_DIR=dist-map-osm n
 | `LINK_STYLE=explicit` | 連結補上 `index.html`，供不支援目錄索引的代管環境 |
 | `SPA=1` | 產生單頁版（單一 `index.html`、只用 `#hash` 路由） |
 | `OUT_DIR`、`DATA_DIR` | 輸出資料夾（必須在專案底下）與資料來源資料夾，主要給測試用 |
-| `GEO_DIR` | 店點資料夾（`places.json`、`meta.json`、`areas.json`、`brands.json`），預設 `<DATA_DIR>/geo`。只讀不寫，不限制路徑。指到 `tests/fixtures/geo` 就是示範店點的建置（畫面有「示範資料」標示；`check-dist` 不讓它出現在正式網址） |
+| `GEO_DIR` | 店點資料夾（`places.json`、`meta.json`、`areas.json`、`brands.json`），預設 `<DATA_DIR>/geo`。只讀不寫，不限制路徑。指到 `tests/fixtures/geo` 就是示範店點的建置（畫面有「示範資料」標示）。**示範資料不上正式站**：建置讀得到正式網址（`SITE_URL` 或代管平台提供的網域）時不輸出地圖、建置照常完成，`check-dist` 再擋一次 |
 | `GEO_STRICT=1` | 店點快照不可用（結構錯誤，或壞掉的資料超過 1%）時中止。**沒設定時只印警告、這次建置不輸出地圖，其餘頁面照常**，免得店點資料拖垮每日重建。CI 與 `geo.yml` 用嚴格模式，Vercel 的建置不用 |
-| `CONTACT_URL` | 聯絡管道，`https://` 網址或 `mailto:` 加信箱，顯示在關於頁。沒設而有 `REPO_URL` 時用 repo 的議題頁。**正式網址的建置兩者都沒有時不輸出地圖**（有定位功能就要有地方讓使用者聯絡站方） |
+| `CONTACT_URL` | 聯絡管道，`https://` 網址或 `mailto:` 加信箱，顯示在關於頁。沒設而有 `REPO_URL` 時用 repo 的議題頁。**正式網址的建置、或在代管平台上的建置（有 `VERCEL` 或 `CF_PAGES`）兩者都沒有時不輸出地圖**（有定位功能就要有地方讓使用者聯絡站方）；`check-dist` 在代管平台上看到有地圖而沒有聯絡管道也會失敗 |
 | `SITE_OPERATOR`、`HOSTING_NAME` | 關於頁的經營者名稱（預設「省錢羅盤站方」）與代管商名稱（沒設時依 `VERCEL`、`CF_PAGES`、`GITHUB_ACTIONS` 判斷）。各 40 字以內的純文字 |
 | `MAP_CONFIG`、`GAME_CONFIG` | 改用別的設定檔取代根目錄的 `map.config.json`、`game.config.json`，給測試用 |
 
@@ -50,7 +50,7 @@ node tests/make-geo-osm.mjs && GEO_DIR=tests/.tmp/geo-osm OUT_DIR=dist-map-osm n
 
 | 變數 | 用途 |
 | --- | --- |
-| `OVERPASS_CONTACT` | 接在 Overpass 請求的 User-Agent 後面的聯絡方式（網址或電子郵件）。沒設時用 `SITE_URL` 加 `about/`，都沒有就不帶 |
+| `OVERPASS_CONTACT` | 接在 Overpass 請求的 User-Agent 後面的聯絡方式（網址或電子郵件）。沒設時用 `SITE_URL` 加 `about/`；兩個都沒有時退回預設正式網址的關於頁（不會送出沒有聯絡資訊的請求），報告會多一行提醒 |
 | `SITE_URL` | 同上的退路；和建置用的 `SITE_URL` 是同一個意思，但這裡要設成 repo 變數，工作流程才讀得到 |
 | `OVERPASS_URLS` | 逗號分隔的 https 端點，依序嘗試。沒設時只用 `https://overpass-api.de/api/interpreter` |
 | `GEO_NO_AREAS=1` | 不查鄉鎮市區地名、不產生 `areas.json`（那一批一直失敗時用；網站會退回種子地名） |
@@ -77,9 +77,9 @@ node tests/make-geo-osm.mjs && GEO_DIR=tests/.tmp/geo-osm OUT_DIR=dist-map-osm n
 | `src/assets/render.js` | 共用版面片段 |
 | `src/assets/app.js` | 瀏覽器端互動：查詢器、到期重算、我的卡、利息試算；頁面需要時才動態載入下面兩組模組，載入失敗不影響查詢器 |
 | `src/assets/geo.js` | 地理的純函式（格子、距離、方位、台灣範圍、門市名檢查），建置、管線、瀏覽器共用 |
-| `src/assets/nearby.js`、`nearby-map.js` | 首頁「附近的實體通路」：定位與選地區、店點檔載入、清單；地圖（Leaflet）、總覽泡泡、底圖載入與失敗時退回簡圖 |
+| `src/assets/nearby.js`、`nearby-map.js` | 首頁「附近的實體通路」：定位與選地區、店點檔載入、清單；地圖（Leaflet）、總覽泡泡、底圖載入與失敗時退回簡圖。`nearby-map.js` 裡的 `COAST` 是簡圖用的台灣輪廓（示意），取自 Natural Earth 1:10m 陸地資料（公共領域），簡化後直接寫在程式裡，不連任何第三方 |
 | `src/assets/game.js`、`game-ui.js` | 「我的羅盤」：計分規則（純函式，規則寫成資料）；先問再記、通知、任務條與 `me/` 頁 |
-| `src/vendor/leaflet/` | Leaflet 1.9.4 原檔（BSD 二條款授權，不修改）；建置時核對雜湊，只在有店點資料時複製到 `dist/assets/vendor/leaflet/` |
+| `src/vendor/leaflet/` | Leaflet 1.9.4 原檔（BSD 二條款授權，不修改）；建置時核對雜湊，只在有店點資料時複製到 `dist/assets/vendor/leaflet/`。`check-dist` 另外用寫死在 `scripts/check-dist.mjs` 裡的官方發行檔雜湊核對產物（不讀同一個資料夾的 `VERSION.json`），升級 Leaflet 時那份清單要一起改 |
 | `src/assets/theme.js` | 在畫面出現前套用深淺色與 `js` 標記（獨立檔案，頁面裡沒有行內指令） |
 | `src/assets/og.png` | 分享預覽圖（`scripts/make-og.mjs` 產生） |
 | `build.mjs` | 靜態網站產生器 |

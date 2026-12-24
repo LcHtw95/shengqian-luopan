@@ -111,6 +111,20 @@ function h(tag, props, ...kids) {
   for (const kid of kids.flat()) if (kid != null && kid !== false && kid !== '') el.append(kid);
   return el;
 }
+/** SVG 元素（羅盤圖用）：一樣只用 DOM API 與 class，不寫 style 屬性（CSP）。 */
+function svg(tag, props, ...kids) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(props || {})) if (v != null && v !== false) el.setAttribute(k, String(v));
+  for (const kid of kids.flat()) if (kid != null && kid !== false && kid !== '') el.append(kid);
+  return el;
+}
+/** 進度點：done 個實心、其餘空心（形狀不同，不只靠顏色）。純裝飾（旁邊一定有「2／5」這樣的文字），所以 aria-hidden。 */
+function dots(done, total, id) {
+  const el = h('span', { class: 'g-dots', id, 'aria-hidden': 'true' });
+  for (let i = 0; i < total; i++) el.append(h('i', { class: i < done ? 'g-dot is-done' : 'g-dot' }));
+  return el;
+}
+const questsDone = () => QUESTS.filter((q) => mem.quests[q.id]).length;
 
 // ----- 狀態 -----
 let deps = null;
@@ -209,6 +223,29 @@ function refreshEntry() {
   const text = show ? ` Lv ${n}` : '';
   if (lv.textContent !== text) lv.textContent = text; // 只更新文字，不放進 live region
   if (show) link.setAttribute('aria-label', `我的羅盤：等級 ${n}，查看進度與設定`); else link.removeAttribute('aria-label');
+  refreshChip();
+}
+/**
+ * 手機頁首的等級標記（#me-chip）：窄版面的主選單收在「選單」按鈕裡，同意記錄之後進度就沒有一個常駐看得到的地方。
+ * 記錄中才出現（沒同意、已關閉、存不了的時候沒有），放在「選單」按鈕前面，連到「我的羅盤」；內容是等級，新手任務還沒做完時下面多一排進度點。
+ * 寬版面主選單本來就看得到「我的羅盤 Lv N」，樣式表把它收起來；太窄放不下的版面（不到 22.5rem）也不顯示，頁首不因它多一列。
+ */
+function refreshChip() {
+  const toggle = document.querySelector('.site-header .nav-toggle');
+  let chip = byId('me-chip');
+  if (!recording() || !toggle) { chip?.remove(); return; }
+  const n = levelOf(mem.xp).level;
+  const open = mem.onboard === 'open';
+  const done = questsDone();
+  const key = `${n}|${open ? done : '-'}`;
+  if (chip && chip.dataset.key === key) return;
+  const href = deps.href('me/');
+  if (!chip) { chip = h('a', { id: 'me-chip', class: 'me-chip' }); toggle.before(chip); }
+  chip.dataset.key = key;
+  chip.setAttribute('href', href);
+  // 看得到的字（Lv N）包含在名稱裡；進度點是裝飾，同樣的資訊寫進名稱
+  chip.setAttribute('aria-label', `我的羅盤 Lv ${n}${open ? `，新手任務 ${done}／${QUESTS.length}` : ''}`);
+  chip.replaceChildren(h('span', { class: 'me-chip-lv' }, `Lv ${n}`), open && dots(done, QUESTS.length));
 }
 
 // ----- 通知區（#g-toast：第一次詢問、回應後的確認、升級與徽章的通知共用） -----
@@ -247,6 +284,7 @@ function focusBack() {
  * 看得到的部分不到 PANEL_MIN 時也捲——那一列的內容就是使用者剛要看的東西。捲到按鈕貼著頁首為止，所以同樣不會一直捲。
  */
 const PANEL_MIN = 96;
+const PANEL_SHOW = 160;
 function expandedPanel(target) {
   const btn = target.closest('[aria-expanded="true"][aria-controls]');
   const panel = btn && document.getElementById(btn.getAttribute('aria-controls'));
@@ -274,7 +312,10 @@ function uncover() {
   const bottom = Math.min(box ? box.getBoundingClientRect().bottom : r.bottom, innerHeight);
   const header = document.querySelector('.site-header');
   const top = header && getComputedStyle(header).position === 'sticky' ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
-  const dy = Math.min(Math.max(bottom, r.bottom) - b.top + 12, r.top - top - 8);
+  // 展開的內容露出不到 PANEL_MIN 時，一次捲到露出 PANEL_SHOW：按鈕和內容之間還隔著那一列的摘要（長短不一），
+  // 只捲「被蓋住的高度」不一定夠（摘要長的那幾列會停在只露出五、六十 px 的地方）
+  const need = panelCovered ? Math.min(PANEL_SHOW, pr.height) - (b.top - pr.top) + 12 : 0;
+  const dy = Math.min(Math.max(Math.max(bottom, r.bottom) - b.top + 12, need), r.top - top - 8);
   if (dy > 0) window.scrollBy({ top: dy, behavior: 'instant' });
 }
 /**
@@ -612,13 +653,14 @@ function renderStrip() {
         h('button', { type: 'button', class: 'btn-ghost', id: 'g-strip-yes', onclick: () => answer(true, 'strip') }, T.yes),
         h('button', { type: 'button', class: 'btn-ghost', id: 'g-strip-no', onclick: () => answer(false, 'strip') }, T.no)));
   } else {
-    const done = QUESTS.filter((q) => mem.quests[q.id]).length;
+    const done = questsDone();
     const next = QUESTS.find((q) => !mem.quests[q.id]);
     const text = `新手任務 ${done}／${QUESTS.length}，下一步：${next.short}`;
     const toCards = next.id === 'q3';
     const href = deps.href('me/') + (toCards && !deps.SPA ? '#cards' : '');
     if (el.dataset.mode !== 'task') {
       el.replaceChildren(
+        dots(0, QUESTS.length, 'g-strip-dots'),
         h('span', { class: 'g-strip-text', id: 'g-strip-text' }),
         h('span', { class: 'g-strip-more' },
           h('a', { id: 'g-strip-link', href, onclick: () => { wantCards = byId('g-strip-link')?.dataset.cards === '1'; } }, '看我的羅盤'),
@@ -631,6 +673,7 @@ function renderStrip() {
           } }, '不用了')));
     }
     const span = byId('g-strip-text'), link = byId('g-strip-link');
+    [...byId('g-strip-dots').children].forEach((d, i) => d.classList.toggle('is-done', i < done));
     if (span.textContent !== text) span.textContent = text;
     if (link.getAttribute('href') !== href) link.setAttribute('href', href);
     link.dataset.cards = toCards ? '1' : '';
@@ -718,10 +761,43 @@ function questsSection() {
     })),
     h('p', { class: 'muted small' }, T.questNote));
 }
+/**
+ * 羅盤圖：八個方位各一片扇形（北在上），每片分內外兩圈——內圈是「查過」、外圈是「看過條件」，亮起來的才填色；中間的圓是「中心」那一區，一樣分內外。
+ * 只是下面那份清單的圖像版（資訊相同），所以整張圖是一個 role=img、名稱寫總數；顏色與線條都由樣式表的類別決定。
+ */
+function compass() {
+  const C = 120, R0 = 30, R1 = 60, R2 = 90;
+  const at = (r, deg) => { const a = (deg - 90) * Math.PI / 180; return `${(C + r * Math.cos(a)).toFixed(1)} ${(C + r * Math.sin(a)).toFixed(1)}`; };
+  // 一段環形（從 a0 到 a1 度、半徑 r0 到 r1）；每片之間留 3 度的縫
+  const ring = (r0, r1, a0, a1) => `M${at(r0, a0)} L${at(r1, a0)} A${r1} ${r1} 0 0 1 ${at(r1, a1)} L${at(r0, a1)} A${r0} ${r0} 0 0 0 ${at(r0, a0)} Z`;
+  const outer = ROSE.filter((z) => z.cats);
+  const parts = [];
+  outer.forEach((z, i) => {
+    const mid = i * 45;
+    const v = mem.rose[z.key];
+    parts.push(
+      svg('path', { class: v & 1 ? 'g-cmp-seg is-on' : 'g-cmp-seg', d: ring(R0 + 2, R1 - 1, mid - 21, mid + 21), 'data-zone': z.key, 'data-tier': 'looked' }),
+      svg('path', { class: v & 2 ? 'g-cmp-seg g-cmp-out is-on' : 'g-cmp-seg g-cmp-out', d: ring(R1 + 1, R2, mid - 21, mid + 21), 'data-zone': z.key, 'data-tier': 'cond' }),
+      svg('text', { class: 'g-cmp-dir', x: at(R2 + 14, mid).split(' ')[0], y: at(R2 + 14, mid).split(' ')[1], 'text-anchor': 'middle', 'dominant-baseline': 'central' }, z.dir));
+  });
+  const c = mem.rose.C;
+  parts.push(
+    svg('circle', { class: c & 2 ? 'g-cmp-seg g-cmp-out is-on' : 'g-cmp-seg g-cmp-out', cx: C, cy: C, r: R0 - 2, 'data-zone': 'C', 'data-tier': 'cond' }),
+    svg('circle', { class: c & 1 ? 'g-cmp-seg is-on' : 'g-cmp-seg', cx: C, cy: C, r: 15, 'data-zone': 'C', 'data-tier': 'looked' }));
+  const looked = ROSE.filter((z) => mem.rose[z.key] & 1).length;
+  const cond = ROSE.filter((z) => mem.rose[z.key] & 2).length;
+  return h('div', { class: 'g-cmp' },
+    svg('svg', { id: 'me-compass', class: 'g-cmp-svg', viewBox: '0 0 240 240', role: 'img', 'aria-label': `羅盤圖：${ROSE.length} 區裡查過 ${looked} 區、看過條件 ${cond} 區。各區的狀態在下面的清單。`, focusable: 'false' }, parts),
+    h('p', { class: 'g-cmp-key small' },
+      h('span', {}, h('i', { class: 'g-cmp-swatch' }), '內圈：查過'),
+      h('span', {}, h('i', { class: 'g-cmp-swatch g-cmp-out' }), '外圈：看過條件'),
+      h('span', {}, '中間的圓：其他類別')));
+}
 function roseSection() {
   const state = (v) => (v === 3 ? '已查過，也看過條件' : v === 1 ? '已查過' : v === 2 ? '看過條件，還沒查過排行' : '還沒查過');
   return h('section', { id: 'me-rose', 'aria-labelledby': 'me-rose-h' },
     h('h2', { id: 'me-rose-h' }, '羅盤方位'),
+    compass(),
     h('ul', { class: 'g-rose' }, ROSE.map((z) => h('li', { 'data-zone': z.key },
       h('span', { class: 'g-dir' }, z.dir),
       h('span', { class: 'g-cat' }, z.label, isNew('rose', z.key) && newTag()),

@@ -27,6 +27,7 @@ const BUSY_MS = 250; // 下載超過這麼久才顯示「正在載入…」（�
 const OLD_DAYS = 35; // 店點資料超過這麼多天就提醒
 const SAY_GAP = 1200; // 兩句播報至少隔這麼久，後一句才不會蓋掉前一句
 const SAY_MAX = 80;
+const LOCATE_GUARD_MS = 20000; // 按了定位之後這麼久瀏覽器還沒有任何回應：按鈕還原、給「再試一次」（瀏覽器自己的逾時只在開始取位置之後才計時）
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const DEMO_AREA = 'taipei-main-station';
 
@@ -55,6 +56,7 @@ const mem = {
   tilesOff: false, // 程式派發的事件把「載入街道底圖」取消了：這一頁不載，但不寫入設定
   tilesFailed: false, // 底圖判定載不到之後不再自動重試，要使用者按「再試一次」或重新勾選
   seq: 0,
+  locateSeq: 0, // 第幾次按定位（晚到的回呼用來認出自己是不是最新的那一次）
 };
 
 // 「動手才發生」：代管環境的熱重載片段會在重新載入後把欄位設回原值並派發非信任的 change。
@@ -72,6 +74,8 @@ const handsOn = () => mem.gesture;
 let ui = null; // 目前這次 init 的東西：{ root, deps, cfg, prefs, finder, ac, map, … }；destroy() 之後是 null
 
 const $ = (sel) => ui?.root.querySelector(sel) || null;
+/** 單欄版面（地圖在上、清單在下；和 style.css 的 48rem 斷點一致）。 */
+const narrow = () => typeof matchMedia !== 'function' || !matchMedia('(min-width: 48rem)').matches;
 const radiusText = (r) => RADIUS_TEXT[r] || `${r} 公尺`;
 
 /** #nearby 的 data-* 轉成設定物件（也傳給 nearby-map.js）。 */
@@ -339,10 +343,25 @@ function locate() {
   syncLocateBtn();
   hideMsg($('#n-locate'));
   say('正在取得你的位置…', 'locate');
-  const done = () => { my.locating = false; if (my.alive) syncLocateBtn(); };
+  // 這一次定位的編號與當下的基準點序號：瀏覽器的回呼晚到時（已經過了自己的等候時間）用來判斷還要不要採用
+  const call = ++mem.locateSeq;
+  const seq0 = mem.seq;
+  let late = false; // 自己的等候時間已經到了（按鈕已還原、訊息已顯示）
   const retry = { label: '再試一次', fn: () => locate() };
-  navigator.geolocation.getCurrentPosition((pos) => {
-    done();
+  const release = () => { clearTimeout(guard); my.timers.delete(guard); if (!late) { my.locating = false; if (my.alive) syncLocateBtn(); } };
+  // 晚到的回呼：使用者已經重按一次定位、或改用別的基準點（選地區、示範、點地圖）就不採用，不拿舊的結果蓋掉新的選擇
+  const stale = () => call !== mem.locateSeq || (late && seq0 !== mem.seq);
+  // 瀏覽器的兩個回呼都沒有來（例如權限詢問一直擱著，或瀏覽器的定位服務沒有回應）：不讓按鈕永遠停在「定位中…」
+  const guard = later(() => {
+    late = true;
+    my.locating = false;
+    syncLocateBtn();
+    showMsg({ title: '還沒有取得位置', body: `等了 ${LOCATE_GUARD_MS / 1000} 秒，瀏覽器還沒有回報位置。如果瀏覽器正在問你要不要提供位置，回答之後就會繼續；也可以再試一次，或改選地區、點地圖上的數字。`, action: retry, focus: true });
+    say('還沒有取得位置，可以再試一次或改選地區。', 'locate');
+  }, LOCATE_GUARD_MS, my);
+  const onPos = (pos) => {
+    release();
+    if (stale()) return;
     const lat = pos?.coords?.latitude;
     const lng = pos?.coords?.longitude;
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
@@ -358,14 +377,22 @@ function locate() {
     const accuracy = Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : 0;
     const a = { kind: 'you', lat, lng, label: '你的位置', areaId: null, accuracy };
     if (my.alive) { syncLocateBtn(); setAnchor(a, { from: 'top' }); } else { mem.anchor = a; mem.loaded = false; mem.failed = ''; } // 等待期間換了頁：記在記憶體，回首頁時還原
-  }, (err) => {
-    done();
-    if (!my.alive) return;
+  };
+  const onErr = (err) => {
+    release();
+    if (stale() || !my.alive) return;
     const code = err?.code;
     if (code === 3) showMsg({ title: '定位花太久了', body: '等了 10 秒還沒有取得位置，可能是訊號不好，或裝置的定位功能沒開。可以再試一次，或改選地區。', action: retry, focus: true });
     else if (code === 2) showMsg({ title: '目前取不到位置', body: '裝置沒有回報位置。請確認裝置的定位功能已開啟，或改選地區。', action: retry, focus: true });
     else showMsg({ title: '沒有取得位置', body: `瀏覽器沒有提供位置：可能是你沒有允許，或這個環境沒有開放定位。這完全沒問題，你可以選地區、點地圖上的數字${$('#n-demo') ? '、先用台北車站示範' : ''}，或直接用上面的查詢器。之後想改用定位，請到瀏覽器的網站設定把「位置」改成允許，再按一次「用我的位置找附近」。`, focus: true });
-  }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+  };
+  try {
+    navigator.geolocation.getCurrentPosition(onPos, onErr, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+  } catch (e) {
+    // 呼叫本身就丟例外（被擴充功能或環境改掉的定位功能）：當成取不到位置，不留一顆停在「定位中…」的按鈕
+    console.warn(e);
+    onErr({ code: 2 });
+  }
 }
 
 /** 下載中（超過 BUSY_MS）：摘要與按鈕旁的那一行換成「正在載入…」，清單標成 aria-busy；別的基準點的舊清單先收掉。 */
@@ -378,6 +405,7 @@ function setBusy(on, announce = false) {
   if (!mem.loaded) { mem.groups = null; mem.current = null; renderList(); ui.map?.setStores([]); }
   renderSummary();
   renderFound();
+  renderPick();
   if (announce && mem.anchor) say(`正在載入${whereText(mem.anchor)}的店點…`);
 }
 
@@ -402,6 +430,7 @@ async function show({ announce = true, fit = true, from = '' } = {}) {
     renderSummary();
     renderList();
     renderFound();
+    renderPick();
     syncMap({ fit });
     if (format) { showMsg({ title: '店點資料格式已更新', body: '請重新整理頁面。' }); say('店點資料格式已更新，請重新整理頁面。'); return; }
     showMsg({ title: '附近店點的資料載入失敗', body: '請檢查網路後再試一次。上面的查詢器不受影響。', action: { label: '再試一次', fn: () => show({ announce, fit }) } });
@@ -468,7 +497,10 @@ function compute({ announce = false, fit = false, from = '' } = {}) {
   }
   applyTiles({ announce });
   renderFound();
-  if (from === 'top') revealMap();
+  renderPick();
+  // 按了定位或示範：有結果就把地圖帶進畫面；範圍內沒有門市時改把訊息帶進畫面
+  //（「這個範圍內沒有本站收錄的門市」與「擴大到 5 公里」在地圖上方，照樣捲到地圖的話它會被捲出畫面、壓在頁首底下，只剩一張空的圓圈）
+  if (from === 'top') { if (groups.length) revealMap(); else revealMsg(); }
 }
 
 /**
@@ -506,6 +538,80 @@ function renderFound() {
 }
 
 /**
+ * 地圖正下方的一張小卡（只在單欄版面顯示；兩欄時清單就在地圖旁邊，樣式表把它收起來）。
+ * 單欄版面的清單在地圖、設定與說明的下方：定位之後第一個畫面要看得到「最近的通路用什麼付」，點了地圖上的標記要看得出選到的是誰。
+ * 內容：地圖上選取的那一間（沒有選取時是最近的通路）的通路名稱、門市與距離、和清單同一列相同的回饋摘要（回饋率與上限，沒有金額），
+ * 以及兩顆按鈕：到那一列（展開排行與門市）、到清單。卡片不改變排序：選取以外的預設一律是最近的那一個通路。
+ */
+function renderPick() {
+  const my = ui;
+  if (!my) return;
+  let el = $('#n-pick');
+  const groups = !mem.busy && !mem.failed && mem.loaded && my.site ? mem.groups || [] : [];
+  const cur = mem.current && groupOf(mem.current.ch)?.items[mem.current.i] ? mem.current : null;
+  const g = groups.length ? (cur ? groupOf(cur.ch) : groups[0]) : null;
+  if (!g || my.mapFailed) { if (el) { el.hidden = true; el.textContent = ''; } return; }
+  if (!el) {
+    const wrap = $('.n-mapwrap');
+    if (!wrap) return;
+    el = document.createElement('div');
+    el.id = 'n-pick';
+    el.className = 'n-pick';
+    el.setAttribute('role', 'group');
+    el.addEventListener('click', (e) => {
+      const rowBtn = e.target.closest?.('.n-pick-row');
+      if (rowBtn) { openRow(rowBtn.dataset.ch); return; }
+      if (e.target.closest?.('.n-pick-list')) { const h = $('#n-list-h'); if (h) { h.focus({ preventScroll: true }); h.scrollIntoView({ block: 'start' }); } }
+    });
+    wrap.append(el);
+  }
+  const { index } = my.site;
+  const c = index.get(g.ch);
+  const it = g.items[cur ? cur.i : 0];
+  const b = bestFor(g.ch);
+  const sum = placeSummary(b.cardList, { kind: 'card', target: b.target, channelName: (id) => index.get(id)?.name || '', ownedOnly: ownedOnly() });
+  const where = [it.branch, `${fmtDistance(it.d)}・${it.dir}`].filter(Boolean).join('・');
+  const label = cur ? '地圖上選取的門市' : '最近的通路';
+  const had = el.contains(document.activeElement) ? (document.activeElement.classList.contains('n-pick-list') ? '.n-pick-list' : '.n-pick-row') : '';
+  el.setAttribute('aria-label', label);
+  el.innerHTML = `<p class="n-pick-name" id="n-pick-name"><span class="n-pick-k">${label}</span> <strong>${esc(c.name)}</strong> <span class="muted">${esc(where)}</span></p>
+<div class="n-best">${sum}</div>
+<p class="n-pick-act"><button type="button" class="btn-ghost n-pick-row" data-ch="${esc(g.ch)}" aria-describedby="n-pick-name">看排行與門市</button><button type="button" class="btn-ghost n-pick-list">看清單（${groups.length} 個通路）</button></p>`;
+  el.hidden = false;
+  if (had) el.querySelector(had)?.focus({ preventScroll: true });
+}
+
+/** 範圍內沒有門市：把訊息框捲到黏頂頁首的正下方（它下面接著就是底圖詢問與地圖）。已經整塊看得到就不動。 */
+function revealMsg() {
+  const msg = $('#n-msg');
+  if (!msg || msg.hidden) return;
+  const head = document.querySelector('.site-header');
+  const hb = head ? Math.max(0, head.getBoundingClientRect().bottom) : 0;
+  const r = msg.getBoundingClientRect();
+  if (r.top >= hb + 4 && r.bottom <= window.innerHeight - 4) return;
+  scrollUnderHeader(msg);
+}
+
+/** 把一個元件的上緣捲到黏頂頁首的正下方（不靠 scroll-padding：有展開的列時那個值比較大，是留給黏住的列標題的）。 */
+function scrollUnderHeader(el) {
+  const head = document.querySelector('.site-header');
+  const hb = head ? Math.max(0, head.getBoundingClientRect().bottom) : 0;
+  const dy = el.getBoundingClientRect().top - hb - 8;
+  if (Math.abs(dy) > 1) window.scrollBy({ top: dy, behavior: ui?.deps.calm() ? 'instant' : 'smooth' });
+}
+
+/** 到清單裡的某一列：還收在「顯示其餘」裡就先全部列出，展開它，焦點移到列的標題按鈕，列的上緣捲到頁首下方。 */
+function openRow(ch) {
+  if (!ui || !groupOf(ch)) return;
+  if (!rowOf(ch)) { mem.showAll = true; renderList(); }
+  const li = rowOf(ch);
+  if (!li) return;
+  if (!mem.expanded.has(ch)) toggleRow(li, true);
+  li.querySelector('.n-row-btn')?.focus({ preventScroll: true });
+  scrollUnderHeader(li);
+}
+
+/**
  * 定位或示範有結果之後，把地圖帶進畫面（手機上地圖在位置說明的下方，原本只露出一小條，使用者看不出成功了）。
  * 整個地圖區放得進畫面、而且按下的按鈕還看得到，就只捲到剛好露出地圖下緣；放不下就把地圖區的上緣貼到頁首下方。焦點不動。
  */
@@ -540,6 +646,7 @@ function renderSummary() {
   const groups = normal ? mem.groups || [] : [];
   const f = ui.finder;
   const s = [];
+  const more = [];
   let act = null; // 摘要旁的一顆按鈕：使用者多半正在這附近操作（手機上訊息框在地圖上方、畫面外）
   if (mem.busy) {
     s.push(`正在載入${whereText(a)}的店點…`);
@@ -555,17 +662,36 @@ function renderSummary() {
     const m = groups.reduce((x, g) => x + g.count, 0);
     const from = a.kind === 'you' ? '距離是直線距離。' : `距離從${a.kind === 'area' ? a.label : '地圖中心'}起算，是直線距離。`;
     s.push(`${whereText(a)} ${radiusText(r)}內有 ${groups.length} 個通路、${m} 間門市。${from}`);
-    s.push(`回饋率依本站收錄的 ${ui.site.data.cards.length} 張卡整理，依距離排序；展開一列可以看金額估算（沿用上面查詢器的金額與篩選，目前是 ${fmtMoney(f.amount)}）。`);
     s.push('回饋是依通路整理的，個別門市不一定適用；不必為了回饋多買。');
     if (ownedOnly()) s.push(`只比較你勾選的 ${ui.deps.owned.size} 張卡。`);
+    more.push(`回饋率依本站收錄的 ${ui.site.data.cards.length} 張卡整理，依距離排序；展開一列可以看金額估算（沿用上面查詢器的金額與篩選，目前是 ${fmtMoney(f.amount)}）。`);
   }
   if (normal && a.kind === 'you' && a.accuracy > 1000) s.push(`定位誤差約 ${(a.accuracy / 1000).toFixed(1)} 公里，距離僅供參考。想更準可以改選地區。`);
-  el.textContent = s.join('');
+  el.textContent = '';
+  // 摘要分兩段：第一段是「這裡有什麼」與提醒（幾個通路、幾間門市、個別門市不一定適用、目前的比較範圍）；第二段是怎麼排、怎麼算、地圖標了幾間。
+  // 兩段都在 #n-summary 裡、都看得到；單欄版面（手機）時樣式表把第二段排到清單後面，清單才不會被一大段說明推到一個螢幕以外
+  const lead = document.createElement('span');
+  lead.className = 'n-sum-lead';
+  lead.textContent = s.join('');
+  el.append(lead);
+  if (groups.length && f.owned && !ui.deps.owned.size) {
+    // 勾了「只看我有的卡」但還沒有勾過任何卡：照實說明這裡比較的是全部的卡（查詢器那邊有同樣的提示）
+    lead.append('你勾了「只看我有的卡」，但還沒有勾選任何卡，這裡先比較全部的卡。');
+    const link = document.createElement('a');
+    link.id = 'n-own-hint';
+    link.href = ui.deps.href('cards/');
+    link.textContent = '到「信用卡」頁勾選「我有這張」';
+    lead.append(link, '。');
+  }
   if (groups.length) {
+    const rest = document.createElement('span');
+    rest.className = 'n-sum-rest';
+    rest.textContent = more.join('');
     // 地圖沒有把範圍內的門市全部標出來時的一句說明（跟著地圖的縮放與移動更新，不播報）
     const note = document.createElement('span');
     note.id = 'n-sum-map';
-    el.append(note);
+    rest.append(note);
+    el.append(rest);
     syncPinsNote();
   }
   if (act) {
@@ -610,7 +736,7 @@ function rowHtml(g) {
   const note = (mem.index.channels.find((x) => x && x.id === g.ch) || {}).note;
   const meta = [cat ? cat.name : '', `範圍內 ${g.count} 間門市`, g.nearest.branch ? `最近的是${g.nearest.branch}` : ''].filter(Boolean).join('・');
   const sum = placeSummary(b.cardList, { kind: 'card', target: b.target, channelName: (id) => index.get(id)?.name || '', ownedOnly: ownedOnly() });
-  return `<li class="n-row" data-ch="${esc(g.ch)}" data-cat="${esc(c.category || '')}"${cur ? ' aria-current="true"' : ''}>
+  return `<li class="n-row${open ? ' is-open' : ''}" data-ch="${esc(g.ch)}" data-cat="${esc(c.category || '')}"${cur ? ' aria-current="true"' : ''}>
   <h4><button type="button" class="n-row-btn" aria-expanded="${open}" aria-controls="n-d-${esc(g.ch)}"><span class="n-name">${esc(c.name)}</span><span class="n-dist">${esc(fmtDistance(g.nearest.d))}・${esc(g.nearest.dir)}</span></button></h4>${nearbyPromoLine(g.ch, mem.promos, pctx())}
   <p class="n-meta">${esc(meta)}</p>
   ${typeof note === 'string' && note ? `<p class="n-note">${esc(note)}</p>` : ''}
@@ -633,9 +759,15 @@ function detailHtml(g) {
   // 支付工具連到支付頁的該段落（單頁版的網址只有路由，不能再接錨點）
   const pays = b.payList.length ? resultsList(b.payList.slice(0, 2), { ...base, kind: 'payment', ownerHref: (id) => href('payments/') + (cfg.spa ? '' : `#${id}`), free: bestFree(b.payList) }) : '';
   const page = noPage.has(g.ch) ? '' : `<p><a href="${esc(href(`channels/${g.ch}/`))}">看${esc(c.name)}的完整排行與會員疊加攻略 →</a></p>`;
+  // 固定提醒依這一列的門市組成寫出處：站方人工標註的點不掛在 OpenStreetMap 名下，也沒有 OpenStreetMap 的連結
+  const manual = g.items.filter((it) => it.manual).length;
+  const tail = '回饋是依通路整理的，個別門市（例如百貨專櫃、車站與機場門市、加盟店）是否適用，請以官方公告與結帳通路為準。請依自己的需要消費，不要為了回饋而超額消費。';
+  const toOsm = '點「在 OpenStreetMap 查看或回報」會連到 OpenStreetMap 網站，並把這間門市的位置（不是你的位置）帶過去。';
   const remind = cfg.fixture
     ? '這些是示範用的虛構店點。回饋是依通路整理的，個別門市是否適用，請以官方公告與結帳通路為準。'
-    : '門市位置來自 OpenStreetMap，可能已經搬遷或歇業，也不是完整的門市清單。回饋是依通路整理的，個別門市（例如百貨專櫃、車站與機場門市、加盟店）是否適用，請以官方公告與結帳通路為準。請依自己的需要消費，不要為了回饋而超額消費。點「在 OpenStreetMap 查看或回報」會連到 OpenStreetMap 網站，並把這間門市的位置（不是你的位置）帶過去。';
+    : manual === g.items.length
+      ? `這裡的門市位置是本站人工標註的，可能有誤差，門市也可能已經搬遷或歇業，也不是完整的門市清單。${tail}`
+      : `${manual ? '除了標示「本站人工標註」的以外，' : ''}門市位置來自 OpenStreetMap，可能已經搬遷或歇業，也不是完整的門市清單。${tail}${toOsm}`;
   return `<h5>信用卡估算回饋前 3 名</h5>
 <p class="muted small">依消費 ${esc(fmtMoney(f.amount))} 估算，沿用上面查詢器的金額與篩選。</p>
 ${cards}
@@ -750,6 +882,7 @@ function renderList({ keepSpot = false } = {}) {
     more.hidden = rest <= 0;
     more.textContent = rest > 0 ? `顯示其餘 ${rest} 個通路` : '';
   }
+  syncOpenClass();
 }
 
 const rowOf = (ch) => [...(ui?.root.querySelectorAll('#n-list .n-row') || [])].find((li) => li.dataset.ch === ch) || null;
@@ -763,6 +896,7 @@ function toggleRow(li, open) {
   const det = li.querySelector('.n-detail');
   if (!g || !btn || !det) return;
   btn.setAttribute('aria-expanded', String(open));
+  li.classList.toggle('is-open', open);
   if (open) {
     mem.expanded.add(ch);
     det.innerHTML = detailHtml(g);
@@ -777,6 +911,14 @@ function toggleRow(li, open) {
     det.textContent = '';
     if (mem.current?.ch === ch) markCurrent(null);
   }
+  syncOpenClass();
+}
+/**
+ * 有展開的列時在 <html> 標一個類別：展開的列標題會黏在頁首下方（看得出正在看哪個通路），
+ * 瀏覽器把焦點捲進畫面時要多避開那一條的高度（style.css 的 scroll-padding-top），焦點才不會被它蓋住。
+ */
+function syncOpenClass() {
+  document.documentElement.classList.toggle('n-row-open', !!ui && !!ui.root.querySelector('#n-list .n-row.is-open'));
 }
 
 /** 清單與地圖同步：哪一間門市是目前選取的（那一列標成目前這一列，展開的門市清單裡標出那一間）。 */
@@ -787,6 +929,7 @@ function markCurrent(ch, i = 0, { pan = true } = {}) {
   }
   for (const x of mem.expanded) renderStores(x);
   ui.map?.select(ch, i, { pan });
+  renderPick();
 }
 
 /** 點了地圖上的標記：對應的列展開、標成目前這一列，門市清單裡標出那一間並捲到可見處。 */
@@ -799,8 +942,12 @@ function pick(ch, i) {
   mem.current = { ch, i };
   if (!mem.expanded.has(ch)) toggleRow(li, true);
   markCurrent(ch, i, { pan: false });
-  (li.querySelector(`.n-stores li[data-i="${i}"]`) || li).scrollIntoView({ block: 'nearest' });
-  // 標記只能用指標點（鍵盤與螢幕閱讀器走清單）；點了之後畫面捲到清單裡的那一間，用一句話說明發生了什麼
+  // 單欄版面（手機）：清單在地圖下方很遠的地方，捲過去地圖就不見了，也看不出選到的是哪個通路。
+  //   留在原地，地圖正下方的小卡寫出通路、門市、距離與回饋摘要，並給一顆到那一列的按鈕（renderPick）。
+  // 兩欄版面：清單就在地圖旁邊，把清單裡的那一間捲到看得到的地方（展開的列標題黏在上緣，看得出是哪個通路）。
+  if (narrow() && $('#n-pick') && !$('#n-pick').hidden) $('#n-pick').scrollIntoView({ block: 'nearest' });
+  else (li.querySelector(`.n-stores li[data-i="${i}"]`) || li).scrollIntoView({ block: narrow() ? 'nearest' : 'center' });
+  // 標記只能用指標點（鍵盤與螢幕閱讀器走清單）；點了之後清單裡的那一列會展開並標出那一間，用一句話說明發生了什麼
   const it = g.items[i];
   say(`已在清單標出${ui.site.index.get(ch)?.name || ''}${it.branch ? ` ${it.branch}` : ''}，${it.dir} ${fmtDistance(it.d)}。`, 'pick');
 }
@@ -862,6 +1009,7 @@ function ensureMap() {
         // 地圖程式比結果晚載完：底圖詢問列這時才出現，補上原本該有的那一句播報
         if (mem.loaded) applyTiles({ announce: my.askLater });
         my.askLater = false;
+        renderPick();
         if (my.revealAt && Date.now() - my.revealAt < 8000) revealMap();
       }
       return map;
@@ -874,6 +1022,7 @@ function ensureMap() {
       for (const x of my.root.querySelectorAll('#n-map, .n-mapwrap > .skip, #n-tiles-ask, .n-fixture-tag, #n-search-here, .n-tiles, #n-tiles-note')) x.hidden = true;
       my.root.querySelector('.n-body')?.classList.add('no-map');
       setNote('地圖程式載入失敗，改用清單顯示。定位、選地區與回饋資訊都不受影響。');
+      renderPick();
       return null;
     });
   return my.mapPromise;
@@ -1164,8 +1313,19 @@ export async function init(el, deps) {
   });
 
   // 查詢器的金額與篩選條件、「我有這張」變了：清單跟著重算。不播報（查詢器自己的 #r-status 已經在播）
-  const redraw = () => { mem.best.clear(); if (mem.groups && my.site) { renderSummary(); renderList(); } };
-  on(document, 'luopan:prefs', (e) => { my.finder = cleanFinder(e.detail || {}, my.finder.amount); redraw(); });
+  const redraw = () => { mem.best.clear(); if (mem.groups && my.site) { renderSummary(); renderList(); renderPick(); } };
+  on(document, 'luopan:prefs', (e) => {
+    const next = cleanFinder(e.detail || {}, my.finder.amount);
+    const changed = JSON.stringify(next) !== JSON.stringify(my.finder);
+    my.finder = next;
+    redraw();
+    // 查詢器沒有選通路時，改金額或篩選條件重算的是附近清單裡展開的那一列：替那一列發一次 luopan:compare（不帶金額）。
+    // 查詢器有選通路時 app.js 自己會發，這裡不重複
+    if (changed && mem.groups && my.site && mem.expanded.size && !document.querySelector('#results')?.dataset.ch) {
+      const ch = [...mem.expanded].filter((x) => rowOf(x)).pop();
+      if (ch) deps.emit('luopan:compare', { ch, cat: rowOf(ch).dataset.cat || '' });
+    }
+  });
   on(document, 'luopan:owned', redraw);
 
   // 地圖程式：瀏覽器閒置時、或地圖進入可視範圍時才載入
@@ -1227,6 +1387,7 @@ export function destroy() {
   my.timers.clear();
   try { my.map?.remove(); } catch (e) { console.warn(e); }
   my.map = null;
+  document.documentElement.classList.remove('n-row-open');
   mem.seq++; // 進行中的下載回來時不再動畫面
   mem.busy = false;
   mem.pins = null;

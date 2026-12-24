@@ -17,6 +17,16 @@ const LABEL_MAX = 30;
 const PIN_MAX = 60; // 同一個畫面最多畫幾個門市標記
 const PIN_H = 44; // 一個標記佔的高度（點擊範圍）
 const HINT_MS = 1600; // 「用兩指移動地圖」的提示顯示多久
+const FAR_DY = 32; // 總覽圖上縣市名離泡泡中心的垂直距離（上或下）
+const FAR_DX = 24; // 放在左右時，字的近端離泡泡中心的水平距離
+const COAST_MAX_ZOOM = 10; // 簡圖上的海岸線輪廓畫到這一級為止（輪廓是簡化過的，再放大就和門市位置對不上）
+
+/**
+ * 簡圖用的台灣輪廓（本島、澎湖、金門、蘭嶼、綠島；每個環是 [緯度×1000, 經度×1000, …]）。本站自己放的靜態資料，不連任何第三方。
+ * 來源：Natural Earth 1:10m 陸地（公共領域，naturalearthdata.com），取自 world-atlas 2.0.2 的 TopoJSON，再簡化到約 0.006 度；
+ * 馬祖在這份資料裡沒有輪廓。只是讓人認得出「這是台灣」的示意，不是精確的海岸線，所以只在總覽的縮放級數畫。
+ */
+const COAST = [[24949,121906,24855,121823,24779,121805,24699,121820,24644,121816,24623,121827,24608,121852,24605,121881,24598,121881,24590,121841,24551,121856,24531,121852,24510,121827,24482,121841,24461,121805,24433,121780,24397,121780,24333,121759,24309,121773,24232,121697,24220,121697,24193,121661,24130,121640,24076,121607,24016,121629,23970,121607,23693,121539,23659,121521,23343,121463,23254,121409,23146,121399,23110,121381,23083,121348,22958,121298,22898,121255,22844,121190,22801,121190,22779,121179,22742,121143,22658,121028,22600,121003,22526,120949,22425,120923,22346,120880,22055,120880,22009,120862,21988,120837,21905,120841,21928,120823,21959,120769,21966,120736,21935,120729,21949,120700,21981,120704,22015,120682,22079,120682,22112,120697,22295,120621,22329,120592,22374,120571,22406,120517,22425,120513,22487,120401,22484,120380,22519,120333,22580,120286,22526,120333,22552,120329,22577,120315,22643,120247,22660,120239,22690,120254,22793,120200,22840,120203,22884,120175,22953,120164,22980,120142,22992,120160,23014,120171,23031,120167,23034,120142,23007,120128,23007,120113,23048,120106,23055,120092,23048,120085,23034,120067,23056,120052,23077,120059,23087,120095,23097,120099,23110,120059,23117,120059,23117,120088,23151,120059,23164,120063,23181,120088,23207,120077,23286,120110,23294,120124,23303,120110,23318,120117,23321,120149,23333,120146,23330,120121,23342,120121,23360,120131,23362,120164,23426,120135,23446,120142,23452,120131,23492,120157,23490,120124,23521,120124,23538,120142,23637,120142,23700,120171,23774,120189,23843,120247,23879,120257,23912,120293,24022,120340,24049,120362,24063,120387,24083,120391,24097,120412,24152,120423,24230,120491,24296,120513,24406,120571,24483,120650,24598,120697,24613,120729,24639,120743,24666,120779,24666,120826,24686,120823,24737,120859,24743,120873,24818,120909,24836,120902,24885,120927,24905,120952,24941,120963,25029,121031,25051,121060,25071,121129,25100,121175,25130,121330,25159,121377,25155,121413,25132,121431,25137,121442,25155,121431,25182,121395,25241,121435,25279,121499,25287,121539,25284,121582,25198,121651,25201,121683,25179,121676,25157,121705,25106,121906,25066,121899,25022,121921,25022,121967,25002,122007,24949,121906],[24522,118393,24527,118421,24505,118450,24461,118468,24431,118465,24416,118450,24436,118403,24433,118375,24390,118317,24409,118281,24426,118292,24478,118281,24493,118317,24470,118357,24473,118382,24522,118393],[23603,119649,23573,119667,23549,119667,23563,119642,23555,119617,23519,119581,23522,119545,23539,119527,23549,119530,23538,119541,23539,119573,23549,119588,23570,119559,23563,119552,23590,119552,23588,119566,23610,119613,23590,119606,23593,119642,23603,119649],[22045,121564,22015,121589,22008,121568,22018,121539,22048,121499,22067,121503,22082,121492,22082,121568,22045,121564],[23603,119476,23651,119501,23637,119516,23620,119501,23576,119494,23570,119473,23563,119458,23563,119444,23570,119444,23580,119476,23603,119476],[22660,121460,22676,121456,22678,121496,22670,121503,22644,121496,22634,121496,22636,121481,22660,121460],[23627,119573,23664,119545,23679,119566,23664,119591,23632,119591,23627,119573]];
 
 /** 總覽泡泡合併成多大的格子（E5）：6 級以下 1°、7 到 8 級 0.5°、9 到 10 級 0.2°、11 級以上 0.1°（每一段的泡泡間距都在 44px 以上，不會互相重疊）。 */
 const bubbleTarget = (zoom) => (zoom < 7 ? 100000 : zoom <= 8 ? 50000 : zoom <= 10 ? 20000 : 10000);
@@ -125,6 +135,19 @@ export async function createMap(el, cfg, hooks) {
 
   // ----- 圖層 -----
   const bubbles = L.layerGroup();
+  // 台灣輪廓：畫在最底下（overlayPane），不攔點擊；顏色跟主題走（style.css 的 .n-coast）
+  const coast = L.layerGroup(COAST.map((ring) => {
+    const pts = [];
+    for (let i = 0; i + 1 < ring.length; i += 2) pts.push([ring[i] / 1000, ring[i + 1] / 1000]);
+    return L.polygon(pts, { interactive: false, className: 'n-coast', weight: 1.5, smoothFactor: 1 });
+  }));
+  // 總覽圖的說明：數字泡泡出現的時候，圖上有一句話講它是什麼、可以怎麼用（手機沒有滑鼠停留，看不到泡泡的 title）
+  const legend = document.createElement('p');
+  legend.className = `n-legend leaflet-control${cfg.fixture ? ' n-legend-low' : ''}`;
+  legend.append('數字＝收錄的門市數');
+  { const more = document.createElement('span'); more.className = 'n-legend-more'; more.textContent = '，點一下放大'; legend.append(more); } // 很窄的畫面只留前半句（樣式表收起後半句）
+  let legendOff = false; // 進站調整視野時發現放不下（見 fitOverview）：這次就不顯示
+  const showLegend = (on) => { if (on && !legendOff && !legend.isConnected) el.append(legend); else if ((!on || legendOff) && legend.isConnected) legend.remove(); };
   const labels = L.layerGroup();
   const pins = L.layerGroup();
   const anchorLayer = L.layerGroup().addTo(map);
@@ -140,6 +163,9 @@ export async function createMap(el, cfg, hooks) {
   let batchOk = 0; // 這一批圖磚（Leaflet 的 loading 到 load 之間）成功與失敗各幾張
   let batchErr = 0;
   let dead = false;
+  let pinBoxes = []; // 目前畫出來的門市標記各自佔的方框（容器座標）
+  let anchorText = null; // 基準點的文字標籤（Leaflet 標記）
+  let anchorBox = null; // 它佔的方框
 
   let fitted = false; // 進站的視野只調整一次
   let moved = false; // 使用者動過地圖（或已經設過基準點）之後，就不再自己調整進站的視野
@@ -161,6 +187,7 @@ export async function createMap(el, cfg, hooks) {
     const zoom = map.getZoom();
     const show = !!index && (!anchor || zoom < STORE_ZOOM);
     toggleLayer(bubbles, show);
+    showLegend(show);
     if (!show) return;
     const target = Math.max(bubbleTarget(zoom), index.cellE5);
     const finest = Math.max(1, Math.round(target / index.cellE5)) === 1;
@@ -200,7 +227,7 @@ export async function createMap(el, cfg, hooks) {
     pinByKey.clear();
     const show = !!anchor && map.getZoom() >= STORE_ZOOM;
     toggleLayer(pins, show);
-    if (!show) { hooks.onPins?.({ shown: 0, total: stores.length }); return; }
+    if (!show) { pinBoxes = []; drawAnchorLabel(); drawLabels(); hooks.onPins?.({ shown: 0, total: stores.length }); return; }
     const size = map.getSize();
     const taken = blocked();
     const chosen = [];
@@ -220,6 +247,13 @@ export async function createMap(el, cfg, hooks) {
       if (chosen.length >= PIN_MAX) break;
       if (s !== sel) add(s, false);
     }
+    // 畫出來的膠囊實際佔的方框（比點擊範圍小）：基準點的文字標籤與簡圖上的地名要避開它們
+    pinBoxes = chosen.map((s) => {
+      const pt = map.latLngToContainerPoint([s.lat, s.lng]);
+      const k = keyOf(s.ch, s.i) === selected ? 1.2 : 1;
+      const hw = ((pinWidth(s.abbr) - 8) * k) / 2;
+      return [pt.x - hw, pt.y - 15 * k, pt.x + hw, pt.y + 15 * k];
+    });
     for (const s of chosen) {
       const key = keyOf(s.ch, s.i);
       const on = key === selected;
@@ -230,16 +264,21 @@ export async function createMap(el, cfg, hooks) {
       pins.addLayer(m);
       pinByKey.set(key, m);
     }
+    drawAnchorLabel();
+    drawLabels();
     hooks.onPins?.({ shown: chosen.length, total: stores.length });
   }
 
   /**
    * 簡圖上的地名（沒有圖磚時才畫，幫忙辨認哪裡是哪裡）：目前看得到的範圍內最多 30 個，縣市中心與車站優先。
-   * 8 級以下（進站的總覽）只畫縣市名，而且寫在位置的下方、避開數字泡泡；會和泡泡、控制項、右上角的「北」或別的地名疊在一起的就不畫。
+   * 8 級以下（進站的總覽）只畫縣市名（地名表裡縣市中心那一筆的縣市），寫在最近那顆數字泡泡的旁邊：依序試右、左、下、上。
+   * 會和數字泡泡、門市標記、基準點與它的標籤、控制項、右上角的「北」或別的地名疊在一起的就不畫。
+   * 同一層也管台灣輪廓：沒有圖磚、縮放在總覽的級數時才畫。
    */
   function drawLabels() {
     labels.clearLayers();
     const zoom = map.getZoom();
+    toggleLayer(coast, !tile && zoom <= COAST_MAX_ZOOM);
     const show = !tile && Array.isArray(cfg.areas) && cfg.areas.length > 0;
     toggleLayer(labels, show);
     if (!show) return;
@@ -251,36 +290,109 @@ export async function createMap(el, cfg, hooks) {
     // 8 級以下只畫縣市；9、10 級只畫縣市中心與車站，免得鄉鎮名擠成一片
     const list = (far ? inView.filter((a) => a.kind === 'city') : zoom < 11 ? inView.filter((a) => a.kind !== 'district') : inView).slice(0, LABEL_MAX);
     const taken = blocked();
-    if (far && map.hasLayer(bubbles)) {
-      bubbles.eachLayer((m) => { const pt = map.latLngToContainerPoint(m.getLatLng()); taken.push([pt.x - 21, pt.y - 21, pt.x + 21, pt.y + 21]); });
+    const size = map.getSize();
+    const bubblePts = [];
+    if (map.hasLayer(bubbles)) {
+      bubbles.eachLayer((m) => { const pt = map.latLngToContainerPoint(m.getLatLng()); bubblePts.push(pt); taken.push([pt.x - 21, pt.y - 21, pt.x + 21, pt.y + 21]); });
     }
+    if (map.hasLayer(pins)) taken.push(...pinBoxes);
+    if (anchor) {
+      const pt = map.latLngToContainerPoint([anchor.lat, anchor.lng]);
+      taken.push([pt.x - 9, pt.y - 9, pt.x + 9, pt.y + 9]);
+      if (anchorBox) taken.push(anchorBox);
+    }
+    // 總覽圖：每個縣市找最近的一顆泡泡（48px 以內），一顆泡泡只給離它最近的那個縣市用。
+    // 沒搶到的縣市不寫（寫在別人的泡泡旁邊，位置會差一個縣市，反而誤導）
+    const owner = new Map();
+    if (far) {
+      for (const a of list) {
+        const pt = map.latLngToContainerPoint([a.lat, a.lng]);
+        let best = null;
+        bubblePts.forEach((b, i) => { const d = Math.hypot(b.x - pt.x, b.y - pt.y); if (d <= 48 && (!best || d < best.d)) best = { d, i }; });
+        if (best && (!owner.has(best.i) || best.d < owner.get(best.i).d)) owner.set(best.i, { d: best.d, a });
+        else if (!best) owner.set(`self:${a.id}`, { d: 0, a });
+      }
+    }
+    const byArea = new Map([...owner].map(([k, v]) => [v.a, k]));
     for (const a of list) {
-      const pt = map.latLngToContainerPoint([a.lat, a.lng]);
+      if (far && !byArea.has(a)) continue;
+      let pt = map.latLngToContainerPoint([a.lat, a.lng]);
+      // 總覽圖寫縣市名（地名表裡那一筆的名稱是「台北市政府」「桃園車站」這種地標）
+      const text = far && typeof a.group === 'string' && a.group ? a.group : a.name;
       // 字的大小是 12px：一個中文字約 12px 寬（估算，寧可寬一點）
-      const hw = ([...a.name].length * 12.5) / 2 + 2;
-      const cy = pt.y + (far ? 14 : 0);
-      const box = [pt.x - hw, cy - 9, pt.x + hw, cy + 9];
-      if (taken.some((t) => overlap(t, box))) continue;
-      taken.push(box);
-      const icon = L.divIcon({ className: `n-place${far ? ' n-place-far' : ''}`, html: `<span>${esc(a.name)}</span>`, iconSize: [0, 0] });
-      labels.addLayer(L.marker([a.lat, a.lng], { icon, interactive: false, keyboard: false, zIndexOffset: -3000 }));
+      const hw = ([...text].length * 12.5) / 2 + 2;
+      // 可以放的位置（相對於基準的偏移）：平常就寫在那個點上。
+      // 總覽圖以那顆泡泡為基準，依序試它的右、左、下、上（沿海的縣市通常有一邊是海，那一邊沒有別的泡泡），繞得過一顆泡泡（半徑 21px）才算放得下
+      let spots = [[0, 0]];
+      if (far) {
+        const k = byArea.get(a);
+        if (typeof k === 'number') pt = bubblePts[k];
+        spots = [[hw + FAR_DX, 0], [-hw - FAR_DX, 0], [0, FAR_DY], [0, -FAR_DY]];
+      }
+      for (const [dx, dy] of spots) {
+        const box = [pt.x + dx - hw, pt.y + dy - 9, pt.x + dx + hw, pt.y + dy + 9];
+        if (far && (box[0] < 2 || box[1] < 2 || box[2] > size.x - 2 || box[3] > size.y - 2)) continue; // 會被地圖邊緣切掉
+        if (taken.some((t) => overlap(t, box))) continue;
+        taken.push(box);
+        const icon = L.divIcon({ className: far ? 'n-place n-place-far' : 'n-place', html: `<span>${esc(text)}</span>`, iconSize: [0, 0] });
+        const at = dx || dy ? map.containerPointToLatLng([pt.x + dx, pt.y + dy]) : [a.lat, a.lng];
+        labels.addLayer(L.marker(at, { icon, interactive: false, keyboard: false, zIndexOffset: -3000 }));
+        break;
+      }
     }
   }
 
-  /** 基準點（靜態圓點加文字標籤，不做脈動動畫）、半徑圈與定位誤差圈。 */
+  /** 基準點（靜態圓點，不做脈動動畫）、半徑圈與定位誤差圈。文字標籤另外畫（drawAnchorLabel），要看門市標記畫在哪裡才決定放哪一邊。 */
   function drawAnchor() {
     anchorLayer.clearLayers();
+    anchorText = null;
+    anchorBox = null;
     if (!anchor) return;
     const at = [anchor.lat, anchor.lng];
     if (anchor.accuracy >= 50 && anchor.accuracy <= 5000) {
       anchorLayer.addLayer(L.circle(at, { radius: anchor.accuracy, interactive: false, stroke: false, fillColor: '#1d4f91', fillOpacity: 0.12 }));
     }
     anchorLayer.addLayer(L.circle(at, { radius: anchor.radius, interactive: false, fill: false, color: '#1d4f91', weight: 1.5, dashArray: '6 6', className: 'n-ring' }));
-    // 圓點畫在門市標記上面（很小，而且不攔點擊：底下的標記照樣點得到）；文字標籤畫在標記下面，不蓋住最近的那幾間
+    // 圓點畫在門市標記下面：就在基準點上的那一間（例如人就站在店門口）標記的字才不會被圓點切開；基準點在哪裡由旁邊的文字標籤說明
     const dot = L.divIcon({ className: 'n-anchor', html: '<span class="n-anchor-dot"></span>', iconSize: [16, 16] });
-    const text = L.divIcon({ className: 'n-anchor', html: `<span class="n-anchor-t">${esc(anchor.label || '')}</span>`, iconSize: [16, 16] });
-    anchorLayer.addLayer(L.marker(at, { icon: text, interactive: false, keyboard: false, zIndexOffset: -2000 }));
-    anchorLayer.addLayer(L.marker(at, { icon: dot, interactive: false, keyboard: false, zIndexOffset: 2000 }));
+    anchorLayer.addLayer(L.marker(at, { icon: dot, interactive: false, keyboard: false, zIndexOffset: -1000 }));
+  }
+  /**
+   * 基準點的文字標籤（「你的位置」或地名）：畫在門市標記的上層，不讓最近的那幾間把字蓋住，也不蓋住它們。
+   * 位置：圓點四周由近到遠一圈一圈試（同樣遠時先試下方），取第一個不壓到任何門市標記、不蓋住圓點、不超出地圖的；
+   * 附近密到沒有空位時取壓到最少的那一個。標籤自己是一個放在那個位置的標記（不用行內樣式位移）；縮放或移動後在 moveend 重排。不攔點擊。
+   */
+  function drawAnchorLabel() {
+    if (anchorText) { anchorLayer.removeLayer(anchorText); anchorText = null; }
+    anchorBox = null;
+    if (!anchor || !anchor.label) return;
+    const pt = map.latLngToContainerPoint([anchor.lat, anchor.lng]);
+    const hw = ([...anchor.label].length * 12.5) / 2 + 7;
+    const boxes = map.hasLayer(pins) ? pinBoxes : [];
+    const size = map.getSize();
+    const dot = [pt.x - 9, pt.y - 9, pt.x + 9, pt.y + 9];
+    const spots = [];
+    for (const dy of [19, -19, 0, 30, -30, 41, -41, 52, -52, 63, -63, 74, -74]) {
+      for (const dx of [0, hw / 2, -hw / 2, hw, -hw, hw + 10, -hw - 10, hw * 1.5 + 10, -hw * 1.5 - 10, hw * 2 + 12, -hw * 2 - 12]) {
+        const box = [pt.x + dx - hw, pt.y + dy - 10, pt.x + dx + hw, pt.y + dy + 10];
+        if (overlap(box, dot)) continue;
+        spots.push({ dx, dy, box, far: dx * dx * 0.6 + dy * dy });
+      }
+    }
+    spots.sort((p, q) => p.far - q.far); // 穩定排序：同樣遠時先試下方
+    const cost = (box) => boxes.reduce((n, b) => (overlap(b, [box[0] - 2, box[1] - 2, box[2] + 2, box[3] + 2]) ? n + (Math.min(b[2], box[2] + 2) - Math.max(b[0], box[0] - 2)) * (Math.min(b[3], box[3] + 2) - Math.max(b[1], box[1] - 2)) + 1 : n), 0)
+      + (box[0] < 2 || box[1] < 2 || box[2] > size.x - 2 || box[3] > size.y - 2 ? 1e6 : 0);
+    let best = spots[0];
+    let least = Infinity;
+    for (const sp of spots) {
+      const c = cost(sp.box);
+      if (c < least) { least = c; best = sp; }
+      if (c === 0) break;
+    }
+    anchorBox = best.box;
+    const text = L.divIcon({ className: 'n-anchor', html: `<span class="n-anchor-t">${esc(anchor.label)}</span>`, iconSize: [16, 16] });
+    anchorText = L.marker(map.containerPointToLatLng([pt.x + best.dx, pt.y + best.dy]), { icon: text, interactive: false, keyboard: false, zIndexOffset: 1500 });
+    anchorLayer.addLayer(anchorText);
   }
 
   function report() {
@@ -301,7 +413,7 @@ export async function createMap(el, cfg, hooks) {
     map.setMaxBounds(want ? homeBounds.pad(0.4) : homeBounds);
   };
   map.on('zoomend', () => { syncBounds(map.getZoom()); markZoom(); drawBubbles(); });
-  map.on('moveend', () => { drawPins(); drawLabels(); report(); });
+  map.on('moveend', () => { drawPins(); report(); }); // drawPins 畫完會接著排基準點的標籤與簡圖上的地名
   // 使用者自己動了地圖（拖曳、縮放鈕、鍵盤、滾輪、點泡泡）：之後不再調整進站的視野
   map.on('dragstart zoomstart', () => { moved = true; });
   map.on('keydown', () => { moved = true; });
@@ -399,7 +511,8 @@ export async function createMap(el, cfg, hooks) {
     const size = map.getSize();
     if (!(size.x > 0) || !(size.y > 0)) return;
     const base = el.getBoundingClientRect();
-    const walls = [...el.querySelectorAll('.leaflet-control')].map((c) => { const r = c.getBoundingClientRect(); return [r.left - base.left, r.top - base.top, r.right - base.left, r.bottom - base.top]; });
+    const wallsOf = (skip) => [...el.querySelectorAll('.leaflet-control')].filter((c) => c !== skip).map((c) => { const r = c.getBoundingClientRect(); return [r.left - base.left, r.top - base.top, r.right - base.left, r.bottom - base.top]; });
+    let walls = wallsOf(null);
     // 在某一級縮放下，把地圖中心放在哪裡，整顆看得到（沒有被控制項蓋住）的泡泡涵蓋最多門市；一樣多時挑離預設中心最近的
     const bestAt = (zoom) => {
       const groups = aggregateCells(index.cells, index.cellE5, Math.max(bubbleTarget(zoom), index.cellE5));
@@ -431,6 +544,12 @@ export async function createMap(el, cfg, hooks) {
     };
     let pick = bestAt(map.getZoom());
     if (!pick) return;
+    if (legend.isConnected) {
+      // 圖上的那句說明也佔位置。很小的地圖上，它如果讓看得到的門市少掉 2% 以上（擋到一顆有份量的泡泡），就不顯示它：泡泡比說明重要
+      walls = wallsOf(legend);
+      const bare = bestAt(map.getZoom());
+      if (bare && pick.share < 0.95 && bare.share - pick.share > 0.02) { legendOff = true; showLegend(false); pick = bare; } else walls = wallsOf(null);
+    }
     if (pick.share < 0.95 && cfg.minZoom > 1) {
       // 這一級放不下九成五以上的門市：允許多縮小一級；連八成都放不下（很窄的手機）就直接從縮小一級開始，整個本島一眼看得到
       if (map.getMinZoom() >= cfg.minZoom) map.setMinZoom(cfg.minZoom - 1);
@@ -456,6 +575,8 @@ export async function createMap(el, cfg, hooks) {
     /** 索引檔（{ cellE5, cells }）：畫各區收錄門市數的總覽。 */
     setOverview(idx) {
       index = idx && idx.cells && idx.cellE5 > 0 ? idx : null;
+      // 圖上的說明先放上去，調整進站的視野時才會把它算成「被蓋住的地方」
+      showLegend(!!index && (!anchor || map.getZoom() < STORE_ZOOM));
       if (index && !fitted && !anchor && !moved) { fitted = true; fitOverview(); }
       drawBubbles();
       drawLabels();
@@ -519,6 +640,7 @@ export async function createMap(el, cfg, hooks) {
       if (touchFirst) { el.removeEventListener('touchstart', onTouchStart); el.removeEventListener('touchmove', onTouchMove); }
       resizer?.disconnect();
       map.remove();
+      legend.remove();
       el.classList.remove('no-tiles', 'n-two-finger');
       delete el.dataset.zoom;
     },
