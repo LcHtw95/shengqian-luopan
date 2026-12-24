@@ -2,14 +2,21 @@
 // 省錢羅盤｜靜態網站建置腳本（零相依）。
 // 用法：node build.mjs
 // 環境變數：SITE_URL（正式網址；沒設時依序讀 Vercel、Cloudflare Pages 提供的變數，見 scripts/site-url.mjs）、
-//   LINK_STYLE=clean|explicit、BUILD_DATE=YYYY-MM-DD、REPO_URL、OUT_DIR、SPA=1、DATA_DIR（測試用，預設 data）
+//   LINK_STYLE=clean|explicit、BUILD_DATE=YYYY-MM-DD、REPO_URL、OUT_DIR、SPA=1、DATA_DIR（測試用，預設 data）、
+//   GEO_DIR（店點資料夾，預設 <DATA_DIR>/geo；只讀）、GEO_STRICT=1（店點快照不可用時中止；預設是不輸出地圖、建置照常）、
+//   CONTACT_URL（聯絡管道：https 網址或 mailto:；沒設而有 REPO_URL 時用它的議題頁）、SITE_OPERATOR（經營者名稱，預設「省錢羅盤站方」）、
+//   HOSTING_NAME（代管商的名稱與所在國；沒設時依 VERCEL、CF_PAGES、GITHUB_ACTIONS 判斷）、
+//   MAP_CONFIG、GAME_CONFIG（測試用；預設是根目錄的 map.config.json、game.config.json）
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { buildIndex, rank, upcoming, validity, isLive, matchLevel, addDays, todayTaipei, fmtDate, fmtRate, fmtMoney, headlineTier, daysBetween, accountInterest } from './src/assets/engine.js';
 import { esc, safeUrl, resultsList, rewardRow, sourceLine, validityBadge, confidenceLabel, interestCell, answerLine, bestFree, isFree, reqChips, pendingText, scopeNote, tierRange, rateCell, TOP_N, MAX_AMOUNT } from './src/assets/render.js';
+import { sliceCells, inTaiwan, validBranch } from './src/assets/geo.js';
+import { validatePlaces, validateAreas } from './scripts/geo-match.mjs';
 import { resolveSiteUrl } from './scripts/site-url.mjs';
+import { loadSiteConfig, safeContact, shortText, hostingName } from './scripts/site-config.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, process.env.OUT_DIR || 'dist');
@@ -31,6 +38,23 @@ const REPO_URL = process.env.REPO_URL ? safeUrl(process.env.REPO_URL.trim().repl
 if (process.env.REPO_URL && !REPO_URL) throw new Error('REPO_URL 必須是 https 網址');
 if (!REPO_URL && (process.env.CI || process.env.VERCEL || process.env.CF_PAGES || process.env.GITHUB_ACTIONS)) console.warn('提醒：沒有設定 REPO_URL，頁尾的「回報錯誤」與關於頁的原始碼連結不會輸出。repo 已公開並開啟 Issues 時，請設定環境變數 REPO_URL 後重新部署。');
 const BASE_PATH = new URL(SITE_URL + '/').pathname;
+// 店點資料夾只讀不寫不刪，所以不限制路徑（測試會把 DATA_DIR 放在系統暫存區）
+const geoDir = resolve(root, process.env.GEO_DIR || join(dataDir, 'geo'));
+const GEO_STRICT = process.env.GEO_STRICT === '1';
+// 圖磚與遊戲化的設定放在根目錄的設定檔（不合格就中止）：圖磚網域決定 CSP 放寬到哪裡，不讓只改 data/ 的自動合併動到
+const siteConfig = loadSiteConfig(root, process.env);
+const MAP = siteConfig.map;
+const TILES = MAP.tiles;
+const TILE_ORIGIN = siteConfig.tileOrigin;
+const GAME_DEFAULT = siteConfig.game.default;
+// 聯絡管道：加了定位功能就要有地方讓人聯絡站方。沒有另外設定時用 repo 的議題頁
+const CONTACT_ENV = (process.env.CONTACT_URL || '').trim();
+if (CONTACT_ENV && !safeContact(CONTACT_ENV)) throw new Error('CONTACT_URL 必須是 https 網址，或 mailto: 加信箱');
+const CONTACT = CONTACT_ENV
+  ? { url: CONTACT_ENV, text: CONTACT_ENV.replace(/^mailto:/, ''), external: !CONTACT_ENV.startsWith('mailto:') }
+  : REPO_URL ? { url: `${REPO_URL}/issues`, text: 'GitHub 議題（公開）', external: true } : null;
+const SITE_OPERATOR = shortText(process.env.SITE_OPERATOR, 'SITE_OPERATOR') || '省錢羅盤站方';
+const HOSTING_NAME = hostingName(process.env);
 const SITE = '省錢羅盤';
 const REF_AMOUNT = 1000;
 
@@ -92,6 +116,97 @@ const emptyCats = channelsDoc.categories.filter((c) => emptyIds.has(c.id)).map((
 // 其中只有一個通路的類別不產生類別頁（內容只會是「沒有資料」，而且和那個通路的頁面重複）；有多個通路的改成導覽頁。
 const noPage = new Set(emptyCats.filter((id) => kidsOf(id).length <= 1));
 const hasPage = (id) => index.has(id) && !noPage.has(id);
+
+// ---------- 店點資料（首頁「附近的實體通路」；沒有可用的快照時，這次建置完全不輸出地圖） ----------
+/** 檔案不存在回傳 undefined；存在但不是合法 JSON 回傳 null。 */
+const readJsonIf = (file) => { if (!existsSync(file)) return undefined; try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; } };
+const LEAFLET_DIR = join(root, 'src/vendor/leaflet');
+const LEAFLET_FILES = ['leaflet.js', 'leaflet.css', 'LICENSE', 'images/layers.png', 'images/layers-2x.png', 'images/marker-icon.png', 'images/marker-icon-2x.png', 'images/marker-shadow.png'];
+const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
+/** geo：這次建置要輸出的店點資料；null 表示不輸出地圖，原因寫在 geoWhy（結尾會印出來）。 */
+let geo = null;
+let geoWhy = '沒有店點快照';
+if (existsSync(join(geoDir, 'places.json'))) {
+  const doc = readJsonIf(join(geoDir, 'places.json'));
+  // 檢查分兩類（見 scripts/geo-match.mjs 的 validatePlaces）：政策性過濾只是警告；資料完整性問題超過 1% 整份不用
+  const v = validatePlaces(doc, { channels: channelsDoc.channels, emptyIds });
+  for (const w of v.warnings) console.warn(`店點資料：${w}`);
+  const fixture = !!doc && doc.fixture === true;
+  if (v.unusable) {
+    const pct = v.total ? ((v.badRows.length / v.total) * 100).toFixed(2) : '0.00';
+    const why = v.structural
+      ? '快照有結構性錯誤（檔頭欄位、排序或格式不對）'
+      : `壞掉的資料有 ${v.badRows.length} 筆／共 ${v.total} 筆（${pct}%），超過 1% 的上限`;
+    const detail = [...v.errors.slice(0, 8).map((e) => `  ${e}`), ...(v.errors.length > 8 ? [`  （另有 ${v.errors.length - 8} 項）`] : [])];
+    if (GEO_STRICT) throw new Error(`店點快照不可用，已中止建置（GEO_STRICT=1）：${why}。\n${detail.join('\n')}`);
+    console.warn(['', '==================== 店點資料警告 ====================',
+      '店點快照不可用，這次建置不輸出地圖（首頁不會有「附近的實體通路」）。其餘頁面照常建置。',
+      `原因：${why}。`, ...detail,
+      '請修正 data/geo/places.json（或重新執行店點管線）後再建置。要讓這種情況直接中止，設定 GEO_STRICT=1。',
+      '======================================================', ''].join('\n'));
+    geoWhy = '快照不可用';
+  } else {
+    if (v.badRows.length) console.warn(`店點資料：丟掉 ${v.badRows.length} 筆格式不合的店點（共 ${v.total} 筆，未超過 1% 的上限）。`);
+    if (!v.places.length) geoWhy = '快照裡沒有可用的店點';
+    else if (!fixture && siteUrl.from !== 'default' && !CONTACT) {
+      console.warn(['', '==================== 店點資料警告 ====================',
+        '沒有設定聯絡管道，這次建置不輸出地圖。',
+        '首頁的定位功能要有地方讓使用者聯絡站方：請設定 CONTACT_URL（https 網址或 mailto:），或設定 REPO_URL（用它的議題頁）。',
+        '======================================================', ''].join('\n'));
+      geoWhy = '沒有聯絡管道';
+    } else {
+      // 格子大小：一般版 0.1°；單頁版放在只認檔名的環境，用 0.5° 減少檔案數
+      const cellE5 = SPA ? 50000 : 10000;
+      const sliced = sliceCells(v.places, cellE5);
+      // 寫出去之前自己再擋一次（validatePlaces 已經檢查過；這裡是最後一道）
+      for (const p of v.places) if (!inTaiwan(p[2] / 1e5, p[3] / 1e5) || (p[4] !== '' && !validBranch(p[4]))) throw new Error('店點資料沒有通過輸出前的檢查，已中止建置');
+      // 通路的簡稱與補充說明來自品牌對照表（本站自編）；沒有對照表時簡稱取通路名稱的前兩個字
+      const brandsDoc = readJsonIf(join(geoDir, 'brands.json')) ?? readJsonIf(join(dataDir, 'geo', 'brands.json'));
+      const brandBy = new Map((brandsDoc && Array.isArray(brandsDoc.brands) ? brandsDoc.brands : []).filter((b) => b && typeof b.channel === 'string').map((b) => [b.channel, b]));
+      const channels = sliced.channels.map((id) => {
+        const b = brandBy.get(id) || {};
+        const abbr = typeof b.abbr === 'string' && /^[\p{L}\p{N}-]{1,4}$/u.test(b.abbr) ? b.abbr : [...channelName(id)].slice(0, 2).join('');
+        const note = typeof b.note === 'string' && b.note && [...b.note].length <= 60 && !/[<>&"'`]/.test(b.note) ? b.note : '';
+        return { id, abbr, ...(note ? { note } : {}) };
+      });
+      const indexDoc = {
+        v: 1, fixture,
+        license: fixture ? 'none' : 'ODbL-1.0', licenseUrl: fixture ? null : 'https://opendatacommons.org/licenses/odbl/1-0/',
+        attribution: fixture ? '示範用的虛構店點' : '© OpenStreetMap contributors', source: fixture ? null : 'https://www.openstreetmap.org/copyright',
+        generatedAt: doc.generatedAt, osmBase: doc.osmBase ?? null, cellE5, channels, cells: sliced.counts, total: sliced.total,
+      };
+      const indexText = JSON.stringify(indexDoc);
+      const cells = new Map([...sliced.cells].map(([key, rows]) => [key, JSON.stringify({ v: 1, p: rows })]));
+      // 店點檔的版本：所有輸出內容（索引加各格）的雜湊，內容有變網址才變
+      const h = createHash('sha256').update(indexText);
+      for (const [key, text] of cells) h.update('\0' + key + '\0').update(text);
+      // 地名表：管線產生的版本優先，其次是資料夾裡的種子，最後是 repo 的種子；都沒有或不合格就是空清單
+      let areasDoc = null;
+      for (const [file, label] of [[join(geoDir, 'areas.json'), 'areas.json'], [join(geoDir, 'areas.seed.json'), 'areas.seed.json'], [join(dataDir, 'geo', 'areas.seed.json'), 'areas.seed.json']]) {
+        const a = readJsonIf(file);
+        if (a === undefined) continue;
+        const errs = validateAreas(a, { label });
+        if (!errs.length) { areasDoc = a; break; }
+        console.warn(`店點資料：地名表 ${file} 不合格，略過（${errs.length} 個問題，例如：${errs[0]}）`);
+      }
+      const areas = (areasDoc ? areasDoc.areas : []).map((a) => ({ id: a.id, name: a.name, group: a.group, lat: a.lat, lng: a.lng, kind: a.kind }));
+      const meta = readJsonIf(join(geoDir, 'meta.json'));
+      // Leaflet 是原封不動放進 repo 的檔案：版本與雜湊記在 VERSION.json，對不上就不輸出
+      const leaflet = JSON.parse(readFileSync(join(LEAFLET_DIR, 'VERSION.json'), 'utf8'));
+      if (!/^\d+\.\d+\.\d+$/.test(leaflet.version || '')) throw new Error('src/vendor/leaflet/VERSION.json 的 version 格式不對');
+      for (const f of LEAFLET_FILES) if (sha256(readFileSync(join(LEAFLET_DIR, f))) !== leaflet.sha256?.[f]) throw new Error(`src/vendor/leaflet/${f} 和 VERSION.json 記錄的雜湊不符，已中止建置`);
+      geo = {
+        fixture, generatedAt: doc.generatedAt, cellE5, cellKm: Math.round(cellE5 / 1000), channels, total: sliced.total, cellCount: cells.size,
+        indexText, cells, ver: h.digest('hex').slice(0, 10),
+        areasText: JSON.stringify({ v: 1, src: areasDoc ? areasDoc.src : 'none', areas }),
+        hasDemo: areas.some((a) => a.id === 'taipei-main-station'),
+        areasChecked: !!meta && meta.areasChecked === true,
+        leafletVer: leaflet.version,
+      };
+      geoWhy = '';
+    }
+  }
+}
 const pendingCards = cards.filter((c) => c.pendingRefresh || !c.rewards.some((r) => validity(r, TODAY) !== 'expired')).length;
 const maxDate = (list) => list.filter(isDay).sort().pop() || null;
 const verifiedOf = (recs) => maxDate(recs.map((r) => r?.source?.verifiedAt));
@@ -144,9 +259,15 @@ function mk(path) {
 
 // 沒有伺服器標頭可設的代管環境（GitHub Pages、Cloudflare Pages）也要有內容安全政策：不允許任何行內指令或外部資源。
 // 單頁版不加：它必須帶 src/hot-snippet.html 的行內指令，代管環境也有自己的政策。frame-ancestors 寫在 meta 無效，留在 vercel.json。
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'";
+// img-src 只為 map.config.json 設定的圖磚網域放寬（使用者開啟街道底圖後才會用到）。只看設定檔、不看這次有沒有店點資料，
+// 這裡和 vercel.json 的標頭才不會因為資料有無而對不上（check-dist 會比對）。
+const CSP = `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:${TILE_ORIGIN ? ` ${TILE_ORIGIN}` : ''}; connect-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'`;
 // 與 style.css 的 --surface 相同（頁首底色）；手動切換深淺色時由 theme.js 與 app.js 改寫
 const THEME_COLOR = { light: '#ffffff', dark: '#18201d' };
+const OSM_COPYRIGHT = 'https://www.openstreetmap.org/copyright';
+const ODBL_URL = 'https://opendatacommons.org/licenses/odbl/1-0/';
+/** 開新分頁的外部連結。url 來自設定檔或環境變數，已驗證過是 https。 */
+const ext = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener">${text}</a>`;
 
 function layout(path, { title, description, body, jsonld, noindex }) {
   const { base, href } = mk(path);
@@ -155,7 +276,9 @@ function layout(path, { title, description, body, jsonld, noindex }) {
   const nav = NAV.map(([p, t]) => {
     const cur = p === '' ? path === '' : path.startsWith(p);
     return `<a href="${href(p)}"${cur ? ' aria-current="page"' : ''}>${t}</a>`;
-  }).join('');
+  }).join('')
+    // 第十項「我的羅盤」：內容全靠瀏覽器端，沒有 JavaScript 時不顯示；等級小字由 game-ui.js 填
+    + `<a class="js-only" id="me-link" href="${href('me/')}"${path.startsWith('me/') ? ' aria-current="page"' : ''}>我的羅盤<span id="me-lv"></span></a>`;
   const ld = [].concat(jsonld || []).map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('\n');
   const html = `<!DOCTYPE html>
 <html lang="zh-Hant-TW">
@@ -186,7 +309,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : ''}
 <link rel="stylesheet" href="${asset(base, 'style.css')}">
 ${ld}
 </head>
-<body data-base="${base}" data-built="${TODAY}" data-stale-days="${STALE_DAYS}" data-explicit="${EXPLICIT ? '1' : ''}" data-spa="${SPA ? '1' : ''}">
+<body data-base="${base}" data-built="${TODAY}" data-stale-days="${STALE_DAYS}" data-explicit="${EXPLICIT ? '1' : ''}" data-spa="${SPA ? '1' : ''}"${geo ? ' data-geo="1"' : ''} data-game="${GAME_DEFAULT}">
 <a class="skip" href="#main">跳到主要內容</a>
 <header class="site-header">
   <div class="wrap bar">
@@ -196,6 +319,7 @@ ${ld}
     <button class="theme-toggle" type="button" aria-label="切換深色或淺色模式" title="切換深色或淺色模式">◐</button>
   </div>
 </header>
+<div class="g-toast js-only" id="g-toast" hidden></div>
 <main id="main" class="wrap">
 ${body}
 </main>
@@ -203,7 +327,7 @@ ${body}
   <div class="wrap">
     <p><strong>${SITE}</strong>是民間獨立整理的資訊站，不是銀行、發卡機構、支付業者或政府機關；不代辦、不收件、不經手金流，目前未收受任何金融機構或商家的報酬。</p>
     <p>優惠內容、回饋上限、適用通路與活動期間，一律以各機構官方公告為準；本站的回饋金額為估算值，排行只比較本站收錄的卡片與支付工具。內容屬一般性資訊，不構成個別的財務、投資、稅務或法律建議。請量入為出，不要為了回饋而超額消費。</p>
-    <p class="muted">資料建置日 ${esc(fmtDate(TODAY))}　·　<a href="${href('about/')}">資料來源、方法與聲明</a>${REPO_URL ? `　·　<a href="${esc(REPO_URL)}/issues" target="_blank" rel="noopener">回報錯誤 ↗</a>` : ''}</p>
+    <p class="muted">資料建置日 ${esc(fmtDate(TODAY))}　·　<a href="${href('about/')}">資料來源、方法與聲明</a>${REPO_URL ? `　·　<a href="${esc(REPO_URL)}/issues" target="_blank" rel="noopener">回報錯誤 ↗</a>` : ''}${geo && !geo.fixture ? `　·　<a href="${OSM_COPYRIGHT}" target="_blank" rel="noopener">地圖與店點資料 © OpenStreetMap 貢獻者 ↗</a>` : ''}</p>
   </div>
 </footer>
 <script type="module" src="${asset(base, 'app.js')}"></script>
@@ -241,23 +365,26 @@ function finderBox(ctx, target) {
     return `<optgroup label="${esc(cat.name)}">${emptyIds.has(cat.id) ? '' : `<option value="${esc(cat.id)}">${esc(cat.name)}（整個類別）</option>`}${opts}</optgroup>`;
   }).join('');
   const current = target ? `<option value="${esc(target.id)}" selected>${esc(target.name)}${target.isCategory ? '（整個類別）' : ''}</option>` : '<option value="">請選擇通路</option>';
-  return `<form class="finder" id="finder" data-channel="${target ? esc(target.id) : ''}" novalidate>
+  // 首頁是精簡版：手機上先只留搜尋框與金額，下拉選單與篩選條件收在「更多選項」裡（展開與否由 app.js 與 style.css 處理；DOM 順序不變）
+  const home = !target;
+  return `<form class="finder${home ? ' compact' : ''}" id="finder" data-channel="${target ? esc(target.id) : ''}" novalidate>
   <div class="field grow">
     <label for="f-q">要去哪裡消費？</label>
     <input id="f-q" type="text" inputmode="search" enterkeyhint="search" placeholder="例如：全聯、蝦皮、高鐵" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="f-suggest">
     <ul id="f-suggest" class="suggest" role="listbox" aria-label="通路建議" hidden></ul>
     <p id="f-none" class="suggest none" hidden>找不到這個通路，可以改選相近的類別（例如「網購」「餐飲」）。</p>
   </div>
-  <div class="field">
+  <div class="field"${home ? ' id="f-channel-field"' : ''}>
     <label for="f-channel">或從清單選</label>
     <select id="f-channel">${current}${groups}</select>
   </div>
   <div class="field narrow">
     <label for="f-amount">消費金額（元）</label>
     <input id="f-amount" type="number" inputmode="numeric" min="1" max="${MAX_AMOUNT}" step="1" value="${REF_AMOUNT}" aria-describedby="f-amount-err">
-  </div>
+  </div>${home ? `
+  <button type="button" class="btn-ghost f-more js-only" id="f-more" aria-expanded="false" aria-controls="f-channel-field f-opts">更多選項</button>` : ''}
   <p id="f-amount-err" class="field-err" hidden>請輸入 1 到 ${MAX_AMOUNT.toLocaleString('en-US')} 元之間的金額，排行才會重新估算。</p>
-  <fieldset class="opts">
+  <fieldset class="opts"${home ? ' id="f-opts"' : ''}>
     <legend class="sr">篩選條件</legend>
     <label><input id="f-owned" type="checkbox"> 只看我有的卡</label>
     <label><input id="f-new" type="checkbox"> 包含新戶限定優惠</label>
@@ -279,7 +406,8 @@ function channelResults(ctx, target, cardList) {
   const pctx = { today: TODAY, amount: REF_AMOUNT, ownerHref: (id) => ctx.href('payments/') + (SPA ? '' : `#${id}`), kind: 'payment', target, channelName, free: bestFree(payList) };
   // 靜態頁先列前 12 名，瀏覽器端接手後換成完整排行；沒有 JavaScript 時這段說明就是最後的狀態，所以不寫「載入完成後會顯示」
   const rest = cardList.length > TOP_N ? `<p class="muted" id="r-rest">以上是估算回饋最高的 ${TOP_N} 張，另有 ${cardList.length - TOP_N} 張卡有資料；完整排行需要瀏覽器執行 JavaScript 才會顯示。</p>` : '';
-  return `<section id="results">
+  // data-ch、data-cat：這一頁查的通路與它的類別（瀏覽器端發事件時用；首頁的由 app.js 在畫排行時補上）
+  return `<section id="results" data-ch="${esc(target.id)}" data-cat="${esc(target.isCategory ? target.id : target.category)}">
   <h2 id="r-cards" tabindex="-1">信用卡回饋排行</h2>
   <p class="muted" id="r-note">${esc(scopeNote({ amount: REF_AMOUNT, total: cards.length, matched: cardList.length }))}</p>
   <div id="r-card-list">${SPA ? '<p class="hint">排行計算中…</p>' : resultsList(cardList.slice(0, TOP_N), rctx) + rest}</div>
@@ -325,21 +453,109 @@ function collectDeadlines() {
   return items;
 }
 
+/**
+ * 首頁的「附近的實體通路」。只在有店點資料時輸出；互動全部在 nearby.js（這裡只有外框與固定文案，見規格第 5 章）。
+ * DOM 由上到下就是手機上的視覺順序：標題 → 主要按鈕 → 位置說明（常駐）→ 地圖 → 地區與範圍 → 詳細說明 → 清單。
+ */
+function nearbyBox() {
+  const N = geo.cellKm;
+  const t = TILES;
+  const attrs = {
+    'geo-ver': geo.ver, 'geo-date': geo.generatedAt, fixture: geo.fixture ? '1' : '', 'cell-km': N, 'areas-checked': geo.areasChecked ? '1' : '',
+    tiles: t ? t.url : '', 'tile-attr': t ? t.attribution : '', 'tile-attr-url': t ? t.attributionUrl : '', 'tile-cors': t && t.crossOrigin ? t.crossOrigin : '', 'tile-max': t ? t.maxZoom : '',
+    'min-zoom': MAP.minZoom, 'max-zoom': MAP.maxZoom, bounds: MAP.bounds.flat().join(','), center: MAP.center.join(','), zoom: MAP.zoom,
+    leaflet: 'assets/vendor/leaflet/', 'leaflet-ver': geo.leafletVer, contact: CONTACT ? CONTACT.url : '',
+  };
+  const data = Object.entries(attrs).map(([k, v]) => `data-${k}="${esc(String(v))}"`).join(' ');
+  const more = [
+    '本站的程式不會把你的座標傳出去，也不會寫進瀏覽器的儲存空間；重新整理或關掉頁面就不再保留。瀏覽器或裝置本身的定位服務如何取得位置（例如是否連到作業系統或瀏覽器廠商的服務），依其廠商的說明，不是本站能控制的。',
+    `你在這一區按下任何一個找附近的按鈕（定位、示範、上次選的地區）、選了地區、點了地圖上的數字，或按「搜尋這個區域」之後，瀏覽器會向本站主機下載那個位置所在方格與相鄰方格的店點檔（每格約 ${N} 公里見方）。本站的代管商因此可能從連線紀錄（IP 位址、時間、檔名）看出你查的是哪一個方格，但看不出你在方格裡的哪裡。換範圍不會再下載。`,
+    t ? `街道底圖由 ${esc(t.provider)} 提供。只有在上面那些動作之後才可能載入；用定位找附近時會先問你，你按「載入底圖」才會連過去。載入時，對方的伺服器會收到你的 IP 位址、瀏覽器資訊、你是從本站連過去的，以及正在看的地圖範圍（定位時就是以你的位置為中心的範圍）。不想連到外部伺服器，取消勾選「載入街道底圖」就好，門市與回饋資訊照常顯示。${ext(t.privacyUrl, `${esc(t.provider)}的隱私政策 ↗`)}` : '',
+    '不提供位置也能用：選地區、點地圖上的數字、拖曳地圖後按「搜尋這個區域」，或直接用上面的查詢器。',
+    SPA ? '這個預覽版放在第三方環境，可能沒有開放定位，也可能載不到街道底圖。這兩種情況都可以用「選地區」與簡圖操作。這個環境重新載入頁面時，會暫存你在欄位裡選的地區、範圍與勾選狀態以便還原。' : '',
+  ].filter(Boolean).map((p) => `<p>${p}</p>`).join('');
+  const attr = geo.fixture
+    ? '示範用的虛構店點，不是 OpenStreetMap 資料。'
+    : `店點資料 ${ext(OSM_COPYRIGHT, '© OpenStreetMap 貢獻者')}，依${ext(ODBL_URL, '開放資料庫授權（ODbL）')}提供，資料時間 ${esc(fmtDate(geo.generatedAt))}。`;
+  return `<section class="nearby js-only" id="nearby" aria-labelledby="n-h" ${data}>
+  <h2 id="n-h">附近的實體通路</h2>
+  <div class="n-main">
+    <button type="button" class="btn" id="n-locate">用我的位置找附近</button>
+    ${geo.hasDemo ? '<button type="button" class="btn-ghost" id="n-demo">先用台北車站示範</button>' : ''}
+  </div>
+  <p class="muted small" id="n-privacy">按下後瀏覽器會先問你要不要提供位置。本站的程式只在你的瀏覽器裡用座標算距離，不會把座標傳到任何伺服器；為了下載附近的店點檔，本站主機看得出你在哪一個約 ${N} 公里見方的方格。${t ? '街道底圖來自 OpenStreetMap，載入前會先問你。' : ''}<a href="#n-privacy-more">了解詳情</a></p>
+  <p id="n-status" class="sr" role="status"></p>
+  <div id="n-msg" tabindex="-1" hidden></div>
+  <div class="n-body">
+    <div class="n-mapwrap">
+      <a class="skip" href="#n-list-h">跳過地圖，到附近清單</a>
+      ${t ? `<div id="n-tiles-ask" class="n-ask" role="group" aria-labelledby="n-tiles-ask-t" hidden>
+        <p id="n-tiles-ask-t">要載入街道底圖嗎？會連到 OpenStreetMap，對方會收到你的 IP 位址，以及以你的位置為中心的地圖範圍（可以推知你大約在哪裡）。不載入也能用：門市位置、距離與清單都一樣。這個選擇會記在瀏覽器裡，之後可以用「載入街道底圖」勾選框更改。</p>
+        <button type="button" class="btn-ghost" id="n-tiles-yes">載入底圖</button>
+        <button type="button" class="btn-ghost" id="n-tiles-no">先用簡圖</button>
+      </div>` : ''}
+      <p id="n-map-note" class="n-map-note" hidden></p>
+      <div id="n-map" role="region" aria-label="附近店點地圖" aria-describedby="n-map-desc"></div>
+      ${geo.fixture ? '<span class="n-fixture-tag">示範資料</span>' : ''}
+      <p id="n-map-desc" class="sr">地圖上的門市和清單相同。用方向鍵移動地圖、加號減號縮放。</p>
+      <button type="button" class="btn-ghost" id="n-search-here" hidden>搜尋這個區域</button>
+    </div>
+    <div class="n-side">
+      ${geo.fixture ? '<p class="stale" id="n-fixture">這是示範用的虛構店點，不是真實門市，也不是 OpenStreetMap 資料，只用來預覽功能。</p>' : ''}
+      <div class="n-tools">
+        <div class="field"><label for="n-area">選地區</label><select id="n-area"><option value="">請選擇地區</option></select></div>
+        <div class="field narrow"><label for="n-radius">範圍</label><select id="n-radius"><option value="500">500 公尺</option><option value="1000" selected>1 公里</option><option value="2000">2 公里</option><option value="5000">5 公里</option></select></div>
+        <button type="button" class="btn-ghost" id="n-last" hidden></button>
+        ${t ? `<label class="n-tiles"><input type="checkbox" id="n-tiles" aria-describedby="n-tiles-note"> 載入街道底圖（OpenStreetMap）</label>
+        <p class="muted small" id="n-tiles-note">勾選時，OpenStreetMap 的伺服器會收到你的 IP 位址，以及你正在看的地圖範圍。</p>` : ''}
+      </div>
+      <details class="more" id="n-privacy-more"><summary>位置與底圖的詳細說明</summary>${more}</details>
+      <div class="n-listwrap">
+        <h3 id="n-list-h" tabindex="-1">附近清單</h3>
+        <p id="n-summary" class="muted">按「用我的位置找附近」、選一個地區，或直接點地圖上的數字，這裡會列出那一帶的實體通路，以及在那裡刷哪張卡、用哪個支付的回饋率。</p>
+        <p class="muted small" id="n-attr">${attr}</p>
+        <ol id="n-list" class="n-list"></ol>
+        <button type="button" class="btn-ghost" id="n-more" hidden></button>
+        <p class="muted small" id="n-tail">找不到要去的店？回饋是看通路、不是看分店，直接用上面的查詢器搜尋通路名稱。一般餐廳、停車場、醫院診所這類不限品牌的通路不會標在地圖上。</p>
+      </div>
+    </div>
+  </div>
+</section>`;
+}
+/**
+ * 沒有 JavaScript（或附近模組載入失敗）時的替代內容：這次建置的店點資料裡有哪些通路，依類別列出連結。
+ * 不用「通路的 kind 是 physical」當條件：那會把行動支付、計程車、醫院診所也列在「實體通路」底下。
+ */
+function nearbyNoJs(ctx) {
+  const list = geo.channels.map((c) => index.get(c.id)).filter((c) => c && hasPage(c.id));
+  const rows = channelsDoc.categories.map((cat) => [cat, list.filter((c) => c.category === cat.id)]).filter(([, kids]) => kids.length)
+    .map(([cat, kids]) => `<li><strong>${esc(cat.name)}</strong>：${kids.map((c) => `<a href="${ctx.href(`channels/${c.id}/`)}">${esc(c.name)}</a>`).join('、')}</li>`).join('');
+  return `<section class="no-js-only" id="nearby-nojs">
+  <h2>實體通路</h2>
+  <p class="muted">附近店點與地圖需要 JavaScript。下面是本站有收錄店點的實體通路，點進去可以看各通路的信用卡回饋排行。</p>
+  <ul class="plain">${rows}</ul>
+</section>`;
+}
+
 {
   const ctx = mk('');
   const dl = collectDeadlines().filter((i) => i.rec.validUntil && isLive(i.rec, TODAY) && daysBetween(TODAY, i.rec.validUntil) <= 21)
     .sort((a, b) => a.rec.validUntil.localeCompare(b.rec.validUntil) || b.rec.rate - a.rec.rate);
   const dlGroups = groupByOwner(dl);
   const popular = ['pxmart', 'seven-eleven', 'costco', 'momo', 'shopee', 'ubereats', 'thsr', 'cpc', 'japan', 'agoda', 'insurance-premium', 'netflix'].filter((id) => index.has(id));
-  const body = `<section class="hero">
+  // 有附近區塊時，這段說明搬到下面「這個站怎麼幫你省」，讓查詢器與地圖進手機的第一屏
+  const lead = `<p class="lead">選通路、填金額，比較本站收錄的 ${cards.length} 張信用卡與 ${payments.length} 種支付工具的估算回饋、上限、條件與到期日。每筆資料都附官方來源與查核日，過期自動標示。</p>`;
+  const body = `<section class="hero${geo ? ' has-nearby' : ''}">
   <h1>消費前先查：刷哪張、怎麼付比較划算</h1>
-  <p class="lead">選通路、填金額，比較本站收錄的 ${cards.length} 張信用卡與 ${payments.length} 種支付工具的估算回饋、上限、條件與到期日。每筆資料都附官方來源與查核日，過期自動標示。</p>
+  ${geo ? '' : lead}
   ${pendingNote()}
   ${finderBox(ctx, null)}
   <div id="results"><p class="hint js-only">先選一個通路，結果會顯示在這裡。也可以直接點下方的常用通路。</p><p class="hint no-js-only">${SPA
       ? '這個單頁版需要 JavaScript 才能查詢與換頁，目前沒有啟用，或程式沒有載入成功。請開啟 JavaScript 後重新整理頁面；下方與選單裡的連結在這之前不會有作用。'
       : '查詢器需要 JavaScript 才能使用，目前沒有啟用，或程式沒有載入成功。請從下方的「常用通路」或「看全部通路」進入，各通路頁都有信用卡回饋排行。'}</p></div>
 </section>
+${geo ? `${nearbyBox()}\n${SPA ? '' : nearbyNoJs(ctx)}` : ''}
+<p class="g-strip js-only" id="g-strip" hidden></p>
 <section>
   <h2>常用通路</h2>
   <ul class="grid chips-grid">${popular.map((id) => `<li><a class="tile" href="${ctx.href(`channels/${id}/`)}"><span>${esc(channelName(id))}</span><small>${esc(channelName(index.get(id).category))}</small></a></li>`).join('')}</ul>
@@ -359,6 +575,7 @@ function collectDeadlines() {
 </section>
 <section class="how">
   <h2>這個站怎麼幫你省</h2>
+  ${geo ? lead : ''}
   <ol class="steps">
     <li><strong>先看通路：</strong>同一張卡在不同通路的回饋差很多，先選你要去的地方。</li>
     <li><strong>再看上限與條件：</strong>高回饋多半有每月上限、需登錄或需切換方案，頁面會直接列出來；需要特定資格或登錄才有的回饋會另外標示。</li>
@@ -667,6 +884,9 @@ ${reg.length ? `<ul class="deadline-list">${reg.map((i) => row(i, true)).join(''
   <li><strong>查核方式會標出來：</strong>「已對照官方頁面」表示查核時實際開啟官方頁面比對；「已讀官方頁面，部分條件待複核」表示讀過官方頁面，但還有條件沒有經過第二次核對；「依官方資訊的搜尋摘要整理」表示沒有直接讀到官方頁面本身；「待確認」的資料不會被列為首選。</li>
   <li><strong>過期自動標示：</strong>頁面會依你開啟當天的日期判斷，到期的資料標為「已過期」，不參與排行。</li>
   <li><strong>文字為自行改寫的摘要：</strong>不含全部條款，細節請點官方來源。</li>
+  ${geo ? (geo.fixture
+    ? '<li><strong>店點位置：</strong>這個版本用的是示範用的虛構店點，不是真實門市。地圖程式使用 Leaflet（BSD 二條款授權）。</li>'
+    : `<li><strong>店點位置：</strong>實體門市的位置來自 OpenStreetMap（© ${ext(OSM_COPYRIGHT, 'OpenStreetMap 貢獻者')}），依${ext(ODBL_URL, '開放資料庫授權（ODbL）')}提供。本站依品牌篩選後的店點資料同樣依 ODbL 提供，可以在 <a href="${esc(`${SITE_URL}/data/geo/index.json`)}">${esc(`${SITE_URL}/data/geo/index.json`)}</a> 與同資料夾 <code>c/</code> 底下的格子檔取得${REPO_URL ? `，原始快照在 ${ext(`${REPO_URL}/tree/HEAD/data/geo`, 'repo 的 data/geo/')}` : ''}。少數標示「本站人工標註」的點是站方自己加的，不是 OpenStreetMap 資料。店點資料設計為每週重新整理一次，這一版的資料時間是 ${esc(fmtDate(geo.generatedAt))}。它不是完整的門市清單，位置也可能有誤。地圖程式使用 Leaflet（BSD 二條款授權）。</li>`) : ''}
 </ul>
 <p>目前收錄 ${stat.total} 筆資料，其中 ${stat.page} 筆為直接讀取官方頁面或文件、${stat.search} 筆為依搜尋摘要整理（沒有直接讀到官方頁面）、${stat.low} 筆標示為待確認。${DATA_DATE ? `各筆資料最近一次查核或整理的日期是 ${esc(fmtDate(DATA_DATE))}。` : ''}這一頁產生於 ${esc(fmtDate(TODAY))}。</p>
 <h2 id="update">資料怎麼保持最新</h2>
@@ -687,6 +907,7 @@ ${reg.length ? `<ul class="deadline-list">${reg.map((i) => row(i, true)).join(''
   <li>估算沒有考慮你當月已經用掉多少上限、是否完成登錄或任務，實際回饋以帳單為準。</li>
   <li>限新戶的優惠預設不列入，可以自行勾選加入。</li>
   <li>本站沒有辦卡導流連結、推薦碼或廣告，排序不受任何合作關係影響。</li>
+  ${geo ? '<li><strong>地圖上出現哪些通路：</strong>只取決於本站有沒有該通路的回饋資料，以及 OpenStreetMap 有沒有它的店點。沒有付費露出或贊助圖釘；所有通路的圖釘大小、顏色都一樣，清單只依距離排序。</li>' : ''}
 </ul>
 <h2 id="disclaimer">聲明</h2>
 <ol class="plain">
@@ -696,15 +917,38 @@ ${reg.length ? `<ul class="deadline-list">${reg.map((i) => row(i, true)).join(''
   <li><strong>利益揭露：</strong>本站目前未收受任何金融機構或商家的報酬，沒有推薦連結、推薦碼、贊助或廣告。日後若有，會在該內容上方清楚標示。</li>
   <li><strong>商標：</strong>各銀行、支付與商家的名稱及商標屬各權利人所有，本站僅作指示性說明，不表示有合作、授權或贊助關係。本站不使用卡面圖片與機構標誌。</li>
   <li><strong>風險提醒：</strong>信用卡循環利率與各項費用以各行公告為準。請量入為出，不要為了回饋而超額消費。高利活存多有金額上限、期間與任務條件。</li>
-  <li><strong>外部連結：</strong>連到第三方網站後，適用該網站的條款與隱私政策。</li>
+  <li><strong>外部連結：</strong>連到第三方網站後，適用該網站的條款與隱私政策。${geo && TILES ? '首頁地圖的街道底圖來自 OpenStreetMap，是使用者開啟後才載入的外部內容。' : ''}</li>
   <li><strong>政府資料：</strong>引用政府機關資料時，依各機關的資料開放宣告與政府資料開放授權條款使用，並於該筆資料標示提供機關與出處。</li>
+  <li><strong>等級與徽章：</strong>「我的羅盤」的等級與徽章只是使用紀錄，沒有價值、不能兌換，不是鼓勵申辦或消費，也不以未成年人為對象。信用卡須成年並經發卡機構審核才能申辦。</li>
 </ol>
 <h2 id="privacy">隱私</h2>
 <p>本站是純靜態網站，沒有會員、留言，也沒有安裝流量分析或廣告追蹤程式，不蒐集個人資料。頁面上的查詢器與試算欄位只在你的瀏覽器裡計算，不會送出。你勾選的「我有這張卡」、查詢器的消費金額與篩選條件、深色模式設定只存在你自己的瀏覽器（localStorage），不會傳到任何伺服器，清除瀏覽器的網站資料就能刪除。網站代管商可能保留一般的連線紀錄。${SPA ? '這個單頁版放在第三方的代管環境：該環境重新載入頁面時，會暫時保留你在欄位裡輸入的內容以便還原，並適用該環境自己的條款與隱私政策。' : ''}</p>
+<p>例外與限制如下。</p>
+<p><strong>經營者與聯絡方式</strong>：本站由${esc(SITE_OPERATOR)}經營。${CONTACT
+    ? `對這一頁的內容或你的資料有疑問，可以從這裡聯絡：<a href="${esc(CONTACT.url)}"${CONTACT.external ? ' target="_blank" rel="noopener"' : ''}>${esc(CONTACT.text)}${CONTACT.external ? ' ↗' : ''}</a>。`
+    : '本站目前沒有設定聯絡管道。'}</p>
+<p><strong>代管商與連線紀錄</strong>：${HOSTING_NAME ? `本站由 ${esc(HOSTING_NAME)} 代管。` : '本站放在第三方的靜態網站代管服務上。'}你連到本站時，代管商會依其政策保存一般的連線紀錄（IP 位址、時間、請求的檔名）${geo ? '；使用附近店點功能時，檔名會包含你查的方格編號' : ''}。站方不會用這些紀錄分析個別使用者的位置，也沒有啟用代管商的流量分析功能或把紀錄轉送到別處。保存多久依代管商的政策，站方無法代為刪除。</p>
+${geo ? `<p><strong>位置與地圖</strong>：首頁的「附近的實體通路」只有在你按下「用我的位置找附近」之後，才會向瀏覽器要求位置。本站的程式只在你的瀏覽器裡用座標計算距離與排序，不會把座標傳到任何伺服器，也不會寫進瀏覽器的儲存空間；重新整理或關掉頁面就不再保留。瀏覽器或裝置本身的定位服務如何運作，依其廠商的說明。你自己選的地區、範圍與要不要載入街道底圖，會記在瀏覽器裡方便下次帶入。</p>
+<p>你在附近區塊按下任何一個找附近的按鈕、選了地區、點了地圖上的數字或按「搜尋這個區域」之後，瀏覽器會向本站主機下載那個位置所在方格與相鄰方格的店點檔（每格約 ${geo.cellKm} 公里見方）。代管商因此可能從連線紀錄看出你查的是哪一個方格，但看不出你在方格裡的哪裡。</p>
+${TILES ? `<p>街道底圖（圖磚）由 ${esc(TILES.provider)} 提供，只有在上述動作之後才可能載入；用定位找附近時會先問你。載入時，對方會收到你的 IP 位址、瀏覽器資訊、你是從本站連過去的，以及你正在看的地圖範圍（定位時是以你的位置為中心的範圍，可以推知你大約在哪裡），並適用${ext(TILES.privacyUrl, '對方的隱私政策 ↗')}。不想連到外部伺服器，取消勾選「載入街道底圖」即可。每間門市旁的「在 OpenStreetMap 查看或回報」連結也會連到 OpenStreetMap 網站。</p>` : ''}` : ''}
+<p><strong>進度與徽章</strong>：「我的羅盤」的等級、徽章與任務<strong>要你按「好，開始記錄」之後才會儲存</strong>，而且只存在你的瀏覽器裡，不會上傳。會記下次數、查過哪些通路類別，以及當天查過的通路與看過條件的卡（只用來避免重複計算，隔天清掉）；不記金額，也不記位置。可以在「我的羅盤」暫停、關閉並清除，或看到實際存了什麼。使用共用電腦時，建議用完後清除。</p>
 ${REPO_URL ? `<h2 id="source">原始碼與資料</h2>
 <p>網站程式與資料檔公開在 <a href="${esc(REPO_URL)}" target="_blank" rel="noopener">GitHub ↗</a>，資料的每次修改都有版本紀錄。</p>` : ''}`;
   page('about/', { title: '關於、資料來源與聲明', description: '省錢羅盤的資料來源、查核方法、排行計算方式與比較範圍、免責聲明與隱私說明。', body, crumbs: [['', '首頁'], [null, '關於']] });
 }
+
+// ---------- 我的羅盤（內容全部由 game-ui.js 在瀏覽器端畫；這裡只有頁殼） ----------
+page('me/', {
+  title: '我的羅盤',
+  description: '省錢羅盤的個人頁：你勾選的卡、查詢進度與徽章，全部只存在自己的瀏覽器裡，可以隨時關閉或清除。',
+  noindex: true,
+  crumbs: [['', '首頁'], [null, '我的羅盤']],
+  body: `<h1>我的羅盤</h1>
+<p class="lead">這一頁的內容都只存在這台裝置的這個瀏覽器。本站沒有帳號，也收不到這些資料。清除瀏覽資料、換裝置或使用無痕模式，紀錄就不會保留；部分瀏覽器（例如 iPhone 的 Safari）對久未造訪的網站也可能自動清除。</p>
+<p class="muted" id="me-rule">等級與徽章只是你自己的使用紀錄：沒有價值、不能兌換、不會抽獎，也和任何回饋點數無關。</p>
+<p class="hint no-js-only">這一頁需要 JavaScript 才能顯示。本站不需要帳號，你勾選的卡與進度只存在自己的瀏覽器裡。</p>
+<div id="me-app" class="js-only"><p class="hint">載入中…</p></div>`,
+});
 
 // ---------- 404 ----------
 page('404.html', { title: '找不到這個頁面', description: '找不到這個頁面，網址可能已經變更，請回省錢羅盤首頁重新查詢。', noindex: true, body: `<h1>找不到這個頁面</h1><p>網址可能已經變更。</p><p><a href="${BASE_PATH}">回首頁</a>　<a href="${BASE_PATH}channels/">看全部通路</a></p>` });
@@ -718,7 +962,10 @@ if (!SPA) {
   // 模組之間的 import 也帶上同一個版本，才不會出現新 app.js 配到快取裡的舊 engine.js
   for (const f of readdirSync(join(dist, 'assets')).filter((x) => x.endsWith('.js'))) {
     const file = join(dist, 'assets', f);
-    writeFileSync(file, readFileSync(file, 'utf8').replace(/(from\s+['"]\.\/[\w.-]+\.js)(['"])/g, `$1?v=${ASSET_VER}$2`));
+    // 靜態匯入（from './x.js'）與動態匯入（import('./x.js')）都要補；動態匯入一定要寫成字面字串這裡才認得
+    writeFileSync(file, readFileSync(file, 'utf8')
+      .replace(/(from\s+['"]\.\/[\w.-]+\.js)(['"])/g, `$1?v=${ASSET_VER}$2`)
+      .replace(/(\bimport\(\s*['"]\.\/[\w.-]+\.js)(['"]\s*\))/g, `$1?v=${ASSET_VER}$2`));
   }
 }
 if (SPA) {
@@ -758,10 +1005,24 @@ const siteData = {
   accounts: accounts.map((a) => ({ id: a.id, tiers: a.tiers.map((t) => ({ rate: t.rate, from: t.from, upTo: t.upTo, audience: t.audience, validFrom: t.validFrom, validUntil: t.validUntil, durationMonths: t.durationMonths || null })) })),
 };
 writeFileSync(join(dist, 'data/site-data.json'), JSON.stringify(siteData));
+if (geo) {
+  // 店點：索引、各格、地名表（公開的衍生資料，授權資訊寫在索引裡）；地圖程式原封不動複製，連同它的授權條款
+  mkdirSync(join(dist, 'data/geo/c'), { recursive: true });
+  writeFileSync(join(dist, 'data/geo/index.json'), geo.indexText);
+  for (const [key, text] of geo.cells) writeFileSync(join(dist, 'data/geo/c', `${key}.json`), text);
+  writeFileSync(join(dist, 'data/geo/areas.json'), geo.areasText);
+  for (const f of LEAFLET_FILES) {
+    const to = join(dist, 'assets/vendor/leaflet', f);
+    mkdirSync(dirname(to), { recursive: true });
+    cpSync(join(LEAFLET_DIR, f), to);
+  }
+}
 if (!SPA) {
   // lastmod 用各頁資料最後查核、生效或到期的日期（見 changedOf）；沒有對應資料的頁面（攻略、關於）不寫，避免每天重建就全站換日期
   const urls = pages.filter((p) => !p.noindex).map((p) => `<url><loc>${esc(`${SITE_URL}/${p.path}`)}</loc>${p.lastmod ? `<lastmod>${p.lastmod}</lastmod>` : ''}</url>`).join('\n');
   writeFileSync(join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
   writeFileSync(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);
 }
-console.log(`built ${pages.length} pages → ${dist}（cards ${cards.length}, accounts ${accounts.length}, payments ${payments.length}, merchants ${merchants.length}, invest ${invest.length}; date ${TODAY}; links ${SPA ? 'spa' : EXPLICIT ? 'explicit' : 'clean'}; site ${SITE_URL}〔${siteUrl.from}〕）`);
+console.log(`built ${pages.length} pages → ${dist}（cards ${cards.length}, accounts ${accounts.length}, payments ${payments.length}, merchants ${merchants.length}, invest ${invest.length}; date ${TODAY}; links ${SPA ? 'spa' : EXPLICIT ? 'explicit' : 'clean'}; site ${SITE_URL}〔${siteUrl.from}〕；${geo
+  ? `店點 ${geo.total} 筆、${geo.cellCount} 格（每格 ${geo.cellKm} 公里）${geo.fixture ? '、示範資料' : ''}、版本 ${geo.ver}`
+  : `沒有輸出地圖：${geoWhy}`}）`);

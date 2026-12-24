@@ -137,7 +137,7 @@ export function scopeNote({ amount, total, matched, own = '' }) {
 /** 換期提醒的文字（未跳脫）：n 張卡的優惠全數到期、新一期還沒補上。 */
 export const pendingText = (n, total) => `換期提醒：本站收錄的 ${total} 張卡中，有 ${n} 張的優惠已經到期、新一期權益還在查核，目前的排行不含這些卡，名次可能和實際情況不同。請以各發卡機構的官方公告為準。`;
 
-/** 排行結果清單。ctx：{ today, amount, ownerHref(id), kind: 'card'|'payment', target, channelName(id), free }；offset：這一段在整份排行的起始名次。free 是 bestFree(整份排行)。 */
+/** 排行結果清單。ctx：{ today, amount, ownerHref(id), kind: 'card'|'payment', target, channelName(id), free, heading }；offset：這一段在整份排行的起始名次。free 是 bestFree(整份排行)；heading 是卡片名稱的標題標籤（預設 'h3'）。 */
 export function resultsList(list, ctx, offset = 0) {
   if (!list.length) {
     return '<p class="empty">目前沒有查到適用此通路的現行回饋資料。這不代表沒有優惠，請以各發卡機構官方公告為準。</p>';
@@ -145,25 +145,49 @@ export function resultsList(list, ctx, offset = 0) {
   return `<ol class="results"${offset ? ` start="${offset + 1}"` : ''}>${list.map((e, i) => resultItem(e, i + offset, ctx)).join('')}</ol>`;
 }
 
+/** 這筆回饋資料本身有沒有上限（回饋上限或適用消費上限）；和使用者輸入的金額無關。 */
+export const hasCap = (r) => !!r && !!r.cap && (r.cap.type === 'reward' || r.cap.type === 'spend');
+
 /**
  * 通路頁最上方的答案（整份排行的摘要）。沒有可當首選的資料時回傳空字串。
  * 第一名需要資格、任務或登錄時，先講不需條件的最高回饋，再另列達成條件後的最高回饋，不把有門檻的數字當成唯一答案。
+ * ctx.link === false：不輸出「看排行與條件」的頁內連結（頁面上沒有對應的錨點時用）。
+ * ctx.amount === false：不輸出「消費 … 約回饋 …」與「已達上限」，改在回饋率後面接這筆回饋的上限文字（沒有上限就不接）。
  */
 export function answerLine(list, ctx) {
   const top = list[0];
   if (!isPick(top)) return '';
   const free = bestFree(list);
+  const noAmount = ctx.amount === false;
   const who = (e) => `<strong>${esc(ownerName(e.owner, ctx.kind))}</strong> ${esc(fmtRate(e.reward.rate))}`;
-  const full = (e) => `${who(e)}　消費 ${esc(fmtMoney(ctx.amount))} 約回饋 <strong>${esc(fmtMoney(e.est.value))}</strong>${e.est.capped ? '（已達上限）' : ''}`;
-  const link = '<a href="#r-cards">看排行與條件</a>';
+  // 不帶金額的寫法：回饋率後面接上限（和結果卡摺疊外顯示的是同一段文字）
+  const capped = (e) => who(e) + (e.reward.cap?.type === 'none' ? '' : `，${esc(capText(e.reward.cap))}`);
+  const full = (e) => (noAmount ? capped(e) : `${who(e)}　消費 ${esc(fmtMoney(ctx.amount))} 約回饋 <strong>${esc(fmtMoney(e.est.value))}</strong>${e.est.capped ? '（已達上限）' : ''}`);
+  const link = ctx.link === false ? '' : '<a href="#r-cards">看排行與條件</a>';
+  const tail = link ? ` ${link}` : '';
   if (isFree(top.reward) || (free && free.est.value >= top.est.value)) {
-    return `<span class="answer-k">估算最高</span>${full(isFree(top.reward) ? top : free)} ${link}`;
+    return `<span class="answer-k">估算最高</span>${full(isFree(top.reward) ? top : free)}${tail}`;
   }
   const note = pickNote(top.reward);
-  if (!free) return `<span class="answer-k alt">估算最高（${note}）</span>${full(top)} ${link}`;
+  if (!free) return `<span class="answer-k alt">估算最高（${note}）</span>${full(top)}${tail}`;
   const after = { 限新戶: '新戶限定最高', 需登錄: '登錄後最高' }[note] || '達成條件後最高';
   return `<span class="answer-row"><span class="answer-k">不需資格或登錄，估算最高</span>${full(free)}</span>` +
-    `<span class="answer-row"><span class="answer-k alt">${after}</span>${who(top)}（約 ${esc(fmtMoney(top.est.value))}${top.est.capped ? '，已達上限' : ''}） ${reqChips(top.reward)}${link}</span>`;
+    `<span class="answer-row"><span class="answer-k alt">${after}</span>${noAmount ? capped(top) : `${who(top)}（約 ${esc(fmtMoney(top.est.value))}${top.est.capped ? '，已達上限' : ''}）`} ${reqChips(top.reward)}${link}</span>`;
+}
+
+/**
+ * 附近清單一列的回饋摘要：只有回饋率、上限與條件標籤，**不含金額**（金額估算要展開那一列才出現）。
+ * cardList：rank() 對這個通路的結果；ctx：{ kind, target, channelName(id), ownedOnly }。
+ * 第一名只命中「一般消費回饋」時外層加 class only-general（較淡的樣式）。
+ */
+export function placeSummary(cardList, ctx) {
+  const list = cardList || [];
+  if (!list.length) return `<p class="n-sum none">${ctx.ownedOnly ? '你勾選的卡在這裡沒有查到現行回饋資料。' : '目前沒有查到適用的現行回饋資料。'}</p>`;
+  const line = answerLine(list, { ...ctx, link: false, amount: false });
+  if (!line) return '<p class="n-sum none">沒有可列為首選的資料。</p>';
+  const top = list[0];
+  const general = (top.matchedId ?? ctx.target?.chain?.[top.level]) === GENERAL;
+  return `<p class="n-sum${general ? ' only-general' : ''}">${line} <span class="n-level">${esc(matchLabel(top, ctx))}</span></p>`;
 }
 
 function resultItem(e, i, ctx) {
@@ -185,11 +209,13 @@ function resultItem(e, i, ctx) {
   const key = `<p class="key"><span>${esc(capText(r.cap))}</span><span>${esc(r.validUntil ? `至 ${fmtDate(r.validUntil)} 止` : '官方未載明期限')}</span>${flags}</p>`;
   const conds = (r.minSpend ? 1 : 0) + (r.requirements || []).length + (r.paymentNote ? 1 : 0) + (r.exclusions ? 1 : 0);
   const alts = (e.alternatives || []).slice(0, 2).map((a) => `<li>${esc(a.reward.title)}：${esc(fmtRate(a.reward.rate))}</li>`).join('');
-  return `<li class="result${top ? ' top' : ''}" data-owner="${esc(o.id)}">
+  // 卡片名稱的標題層級預設 h3；附近清單的展開區在 h5 底下，傳 'h6'
+  const H = /^h[2-6]$/.test(ctx.heading || '') ? ctx.heading : 'h3';
+  return `<li class="result${top ? ' top' : ''}" data-owner="${esc(o.id)}"${hasCap(r) ? ' data-cap="1"' : ''}>
   <div class="result-head">
     <div class="rate"><b>${esc(fmtRate(r.rate))}</b><small>${esc(matchLabel(e, ctx))}</small></div>
     <div class="who">
-      <h3>${href ? `<a href="${esc(href)}">${name}</a>` : name}${top ? `<span class="pick">估算最高${note ? `（${note}）` : ''}</span>` : ''}${freeTop ? '<span class="pick-free">不需資格或登錄的最高</span>' : ''}</h3>
+      <${H}>${href ? `<a href="${esc(href)}">${name}</a>` : name}${top ? `<span class="pick">估算最高${note ? `（${note}）` : ''}</span>` : ''}${freeTop ? '<span class="pick-free">不需資格或登錄的最高</span>' : ''}</${H}>
       <p class="title">${esc(r.title)} ${reqChips(r)} ${validityBadge(r, ctx.today)}</p>
       <p>${est}</p>
     </div>
