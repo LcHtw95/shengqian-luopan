@@ -1,0 +1,13 @@
+{"v":1,"src":"seed","areas":[
+ {"id":"taipei-main-station","name":"台北車站","group":"台北市","lat":25.05,"lng":121.52,"kind":"station"},
+ {"id":"taipei-city","name":"台北市政府","group":"台北市","lat":25.04,"lng":121.56,"kind":"city"},
+ {"id":"new-taipei-city","name":"新北市政府","group":"新北市","lat":25.01,"lng":121.47,"kind":"city"},
+ {"id":"new-taipei-banqiao","name":"板橋區","group":"新北市","lat":25.01,"lng":121.46,"kind":"district"},
+ {"id":"keelung-city","name":"基隆車站","group":"基隆市","lat":25.13,"lng":121.74,"kind":"city"},
+ {"id":"taichung-city","name":"台中車站","group":"台中市","lat":24.14,"lng":120.69,"kind":"city"},
+ {"id":"tainan-city","name":"台南車站","group":"台南市","lat":23,"lng":120.21,"kind":"city"},
+ {"id":"kaohsiung-city","name":"高雄市政府","group":"高雄市","lat":22.62,"lng":120.31,"kind":"city"},
+ {"id":"thsr-zuoying","name":"高鐵左營站","group":"高雄市","lat":22.69,"lng":120.31,"kind":"station"},
+ {"id":"hualien-county","name":"花蓮車站","group":"花蓮縣","lat":23.99,"lng":121.6,"kind":"city"},
+ {"id":"penghu-county","name":"馬公市區","group":"澎湖縣","lat":23.57,"lng":119.58,"kind":"city"}
+]}

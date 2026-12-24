@@ -40,7 +40,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 4.5rem; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
 body {
   margin: 0; background: var(--bg); color: var(--text);
   font-family: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
@@ -151,7 +151,8 @@ input[type="checkbox"] { width: 1.2rem; height: 1.2rem; accent-color: var(--bran
 .rate small { display: block; font-size: .72rem; line-height: 1.3; color: var(--muted); }
 .rate-sm { flex: none; min-width: 4.2rem; text-align: center; font-weight: 700; font-size: 1.2rem; color: var(--brand); background: var(--brand-soft); border-radius: 10px; padding: .3rem .4rem; font-variant-numeric: tabular-nums; }
 .who { min-width: 0; flex: 1; }
-.who h3, .reward-head h3 { margin: 0 0 .15rem; }
+/* 卡片名稱的標題層級由呼叫端決定（排行是 h3，附近清單的展開區是 h6），邊距不綁標籤名 */
+.who > :is(h3, h4, h5, h6), .reward-head h3 { margin: 0 0 .15rem; }
 .who p, .reward-head p { margin: .15rem 0; }
 .title { font-weight: 600; }
 .est strong { font-size: 1.1rem; color: var(--accent); }
@@ -274,6 +275,60 @@ thead th { background: var(--surface-2); font-size: .85rem; white-space: nowrap;
 .dl-group .deadline-list { padding: 0 .9rem; }
 .dl-group .deadline-list li:last-child { border-bottom: 0; }
 
+/* 首頁骨架：精簡查詢器、附近區塊的版面（決定手機第一屏放得下什麼：390×844 時地圖要有 200px 以上在第一屏）。
+   這一段是版面的骨架；附近區塊與遊戲化的細部樣式寫在下面兩個標了起訖的區塊裡。 */
+button.btn { font: inherit; font-weight: 600; border: 0; cursor: pointer; min-height: 2.75rem; }
+.f-more { align-self: end; min-height: 2.9rem; line-height: 1.3; padding-block: .3rem; }
+@media (max-width: 47.99rem) {
+  /* 查詢器精簡版：手機上先只留搜尋框與金額；「或從清單選」與篩選條件按「更多選項」才展開（沒有 JavaScript 時查詢器本來就不顯示） */
+  .js .finder.compact:not(.more-open) { grid-template-columns: minmax(7rem, 1fr) minmax(0, auto); }
+  .js .finder.compact:not(.more-open) #f-channel-field, .js .finder.compact:not(.more-open) #f-opts { display: none; }
+  .finder.compact.more-open .f-more { grid-column: 1 / -1; justify-self: start; }
+  .hero.has-nearby h1 { font-size: 1.25rem; margin: .2em 0 .4em; }
+  .hero.has-nearby .finder { margin: .6rem 0 .8rem; gap: .6rem 1rem; padding: .8rem; }
+  /* 有附近區塊時，查詢器下方「先選一個通路…」的提示在手機上不佔版面（仍留給螢幕閱讀器） */
+  .hero.has-nearby #results .hint.js-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* 換期提醒（有卡片的優惠全數到期時才出現，約 134px 高）講的是「目前的排行不含這些卡」：有附近區塊的手機首頁在還沒有排行時先不佔版面
+     （否則地圖在第一屏只剩約 150px），仍留給螢幕閱讀器；選了通路、畫出排行後（app.js 在 .hero 加 has-results）照常顯示。
+     附近清單自己的換期提醒在清單摘要下面，由 nearby.js 輸出。沒有 JavaScript 時不套用（那時沒有查詢器也沒有附近區塊）。 */
+  .js .hero.has-nearby:not(.has-results) #pending-note { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (min-width: 48rem) { #f-more { display: none; } }
+.nearby > h2 { margin: 1.4em 0 .5em; }
+.n-main { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .5rem; }
+#n-privacy { margin: 0 0 .6rem; line-height: 1.55; }
+#n-msg { background: var(--surface-2); border-radius: var(--radius); padding: .8rem 1rem; margin: 0 0 .8rem; }
+#n-msg > :first-child { margin-top: 0; } #n-msg > :last-child { margin-bottom: 0; }
+.n-body { display: grid; gap: 1rem; }
+.n-mapwrap { position: relative; min-width: 0; --n-map-h: max(240px, min(45vh, 420px)); }
+@supports (height: 1svh) { .n-mapwrap { --n-map-h: max(240px, min(45svh, 420px)); } }
+/* 固定高度先佔位，地圖載入前後沒有版面位移；isolation 讓地圖的圖層不會蓋住黏頂頁首與查詢器的建議清單 */
+#n-map { height: var(--n-map-h); isolation: isolate; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); }
+/* 疊在地圖左上角、縮放鈕的右邊：標籤在 DOM 裡緊接在地圖後面，往上拉一個地圖的高度（地圖上方多了詢問列或說明時位置也不會跑掉）。
+   左邊留 4.25rem 給 Leaflet 預設放在左上角的縮放鈕（外距 10px＋44px 的按鈕＋邊框，約到 59px）；標籤佔的是地圖上緣往下 8 到 32px、左起 68px 的一小條，
+   其他疊在地圖上的元件（例如「搜尋這個區域」）要避開這一條。 */
+.n-fixture-tag { position: absolute; left: 4.25rem; margin-top: calc(.5rem - var(--n-map-h)); z-index: 2; font-size: .78rem; font-weight: 700; background: var(--warn-soft); color: var(--warn); border-radius: 999px; padding: .1rem .6rem; pointer-events: none; }
+.n-side { min-width: 0; }
+.n-side > .stale { margin-top: 0; }
+.n-tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7rem, auto); gap: .6rem .8rem; align-items: end; margin: 0 0 .8rem; }
+.n-tools > :not(.field) { grid-column: 1 / -1; margin: 0; }
+.n-tools > button { justify-self: start; }
+.n-tiles { font-weight: 400; display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; cursor: pointer; }
+.n-listwrap > h3 { margin-top: 1rem; }
+.n-list { list-style: none; padding: 0; margin: 0; }
+@media (max-width: 47.99rem) { .nearby > h2 { margin: .8em 0 .4em; font-size: 1.15rem; } }
+@media (min-width: 48rem) {
+  /* 兩欄：地圖在左、清單在右（DOM 順序等於視覺順序）；標題、主要按鈕與位置說明橫跨兩欄 */
+  .n-body { grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem); align-items: start; }
+  .n-mapwrap { position: sticky; top: 4.5rem; --n-map-h: min(70vh, 34rem); }
+}
+
+/* === nearby:start === */
+/* === nearby:end === */
+
+/* === game:start === */
+/* === game:end === */
+
 /* 列印：一律用淺色配色（深色主題的淺色字印在白紙上看不清楚）。這段要留在檔案最後，才蓋得過前面的深色變數 */
 @media print {
   :root:root {
@@ -283,6 +338,7 @@ thead th { background: var(--surface-2); font-size: .85rem; white-space: nowrap;
     --info: #1d4f91; --info-soft: #fff; --shadow: none; color-scheme: light;
   }
   .site-header, .skip, .finder, .calc, .filter, .own, .js-only, .answer a { display: none; }
+  #nearby, #me-link, .g-strip, .g-toast { display: none; }
   /* 瀏覽器預設不印背景色：靠底色襯托的白字標籤改成深色字加外框 */
   .pick, .answer-k, .btn { background: none; color: var(--text); box-shadow: inset 0 0 0 1px var(--brand); }
   .result, .reward, .card, .info, .tiers li { break-inside: avoid; }

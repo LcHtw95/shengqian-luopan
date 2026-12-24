@@ -3,3 +3,7 @@ dist-*/
 node_modules/
 .vercel/
 .DS_Store
+tests/.tmp/
+geo-raw/
+geo-report.md
+geo-names.txt

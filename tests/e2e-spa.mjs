@@ -7,7 +7,21 @@ const base = (process.argv[2] || 'http://localhost:4174').replace(/\/$/, '');
 const results = [];
 const ok = (name, cond, extra = '') => results.push({ name, pass: !!cond, extra });
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'zh-TW' });
+// 既有情境一律從「已經選了不記錄」開始：遊戲化的詢問與通知會落在「只播報一次」「載入時不播報」這些斷言的時間窗裡。
+// 遊戲化開著的行為由 tests/e2e-game.mjs 另外驗。
+const newCtx = async (options) => {
+  const ctx = await browser.newContext(options);
+  await ctx.addInitScript(() => { try { if (localStorage.getItem('luopan.game') === null) localStorage.setItem('luopan.game', '{"v":1,"on":false,"notice":1}'); } catch { /* 不能用 localStorage 的頁面（例如 about:blank） */ } });
+  return ctx;
+};
+// 手機寬度的首頁把通路下拉選單與三個勾選框收進「更多選項」：要操作它們之前先展開（已展開、桌機寬度、沒有這顆按鈕時不做事）
+const openMore = async (page) => {
+  const btn = page.locator('#f-more');
+  if (!(await btn.count()) || !(await btn.isVisible())) return;
+  if (await page.evaluate(() => document.querySelector('#finder')?.classList.contains('more-open'))) return;
+  await btn.click();
+};
+const ctx = await newCtx({ viewport: { width: 390, height: 844 }, locale: 'zh-TW' });
 const page = await ctx.newPage();
 const errs = [];
 page.on('pageerror', (e) => errs.push(String(e)));
@@ -15,6 +29,7 @@ page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
 
 await page.goto(base + '/index.html', { waitUntil: 'networkidle' });
 ok('首頁載入', (await page.locator('h1').innerText()).includes('消費前先查'));
+await openMore(page);
 await page.selectOption('#f-channel', 'pxmart');
 await page.waitForSelector('#results .result');
 ok('首頁查詢', (await page.locator('#results .result').count()) > 0);
@@ -90,6 +105,7 @@ ok('無 JS 錯誤', errs.length === 0, errs.slice(0, 3).join(' | '));
   await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('消費前先查'), null, { timeout: 3000 }).catch(() => {});
   const st = await p.evaluate(() => ({ hash: location.hash, h1: document.querySelector('h1').textContent, title: document.title, cur: document.querySelector('#site-nav a[aria-current="page"]')?.getAttribute('href') }));
   ok('從無 hash 的首頁出發，上一頁回到首頁', st.hash === '' && st.h1.includes('消費前先查') && st.title.startsWith('省錢羅盤') && st.cur === '#home', JSON.stringify(st));
+  await openMore(p);
   await p.selectOption('#f-channel', 'pxmart');
   await p.waitForSelector('#results .result', { timeout: 3000 }).catch(() => {});
   ok('回到首頁後查詢器可用', (await p.locator('#results .result').count()) > 0);
@@ -105,6 +121,7 @@ for (const h of ['#main', '#nope']) {
   await p.fill('#f-q', '全聯');
   await p.waitForSelector('#f-suggest [role="option"]', { timeout: 3000 }).catch(() => {});
   const sug = await p.locator('#f-suggest [role="option"]').count();
+  await openMore(p);
   await p.selectOption('#f-channel', 'pxmart');
   await p.waitForSelector('#results .result', { timeout: 3000 }).catch(() => {});
   ok(`以 ${h} 載入時查詢器可用`, sug > 0 && (await p.locator('#results .result').count()) > 0 && (await p.locator('h1').innerText()).includes('消費前先查'));
@@ -123,6 +140,7 @@ for (const h of ['#main', '#nope']) {
   await p.goBack();
   await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('消費前先查'), null, { timeout: 3000 }).catch(() => {});
   const st = await p.evaluate(() => ({ hash: location.hash, h1: document.querySelector('h1').textContent, title: document.title, cur: document.querySelector('#site-nav a[aria-current="page"]')?.getAttribute('href') }));
+  await openMore(p);
   await p.selectOption('#f-channel', 'pxmart');
   await p.waitForSelector('#results .result', { timeout: 3000 }).catch(() => {});
   const works = (await p.locator('#results .result').count()) > 0;
@@ -162,7 +180,7 @@ for (const h of ['#main', '#nope']) {
 }
 // 沒有 JavaScript、或主要的模組沒有載入成功：單頁版無法換頁，說明不能把人引到走不通的連結
 {
-  const nojs = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'zh-TW', javaScriptEnabled: false });
+  const nojs = await newCtx({ viewport: { width: 390, height: 844 }, locale: 'zh-TW', javaScriptEnabled: false });
   const p = await nojs.newPage();
   await p.goto(base + '/', { waitUntil: 'networkidle' });
   const t1 = await p.locator('#results').innerText();
@@ -222,6 +240,7 @@ for (const h of ['#main', '#nope']) {
   const shell = await p.evaluate(() => ({ csp: !!document.querySelector('meta[http-equiv="Content-Security-Policy"]'), inline: [...document.scripts].filter((s) => !s.src && s.type === 'module').length, hooked: typeof window.__ready === 'function', js: document.documentElement.classList.contains('js'), opts: document.querySelectorAll('#f-channel option').length }));
   ok('單頁版：保留代管環境的行內片段並可執行，不加 meta 政策', shell.inline === 1 && shell.hooked && !shell.csp && shell.js && snapErrs.length === 0, JSON.stringify(shell) + snapErrs.slice(0, 1).join(''));
   // 片段的用途：重新載入後把表單值放回去。首頁的下拉選單是靜態輸出的，所以放得回去
+  await openMore(p);
   await p.selectOption('#f-channel', 'pxmart');
   const snap = await p.evaluate(() => window.__snap && window.__snap());
   await p.reload({ waitUntil: 'networkidle' });
@@ -229,6 +248,8 @@ for (const h of ['#main', '#nope']) {
   await p.waitForSelector('#results .result', { timeout: 3000 }).catch(() => {});
   restored = await p.locator('#results .result').count();
   ok('單頁版：重新載入後片段可還原查詢器的通路', (await p.locator('#f-channel').inputValue()) === 'pxmart' && restored > 0, JSON.stringify(snap));
+  // 還原出通路時「更多選項」要自動展開，否則手機上看不到剛還原的下拉選單
+  ok('單頁版：片段還原出通路後自動展開更多選項', (await p.evaluate(() => document.querySelector('#finder').classList.contains('more-open'))) && (await p.locator('#f-channel').isVisible()));
   const own = requests.filter((u) => u.startsWith(base));
   ok('單頁版：只載入同一個資料夾底下的檔案，網址不帶查詢字串', own.length === requests.length && own.every((u) => !u.includes('?')) && own.some((u) => u.endsWith('/assets/theme.js')), requests.filter((u) => !u.startsWith(base) || u.includes('?')).slice(0, 3).join(' '));
   // 通路頁的下拉選單只帶目前這一項，其餘由程式補上；沒有類別頁的空類別顯示找不到

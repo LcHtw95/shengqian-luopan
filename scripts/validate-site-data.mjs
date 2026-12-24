@@ -1,9 +1,14 @@
 #!/usr/bin/env node
 // 驗證網站實際使用的 data/site/*.json（建置前的最後一道檢查）。
+// 另外檢查店點資料（data/geo/，檔案存在才檢查）與根目錄的 map.config.json、game.config.json。
+// 店點快照與管線產生的地名表有問題時預設只印警告、不改變結束碼（這支腳本排在每日重建的建置前面，
+// 地圖資料的問題不能擋住整站更新；建置會自己決定不輸出地圖）。GEO_STRICT=1 時才算失敗。
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateDoc } from './validate-research.mjs';
+import { validatePlaces, checkBrands, validateOverrides, validateAreas } from './geo-match.mjs';
+import { loadSiteConfig } from './site-config.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // DATA_DIR：測試時指向另一份資料夾（預設 data）
 const dataDir = resolve(root, process.env.DATA_DIR || 'data');
@@ -58,6 +63,50 @@ if (state) {
     if (v.okAt != null && !isDay(v.okAt)) errors.push(`data/source-state.json: ${url.slice(0, 60)} 的 okAt 必須是 YYYY-MM-DD`);
   }
 }
+// ---------- 店點資料與設定檔 ----------
+const geoDir = resolve(root, process.env.GEO_DIR || join(dataDir, 'geo'));
+const GEO_STRICT = process.env.GEO_STRICT === '1';
+/** 檔案不存在回傳 undefined；不是合法 JSON 回傳 null。 */
+const readGeo = (n) => { const p = join(geoDir, n); if (!existsSync(p)) return undefined; try { return JSON.parse(readFileSync(p, 'utf8')); } catch { return null; } };
+const geoErrors = []; // 人工維護的檔：錯了要修，算失敗
+const geoSoft = [];   // 管線產生的檔（OpenStreetMap 衍生資料）：預設只警告
+const geoWarnings = [];
+{
+  const places = readGeo('places.json');
+  if (places === null) geoSoft.push('places.json: 不是合法的 JSON');
+  else if (places !== undefined) {
+    if (places.fixture !== false) geoSoft.push('places.json: fixture 必須是 false（示範資料不能放進 data/geo）');
+    const meta = readGeo('meta.json');
+    const r = validatePlaces(places, { channels: channels.channels, ...(meta ? { meta } : {}) });
+    geoSoft.push(...r.errors);
+    geoWarnings.push(...r.warnings);
+  }
+  const brands = readGeo('brands.json');
+  if (brands === null) geoErrors.push('brands.json: 不是合法的 JSON');
+  else if (brands !== undefined) {
+    const r = checkBrands(brands, channels.channels);
+    geoErrors.push(...r.errors);
+    geoWarnings.push(...r.warnings);
+  }
+  const overrides = readGeo('overrides.json');
+  if (overrides === null) geoErrors.push('overrides.json: 不是合法的 JSON');
+  else if (overrides !== undefined) geoErrors.push(...validateOverrides(overrides, brands && Array.isArray(brands.brands) ? brands.brands : undefined));
+  const seed = readGeo('areas.seed.json');
+  if (seed === null) geoErrors.push('areas.seed.json: 不是合法的 JSON');
+  else if (seed !== undefined) geoErrors.push(...validateAreas(seed, { label: 'areas.seed.json' }));
+  const areas = readGeo('areas.json');
+  if (areas === null) geoSoft.push('areas.json: 不是合法的 JSON');
+  else if (areas !== undefined) geoSoft.push(...validateAreas(areas, { label: 'areas.json' }));
+}
+errors = errors.concat(geoErrors.map((e) => `店點資料：${e}`));
+if (GEO_STRICT) errors = errors.concat(geoSoft.map((e) => `店點資料：${e}`));
+else if (geoSoft.length) {
+  console.error(`店點資料：有 ${geoSoft.length} 個問題（只是警告，不擋建置；問題超過門檻時建置不會輸出地圖。設定 GEO_STRICT=1 會改成失敗）：\n  ${geoSoft.slice(0, 10).join('\n  ')}${geoSoft.length > 10 ? `\n  （另有 ${geoSoft.length - 10} 項）` : ''}`);
+}
+if (geoWarnings.length) console.error(`店點資料：提醒 ${geoWarnings.length} 項（不擋建置）：\n  ${geoWarnings.slice(0, 20).join('\n  ')}`);
+// 根目錄的設定檔決定內容安全政策放寬到哪個網域、以及要不要詢問記錄進度：格式不對一律算失敗
+try { loadSiteConfig(root, process.env); } catch (e) { errors.push(e.message); }
+
 // 「每張卡至少一筆回饋、必須有一般消費基本回饋」是編寫 data/catalog 時的規則；
 // 合併後的資料會隨日期剔除過期紀錄（例如換期當天），這兩條不適用，否則每日建置會在換期日中斷。
 errors = errors.filter((e) => !/rewards: (至少一筆|缺少 cat-general 基本回饋)|tiers: 至少一筆/.test(e));

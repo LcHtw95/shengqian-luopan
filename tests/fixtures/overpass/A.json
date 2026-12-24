@@ -68,5 +68,11 @@
 {"type":"node","id":99000000000004,"lat":24.4801,"lon":118.0901,"tags":{"name":"7-Eleven","brand":"7-Eleven","brand:wikidata":"Q259340","branch":"廈門測試門市","shop":"convenience"}},
 {"type":"node","id":99000000000005,"lat":25.04801,"lon":121.51902,"tags":{"name":"萊爾富","brand":"萊爾富","brand:wikidata":"Q11326216","branch":"歇業測試店","shop":"vacant"}},
 {"type":"way","id":387524454,"center":{"lat":25.04703,"lon":121.51948},"tags":{"name":"Info Sari Mart","shop":"convenience"}},
-{"type":"way","id":430991070,"center":{"lat":24.43083,"lon":118.32123},"tags":{"name":"7-Eleven","brand":"7-Eleven","brand:en":"7-Eleven","brand:wikidata":"Q259340","operator":"統一超商股份有限公司","branch":"金東門市","shop":"convenience"}}
+{"type":"way","id":430991070,"center":{"lat":24.43083,"lon":118.32123},"tags":{"name":"7-Eleven","brand":"7-Eleven","brand:en":"7-Eleven","brand:wikidata":"Q259340","operator":"統一超商股份有限公司","branch":"金東門市","shop":"convenience"}},
+{"type":"node","id":99000000000015,"lat":25.0521,"lon":121.5305,"tags":{"shop":"convenience","brand":"7-ELEVEN","brand:wikidata":"Q259340","name":"7-ELEVEN","branch":"刷卡回饋5成加賴abc123"}},
+{"type":"node","id":99000000000016,"lat":25.0531,"lon":121.5305,"tags":{"shop":"convenience","name":"全家便利商店 加我line領優惠店"}},
+{"type":"node","id":99000000000017,"lat":25.0541,"lon":121.5305,"tags":{"shop":"convenience","brand":"7-ELEVEN","brand:wikidata":"Q259340","name":"7-ELEVEN","branch":"@someuser 來領獎"}},
+{"type":"node","id":99000000000018,"lat":25.0551,"lon":121.5305,"tags":{"shop":"convenience","brand":"7-ELEVEN","brand:wikidata":"Q259340","name":"7-ELEVEN","branch":"![x](https://example.com/a.png)"}},
+{"type":"node","id":99000000000019,"lat":25.0561,"lon":121.5305,"tags":{"shop":"convenience","name":"萊爾富 <img src=x>"}},
+{"type":"node","id":99000000000020,"lat":25.0571,"lon":121.5305,"tags":{"shop":"convenience","brand":"OK超商","name":"OK超商 [點我](https://example.com)店"}}
 ]}

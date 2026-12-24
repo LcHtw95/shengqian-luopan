@@ -1,4 +1,4 @@
-// 省錢羅盤｜瀏覽器端互動（查詢器、到期標示、我的卡、帳戶試算）
+// 省錢羅盤｜瀏覽器端互動（查詢器、到期標示、我的卡、帳戶試算；附近店點與「我的羅盤」是另外動態載入的模組）
 import { buildIndex, rank, validity, todayTaipei, daysBetween, fmtDate, fmtMoney, searchChannels, accountInterest, headlineTier } from './engine.js';
 import { esc, resultsList, interestCell, answerLine, rateCell, isPick, bestFree, pickNote, scopeNote, pendingText, TOP_N, MAX_AMOUNT } from './render.js';
 
@@ -24,6 +24,29 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 無痕或停用時略過 */ } },
 };
 const validAmount = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 1 && n <= MAX_AMOUNT;
+
+// ----- 事件 -----
+// 查詢器與附近清單只負責「發生了什麼」，在 document 上發 luopan:* 事件；要不要記、怎麼記是 game-ui.js 的事。
+//   luopan:query   { ch, cat, auto }                       選定通路並畫出排行（auto：通路頁進頁面時自動算的那一次）
+//   luopan:compare { ch, cat }                             換金額或篩選條件後重畫排行
+//   luopan:cond    { ch, cat, owner, hasCap }              展開一張結果卡的條件
+//   luopan:owned   { size }                                「我有這張」的勾選有變動
+//   luopan:place   { ch, cat }                             在附近清單展開一個通路（nearby.js 發；不帶座標）
+//   luopan:prefs   { amount, owned, includeNew, noCondition }  查詢器的金額與篩選條件有變動（附近清單跟著重算；不暫存）
+// 事件不帶金額以外的個人資料：沒有座標、沒有「是否已達上限」。
+const emit = (type, detail) => document.dispatchEvent(new CustomEvent(type, { detail }));
+// game-ui.js 是動態匯入的，它準備好之前發生的事件先暫存（最多 20 筆），由 deps.drain() 取走並停止暫存
+const QUEUED = ['luopan:query', 'luopan:compare', 'luopan:cond', 'luopan:owned', 'luopan:place'];
+let queue = [];
+const enqueue = (e) => { if (queue && queue.length < 20) queue.push({ type: e.type, detail: e.detail }); };
+for (const t of QUEUED) document.addEventListener(t, enqueue);
+/** 取走暫存的事件（[{ type, detail }]，依發生順序）並停止暫存；之後再呼叫回傳空陣列。 */
+const drain = () => {
+  const out = queue || [];
+  queue = null;
+  for (const t of QUEUED) document.removeEventListener(t, enqueue);
+  return out;
+};
 
 // ----- 深色模式與選單 -----
 $('.theme-toggle')?.addEventListener('click', () => {
@@ -139,15 +162,27 @@ function initFilters() {
 // localStorage 的內容可能被改壞或是舊格式：型別不對就當作沒有，不讓整頁停擺
 const ownedRaw = store.get('luopan.owned', []);
 const owned = new Set(Array.isArray(ownedRaw) ? ownedRaw.filter((x) => typeof x === 'string') : []);
+/** 把 owned 寫回 localStorage 並通知其他模組（「我的羅盤」取消勾選時也用這個；兩邊共用同一個 Set）。 */
+const saveOwned = () => { store.set('luopan.owned', [...owned]); emit('luopan:owned', { size: owned.size }); };
 function initOwned() {
   for (const cb of $$('[data-own]')) {
     cb.checked = owned.has(cb.dataset.own);
     cb.addEventListener('change', () => {
       if (cb.checked) owned.add(cb.dataset.own); else owned.delete(cb.dataset.own);
-      store.set('luopan.owned', [...owned]);
+      saveOwned();
     });
   }
 }
+
+// 展開結果卡的條件（通路頁、首頁、附近清單的排行都算）：在 document 上委派，重畫排行後不用重新綁。
+// 只聽「展開」；官方來源連結的點擊不聽、不記。
+document.addEventListener('click', (e) => {
+  const sum = e.target.closest?.('details.cond > summary');
+  if (!sum || sum.parentElement.open) return; // 點的當下是開著的：這次是收合
+  const li = sum.closest('.result');
+  const host = sum.closest('[data-ch]');
+  emit('luopan:cond', { ch: host?.dataset.ch || '', cat: host?.dataset.cat || '', owner: li?.dataset.owner || '', hasCap: !!li && 'cap' in li.dataset });
+});
 
 // ----- 資料載入（查詢器與帳戶試算共用） -----
 let dataPromise;
@@ -156,10 +191,34 @@ const loadData = () => (dataPromise ||= fetch(BASE + 'data/site-data.json')
   .catch((e) => { dataPromise = undefined; throw e; })); // 失敗不留快取，下次呼叫才會重試
 
 // ----- 查詢器 -----
+/**
+ * 首頁的精簡查詢器：手機上「或從清單選」與篩選條件收在「更多選項」裡（顯示與否由 style.css 依表單的 more-open 決定）。
+ * 下拉選單有值時自動展開，使用者才不會看到結果卻找不到通路選單。沒有 #f-more（通路頁）回傳 null。
+ */
+function initMore(finder) {
+  const btn = $('#f-more', finder);
+  if (!btn) return null;
+  const sel = $('#f-channel', finder);
+  const boxes = $$('#f-owned, #f-new, #f-nocond', finder);
+  const sync = () => {
+    const open = finder.classList.contains('more-open');
+    const n = boxes.filter((b) => b.checked).length;
+    btn.setAttribute('aria-expanded', String(open));
+    btn.textContent = open ? '收起選項' : n ? `更多選項（已套用 ${n} 項）` : '更多選項';
+  };
+  const openIfChosen = () => { if (sel?.value) finder.classList.add('more-open'); sync(); };
+  btn.addEventListener('click', () => { finder.classList.toggle('more-open'); sync(); });
+  // 任何欄位的 change（包含代管環境重新載入後由程式派發的）都重新判斷一次
+  finder.addEventListener('change', openIfChosen);
+  openIfChosen();
+  return { sync, openIfChosen };
+}
+
 function startFinder() {
   const finder = $('#finder');
   if (!finder) return;
-  initFinder(finder).catch((e) => {
+  const more = initMore(finder);
+  initFinder(finder, more).catch((e) => {
     console.error(e);
     let msg;
     if (finder.dataset.channel) {
@@ -184,7 +243,7 @@ function startFinder() {
   });
 }
 
-async function initFinder(finder) {
+async function initFinder(finder, more) {
   const data = await loadData();
   const index = buildIndex(data.channels);
   const q = $('#f-q'), sel = $('#f-channel'), amt = $('#f-amount'), own = $('#f-owned'), neu = $('#f-new'), noc = $('#f-nocond');
@@ -237,6 +296,7 @@ async function initFinder(finder) {
   own.checked = saved.owned === true && owned.size > 0;
   neu.checked = saved.includeNew === true;
   noc.checked = saved.noCondition === true;
+  more?.openIfChosen(); // 勾選狀態是剛還原的：更新「更多選項（已套用 n 項）」
 
   // 給螢幕閱讀器的簡短播報；整份排行不放進 live region
   const say = (text) => { if (status) status.textContent = text; };
@@ -254,18 +314,26 @@ async function initFinder(finder) {
   };
 
   /**
-   * 重畫排行。fromAmount：這次是金額欄觸發的。
+   * 重畫排行。reason：為什麼重畫——'select'（選定通路）、'auto'（通路頁進頁面的第一次計算）、'amount'（金額欄）、'filter'（篩選條件）。
    * 金額不合理時：金額欄自己觸發的維持原本的排行、只標示錯誤；換通路或改篩選條件觸發的，
    * 用最後一次合理的金額重畫（錯誤訊息照常顯示，說明列會寫出實際用來估算的金額），不合理的值不寫進 localStorage。
+   * 畫完之後發事件：select 與 auto 發 luopan:query，amount 與 filter 發 luopan:compare（事件不帶金額）。
    */
-  const render = ({ announce = true, fromAmount = false } = {}) => {
+  const render = ({ announce = true, reason = 'filter' } = {}) => {
+    const fromAmount = reason === 'amount';
     const typed = readAmount();
     const bad = typed == null;
     if (bad && fromAmount) { if (announce && amtErr) say(amtErr.textContent); return; }
     const amount = lastAmount;
     const target = index.get(current);
+    // 金額與篩選條件記下來（還沒選通路也記：附近清單沿用同一組設定）。金額欄的值不合理而且沒有通路可重畫時不寫
+    if (!bad || target) {
+      const prefs = { amount, owned: own.checked, includeNew: neu.checked, noCondition: noc.checked };
+      store.set('luopan.finder', prefs);
+      emit('luopan:prefs', prefs);
+    }
     if (!target) { if (bad && announce && amtErr) say(amtErr.textContent); return; }
-    store.set('luopan.finder', { amount, owned: own.checked, includeNew: neu.checked, noCondition: noc.checked });
+    const cat = target.isCategory ? target.id : target.category;
     const opts = { today: TODAY, amount, includeNew: neu.checked, noCondition: noc.checked, owned: own.checked ? owned : null };
     const cardList = rank(data.cards, target, opts);
     const payList = rank(data.payments, target, { ...opts, owned: null });
@@ -288,6 +356,10 @@ async function initFinder(finder) {
       const ans = $('#r-answer');
       if (ans) { const html = answerLine(cardList, cctx); ans.hidden = !html; ans.innerHTML = html; }
     } else {
+      box.dataset.ch = target.id;
+      box.dataset.cat = cat;
+      // 首頁已經有排行可看：手機上先收著的換期提醒（style.css 的 .hero.has-nearby:not(.has-results) #pending-note）這時要顯示
+      box.closest('.hero')?.classList.add('has-results');
       box.innerHTML = `<h2 id="r-cards" tabindex="-1">${esc(target.name)}：信用卡回饋排行</h2><p class="muted">${esc(note)}</p>${cardsHtml}` +
         (payList.length ? `<h2>支付工具本身的回饋</h2>${resultsList(payList, pctx)}` : '') +
         `<p><a class="btn" href="${esc(href(`channels/${target.id}/`))}">看${esc(target.name)}的完整頁面（含會員疊加攻略）→</a></p>`;
@@ -300,19 +372,29 @@ async function initFinder(finder) {
         ? `估算最高 ${best.owner.issuer} ${best.owner.name}${pickNote(best.reward) ? `（${pickNote(best.reward)}）` : ''}，約回饋 ${fmtMoney(best.est.value)}。`
         : cardList.length ? '沒有可列為首選的資料。' : '沒有查到現行回饋資料。'));
     }
+    if (reason === 'select' || reason === 'auto') emit('luopan:query', { ch: target.id, cat, auto: reason === 'auto' });
+    else emit('luopan:compare', { ch: target.id, cat });
   };
 
-  /** 首頁：結果不在畫面上半部時捲過去；由搜尋框選定時順便把焦點移到結果標題（手機會收起鍵盤）。 */
+  /**
+   * 首頁：由搜尋框選定時一律把焦點移到結果標題（手機會收起鍵盤）；
+   * 結果標題不在「黏頂頁首下緣」到「視窗高度一半」之間時才捲過去。
+   */
   const reveal = (moveFocus) => {
     const box = $('#results');
-    if (box.getBoundingClientRect().top < innerHeight / 2) return;
-    if (moveFocus) $('h2', box)?.focus({ preventScroll: true });
+    const head = $('h2', box);
+    if (moveFocus) head?.focus({ preventScroll: true });
+    const top = (head || box).getBoundingClientRect().top;
+    const bar = header ? header.getBoundingClientRect().bottom : 0;
+    if (top >= bar && top < innerHeight / 2) return;
     box.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
   };
   const go = (id, viaSearch = false) => {
     if (!id || !index.has(id) || (data.noPage || []).includes(id)) return;
     if (onChannelPage && id !== current) { location.href = href(`channels/${id}/`); return; }
-    current = id; sel.value = id; render();
+    current = id; sel.value = id;
+    more?.openIfChosen(); // 由搜尋框選定時下拉選單是程式設的值，不會有 change
+    render({ reason: 'select' });
     if (onChannelPage) return;
     if (amt.getAttribute('aria-invalid') === 'true') {
       // 金額欄有錯：排行已用最後一次合理的金額畫好，但不捲到結果區，讓錯誤訊息留在畫面上；
@@ -324,9 +406,9 @@ async function initFinder(finder) {
 
   sel.addEventListener('change', () => go(sel.value));
   let typing;
-  amt.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(() => { typing = 0; render({ fromAmount: true }); }, TYPING_DELAY); });
-  amt.addEventListener('change', () => { if (typing) { clearTimeout(typing); typing = 0; render({ fromAmount: true }); } });
-  for (const el of [own, neu, noc]) el.addEventListener('change', () => render());
+  amt.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(() => { typing = 0; render({ reason: 'amount' }); }, TYPING_DELAY); });
+  amt.addEventListener('change', () => { if (typing) { clearTimeout(typing); typing = 0; render({ reason: 'amount' }); } });
+  for (const el of [own, neu, noc]) el.addEventListener('change', () => render({ reason: 'filter' }));
 
   // 搜尋建議：combobox（輸入框）＋ listbox（建議清單），焦點留在輸入框，用 aria-activedescendant 指出目前選項
   let active = -1;
@@ -379,7 +461,7 @@ async function initFinder(finder) {
   });
   q.addEventListener('blur', () => setTimeout(hide, 120));
 
-  if (onChannelPage) render({ announce: false }); // 進頁面時的第一次計算不播報
+  if (onChannelPage) render({ announce: false, reason: 'auto' }); // 進頁面時的第一次計算不播報
 }
 
 // ----- 數位帳戶試算 -----
@@ -424,6 +506,46 @@ function startCalc() {
   });
 }
 
+// ----- 動態載入的模組：附近店點（nearby.js）與「我的羅盤」（game-ui.js） -----
+// 兩個模組拿到的是同一份 deps。動態匯入一定寫成字面字串，建置時才補得上版本（build.mjs）。
+const deps = { loadData, store, href, BASE, TODAY, SPA, owned, saveOwned, calm, emit, drain };
+
+let nearbyMod = null;
+/** 首頁有 #nearby 就載入附近模組；沒有（單頁版換到別頁）而模組載入過，就讓它收拾。 */
+function startNearby() {
+  const el = $('#nearby');
+  if (!el) { nearbyMod?.destroy(); return; }
+  import('./nearby.js').then((m) => { nearbyMod = m; return m.init(el, deps); }).catch((e) => {
+    console.error(e);
+    if (!el.isConnected) return;
+    // 不留按了沒反應的元件；有靜態的通路清單就把它顯示出來
+    for (const x of $$('.n-main, #n-privacy, .n-body', el)) x.hidden = true;
+    const list = $('#nearby-nojs');
+    list?.classList.remove('no-js-only');
+    const msg = $('#n-msg', el);
+    if (msg) {
+      msg.innerHTML = `<h3>附近店點功能載入失敗</h3><p>請重新整理頁面。上面的查詢器不受影響${list ? '；下面是本站收錄的實體通路清單' : ''}。</p>`;
+      msg.hidden = false;
+    }
+  });
+}
+
+let gameUi = null;
+let gameFailed = false;
+/** 遊戲化模組載入失敗：入口與任務條收起來，「我的羅盤」頁改成說明。查詢器與其他功能不受影響。 */
+function gameFail() {
+  for (const el of $$('#me-link, #g-strip')) el.hidden = true;
+  const app = $('#me-app');
+  if (app) app.innerHTML = '<p class="empty">這一頁載入失敗，請重新整理。你勾選的卡與設定都還在瀏覽器裡，沒有遺失。</p>';
+}
+// then 裡自己呼叫一次 page()：檔尾的 initPage() 是同步執行的，那時匯入還沒完成
+import('./game-ui.js').then((m) => { m.init(deps); gameUi = m; m.page(); }).catch((e) => {
+  console.error(e);
+  gameUi = null;
+  gameFailed = true;
+  gameFail();
+});
+
 function initPage() {
   refreshValidity();
   refreshGroups();
@@ -432,6 +554,8 @@ function initPage() {
   initOwned();
   startFinder();
   startCalc();
+  startNearby();
+  if (gameFailed) gameFail(); else gameUi?.page(); // 單頁版換頁後重畫任務條與「我的羅盤」
 }
 
 // ----- 列印：收合的條件、級距與其餘排行也要印出來 -----
@@ -440,7 +564,7 @@ addEventListener('beforeprint', () => { printOpened = $$('details:not([open])');
 addEventListener('afterprint', () => { for (const d of printOpened) d.open = false; printOpened = []; });
 
 // ----- 單頁模式的路由 -----
-const SECTIONS = ['home', 'channels', 'cards', 'accounts', 'payments', 'guides', 'invest', 'deadlines', 'about'];
+const SECTIONS = ['home', 'channels', 'cards', 'accounts', 'payments', 'guides', 'invest', 'deadlines', 'about', 'me'];
 const isRoute = (name) => { const parts = name.split('--'); return SECTIONS.includes(parts[0]) && parts.length <= 2; };
 const pageCache = new Map();
 function loadSection(section) {
