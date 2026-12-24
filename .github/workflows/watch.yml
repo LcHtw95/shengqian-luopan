@@ -28,7 +28,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/source-state.json data/freshness.json data/site
-          git diff --cached --quiet || (git commit -m "每日新鮮度檢查 $(TZ=Asia/Taipei date +%F)" && git push)
+          if git diff --cached --quiet; then echo "沒有變動"; exit 0; fi
+          git commit -m "每日新鮮度檢查 $(TZ=Asia/Taipei date +%F)"
+          # 檢查期間 main 可能有別的推送（每週店點更新、資料合併）：先接上最新的再推。
+          # 店點更新動的是 data/geo/，和這裡不重疊；真的衝突時這一步失敗、今天不寫回，和原本推不上去的結果一樣
+          git pull --rebase --autostash origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
       - name: 開立或更新待複查議題
         if: steps.check.outputs.needs_refresh == 'true'
         env:

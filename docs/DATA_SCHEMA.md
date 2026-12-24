@@ -316,14 +316,17 @@
 
 ```json
 { "v": 1,
-  "tiles": { "url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png", "attribution": "© OpenStreetMap 貢獻者",
+  "tiles": { "name": "OpenStreetMap",
+             "url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png", "attribution": "© OpenStreetMap 貢獻者",
              "attributionUrl": "https://www.openstreetmap.org/copyright", "privacyUrl": "https://osmfoundation.org/wiki/Privacy_Policy",
              "provider": "OpenStreetMap 基金會及其內容傳遞服務商", "crossOrigin": "anonymous", "maxZoom": 19 },
   "minZoom": 7, "maxZoom": 18, "bounds": [[21.7, 117.9], [26.5, 122.3]], "center": [23.7, 121.0], "zoom": 7 }
 ```
 
-- `tiles`：地圖底圖的圖磚服務。`url` 必須是 https，含 `{z}`、`{x}`、`{y}`，不含 `*` 與 `{s}`；`attributionUrl`、`privacyUrl` 必須是 https；`crossOrigin` 是 `"anonymous"`（圖磚請求不帶 cookie）或 `null`。
-- `tiles` 設成 `null`：完全不用外部底圖，「附近的優惠」只用清單顯示。這是正式支援的模式，流量太大或圖磚服務出問題時用（見 AUTO_UPDATE.md）。
+- `tiles`：街道底圖的圖磚服務。`url` 必須是 https，含 `{z}`、`{x}`、`{y}`，不含 `*` 與 `{s}`（內容安全政策只放行這一個網域）；`attributionUrl`、`privacyUrl` 必須是 https；`crossOrigin` 是 `"anonymous"`（圖磚請求不帶 cookie）或 `null`；`maxZoom` 是 1 到 22 的整數。
+- `tiles.name`（**必填**，1 到 20 個字的純文字）：畫面上稱呼圖磚來源的短名稱。告訴使用者「資料交給誰」的句子都用它（「街道底圖來自 {name}」「{name} 的伺服器會收到你的 IP 位址」「載入街道底圖（{name}）」），換供應者時才不會留著上一家的名字；`check-dist` 會檢查這幾句有沒有寫出設定的名稱。`provider` 是關於頁與詳細說明裡寫的提供者全名，`attribution` 是地圖角落的出處文字（各 1 到 60 個字）。
+- `tiles` 設成 `null`：完全不連外部圖磚。地圖仍然顯示，畫的是簡圖（本站店點資料的泡泡與門市標記），清單不受影響；「載入街道底圖」勾選框與定位後的詢問不輸出。這是正式支援的模式，流量太大或圖磚服務出問題時用（見 AUTO_UPDATE.md）。
+- 圖磚網域同時寫在 `vercel.json` 的 `Content-Security-Policy`（`img-src`）；改 `tiles.url` 的網域或把 `tiles` 設成 `null` 時要一起改，否則 `check-dist` 會失敗。
 - `minZoom`、`maxZoom`、`bounds`、`center`、`zoom`：地圖的縮放範圍、可拖曳的範圍與一開始的位置。
 
 ```json
