@@ -78,7 +78,7 @@ SPA=1 OUT_DIR=dist-spa node build.mjs && node tests/e2e-spa.mjs http://localhost
 
 網站設計成自動保持最新，完整說明與作業手冊在 [docs/AUTO_UPDATE.md](docs/AUTO_UPDATE.md)。下面是**設計上的排程**；排程要在代管平台上啟用才會執行，實際最近一次的建置日與來源比對日以網站「關於」頁顯示的日期為準：
 
-- **每天**：`pages.yml`（GitHub Pages）依當天日期重新合併與建置，過期優惠自動下架。部署在 Vercel 或 Cloudflare Pages 時沒有內建的每日排程：把平台提供的 Deploy Hook 網址存成 repo secret `DEPLOY_HOOK_URL`，`watch.yml` 每天檢查完會觸發一次重新部署，沒有設定就不會每天重建；沒有重新部署的期間，瀏覽器端仍會依當天日期標示或收起過期的資料，並在頁面超過兩天沒有重新產生時顯示提醒。
+- **每天**：代管平台依當天日期重新合併與建置，過期優惠自動下架。本站目前由 Vercel 代管：Vercel 專案連接這個 repo 之後，每次推送到 `main` 都會重新部署，`watch.yml` 每天把來源檢查的結果寫回 `main`，所以每天至少重建一次。沒有連接 repo 的平台，可以把平台提供的 Deploy Hook 網址存成 repo secret `DEPLOY_HOOK_URL`，`watch.yml` 每天檢查完會觸發一次重新部署；兩者都沒有就不會每天重建。沒有重新部署的期間，瀏覽器端仍會依當天日期標示或收起過期的資料，並在頁面超過兩天沒有重新產生時顯示提醒。
 - **每天**：`watch.yml` 讀取可以自動比對的官方來源（目前 191 個來源中的 82 個；其餘需要執行程式才有內容或會擋自動讀取），把有變動、即將到期、查核過久的資料列成待複查清單（`data/freshness.json` 與 `data-refresh` 議題），網站上同步標示「官方頁面有更新，待複查」。
 - **每週與每月 1 日**：由人工或另外設定的排程工作依作業手冊複查清單上的資料、補上新一期權益，送出只含 `data/` 的合併請求。這一層不在 repo 的工作流程裡，沒有設定就不會發生。
 - **自動合併**：目標分支是 `main`、來自本 repo 分支、只改 `data/` 且檢查全過的合併請求，由 `data-pr.yml` 自動合併並重新部署；合併時鎖定檢查過的那個 commit（可用 repo 變數 `AUTO_MERGE_DATA=off` 改成人工審核）。
@@ -96,7 +96,7 @@ SPA=1 OUT_DIR=dist-spa node build.mjs && node tests/e2e-spa.mjs http://localhost
 每個平台的建置都是同一串：依當天日期合併資料 → 驗證 → 建置 → 檢查產物。
 
 - **Vercel**：匯入此 repo 即可，設定在 `vercel.json`（建置指令 `node scripts/merge-research.mjs && node scripts/validate-site-data.mjs && node build.mjs && node scripts/check-dist.mjs`，輸出 `dist`）。正式網址取自 Vercel 提供的正式網域。Hobby 方案僅限非商業用途。
-- **GitHub Pages**：Settings → Pages → Source 選「GitHub Actions」，`.github/workflows/pages.yml` 會在推送與每日排程時部署，正式網址與 repo 連結由工作流程傳入。
+- **GitHub Pages**（選用，預設停用）：Settings → Pages → Source 選「GitHub Actions」，再把 `.github/workflows/pages.yml` 開頭註解掉的 push 與 schedule 兩段打開，之後會在推送與每日排程時部署，正式網址與 repo 連結由工作流程傳入。
 - **Cloudflare Pages**：建置指令同 Vercel 那一串，輸出目錄 `dist`。正式網址預設取專案的 `pages.dev` 網域；綁自訂網域時請設定環境變數 `SITE_URL`。Cloudflare Pages 不讀 `vercel.json` 的回應標頭，內容安全政策由每頁的 meta 提供。
 
 部署到 Vercel 或 Cloudflare Pages 時，請在專案的環境變數設定 `REPO_URL`（這個 repo 的 https 網址），頁尾的「回報錯誤」與關於頁的「原始碼與資料」才會出現；fork 或搬到別的 repo 時也是改這個變數。

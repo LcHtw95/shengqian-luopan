@@ -1,11 +1,12 @@
-# 選用：若改用 GitHub Pages 代管，到 repo 的 Settings → Pages 把 Source 設為「GitHub Actions」即可。
-# 每天台灣時間 06:20 重新建置一次（在每日新鮮度檢查之後），過期優惠自動下架、「到期清單」與統計保持最新。
+# 選用：本站目前由 Vercel 代管，這個工作流程預設只能手動執行，不會自動部署。
+# 要改用 GitHub Pages 代管時：到 repo 的 Settings → Pages 把 Source 設為「GitHub Actions」，
+# 再把下面 on: 的 push 與 schedule 兩段取消註解（每天台灣時間 06:20 重新建置一次）。
 name: Deploy to GitHub Pages
 on:
-  push:
-    branches: [main]
-  schedule:
-    - cron: '20 22 * * *'
+  # push:
+  #   branches: [main]
+  # schedule:
+  #   - cron: '20 22 * * *'
   workflow_dispatch:
 # 預設只給讀取權限；發布需要的權限只開在 deploy 這個工作
 permissions:

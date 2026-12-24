@@ -59,4 +59,4 @@ jobs:
           gh pr ready "$PR" 2>/dev/null || true
           # --match-head-commit：檢查之後分支又有新的 commit 時不合併，等新 commit 的檢查跑完
           gh pr merge "$PR" --squash --delete-branch --match-head-commit "$HEAD_SHA"
-          gh workflow run pages.yml --ref main
+          # 合併後的重新部署由代管平台負責（Vercel 連接此 repo 後，推送到 main 會自動部署）
