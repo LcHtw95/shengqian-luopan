@@ -1359,6 +1359,44 @@ if (hasGeo) {
     ok('附近清單流程沒有錯誤', errs.filter((e) => !/net::ERR_FAILED|Failed to load resource/.test(e)).length === 0, errs.join('｜'));
     await ctx.close();
   });
+  // 整合時補的（地圖線查核 M-F13）：第一次展開附近清單的一列，約 1.5 秒後跳出的詢問不可以把剛展開的內容整個蓋住
+  for (const vp of [{ name: '390×844', size: MOBILE }, { name: '320×568', size: { width: 320, height: 568 } }, { name: '1280×800', size: DESKTOP }]) {
+    await scenario(`附近清單：詢問不蓋住剛展開的那一列 ${vp.name}`, async () => {
+      const { ctx, page, errs } = await fresh({ viewport: vp.size });
+      await ctx.route((url) => !url.href.startsWith(base), (r) => r.abort()); // 不連外（圖磚）
+      await page.goto(base + '/', { waitUntil: 'networkidle' });
+      await page.click('#n-demo');
+      await page.waitForSelector('#n-list .n-row-btn', { timeout: 15000 });
+      await page.waitForTimeout(600);
+      await settle(page);
+      // 把第二列捲到畫面下緣附近（通知區會出現的地方）再展開
+      await page.evaluate(() => { const b = document.querySelectorAll('#n-list .n-row-btn')[1]; b.id = 't-row'; window.scrollBy({ top: b.getBoundingClientRect().bottom - innerHeight + 40, behavior: 'instant' }); });
+      await settle(page);
+      await page.click('#t-row');
+      await waitAsk(page);
+      await page.waitForTimeout(600);
+      await settle(page);
+      const c = await coverOf(page, '#t-row');
+      const seen = await page.evaluate(() => {
+        const btn = document.querySelector('#t-row'), panel = document.getElementById(btn.getAttribute('aria-controls'));
+        const p = panel.getBoundingClientRect(), b = document.querySelector('#g-toast').getBoundingClientRect();
+        const head = document.querySelector('.site-header').getBoundingClientRect().bottom;
+        const overlapX = p.right > b.left + 1 && p.left < b.right - 1;
+        // 展開的內容在頁首以下、通知區以上（左右沒有重疊時算到視窗下緣）看得到多高
+        const visible = Math.min(p.bottom, overlapX ? b.top : innerHeight) - Math.max(p.top, head);
+        return { open: btn.getAttribute('aria-expanded') === 'true' && !panel.hidden, visible: Math.round(visible), need: Math.min(96, Math.round(p.height)), panel: [Math.round(p.top), Math.round(p.bottom)], gap: Math.round(btn.getBoundingClientRect().top - head) };
+      });
+      ok(`${vp.name} 附近清單：詢問出現後，剛展開的那一列按鈕沒被蓋住、仍在畫面內`, c && !c.covered && c.inView && seen.open, c);
+      // 畫面很小（320×568）時，頁首到通知區之間放不下「按鈕＋那一列的回饋摘要＋96px 的展開內容」：
+      // 這時的標準是已經捲到極限——按鈕貼著頁首（再捲就會把剛按的按鈕捲到頁首後面）
+      ok(`${vp.name} 附近清單：展開的內容在通知區上方至少看得到 96px（內容較短時是整塊）；放不下時那一列已經捲到貼著頁首`, seen.visible >= seen.need || (seen.gap >= 0 && seen.gap <= 16), { ...seen, toast: c && c.toast });
+      console.log(`INFO ${vp.name} 附近清單的詢問出現後：展開內容在通知區上方看得到 ${seen.visible}px，按鈕離頁首 ${seen.gap}px，通知區 ${c ? c.toast.join('–') : '?'}（佔畫面高 ${c ? c.pct : '?'}%）`);
+      ok(`${vp.name} 附近清單：回答之前 luopan.game 不存在`, (await rawGame(page)) === null);
+      ok(`${vp.name} 附近清單的詢問流程沒有錯誤`, errs.filter((e) => !/net::ERR_FAILED|Failed to load resource/.test(e)).length === 0, errs.join('｜'));
+      await snap(page, `nearby-ask-${vp.size.width}`);
+      await ctx.close();
+    });
+  }
 } else {
   await scenario('沒有店點資料', async () => {
     const { ctx, page } = await fresh();

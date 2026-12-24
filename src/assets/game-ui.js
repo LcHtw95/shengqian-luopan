@@ -243,7 +243,15 @@ function focusBack() {
  * 通知區剛出現時：使用者正在操作的元素（鍵盤焦點所在，或剛按下的按鈕、摘要、欄位）如果被它蓋住，把頁面往上捲到看得見。
  * 剛點開的條件（details）連同展開的內容一起算：通知區佔掉多少原本看得到的部分，就捲多少；但不把操作的元素捲到黏頂的頁首後面。
  * 只在「操作的元素本身」被蓋住時才動，所以重複呼叫不會一直捲。
+ * 例外是剛展開的一列（按鈕帶 aria-expanded="true" 與 aria-controls，例如附近清單的通路）：按鈕本身沒被蓋住、但它展開的內容
+ * 看得到的部分不到 PANEL_MIN 時也捲——那一列的內容就是使用者剛要看的東西。捲到按鈕貼著頁首為止，所以同樣不會一直捲。
  */
+const PANEL_MIN = 96;
+function expandedPanel(target) {
+  const btn = target.closest('[aria-expanded="true"][aria-controls]');
+  const panel = btn && document.getElementById(btn.getAttribute('aria-controls'));
+  return panel && !panel.hidden && panel.getClientRects().length ? panel : null;
+}
 function uncover() {
   const el = byId('g-toast');
   if (!el || el.hidden || !toast.kind) return;
@@ -256,8 +264,13 @@ function uncover() {
   const r = target.getBoundingClientRect();
   const b = el.getBoundingClientRect();
   if (!r.width || !r.height || r.height > innerHeight * 0.6) return; // 整個區塊拿到焦點（例如換頁後的主要內容）不算「正在操作」
-  if (!(r.bottom > b.top && r.top < b.bottom && r.right > b.left && r.left < b.right)) return;
-  const box = target.closest('details[open]');
+  const covered = r.bottom > b.top && r.top < b.bottom && r.right > b.left && r.left < b.right;
+  const panel = expandedPanel(target);
+  const pr = panel && panel.getBoundingClientRect();
+  // 展開的內容被蓋住：和通知區左右有重疊，而且通知區上緣以上看得到的部分不到 PANEL_MIN（內容本來就短的，以整塊看得到為準）
+  const panelCovered = !!pr && pr.right > b.left && pr.left < b.right && pr.bottom > b.top && b.top - pr.top < Math.min(PANEL_MIN, pr.height);
+  if (!covered && !panelCovered) return;
+  const box = target.closest('details[open]') || panel;
   const bottom = Math.min(box ? box.getBoundingClientRect().bottom : r.bottom, innerHeight);
   const header = document.querySelector('.site-header');
   const top = header && getComputedStyle(header).position === 'sticky' ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
