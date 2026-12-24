@@ -1,0 +1,598 @@
+type	id	lat	lon	name	name:zh	name:en	railway	station	network	operator	subway	light_rail	train	highspeed	usage	wikidata
+n	206218985	23.33156	121.31156	玉里	玉里	Yuli	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11572817
+n	246416407	24.98873	121.31378	桃園	桃園	Taoyuan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q7684362
+n	247059970	24.95332	121.22616	中壢	中壢	Zhongli	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q8070944
+n	253559357	25.02067	121.52821	台電大樓	台電大樓	Taipower Building	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q708952
+n	256249596	22.68757	120.30735	新左營	新左營	Xinzuoying	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q3242058
+n	257398161	22.99714	120.21332	臺南	臺南	Tainan	station	train	TRA	臺灣鐵路管理局			yes			Q699212
+n	257398220	22.93304	120.23170	保安	保安	Bao'an	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10887617
+n	257398238	22.87834	120.25411	大湖	大湖	Dahu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10936511
+n	257398374	22.79231	120.30047	岡山	岡山	Gangshan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11048834
+n	257398405	22.76110	120.31025	橋頭	橋頭	Qiaotou	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5119107
+n	257398442	22.72714	120.32413	楠梓	楠梓	Nanzi	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11119984
+n	261696269	22.66885	120.48613	屏東	屏東	Pingtung	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6129967
+n	263012008	24.15433	120.54218	大肚	大肚	Dadu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5208124
+n	263012105	24.08167	120.53821	彰化	彰化	Changhua	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5071979
+n	268936274	23.60081	120.45598	大林	大林	Dalin	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5211014
+n	268936504	23.71181	120.54116	斗六	斗六	Douliu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5302229
+n	268936583	23.89583	120.58049	社頭	社頭	Shetou	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q7495673
+n	269820830	25.13696	121.50317	新北投	新北投	Xinbeitou	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698837
+n	279154134	24.83913	121.00923	竹北	竹北	Zhubei	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11599006
+n	279159134	24.61625	120.78722	後龍	後龍	Houlong	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q3276301
+n	279159179	24.61191	120.75812	龍港	龍港	Longgang	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			
+n	279159254	24.56493	120.70795	白沙屯	白沙屯	Baishatun	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q4848681
+n	279159289	24.49175	120.67837	通霄	通霄	Tongxiao	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q7821146
+n	280074470	22.65597	120.42120	九曲堂	九曲堂	Jiuqutang	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10878889
+n	289124963	23.60603	121.38942	大富	大富	Dafu	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10934971
+n	289125172	23.66635	121.42116	光復	光復	Guangfu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10890339
+n	289125269	23.78243	121.45809	南平	南平	Nanping	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10907791
+n	289125315	23.84853	121.49598	豐田	豐田	Fengtian	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11634176
+n	289125343	23.86892	121.51081	壽豐	壽豐	Shoufeng	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10931696
+n	289125407	23.88267	121.52073	平和	平和	Pinghe	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11060765
+n	289125508	23.90782	121.52928	志學	志學	Zhixue	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11072226
+n	289126242	23.96782	121.58279	吉安	吉安	Ji'an	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10917089
+n	289127962	24.61573	121.82268	新馬	新馬	Xinma	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6127755
+n	289128542	24.69508	121.77523	中里	中里	Zhongli	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6128019
+n	289128984	24.78686	121.76290	四城	四城	Sicheng	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6128259
+n	289129958	24.90507	121.86875	龜山	龜山	Guishan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5614749
+n	289130410	24.96676	121.92252	大里	大里	Dali	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5210899
+n	289130514	24.97832	121.94542	石城	石城	Shicheng	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6127873
+n	289131166	25.03883	121.86697	雙溪	雙溪	Shuangxi	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6129642
+n	289131366	25.05852	121.85206	牡丹	牡丹	Mudan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6128234
+n	289131380	25.06610	121.82238	三貂嶺	三貂嶺	Sandiaoling	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6142514
+n	289131479	25.08702	121.82721	猴硐	猴硐	Houtong	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5916925
+n	289131555	25.10901	121.80656	瑞芳	瑞芳	Ruifang	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6140992
+n	289131594	25.10264	121.76182	四腳亭	四腳亭	Sijiaoting	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6127189
+n	289131632	25.10222	121.74073	暖暖	暖暖	Nuannuan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6127747
+n	289131843	25.09298	121.71386	七堵	七堵	Qidu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q3334919
+n	289131922	25.07791	121.66763	五堵	五堵	Wudu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10881654
+n	289281847	25.06283	121.64862	汐科	汐科	Xike	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11133472
+n	289281848	25.06742	121.66068	汐止	汐止	Xizhi	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11133466
+n	289339351	25.01569	121.94458	福隆	福隆	Fulong	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5508375
+n	289440203	24.84395	121.80897	頂埔	頂埔	Dingpu	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5278268
+n	289440210	24.70600	121.77421	二結	二結	Erjie	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5389627
+n	289440212	24.67798	121.77460	羅東	羅東	Luodong	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6132790
+n	289680442	23.71200	121.41884	萬榮	萬榮	Wanrong	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11620482
+n	289680443	23.58032	121.38027	富源	富源	Fuyuan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10954460
+n	289680444	23.49774	121.37657	瑞穗	瑞穗	Ruisui	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11573961
+n	289680445	23.42466	121.34524	三民	三民	Sanmin	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10866253
+n	290975873	24.30921	120.73311	后里	后里	Houli	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10917988
+n	290976119	24.48633	120.78601	銅鑼	銅鑼	Tongluo	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q7821119
+n	290976531	24.56923	120.82226	苗栗	苗栗	Miaoli	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11616129
+n	290976540	24.42057	120.77424	三義	三義	Sanyi	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q7420792
+n	290976642	23.85837	120.59157	田中	田中	Tianzhong	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q1305407
+n	290976647	23.67270	120.48110	斗南	斗南	Dounan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5302269
+n	343035293	24.54027	120.69550	新埔	新埔	Xinpu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q7524996
+n	373399546	24.96687	121.43627	永寧	永寧	Yongning	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q706986
+n	373399553	24.97318	121.44439	土城	土城	Tucheng	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q699183
+n	373400459	25.08219	121.56732	西湖	西湖	Xihu	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q699531
+n	402296986	25.12222	121.74210	三坑	三坑	Sankeng	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10865636
+n	402297001	25.13303	121.73923	基隆	基隆	Keelung	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6382832
+n	418760121	24.90280	121.04375	湖口	湖口	Hukou	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11563224
+n	418760215	24.86928	120.99653	新豐	新豐	Xinfeng	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11084353
+n	448090196	23.83453	120.70479	濁水	濁水	Zhuoshui	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11566107
+n	529468675	24.64569	120.80363	大山	大山	Dashan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5226582
+n	581949129	22.64046	120.39105	後庄	後庄	Houzhuang	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11070223
+n	581949162	22.63469	120.51430	麟洛	麟洛	Linluo	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11677378
+n	689295008	25.00548	121.55706	辛亥	辛亥	Xinhai	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698445
+n	689354512	24.99943	121.55814	萬芳醫院	萬芳醫院	Wanfang Hospital	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698008
+n	689418701	24.99861	121.56812	萬芳社區	萬芳社區	Wanfang Community	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698602
+n	689420115	24.99825	121.57318	木柵	木柵	Muzha	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698788
+n	689422202	24.99832	121.57945	動物園	動物園	Taipei Zoo	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698627
+n	689442955	25.01844	121.55891	麟光	麟光	Linguang	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698524
+n	765335733	25.02959	121.74849	嶺腳	嶺腳	Lingjiao	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11054790
+n	765335740	25.03451	121.76360	望古	望古	Wanggu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11092375
+n	765335750	25.04109	121.77525	十分	十分	Shifen	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10904536
+n	774940331	24.38803	120.78174	勝興	勝興	Shengxing	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6131986
+n	774940743	24.36151	120.77605	龍騰	龍騰	Longteng	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11172499
+n	819223893	23.43370	120.39963	水上	水上	Shuishang	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6143628
+n	879629959	23.99005	120.56057	大村	大村	Dacun	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5207826
+n	879629961	23.92819	120.57164	永靖	永靖	Yongjing	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q8055030
+n	879629978	23.73174	120.57980	石榴	石榴	Shiliu	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q7496657
+n	879629981	24.02499	120.53723	花壇	花壇	Huatan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5926321
+n	879629983	23.81329	120.61840	二水	二水	Ershui	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5395804
+n	879629984	24.11943	120.64877	大慶	大慶	Daqing	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5221839
+n	879629994	23.75977	120.61456	林內	林內	Linnei	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11105527
+n	945711003	22.46091	120.94202	瀧溪	瀧溪	Longxi	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11566339
+n	945711032	22.61896	121.00469	太麻里	太麻里	Taimali	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10941892
+n	945711079	22.36825	120.59529	枋寮	枋寮	Fangliao	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5433848
+n	945711089	22.36548	120.90065	大武	大武	Dawu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10936121
+n	945711105	22.53133	120.96750	金崙	金崙	Jinlun	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11647047
+n	945711111	22.30624	120.64361	內獅	內獅	Neishi	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10891354
+n	1021638102	22.33094	120.62498	加祿	加祿	Jialu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10900873
+n	1021638246	22.41383	120.54758	佳冬	佳冬	Jiadong	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10886976
+n	1021638300	22.61624	120.52651	西勢	西勢	Xishi	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11627297
+n	1021638434	22.43149	120.51503	林邊	林邊	Linbian	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q1033565
+n	1021638945	22.49187	120.51200	南州	南州	Nanzhou	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10907743
+n	1067352403	24.70535	121.18268	內灣	內灣	Neiwan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10891352
+n	1067352487	24.71728	121.15570	合興	合興	Hexing	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10916962
+n	1067352492	24.71523	121.16767	富貴(南河)	富貴	Fugui	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10954791
+n	1070479244	22.92388	120.28633	沙崙	沙崙	Shalun	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5946942
+n	1116599246	22.90718	120.27237	長榮大學	長榮大學	Chang Jung Christian University	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5071634
+n	1151264469	23.52562	120.55361	竹崎	竹崎	Zhuqi	station	train	阿里山森林鐵路	林業及自然保育署			yes			Q15916583
+n	1231943379	22.26723	120.65956	枋山	枋山	Fangshan	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q8085552
+n	1231943662	22.28087	120.71699	枋野	枋野	Fangye	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11105326
+n	1255618458	24.97256	121.25835	內壢	內壢	Neili	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10891260
+n	1256399260	24.98003	121.21644	興南	興南	Xingnan	station	subway	桃園機場捷運	桃園大眾捷運股份有限公司	yes					Q15942500
+n	1256418888	25.00174	121.20327	桃園體育園區	桃園體育園區	Taoyuan Sports Park	station	subway	桃園機場捷運	桃園大眾捷運股份有限公司	yes					Q11112227
+n	1256740763	25.02410	121.22109	領航	領航	Linghang	station	subway	桃園機場捷運	桃園大眾捷運股份有限公司	yes					Q15929852
+n	1256740812	25.01372	121.21414	高鐵桃園站	高鐵桃園站	Taoyuan HSR Station	station	subway	桃園機場捷運	桃園大眾捷運股份有限公司	yes					Q6146504
+n	1257929926	25.03649	121.21580	橫山	橫山	Hengshan	station	subway	桃園機場捷運	桃園大眾捷運股份有限公司	yes					Q11122236
+n	1263487518	24.91435	121.14651	楊梅	楊梅	Yangmei	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11118531
+n	1264707112	24.17370	120.67059	文心中清	文心中清	Wenxin Zhongqing (Tianjin Shopping District)	station	subway	臺中捷運綠線	臺中捷運	yes					Q11130230
+n	1273038428	25.03344	121.49993	萬華	萬華	Wanhua	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q7967935
+n	1320065245	25.00419	121.44476	浮洲	浮洲	Fuzhou	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11149442
+n	1362012027	24.68656	120.88075	竹南	竹南	Zhunan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11599009
+n	1374041041	24.73832	121.09490	竹東	竹東	Zhudong	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11599233
+n	1450781905	22.91239	121.13714	鹿野	鹿野	Luye	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11175142
+n	1464098386	22.86182	121.13799	山里	山里	Shanli	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11047395
+n	1464098684	23.17915	121.24845	富里	富里	Fuli	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10954864
+n	1493007672	25.05941	121.53316	行天宮	行天宮	Xingtian Temple	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q5948786
+n	1493007755	25.05201	121.53304	松江南京	松江南京	Songjiang Nanjing	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q6119107
+n	1543862084	24.80662	121.00341	千甲	千甲	Qianjia	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6403618
+n	1543862087	24.80863	120.98379	北新竹	北新竹	North Hsinchu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10903036
+n	1553495847	24.78809	121.02196	新莊	新莊	Xinzhuang	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11084237
+n	1599191166	23.30013	120.31646	中興車站		Zhongxing	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			
+n	1640068177	24.72037	121.11774	橫山	橫山	Hengshan	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11122244
+n	1642974419	23.27743	120.32252	柳營	柳營	Liuying	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11109981
+n	1666865098	25.04915	121.57816	松山	松山	Songshan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q7561635
+n	1681745146	25.07987	121.54744	大直	大直	Dazhi	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q699920
+n	1722826559	24.77759	121.05602	上員	上員	Shangyuan	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10867261
+n	1726116984	24.86090	121.55117	烏來	烏來	Wulai	station		烏來觀光台車	新竹林區管理處		yes				
+n	1726117679	24.84921	121.55177	瀑布	瀑布	Waterfall	station		烏來觀光台車	新竹林區管理處		yes				
+n	1741147815	22.66578	120.46482	六塊厝	六塊厝	Liukuaicuo	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10893191
+n	1741147816	24.52263	120.79143	南勢	南勢	Nanshi	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			
+n	1741147817	22.34560	120.87769	古莊號誌	古莊號誌	Guzhuang Signal	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10913541
+n	1741147820	22.51316	120.51484	崁頂	崁頂	Kanding	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11052506
+n	1741147823	23.63956	120.47096	石龜	石龜	Shigui	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q7496446
+n	1741147824	22.58658	120.53975	竹田	竹田	Zhutian	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11599388
+n	1741147827	24.65656	120.85823	談文	談文	Tanwen	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q7683956
+n	1741147829	22.45799	120.51115	鎮安	鎮安	Zhen'an	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11651164
+n	1793032914	23.81870	120.85327	水里	水里	Shuili	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11130728
+n	1793032917	23.83278	120.86633	車埕	車埕	Checheng	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11637260
+n	1793032918	23.82627	120.78496	集集	集集	Jiji	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11659344
+n	1793130419	23.83528	120.75004	龍泉	龍泉	Longquan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11180560
+n	1940469232	25.03384	121.52926	東門	東門	Dongmen	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q699205
+n	1945578205	25.05457	121.61722	南港展覽館	南港展覽館	Taipei Nangang Exhibition Center	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q699465
+n	2014766929	23.12632	121.21943	池上	池上	Chishang	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11135655
+n	2016804222	24.92249	121.05590	北湖	北湖	Beihu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q287684
+n	2078257658	22.90391	120.25263	中洲	中洲	Zhongzhou	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6127312
+n	2083320436	24.99033	121.52490	秀朗橋	秀朗橋	Xiulang Bridge	station	subway	新北捷運	新北捷運公司	yes					Q15912906
+n	2083320640	25.00818	121.48427	中原	中原	Zhongyuan	station	subway	新北捷運	新北捷運公司	yes					Q10872616
+n	2083320835	25.03990	121.46032	頭前庄	頭前庄	Touqianzhuang	station	subway	新北捷運	新北捷運公司	yes					Q5932132
+n	2083320848	25.06127	121.45981	新北產業園區	新北產業園區	New Taipei Industrial Park	station	subway	新北捷運	新北捷運公司	yes					Q11081532
+n	2181107954	23.48043	120.44213	嘉義	嘉義	Chiayi	station	train		阿里山林業鐵路及文化資產管理處			yes			
+n	2218584744	24.72040	121.13599	九讚頭	九讚頭	Jiuzantou	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10879012
+n	2347023682	24.11095	120.63434	九德	九德	Jiude	station	subway	臺中捷運綠線	臺中捷運	yes					Q10878852
+n	2368313064	23.51445	120.81394	沼平	沼平	Zhaoping	station	train	阿里山森林鐵路	林業及自然保育署			yes			Q11142826
+n	2368313598	23.50897	120.79014	二萬平	二萬平	Erwanping	station	train	阿里山森林鐵路	林業及自然保育署			yes			Q10880394
+n	2377637377	23.53740	120.57700	木屐寮	木屐寮	Mujiliao	station	train	阿里山森林鐵路	林業及自然保育署			yes			
+n	2377637378	23.53278	120.60267	樟腦寮	樟腦寮	Zhangnaoliao	station	train	阿里山森林鐵路	林業及自然保育署			yes			Q11121256
+n	2377741630	23.53145	120.64377	交力坪	交力坪	Jiaoliping	station	train	阿里山森林鐵路	林業及自然保育署			yes			Q10882933
+n	2377741631	23.54237	120.62005	梨園寮	梨園寮	Liyuanliao	station	train	阿里山森林鐵路	林業及自然保育署			yes			Q11115761
+n	2377741633	23.53852	120.60748	獨立山	獨立山	Dulishan	station	train	阿里山森林鐵路	林業及自然保育署			yes			Q15941993
+n	2381046034	23.52640	120.81613	十字分道	十字分道	Shizifendao	halt		阿里山森林鐵路	林業及自然保育署			yes			Q10904572
+n	2381046036	23.51018	120.82300	祝山	祝山	Zhushan	station	train	阿里山森林鐵路	林業及自然保育署			yes			Q15914084
+n	2381221953	23.51000	120.80434	阿里山	阿里山	Alishan	station	train	阿里山森林鐵路	林業及自然保育署			yes			Q11657986
+n	2381233201	23.49276	120.75399	十字路	十字路	Shizilu	station	train	阿里山森林鐵路	林業及自然保育署			yes			Q10904601
+n	2381259650	23.49869	120.73065	多林	多林	Duolin	station	train	阿里山森林鐵路	林業及自然保育署			yes			Q10932657
+n	2381259825	23.50534	120.69492	奮起湖	奮起湖	Fenqihu	station	train	阿里山森林鐵路	林業及自然保育署			yes			Q10942677
+n	2381273050	23.50435	120.65951	水社寮	水社寮	Shuisheliao	station	train	阿里山森林鐵路	林業及自然保育署			yes			Q11130399
+n	2387066709	24.93409	121.08282	富岡	富岡	Fugang	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11456931
+n	2410061384	25.04999	121.45997	幸福	幸福	Xingfu	station	subway	新北捷運	新北捷運公司	yes					Q11061523
+n	2437055060	24.98037	121.40839	南樹林	南樹林	South Shulin	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6764970
+n	2542659596	25.02181	121.90883	貢寮	貢寮	Gongliao	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5581753
+n	2653313335	22.92340	120.24052	仁德	仁德	Rende	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10883813
+n	2702429253	23.55523	120.43168	民雄	民雄	Minxiong	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6871236
+n	2730628408	23.32866	120.37378	烏樹林		Wushulin	station		臺糖	臺糖			yes			Q11567257
+n	2730669876	22.75303	120.31468	捷運橋頭糖廠站			station		糖鐵	台灣糖業公司			yes			
+n	2730669886	22.74304	120.32428	高雄花卉農園中心站			station		臺灣糖業	台灣糖業公司			yes			
+n	2738933736	23.47953	120.30089	蒜頭車站			station			台灣糖業鐵路						Q38593659
+n	2866559962	25.02613	121.46667	新埔民生	新埔民生	Xinpu Minsheng	station	subway	新北捷運	新北捷運公司	yes					Q11082033
+n	2866570655	25.01519	121.46459	板橋	板橋	Banqiao	station	subway	新北捷運	新北捷運公司	yes					Q698107
+n	2866571173	24.98447	121.52759	十四張	十四張	Shisizhang	station	subway	新北捷運	新北捷運公司	yes					Q10904547
+n	2866571176	24.99215	121.51617	景平	景平	Jingping	station	subway	新北捷運	新北捷運公司	yes					Q11090036
+n	2866590585	25.01453	121.47242	板新	板新	Banxin	station	subway	新北捷運	新北捷運公司	yes					Q11105013
+n	2955658619	24.93836	121.88981	大溪	大溪	Daxi	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6128121
+n	2971714589	25.08350	121.59419	內湖	內湖	Neihu	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q699449
+n	2973163775	25.04165	121.51618	台大醫院	台大醫院	NTU Hospital	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698114
+n	2981057346	24.74826	121.08337	榮華	榮華	Ronghua	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11120535
+n	3033882198	24.44873	121.77589	武塔	武塔	Wuta	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6129361
+n	3053061849	23.79848	120.64213	源泉	源泉	Yuanquan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11564198
+n	3074331175	25.13529	121.80296	八斗子	八斗子	Badouzi	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10892196
+n	3198282781	23.95935	120.56963	員林	員林	Yuanlin	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q1033560
+n	3263840809	25.04940	121.51033	北門	北門	Beimen	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q4881268
+n	3285338897	23.41319	120.38683	南靖	南靖	Nanjing	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6126758
+n	3285339077	23.47990	120.44158	嘉義	嘉義	Chiayi	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5095290
+n	3287145214	23.49984	120.44842	嘉北	嘉北	Jiabei	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6191422
+n	3292850280	24.16419	120.69995	太原	太原	Taiyuan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10941072
+n	3302457943	24.64174	120.86743	造橋	造橋	Zaoqiao	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q8066329
+n	3360896068	24.88364	121.84554	外澳	外澳	Wai'ao	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6129202
+n	3372916575	24.80140	120.97168	新竹	新竹	Hsinchu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11084074
+n	3399470977	24.34425	120.62729	大甲	大甲	Dajia	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5209876
+n	3408280607	24.30434	120.60268	臺中港	台中港	Taichung Port	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10914056
+n	3415457737	24.26353	120.56884	清水	清水	Qingshui	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q7267862
+n	3444470335	24.12023	120.57012	追分	追分	Zhuifen	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q8071222
+n	3449996899	24.10978	120.61425	新烏日	新烏日	Xinwuri	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q8044662
+n	3450848999	24.19753	120.54314	龍井	龍井	Longjing	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6674038
+n	3451894604	24.23713	120.55737	沙鹿	沙鹿	Shalu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q7487337
+n	3461854239	24.95807	121.53763	新店	新店	Xindian	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698202
+n	3494960745	25.03287	121.56976	象山	象山	Xiangshan	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q4276721
+n	3494960747	25.03313	121.55273	信義安和	信義安和	Xinyi Anhe	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q8044681
+n	3494960748	25.03333	121.54355	大安	大安	Daan	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698662
+n	3494960749	25.03356	121.53528	大安森林公園	大安森林公園	Daan Park	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q5207374
+n	3494960750	25.03370	121.51755	中正紀念堂	中正紀念堂	Chiang Kai-Shek Memorial Hall	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698013
+n	3495094870	25.04624	121.51747	台北車站	台北車站	Taipei main station	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q700588
+n	3495094871	25.05263	121.52039	中山	中山	Zhongshan	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698643
+n	3495094872	25.05763	121.52070	雙連	雙連	Shuanglian	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698805
+n	3495094873	25.06285	121.51940	民權西路	民權西路	Minquan W. Rd.	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698609
+n	3495094874	25.07142	121.52014	圓山	圓山	Yuanshan	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698623
+n	3495094875	25.08429	121.52498	劍潭	劍潭	Jiantan	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698433
+n	3495094876	25.09349	121.52625	士林	士林	Shilin	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698614
+n	3495094877	25.10300	121.52252	芝山	芝山	Zhishan	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698405
+n	3495094878	25.10986	121.51877	明德	明德	Mingde	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698438
+n	3495094879	25.11461	121.51552	石牌	石牌	Shipai	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698460
+n	3495094880	25.12090	121.50613	唭哩岸	唭哩岸	Qilian	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698794
+n	3495094881	25.12560	121.50114	奇岩	奇岩	Qiyan	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698680
+n	3495094882	25.13193	121.49859	北投	北投	Beitou	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698432
+n	3495094883	25.13749	121.48550	復興崗	復興崗	Fuxinggang	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698428
+n	3495094884	25.13095	121.47337	忠義	忠義	Zhongyi	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698655
+n	3495094885	25.12570	121.46714	關渡	關渡	Guandu	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698594
+n	3495094886	25.13697	121.45951	竹圍	竹圍	Zhuwei	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698441
+n	3495094887	25.15441	121.45883	紅樹林	紅樹林	Hongshulin	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698637
+n	3495094888	25.16778	121.44557	淡水	淡水	Tamsui	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698442
+n	3497302603	25.02382	121.55312	六張犁	六張犁	Liuzhangli	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698812
+n	3497302604	25.02610	121.54346	科技大樓	科技大樓	Technology Building	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698396
+n	3497302605	25.04154	121.54377	忠孝復興	忠孝復興	Zhongxiao Fuxing	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698042
+n	3497302606	25.05184	121.54397	南京復興	南京復興	Nanjing Fuxing	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698347
+n	3497302607	25.06069	121.54420	中山國中	中山國中	Zhongshan Junior High School	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698100
+n	3497302608	25.06309	121.55161	松山機場	松山機場	Songshan Airport	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q699690
+n	3497302610	25.08485	121.55565	劍南路	劍南路	Jiannan Road	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q699520
+n	3501186374	25.08007	121.57520	港墘	港墘	Gangqian	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q699932
+n	3501186375	25.07856	121.58494	文德	文德	Wende	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q699296
+n	3501186376	25.08376	121.60234	大湖公園	大湖公園	Dahu Park	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q699472
+n	3501186377	25.07264	121.60736	葫洲	葫洲	Huzhou	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q699944
+n	3501186378	25.06742	121.61161	東湖	東湖	Donghu	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q699938
+n	3501186379	25.05995	121.61590	南港軟體園區	南港軟體園區	Nangang Software Park	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q115445
+n	3501186380	25.05532	121.61790	南港展覽館	南港展覽館	Taipei Nangang Exhibition Center	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q699465
+n	3502209233	24.96739	121.54135	新店區公所	新店區公所	Xindian District Office	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698649
+n	3502209234	24.97502	121.54292	七張	七張	Qizhang	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698665
+n	3502209235	24.98293	121.54133	大坪林	大坪林	Dapinglin	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698684
+n	3509945102	25.06171	121.45894	新北產業園區	新北產業園區	New Taipei Industrial Park	station	subway	桃園機場捷運	桃園大眾捷運股份有限公司	yes					Q11081532
+n	3512275767	25.04113	121.56610	市政府	市政府	Taipei City Hall	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q697995
+n	3514971883	23.10212	121.17730	海端	海端	Haiduan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11151191
+n	3521771200	23.04562	121.16449	關山	關山	Guanshan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11655736
+n	3522133705	22.97997	121.15609	瑞和	瑞和	Ruihe	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11573869
+n	3522858415	22.95603	121.15921	瑞源	瑞源	Ruiyuan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11573921
+n	3530915061	24.99271	121.54071	景美	景美	Jingmei	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698670
+n	3530915062	25.00190	121.53902	萬隆	萬隆	Wanlong	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698450
+n	3530915063	25.01492	121.53426	公館	公館	Gongguan	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q708397
+n	3560261986	24.80713	121.03941	六家	六家	Liujia	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10893234
+n	3578751641	25.04476	121.52342	善導寺	善導寺	Shandao Temple	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698356
+n	3627048344	22.63412	120.34274	正義	正義	Zhengyi	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11123531
+n	3627058780	22.63870	120.31510	民族	民族	Minzu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11129131
+n	3639530940	24.99752	121.45236	亞東醫院	亞東醫院	Far Eastern Hospital	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q699455
+n	3639530941	25.05209	121.60719	南港	南港	Nangang	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698337
+n	3639530942	25.04134	121.55739	國父紀念館	國父紀念館	Sun Yat-Sen Memorial Hall	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698382
+n	3639530943	25.00877	121.45928	府中	府中	Fuzhong	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q699469
+n	3639530944	25.04474	121.58232	後山埤	後山埤	Houshanpi	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698675
+n	3639530945	25.04151	121.54948	忠孝敦化	忠孝敦化	Zhongxiao Dunhua	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698589
+n	3639530946	25.02346	121.46831	新埔	新埔	Xinpu	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698222
+n	3639530947	25.05049	121.59332	昆陽	昆陽	Kunyang	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698774
+n	3639530948	25.01450	121.46299	板橋	板橋	Banqiao	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698107
+n	3639530949	25.04088	121.57570	永春	永春	Yongchun	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698799
+n	3639530950	25.03042	121.47278	江子翠	江子翠	Jiangzicui	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698763
+n	3639530951	24.98532	121.44879	海山	海山	Haishan	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q699223
+n	3639530979	25.04271	121.50861	西門	西門	Ximen	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698004
+n	3639530980	24.95973	121.41948	頂埔	頂埔	Dingpu	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q5278266
+n	3639530981	25.03528	121.49958	龍山寺	龍山寺	Longshan Temple	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698620
+n	3666872309	24.63682	121.79207	冬山	冬山	Dongshan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5296022
+n	3675776497	24.33122	120.74178	泰安	泰安	Tai'an	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q7675716
+n	3727909709	24.44349	120.65121	苑裡	苑裡	Yuanli	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q8060072
+n	3738855069	23.87415	120.57519	彰化	彰化	Changhua	station	train	台灣高鐵	台灣高速鐵路股份有限公司			yes			Q2790448
+n	3779252951	25.06318	121.50055	台北橋	台北橋	Taipei Bridge	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q6119508
+n	3799089099	25.04793	121.51700	臺北	臺北	Taipei	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q700588
+n	3800658231	24.97177	121.53060	小碧潭	小碧潭	Xiaobitan	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698569
+n	3800717745	25.00241	121.51090	永安市場	永安市場	Yongan Market	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698841
+n	3810777515	22.76447	121.09331	康樂	康樂	Kangle	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11063920
+n	3812564387	25.07681	121.48638	三和國中	三和國中	Sanhe Junior High School	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q6119212
+n	3812564388	25.08550	121.47330	三民高中	三民高中	Sanmin Senior High School	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q699678
+n	3812564389	25.05598	121.48538	三重	三重	Sanchong	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q5931423
+n	3812564390	25.07000	121.49730	三重國小	三重國小	Sanchong Elementary School	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q699700
+n	3812564391	25.06267	121.52660	中山國小	中山國小	Zhongshan Elementary School	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q5933196
+n	3812564392	25.02893	121.42266	丹鳳	丹鳳	Danfeng	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q5215920
+n	3812564393	25.04643	121.47168	先嗇宮	先嗇宮	Xianse Temple	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q6119064
+n	3812564394	25.05143	121.56431	南京三民	南京三民	Nanjing Sanmin	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q6963682
+n	3812564395	24.99003	121.50885	南勢角	南勢角	Nanshijiao	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698630
+n	3812564396	25.02672	121.52272	古亭	古亭	Guting	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698599
+n	3812564397	25.05169	121.55150	台北小巨蛋	台北小巨蛋	Taipei Arena	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q7676270
+n	3812564398	25.06320	121.51269	大橋頭	大橋頭	Daqiaotou	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q699528
+n	3812564399	25.03590	121.51081	小南門	小南門	Xiaonanmen	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698767
+n	3812564400	25.08034	121.48023	徐匯中學	徐匯中學	St. Ignatius High School	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q5933691
+n	3812564401	25.04229	121.53284	忠孝新生	忠孝新生	Zhongxiao Xinsheng	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698343
+n	3812564402	25.03633	121.45336	新莊	新莊	Xinzhuang	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q5932107
+n	3812564403	24.99379	121.50505	景安	景安	Jingan	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698216
+n	3812564404	25.05007	121.57747	松山	松山	Songshan	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q131625278
+n	3812564422	25.06027	121.49211	菜寮	菜寮	Cailiao	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q5017543
+n	3812564423	25.09128	121.46510	蘆洲	蘆洲	Luzhou	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q699706
+n	3812564424	25.03272	121.43527	輔大	輔大	Fu Jen University	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q5506841
+n	3812564425	25.02208	121.41190	迴龍	迴龍	Huilong	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q5935068
+n	3812564426	25.01360	121.51547	頂溪	頂溪	Dingxi	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q698455
+n	3812564427	25.03950	121.46139	頭前庄	頭前庄	Touqianzhuang	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes					Q5932132
+n	3833813273	24.11210	120.61594	台中	台中	Taichung	station	train	台灣高鐵	台灣高速鐵路股份有限公司			yes			Q6142478
+n	3833813274	24.10891	120.62241	烏日	烏日	Wuri	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q8039297
+n	3870631861	23.73652	120.41616	雲林	雲林	Yunlin	station	train	台灣高鐵	台灣高速鐵路股份有限公司			yes			Q84032
+n	3870833272	24.60556	120.82568	苗栗	苗栗	Miaoli	station	train	台灣高鐵	台灣高速鐵路股份有限公司			yes			Q891815
+n	3931764481	23.22598	121.27826	東竹	東竹	Dongzhu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11103927
+n	3931764482	23.27243	121.30400	東里	東里	Dongli	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11104078
+n	3933501987	25.04755	121.51705	台北	台北	Taipei	station	train	台灣高鐵	台灣高速鐵路股份有限公司			yes			Q700588
+n	3933501988	22.68724	120.30767	左營	左營	Zuoying	station	train	台灣高鐵	台灣高速鐵路股份有限公司			yes			Q46606019
+n	3933501989	24.80830	121.04021	新竹	新竹	Hsinchu	station	train	台灣高鐵	台灣高速鐵路股份有限公司			yes			Q6148073
+n	3933530679	22.92467	120.28642	台南	台南	Tainan	station	train	台灣高鐵	台灣高速鐵路股份有限公司			yes			Q700372
+n	3933530680	23.45924	120.32379	嘉義	嘉義	Chiayi	station	train	台灣高鐵	台灣高速鐵路股份有限公司			yes			Q6141052
+n	3933530681	25.01371	121.46426	板橋	板橋	Banqiao	station	train	台灣高鐵	台灣高速鐵路股份有限公司			yes			Q698107
+n	3949466802	24.29785	121.75470	和平	和平	Heping	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5731922
+n	3949466803	24.12805	121.64070	新城 (太魯閣)	新城（太魯閣）	Xincheng (Taroko)	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q7521970
+n	3949466804	24.56839	121.84456	永樂	永樂	Yongle	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6129714
+n	3949466805	24.33380	121.76813	漢本	漢本	Hanben	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5646971
+n	3951206307	24.03275	121.60135	北埔	北埔	Beipu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q4881363
+n	3951206308	24.46308	121.80134	南澳	南澳	Nan'ao	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6130573
+n	3951206309	24.24158	121.71246	和仁	和仁	Heren	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5738173
+n	3951206310	24.17173	121.65569	崇德	崇德	Chongde	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5104631
+n	3951206311	24.09039	121.61061	景美	景美	Jingmei	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6128449
+n	3951206312	24.51778	121.83071	東澳	東澳	Dong'ao	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5295696
+n	3951206313	24.60825	121.82815	蘇澳新	蘇澳新	Su'aoxin	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q7630300
+n	3951752488	25.02398	121.72387	菁桐	菁桐	Jingtong	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11619093
+n	3984191719	25.10850	121.72901	八堵	八堵	Badu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q4841161
+n	3984191720	25.07817	121.69477	百福	百福	Baifu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11580837
+n	4014822910	25.15544	121.45891	紅樹林	紅樹林	Hongshulin	station	light_rail	新北捷運	新北捷運公司		yes				Q698637
+n	4014856069	25.19116	121.42628	臺北海洋大學	臺北海洋大學	Taipei University of Marine Technology	station	light_rail	新北捷運	新北捷運公司		yes				Q86730088
+n	4032983974	24.59518	121.85145	蘇澳	蘇澳	Su'ao	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6137789
+n	4036939241	24.72308	120.87174	崎頂	崎頂	Qiding	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11053248
+n	4060936357	24.82680	121.77549	礁溪	礁溪	Jiaoxi	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6129433
+n	4066090282	24.85905	121.82229	頭城	頭城	Toucheng	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6129154
+n	4127577205	23.50426	120.53153	鹿滿(鹿麻產)	鹿滿(鹿麻產)	Lumachan	station	train	阿里山森林鐵路	阿里山林業鐵路及文化資產管理處			yes			Q11175159
+n	4131992947	25.04986	121.79748	大華	大華	Dahua	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10937809
+n	4206985729	23.51715	120.82003	對高岳	對高岳	Duigaoyue	station	train					yes			Q10957615
+n	4268315018	24.93109	121.06756	新富	新富	Xinfu	halt	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q22097592
+n	4275358087	25.05327	121.60730	南港	南港	Nangang	station	train	台灣高鐵	台灣高速鐵路股份有限公司			yes			Q698337
+n	4275358088	25.05287	121.60726	南港	南港	Nangang	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q698337
+n	4329493559	24.76292	120.91407	香山	香山	Xiangshan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11667249
+n	4393738595	24.37783	120.65440	日南	日南	Rinan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q1305543
+n	4398958249	24.23460	120.71063	栗林	栗林	Lilin	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q15936385
+n	4399070164	24.17987	120.70195	松竹	松竹	Songzhu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11104851
+n	4399071720	24.19526	120.70394	頭家厝	頭家厝	Toujiacuo	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q15938419
+n	4399076119	24.14933	120.69780	精武	精武	Jingwu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q15941696
+n	4399387313	24.12881	120.66669	五權	五權	Wuquan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10881935
+n	4420612322	24.91961	121.18353	埔心	埔心	Puxin	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10930149
+n	4428051659	24.16778	120.65389	文心櫻花	文心櫻花	Wenxin Yinghua	station	subway	臺中捷運綠線	臺中捷運	yes					Q11122515
+n	4428067702	24.17150	120.66065	文華高中	文華高中	Wenhua Senior High School	station	subway	臺中捷運綠線	臺中捷運	yes					Q11080157
+n	4428739725	24.18888	120.70878	北屯總站	北屯總站	Beitun Main Station	station	subway	臺中捷運綠線	臺中捷運	yes					Q4881495
+n	4447087998	23.80259	121.46202	林榮新光	林榮新光	Linrong Shin Kong	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11106417
+n	4449243884	24.21250	120.70586	潭子	潭子	Tanzi	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q7684193
+n	4449245395	24.13707	120.68687	臺中	臺中	Taichung	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q7675922
+n	4449245396	24.25454	120.72368	豐原	豐原	Fengyuan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5443454
+n	4450092074	25.08081	121.28478	山鼻	山鼻	Shanbi	station	subway	桃園機場捷運	桃園大眾捷運股份有限公司	yes					Q11047860
+n	4450762389	24.78723	120.92822	三姓橋	三姓橋	Sanxingqiao	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10907959
+n	4456093778	25.06578	121.36144	林口	林口	Linkou	station	subway	桃園捷運	桃園大眾捷運股份有限公司	yes					Q11105605
+n	4498833449	25.03747	121.58231	廣慈/奉天宮	廣慈/奉天宮	Guangci/Fengtian Temple Station	station	subway		台北捷運	yes					Q8070949
+n	4571424110	24.99340	121.50571	景安	景安	Jingan	station	subway	新北捷運	新北捷運公司	yes					
+n	4573386309	23.06822	120.28972	新市	新市	Xinshi	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q1193789
+n	4573389959	23.03856	120.25344	永康	永康	Yongkang	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11132029
+n	4573389962	23.01938	120.22429	大橋	大橋	Daqiao	station	train	TRA	臺灣鐵路管理局			yes			Q10936080
+n	4573410386	23.10724	120.30197	南科	南科	Nanke	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10908806
+n	4573421581	23.13304	120.30662	善化	善化	Shanhua	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10923429
+n	4573433819	23.17279	120.32132	拔林	拔林	Balin	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11077256
+n	4573481121	23.30640	120.32334	新營	新營	Xinying	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q24786
+n	4573481127	23.19275	120.31949	隆田	隆田	Longtian	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11658889
+n	4573481162	23.24260	120.32113	林鳳營	林鳳營	Linfengying	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11107238
+n	4573485149	23.36615	120.36035	後壁	後壁	Houbi	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11070214
+n	4576225717	22.59951	120.31975	凱旋瑞田	凱旋瑞田	Kaisyuan Rueitian	station	light_rail	高雄捷運	高雄捷運股份有限公司		yes				Q15928257
+n	4576225718	22.60458	120.32461	籬仔內	籬仔內	Lizihnei	station	light_rail	高雄捷運	高雄捷運公司		yes				Q10863929
+n	4576225719	22.59550	120.31539	前鎮之星	前鎮之星	Cianjhen Star	station	light_rail	高雄捷運	高雄捷運公司		yes				Q10875194
+n	4579273014	22.60569	120.30080	軟體園區	軟體園區	Software Technology Park	station	light_rail	高雄捷運	高雄捷運公司		yes				Q15928184
+n	4579273015	22.59362	120.31054	凱旋中華	凱旋中華	Kaisyuan Jhonghua	station	light_rail	高雄捷運	高雄捷運公司		yes				Q10876033
+n	4579273016	22.61010	120.29801	高雄展覽館	高雄展覽館	Kaohsiung Exhibition Center	station	light_rail	高雄捷運	高雄捷運公司		yes				Q11081115
+n	4579273017	22.60090	120.30264	經貿園區	經貿園區	Commerce and Trade Park	station	light_rail	高雄捷運	高雄捷運公司		yes				Q11123328
+n	4579273018	22.59501	120.30491	夢時代	夢時代	Dream Mall	station	light_rail	高雄捷運	高雄捷運公司		yes				Q10933315
+n	4579346758	22.57012	120.34163	高雄國際機場	高雄國際機場	Kaohsiung International Airport	station	subway	高雄捷運	高雄捷運公司	yes					Q11673235
+n	4579346759	22.58055	120.32877	草衙	草衙	Caoya	station	subway	高雄捷運	高雄捷運公司	yes					Q5034397
+n	4579346760	22.56451	120.35388	小港	小港	Siaogang	station	subway	高雄捷運	高雄捷運公司	yes					Q7506833
+n	4579352784	22.59702	120.31511	凱旋	凱旋	Kaisyuan	station	subway	高雄捷運	高雄捷運股份有限公司	yes					Q6125756
+n	4579352785	22.58841	120.32174	前鎮高中	前鎮高中	Cianjhen Senior High School	station	subway	高雄捷運	高雄捷運公司	yes					Q5119086
+n	4579353571	22.60618	120.30788	獅甲	獅甲	Shihjia	station	subway	高雄捷運	高雄捷運公司	yes					Q5977599
+n	4579363124	22.61415	120.30442	三多商圈	三多商圈	Sanduo Shopping District	station	subway	高雄捷運	高雄捷運股份有限公司	yes					Q6126437
+n	4579367648	22.62487	120.30112	中央公園	中央公園	Central Park	station	subway	高雄捷運	高雄捷運公司	yes		yes			Q700763
+n	4580663523	22.62137	120.27480	哈瑪星	哈瑪星	Hamasen	station	subway	高雄捷運	高雄捷運公司	yes					Q6124768
+n	4580663524	22.65712	120.30308	凹子底	凹子底	Aozihdi	station	subway	高雄捷運	高雄捷運股份有限公司	yes					Q4778843
+n	4580663525	22.62416	120.28408	鹽埕埔	鹽埕埔	Yanchengpu	station	subway	高雄捷運	高雄捷運公司	yes					Q6125625
+n	4580663526	22.63139	120.30186	美麗島	美麗島	Formosa Boulevard	station	subway	高雄捷運	高雄捷運公司	yes					Q5470226
+n	4580663527	22.64774	120.30322	後驛	後驛	Houyi	station	subway	高雄捷運	高雄捷運股份有限公司	yes					Q5972184
+n	4580663528	22.62897	120.29463	前金	前金	Cianjin	station	subway	高雄捷運	高雄捷運公司	yes					Q5123136
+n	4580663529	22.67646	120.30634	生態園區	生態園區	Ecological District	station	subway	高雄捷運	高雄捷運股份有限公司	yes					Q5333214
+n	4580663530	22.66562	120.30326	巨蛋	巨蛋	Kaohsiung Arena	station	subway	高雄捷運	高雄捷運股份有限公司	yes					Q5976604
+n	4580663531	22.68817	120.30902	左營	左營	Zuoying	station	subway	高雄捷運	高雄捷運公司	yes					Q46606019
+n	4580663532	22.63934	120.30265	高雄車站	高雄車站	Kaohsiung Main Station	station	subway	高雄捷運	高雄捷運公司	yes		yes			Q709900
+n	4580827632	22.70175	120.30251	世運	世運	World Games	station	subway	高雄捷運	高雄捷運公司	yes					Q8035766
+n	4580834623	22.70875	120.30231	油廠國小	油廠國小	Oil Refinery Elementary School	station	subway	高雄捷運	高雄捷運公司	yes					Q5977628
+n	4580837515	22.71871	120.30717	楠梓科技園區	楠梓科技園區	Nanzih Technology Industrial Park	station	subway	高雄捷運	高雄捷運公司	yes					Q5976522
+n	4580840208	22.72961	120.32093	都會公園	都會公園	Metropolitan Park	station	subway	高雄捷運	高雄捷運公司	yes					Q5976856
+n	4580845736	22.72235	120.31625	後勁	後勁	Houjing	station	subway	高雄捷運	高雄捷運公司	yes					Q5913054
+n	4580850452	22.74441	120.31772	青埔	青埔	Cingpu	station	subway	高雄捷運	高雄捷運公司	yes					Q5120916
+n	4580876598	22.75356	120.31455	橋頭糖廠	橋頭糖廠	Ciaotou Sugar Refinery	station	subway	高雄捷運	高雄捷運公司	yes					Q5119106
+n	4580928832	22.76093	120.31069	橋頭火車站	橋頭火車站	Ciaotou Station	station	subway	高雄捷運	高雄捷運公司	yes					Q5119107
+n	4580928833	22.78075	120.30173	岡山高醫	岡山高醫	Kaohsiung Medical University Gangshan Hospital	station	subway	高雄捷運	高雄捷運公司	yes					Q5521209
+n	4581486083	22.63073	120.31145	信義國小	信義國小	Sinyi Elementary School	station	subway	高雄捷運	高雄捷運公司	yes					Q6126157
+n	4581486084	22.63027	120.31762	文化中心	文化中心	Cultural Center	station	subway	高雄捷運	高雄捷運公司	yes					Q5193202
+n	4581491487	22.62947	120.32765	五塊厝	五塊厝	Wukuaicuo	station	subway	高雄捷運	高雄捷運股份有限公司	yes					Q269223
+n	4581492319	22.62725	120.33464	苓雅運動園區	苓雅運動園區	Lingya Sports Park	station	subway	高雄捷運	高雄捷運公司	yes					Q5972166
+n	4581495519	22.62519	120.34080	衛武營	衛武營	Weiwuying	station	subway	高雄捷運	高雄捷運公司	yes					Q5972414
+n	4581502018	22.62536	120.34805	鳳山西站	鳳山西站	Fongshan West	station	subway	高雄捷運	高雄捷運公司	yes					Q5465037
+n	4581503591	22.62599	120.35521	鳳山	鳳山	Fongshan	station	subway	高雄捷運	高雄捷運公司	yes					Q5465038
+n	4582336214	22.62519	120.36336	大東	大東	Dadong	station	subway	高雄捷運	高雄捷運股份有限公司	yes					Q378252
+n	4582339822	22.62463	120.37183	鳳山國中	鳳山國中	Fongshan Junior High School	station	subway	高雄捷運	高雄捷運公司	yes					Q5465036
+n	4639688385	24.17219	120.68499	文心崇德	文心崇德	Wenxin Chongde	station	subway	臺中捷運綠線	臺中捷運	yes					Q11079856
+n	4653215487	24.95858	121.21937	老街溪	老街溪	Laojie River	station	subway	桃園機場捷運	桃園大眾捷運股份有限公司	yes					Q11132684
+n	4653215488	25.05326	121.43955	泰山	泰山	Taishan	station	subway	桃園機場捷運	桃園大眾捷運股份有限公司	yes					Q11145005
+n	4653351589	25.05581	121.21065	大園	大園	Dayuan	station	subway	桃園機場捷運	桃園大眾捷運股份有限公司	yes					Q10934358
+n	4653351592	25.04870	121.51434	台北車站	台北車站	Taipei main station	station	subway	桃園捷運	桃園大眾捷運股份有限公司	yes					Q18119044
+n	4653351593	25.05466	121.48281	三重	三重	Sanchong	station	subway	桃園捷運	桃園大眾捷運股份有限公司	yes					Q5931423
+n	4653351597	25.05921	121.44579	新莊副都心	新莊副都心	Xinzhuang Fuduxin	station	subway	桃園機場捷運	桃園大眾捷運股份有限公司	yes					Q8044700
+n	4653351598	25.03335	121.42296	泰山貴和	泰山貴和	Taishan Guihe	station	subway	桃園機場捷運	桃園大眾捷運股份有限公司	yes					Q11145037
+n	4653351599	24.96717	121.22080	環北	環北	Huanbei	station	subway	桃園機場捷運	桃園大眾捷運股份有限公司	yes					Q15914183
+n	4653352235	25.06918	121.22063	機場旅館	機場旅館	Airport Hotel	station	subway	桃園機場捷運	桃園大眾捷運股份有限公司	yes		yes			Q11122120
+n	4653352237	25.07723	121.23226	機場第二航廈	機場第二航廈	Airport Terminal 2	station	subway	桃園機場捷運	桃園大眾捷運股份有限公司	yes					Q11122132
+n	4653352238	25.08050	121.23840	機場第一航廈	機場第一航廈	Airport Terminal 1	station	subway	桃園機場捷運	桃園大眾捷運股份有限公司	yes					Q11122129
+n	4653352239	25.08649	121.26636	坑口	坑口	Kengkou	station	subway	桃園機場捷運	桃園大眾捷運股份有限公司	yes					Q10928605
+n	4653352241	25.06047	121.37080	長庚醫院	長庚醫院	Chang Gung Memorial Hospital	station	subway	桃園機場捷運	桃園大眾捷運股份有限公司	yes					Q15941714
+n	4653352242	25.04133	121.38541	體育大學	體育大學	National Taiwan Sport University	station	subway	桃園機場捷運	桃園大眾捷運股份有限公司	yes					Q15933073
+n	4678587258	24.11438	120.63991	九張犁	九張犁	Jiuzhangli	station	subway	臺中捷運綠線	臺中捷運	yes					Q10878849
+n	4732262582	25.01381	121.46413	板橋	板橋	Banqiao	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q698107
+n	4801892825	22.61159	120.29340	旅運中心	旅運中心	Cruise Terminal	station	light_rail	高雄捷運	高雄捷運公司		yes				Q18112053
+n	4802842931	24.99135	121.42441	樹林	樹林	Shulin	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11121784
+n	4802842932	24.97269	121.39259	山佳	山佳	Shanjia	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11466294
+n	4802842933	24.95455	121.35516	鶯歌	鶯歌	Yingge	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q8053709
+n	4804112949	22.61927	120.28943	真愛碼頭	真愛碼頭	Love Pier	station	light_rail	高雄捷運	高雄捷運公司		yes				Q11151471
+n	4804112980	22.61673	120.29318	光榮碼頭	光榮碼頭	Glory Pier	station	light_rail	高雄捷運	高雄捷運公司		yes				Q18654299
+n	4934237745	22.62159	120.27583	哈瑪星	哈瑪星	Hamasen	station	light_rail	高雄捷運	高雄捷運公司		yes				Q10922186
+n	4934237746	22.62046	120.27990	駁二蓬萊	駁二蓬萊	Penglai Pier-2	station	light_rail	高雄捷運	高雄捷運公司		yes				Q18118774
+n	4934237755	22.61852	120.28417	駁二大義	駁二大義	Dayi Pier-2	station	light_rail	高雄捷運	高雄捷運公司		yes				Q15941556
+n	4990733837	24.96677	121.32987	鶯桃福德	鶯桃福德	Yingtao Fude	station	subway	新北捷運	新北捷運公司	yes					Q106005520
+n	4990733838	24.96076	121.33450	永吉公園	永吉公園	Yongji Park	station	subway	新北捷運	新北捷運公司	yes					Q109345988
+n	4990733839	24.95466	121.34245	國華	國華	Guohua	station		新北捷運	新北捷運公司	yes					Q109347614
+n	4990733840	24.95257	121.34952	陶瓷老街	陶瓷老街	Ceramics Old Street	station	subway	新北捷運	新北捷運公司	yes					Q97352145
+n	4990733841	24.95320	121.35647	鶯歌車站	鶯歌車站	Yingge Station	station	subway	新北捷運	新北捷運公司	yes					Q139378892
+n	4990733842	24.93899	121.36712	臺北大學	臺北大學	National Taipei University	station	subway	新北捷運	新北捷運公司	yes					Q97352282
+n	4990733844	24.93987	121.38467	龍埔	龍埔	Longpu	station	subway	新北捷運	新北捷運公司	yes					Q109345987
+n	4990733845	24.93747	121.39125	橫溪	橫溪	Hengxi	station	subway	新北捷運	新北捷運公司	yes					Q11122286
+n	4990733848	24.94418	121.40260	長壽山	長壽山	Changshoushan	station	subway	新北捷運	新北捷運公司	yes					Q97352284
+n	4990733849	24.95343	121.41211	媽祖田	媽祖田	Mazutian	station	subway	新北捷運	新北捷運公司	yes					Q97352281
+n	4990733850	24.95957	121.41938	頂埔	頂埔	Dingpu	station	subway	新北捷運	新北捷運公司	yes					Q5278266
+n	5014093061	23.74629	121.44671	鳳林	鳳林	Fenglin	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11173798
+n	5071899732	22.54998	120.53606	潮州	潮州	Chaozhou	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11565699
+n	5154875300	22.39894	120.57232	東海	東海	Donghai	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q1033572
+n	5248950676	25.13740	121.80005	海科館	海科館	Haikeguan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11151190
+n	5444300911	25.00460	121.49025	橋和	橋和	Qiaohe	station	subway	新北捷運	新北捷運公司	yes					Q11121883
+n	5444300912	25.00232	121.49585	中和	中和	Zhonghe	station	subway	新北捷運	新北捷運公司	yes					Q15908518
+n	5517685906	23.70411	120.43656	虎尾	虎尾		station						yes			Q16929316
+n	5528191582	24.11007	120.61400	高鐵臺中站	高鐵臺中站	HSR Taichung Station	station	subway	臺中捷運	臺中捷運公司	yes					Q28059525
+n	5528502177	22.64198	120.28093	鼓山	鼓山	Gushan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11179996
+n	5542215183	24.11434	120.59056	成功	成功	Chenggong	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5091347
+n	5622257947	22.63923	120.29392	三塊厝	三塊厝	Sankuaicuo	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10865674
+n	5622257948	22.65199	120.28155	美術館	美術館	Fine Art Museum	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q15908624
+n	5622257949	22.66588	120.28698	內惟	內惟	Neiwei	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q10891285
+n	5641335316	23.46049	120.32274	五分車高鐵站		Sugar Train High Speed Rail Station	station		台灣糖業鐵路	台灣糖業股份有限公司						
+n	5658284323	24.75456	121.75831	宜蘭	宜蘭	Yilan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q6138191
+n	5659925908	23.99264	121.60095	花蓮	花蓮	Hualien	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11615659
+n	5695400434	22.79346	121.12243	臺東	臺東	Taitung	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q7676507
+n	5700276131	23.99421	121.63577	花蓮港	花蓮港	Hualien Port	station	train					yes			Q11074887
+n	5729145255	22.71017	121.06066	知本	知本	Zhiben	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q8376964
+n	5730723095	24.14543	120.64672	文心森林公園	文心森林公園	Wenxin Forest Park	station	subway	臺中捷運綠線	臺中捷運	yes					Q10927514
+n	5730723096	24.16210	120.64923	市政府	市政府	Taichung City Hall	station	subway	臺中捷運綠線	臺中捷運	yes					Q11059478
+n	5730723098	24.18233	120.70731	舊社	舊社	Jiushe	station	subway	臺中捷運綠線	臺中捷運	yes					Q6203436
+n	5730723106	24.10888	120.62487	烏日	烏日	Wuri	station	subway	臺中捷運綠線	臺中捷運	yes					Q18654434
+n	5730724422	24.11906	120.64750	大慶	大慶	Daqing (Chungshan Medical University)	station	subway	臺中捷運綠線	臺中捷運	yes					Q18652354
+n	5730724445	24.13236	120.64644	豐樂公園	豐樂公園	Feng-le Park	station	subway	臺中捷運綠線	臺中捷運	yes					Q11175851
+n	5730724451	24.14055	120.64669	南屯	南屯	Nantun (Wuquan West Wenxin)	station	subway	臺中捷運綠線	臺中捷運	yes					Q10907510
+n	5730724512	24.17126	120.69325	四維國小	四維國小	Sihwei Elementary School	station	subway	臺中捷運綠線	臺中捷運	yes					Q10880045
+n	5731645678	24.18073	120.70140	松竹	松竹	Songzhu	station	subway	臺中捷運綠線	臺中捷運	yes					Q18653920
+n	5731893016	22.79260	120.29906	岡山車站	岡山車站	Gangshan Station	station	subway		高雄捷運公司	yes					
+n	5792157308	22.62212	120.39059	大寮	大寮	Daliao	station	subway	高雄捷運	高雄捷運公司	yes					Q5210951
+n	5868117952	22.85386	120.26663	路竹	路竹	Luzhu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11637120
+n	5963967382	22.63594	120.28259	鼓山區公所	鼓山區公所	Gushan District Office	station	light_rail	高雄捷運	高雄捷運公司		yes				Q30945495
+n	5963969989	22.62956	120.28068	文武聖殿	文武聖殿	Wenwu Temple	station	light_rail	高雄捷運	高雄捷運公司		yes				Q30945492
+n	5963969990	22.62650	120.27866	壽山公園	壽山公園	Shoushan Park	station	light_rail	高雄捷運	高雄捷運公司		yes				Q30945489
+n	5981431121	22.67399	120.29375	左營(舊城)	左營(舊城)	Zuoying(Jiucheng)	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q8075326
+n	5981456317	22.63953	120.30256	高雄	高雄	Kaohsiung	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q709900
+n	5981481116	22.63160	120.35668	鳳山	鳳山	Fengshan	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q7487445
+n	6073153485	25.01302	121.21483	桃園	桃園	Taoyuan	station	train	台灣高鐵	台灣高速鐵路股份有限公司			yes			Q6146504
+n	6154524938	24.47834	121.53590	茂興	茂興		station					yes				
+n	6154524939	24.49289	121.53509	太平山	太平山		station					yes				
+n	6155745368	25.19047	121.43163	濱海沙崙	濱海沙崙	Binhai Shalun	station	light_rail	新北捷運	新北捷運公司		yes				Q59348453
+n	6155745369	25.19565	121.43248	淡海新市鎮	淡海新市鎮	Danhai New Town	station	light_rail	新北捷運	新北捷運公司		yes				Q59348458
+n	6155745370	25.20095	121.43462	崁頂	崁頂	Kanding	station	light_rail	新北捷運	新北捷運公司		yes				Q59326193
+n	6155745371	25.18895	121.44450	淡水行政中心	淡水行政中心	Tamsui District Office	station	light_rail	新北捷運	新北捷運公司		yes				Q59317635
+n	6155745372	25.18972	121.43737	濱海義山	濱海義山	Binhai Yishan	station	light_rail	新北捷運	新北捷運公司		yes				Q59348449
+n	6155745375	25.16218	121.45623	竿蓁林	竿蓁林	Ganzhenlin	station	light_rail	新北捷運	新北捷運公司		yes				Q40095032
+n	6155745376	25.16930	121.46083	淡金鄧公	淡金鄧公	Danjin Denggong	station	light_rail	新北捷運	新北捷運公司		yes				Q59326196
+n	6155745377	25.17708	121.45598	淡江大學	淡江大學	Tamkang University	station	light_rail	新北捷運	新北捷運公司		yes				Q20063787
+n	6155745378	25.18121	121.45216	淡金北新	淡金北新	Danjin Beixin	station	light_rail	新北捷運	新北捷運公司		yes				Q26856895
+n	6155745379	25.18390	121.44812	新市一路	新市一路	Xinshi 1st Rd.	station	light_rail	新北捷運	新北捷運公司		yes				Q59326201
+n	6548984264	24.78171	121.03120	竹中	竹中	Zhuzhong	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11598749
+n	6776111810	24.60440	120.82630	豐富	豐富	Fengfu	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q5443426
+n	6816226168	22.52233	120.52626	陽光小站	陽光小站	Sunny Station	station			國營臺灣鐵路股份有限公司			yes			Q21449530
+n	6982390423	25.02566	121.74001	平溪	平溪	Pingxi	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11061151
+n	7092439181	23.52141	120.79553	第一分道		1st Switch	station	train	阿里山森林鐵路	農業部林業及自然保育署阿里山林業鐵路及文化資產管理處			yes			
+n	7384310302	23.51874	120.80795	神木	神木	Shenmu	station	train					yes			Q17029597
+n	7384310306	23.48784	120.45445	北門	北門	Beimen	station	train	阿里山森林鐵路	阿里山林業鐵路及文化資產管理處			yes			Q10904058
+n	8037404256	24.15324	120.64678	水安宮	水安宮	Shui-an Temple	station	subway	臺中捷運綠線	臺中捷運	yes					Q8998583
+n	8041597963	24.98436	121.52731	十四張	十四張	Shisizhang	station	light_rail	新北捷運	新北大眾捷運股份有限公司		yes				Q10904547
+n	8041597964	24.98344	121.51859	新和國小	新和國小	Xinhe Elementary School	station	light_rail	新北捷運	新北大眾捷運股份有限公司		yes				Q44889765
+n	8041597965	24.97231	121.51951	陽光運動公園	陽光運動公園	Sunshine Sports Park	station	light_rail	新北捷運	新北大眾捷運股份有限公司		yes				Q44889775
+n	8041597966	24.96516	121.51730	安康	安康	Ankang	station	light_rail	新北捷運	新北大眾捷運股份有限公司		yes				Q44889808
+n	8041597967	24.95556	121.51042	景文科大	景文科大	Jinwen University of Science and Technology	station	light_rail	新北捷運	新北大眾捷運股份有限公司		yes				Q44889887
+n	8041597968	24.95447	121.50469	耕莘安康院區	耕莘安康院區	Cardinal Tien Hospital An Kang Branch	station	light_rail	新北捷運	新北大眾捷運股份有限公司		yes				Q44889924
+n	8041597969	24.95369	121.49937	台北小城	台北小城	Taipei Xiaocheng	station	light_rail	新北捷運	新北大眾捷運股份有限公司		yes				Q44890004
+n	8041597970	24.95092	121.49406	玫瑰中國城	玫瑰中國城	Rose China Town	station	light_rail	新北捷運	新北大眾捷運股份有限公司		yes				Q97352063
+n	8041597971	24.94633	121.48966	雙城	雙城	Shuangcheng	station	light_rail	新北捷運	新北大眾捷運股份有限公司		yes				Q44890011
+n	8043755931	25.18200	121.41861	淡水漁人碼頭	淡水漁人碼頭	Tamsui Fisherman's Wharf	station	light_rail	新北捷運	新北捷運公司		yes				Q4708464
+n	8043755932	25.18745	121.41719	沙崙	沙崙	Shalun Station	station	light_rail	新北捷運	新北捷運公司		yes				Q86725565
+n	8057987300	22.65211	120.28175	臺鐵美術館	臺鐵美術館	TRA Museum of Fine Arts Station	station	light_rail	高雄捷運	高雄捷運公司		yes				Q15908624
+n	8057987301	22.64706	120.28144	馬卡道	馬卡道	Makatao	station	light_rail	高雄捷運	高雄捷運股份有限公司		yes				Q30057405
+n	8057987302	22.64201	120.28108	輕軌鼓山站	鼓山	Gushan	station	light_rail	高雄捷運	高雄捷運股份有限公司		yes				Q11179996
+n	8057987303	22.60848	120.32605	輕軌機廠	輕軌機廠	LRT Depot	station	light_rail	高雄捷運	高雄捷運公司		yes				Q19852905
+n	8057987304	22.61251	120.32715	凱旋二聖	凱旋二聖	Kaisyuan Ersheng	station	light_rail	高雄捷運	高雄捷運公司		yes				Q10880337
+n	8057987305	22.61689	120.32683	凱旋武昌	凱旋武昌	Kaisyuan Wuchang	station	light_rail	高雄捷運	高雄捷運公司		yes				Q30487779
+n	8057987306	22.62117	120.32518	五權國小	五權國小	Wucyuan Elementary School	station	light_rail	高雄捷運	高雄捷運公司		yes				Q10927384
+n	8057987307	22.62517	120.32365	衛生局	衛生局	Department of Health	station	light_rail	高雄捷運	高雄捷運公司		yes				Q11129218
+n	8057987308	22.62941	120.32282	凱旋公園	凱旋公園	Kaisyuan Park	station	light_rail	高雄捷運	高雄捷運公司		yes				Q11069614
+n	9776227774	22.65617	120.30325	愛河之心	愛河之心	Heart of Love River	station	light_rail	高雄捷運	高雄捷運股份有限公司	yes	yes				Q11082521
+n	9776227775	22.65448	120.29508	龍華國小	龍華國小	Longhua Elementary School	station	light_rail	高雄捷運	高雄捷運股份有限公司		yes				Q11180530
+n	9776227776	22.65480	120.29109	聯合醫院	聯合醫院	Kaohsiung Municipal United Hospital	station	light_rail	高雄捷運	高雄捷運股份有限公司		yes				Q15934111
+n	9776227777	22.65499	120.28725	美術館	美術館	Museum of Fine Arts	station	light_rail	高雄捷運	高雄捷運股份有限公司		yes				Q15928150
+n	9776227778	22.65497	120.28284	內惟藝術中心	內惟藝術中心	Neiwei Arts Center	station	light_rail	高雄捷運	高雄捷運公司		yes				Q97191109
+n	9974435156	25.03298	121.56245	台北101/世貿	台北101/世貿	Taipei 101/World Trade Center	station	subway	臺北捷運	臺北大眾捷運股份有限公司	yes		yes			Q7676267
+n	10093201585	23.47730	120.30568	樂活農園			station									
+n	10569652843	23.28387	120.30219	火燒店車站			station			台灣糖業股份有限公司			yes			
+n	10752371756	24.83739	120.94448	槺榔驛			station						yes			
+n	11242932174	22.52758	120.53634	南方小站			station						yes			
+n	11251662062	23.47660	120.29228	故宮南院			station		台灣糖業鐵路	台灣糖業股份有限公司						Q126707516
+n	11466206728	22.63280	120.32561	聖功醫院	聖功醫院	Saint Joseph Hospital	station	light_rail	高雄捷運	高雄捷運公司		yes				Q15931688
+n	11466206737	22.63692	120.32714	科工館	科工館	Science and Technology Museum	station	light_rail	高雄捷運	高雄捷運公司		yes				Q10938511
+n	11466206748	22.64382	120.32633	樹德家商	樹德家商	Shu-Te Home-Economics & Commercial High School	station	light_rail	高雄捷運	高雄捷運公司		yes				Q11065514
+n	11466206751	22.64980	120.32416	高雄高工	高雄高工	Kaohsiung Industrial High School	station	light_rail	高雄捷運	高雄捷運公司		yes				Q15927687
+n	11466206762	22.65354	120.31888	灣仔內	灣仔內	Wanzihnei	station	light_rail	高雄捷運	高雄捷運公司		yes				Q11179948
+n	11466218769	22.65548	120.31542	大順民族	大順民族	Dashun Minzu	station	light_rail	高雄捷運	高雄捷運公司		yes				Q10937272
+n	11466218770	22.65664	120.30880	新上國小	新上國小	Sinshang Elementary School	station	light_rail	高雄捷運	高雄捷運股份有限公司		yes				Q11180637
+n	11556627094	24.98282	121.54164	大坪林	大坪林	Dapinglin	station	subway	新北捷運	新北捷運公司	yes					
+n	11629563043	23.71331	120.42064	後壁寮旗			station						yes			
+n	11629563044	23.72219	120.36558	繁殖場			station						yes			
+n	11629563045	23.93030	120.46500	濁水			disused_station						yes			
+n	11629563046	23.95205	120.48176	溪湖			station						yes			
+n	11633798276	22.63706	120.32628	科工館	科工館	Science and Technology Museum	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q15938893
+n	11803508059	23.29020	120.30719	果毅後旗站		Guoyi Houqi	station			台灣糖業股份有限公司						
+n	11842724312	24.66254	121.61982	天送埤			station						yes			
+n	11951414763	25.07985	121.23801	第一航廈	第一航廈	Terminal 1	station	light_rail	Skytrain			yes				
+n	11951446996	25.07646	121.23363	第二航廈	第二航廈	Terminal 2	station	light_rail	Skytrain			yes				
+n	11953235639	23.93896	120.47208	草埔		CaoBu Station	station						yes			
+n	12397928321	24.97250	121.33680	鳳鳴	鳳鳴	Fong Ming	station		臺鐵	臺灣鐵路管理局			yes			Q11173846
+n	12446786913	24.83523	120.94817	佑聖宫站			station						yes			
+n	12794271405	22.65227	120.50279	歸來	歸來	Guilai	station		臺鐵	國營臺灣鐵路股份有限公司			yes			Q11125176
+n	13439246900	23.29021	120.30712	果毅後旗站		Guoyi Houqi	station			台灣糖業股份有限公司						
+n	13934857303	25.08195	121.23567	第一航廈	第一航廈	Terminal 1	station	light_rail	Skytrain			yes				
+n	13934857304	25.07870	121.23154	第二航廈	第二航廈	Terminal 2	station	light_rail	Skytrain			yes				
+n	13976613665	24.93894	121.37649	三峽	三峽	Sanxia	station	subway	新北捷運	新北捷運公司	yes					Q21016959
+n	14244739700	24.94291	121.21454	平鎮		Pingzhen	station	train	臺鐵	國營臺灣鐵路股份有限公司			yes			Q11061335
+w	460150220	24.83328	121.18399				station			小人國主題樂園			yes			
+w	460155728	24.83487	121.18100				station			小人國主題樂園			yes			
+w	469657863	24.82262	121.18116	蒸汽火車站			station									
+w	1148712749	23.32866	120.37378				station	train					yes			
+w	1195225407	24.82243	121.18205	猴子行大運			station									
+w	1466367365	23.27476	120.29356	大內旗站			halt			台灣糖業股份有限公司			yes			
+w	1466367368	23.26766	120.29553	八翁車站			station			台灣糖業股份有限公司			yes			
+w	1498302615	23.34150	120.36225	新頂埤		Xindingpi	station			台灣糖業股份有限公司			yes			
+w	1533860068	24.96004	121.41981				station	subway			yes					
+r	1574535	22.68704	120.30769	高鐵左營站	高鐵左營站	HSR Zuoying Station	station									
+r	1574537	22.68757	120.30719	台鐵新左營站	台鐵新左營站	TRA Xin Zuoying Station	station									
+r	7659113	25.13229	121.73894	基隆車站	基隆車站	Keelung Railway Station	station			國營臺灣鐵路股份有限公司						
+r	21780419	22.63908	120.29361	三塊厝			station						yes			
