@@ -11,16 +11,18 @@ const LIST_URL = `https://${HOST}/news.aspx?c=1`;
 const DEFAULT_PIC = /\/images\/idx_news_default\./i;
 // 標題開頭的月日（「12/25-12/27」「10/1~12/31」「12/15、12/22、12/29」）
 const LEAD_DATES = /^\s*(\d{1,2}\/\d{1,2}(?:\s*[-~～–、]\s*\d{1,2}\/\d{1,2})*)/;
-// 一定不收的公告類別。看的是康是美固定的公告標題格式；標題開頭寫了活動月日的只套用 dated 的那一條（其他的可能是真的活動）
+// 一定不收的公告類別。看的是康是美固定的公告標題格式；標題開頭寫了活動月日的只套用 dated 的那一條（其他的可能是真的活動）。
+// 標題看起來像優惠（折、滿額、送、買、價格）的不略過，留給讀的人判斷；只有開頭就是【中獎公告】的例外（標題會帶到抽獎商品的價格）
+const OFFER = /折|滿\s*[$＄]?\s*[\d千百萬]|送|贈|買|特價|優惠|半價|加購|[$＄]\s*\d|\d\s*元/;
 const SKIP = [
-  { code: 'anti-fraud', why: '防詐騙提醒，不是活動', test: (it) => /防詐騙/.test(it.title) },
-  { code: 'winners', why: '中獎公告，不是活動', test: (it) => /中獎(?:公告|名單)/.test(it.title) },
-  { code: 'recruit', why: '徵才公告，不是活動', test: (it) => /徵才|招募|儲備藥師/.test(it.title) },
-  { code: 'store-list', why: '門市清單，不是活動', test: (it) => /(?:限店販[售賣]|設置專櫃店|全妝服務)門市$/.test(it.title) },
-  { code: 'store-opening', why: '單一門市的開幕活動', dated: true, test: (it) => /門市\s*[^，,。]{0,6}開幕/.test(it.title) },
+  { code: 'anti-fraud', why: '防詐騙提醒，不是活動', test: (it) => /防詐騙/.test(it.title) && !OFFER.test(it.title) },
+  { code: 'winners', why: '中獎公告，不是活動', test: (it) => /^\s*【中獎(?:公告|名單)】/.test(it.title) },
+  { code: 'recruit', why: '徵才公告，不是活動', test: (it) => /徵才|儲備藥師/.test(it.title) && !OFFER.test(it.title) },
+  { code: 'store-list', why: '門市清單，不是活動', test: (it) => /(?:限店販[售賣]|設置專櫃店|全妝服務)門市$/.test(it.title) && !OFFER.test(it.title) },
+  { code: 'store-opening', why: '單一門市的開幕活動', dated: true, test: (it) => /^(?:[\d/~～–、-]+\s*)?(?!全|各)[^\s，,。\d]{2,8}門市\s*(?:歡慶|盛大|全新|隆重)?\s*開幕(?!.*週年)/.test(it.title) && !OFFER.test(it.title) },
 ];
 /** 排在前面的先做（0 最前、9 最後）：標題開頭有活動日期的優先；限支付工具或 LINE 的排後面一點，規則與注意事項這類說明頁再後面。 */
-const rankOf = (it) => (it.dateText ? (/icash|pay|信用卡|LINE|點數加購/i.test(it.title) ? 6 : 3) : /注意事項|使用規則|說明|公告|通知|專區/.test(it.title) ? 8 : 5);
+const rankOf = (it) => (it.dateText ? (/icash|pay|信用卡|LINE|點數加購/i.test(it.title) ? 6 : 3) : /注意事項|使用規則|說明|公告|通知|專區|停用|領藥|不列入|限店販[售賣]/.test(it.title) ? 8 : 5);
 
 /** 解析清單頁（純函式）。 */
 export function parseList(html, baseUrl = LIST_URL) {

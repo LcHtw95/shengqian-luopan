@@ -32,6 +32,7 @@ const mediaUrl = (node) => {
 const SKIP = [{ code: 'invoice-lottery', why: '統一發票開獎號碼，不是活動', test: (it) => it.section === 'latest' && /統一發票.*開獎/.test(it.title) }];
 /** 有品項與價格的分頁最前面，其次檔期頁；最新活動多半是登錄抽獎，排後面。 */
 const RANK = { 'best-buy': 3, edm: 4, latest: 7 };
+const rankOf = (it) => (it.section === 'latest' && /任務|發票|抽獎|登錄/.test(it.title) ? 8 : RANK[it.section]);
 
 /** 檔期頁（edm）：一項。 */
 export function parseEdm(html) {
@@ -110,7 +111,7 @@ export async function list(request, { today } = {}) {
   const latest = await getList(request, LATEST_URL);
   items.push(...parseLatest(latest.text()));
   const seen = new Set();
-  const kept = items.filter((it) => !seen.has(it.key) && seen.add(it.key)).map((it) => ({ ...it, rank: RANK[it.section], skip: skipBy(SKIP, it) }));
+  const kept = items.filter((it) => !seen.has(it.key) && seen.add(it.key)).map((it) => ({ ...it, rank: rankOf(it), skip: skipBy(SKIP, it) }));
   return { items: kept, sections: countSections(kept, ['edm', 'best-buy', 'latest']), notices: [] };
 }
 

@@ -13,13 +13,20 @@ const ITEM = /<li>\s*<a\s+href\s*=\s*"([^"]*show\.jspx\?n=(\d+))"[^>]*>\s*<h3>([
 
 // 星禮程分區（tabs-3）裡純粹用星星或點數兌換、或滿額多贈幾顆星的項目一定不收。
 // 標題提到價格、折扣、買一送一這類字的，或寫的是「幾倍」（指定日期的倍數可能算會員日），一律留給讀的人判斷。
-const MAYBE_OFFER = /折|半價|特價|優惠價|\d\s*元(?!件)|買[^，。\s]{0,4}送|第[二2]|倍/;
+const MAYBE_OFFER = /折|半價|特價|優惠價|\d\s*元(?!件)|[$＄]\s*\d|買[^，。\s]{0,4}送|第[二2]|倍|滿\s*[$＄]?\s*\d+\s*元?[^，。\d]{0,6}(?:送|贈)(?!\s*\d+\s*[星顆])/;
+// 標題要寫明用幾顆星、幾點或金星禮來換；只寫「兌換」的（兌換券、憑發票兌換）不算
+const WITH_POINTS = /\d+\s*顆?\s*星(?!期|巴克|冰樂|級|禮程)|\d+\s*點\s*(?:可|即可|就能|免費)?\s*兌換|金星禮/;
 const SKIP = [
-  { code: 'star-redeem', why: '用星星或點數兌換，不是門市優惠', test: (it) => it.section === 'tabs-3' && /兌換/.test(it.title) && !MAYBE_OFFER.test(it.title) },
+  { code: 'star-redeem', why: '用星星或點數兌換，不是門市優惠', test: (it) => it.section === 'tabs-3' && /兌換/.test(it.title) && WITH_POINTS.test(it.title) && !MAYBE_OFFER.test(it.title) },
   { code: 'star-bonus', why: '滿額或加碼贈星，不是門市優惠', test: (it) => it.section === 'tabs-3' && /(?:多|加|滿\s*\d+\s*)贈\s*\d+\s*[星顆]/.test(it.title) && !MAYBE_OFFER.test(it.title) },
 ];
-/** 全店活動（tabs-1）排在星禮程（tabs-3）前面。 */
-const RANK = { 'tabs-1': 2, 'tabs-3': 6 };
+/**
+ * 全店活動（tabs-1）排在星禮程（tabs-3）前面。全店活動裡再看標題：有價格、折扣、贈送、套餐的往前，
+ * LINE、集點、聯名、綁定、儲值的往後。只影響先後，不影響收不收。
+ */
+const FRONT = /\d\s*元|折|半價|特價|送|套餐|好友分享|第[二2]/;
+const BACK = /LINE|貼圖|集點|聯名|綁定|儲值/i;
+const rankOf = (tab, title) => (tab !== 'tabs-1' ? 6 : BACK.test(title) ? (FRONT.test(title) ? 3 : 4) : FRONT.test(title) ? 1 : 2);
 
 /** 把清單頁切成各個分頁的 HTML。 */
 function tabs(html) {
@@ -41,7 +48,7 @@ export function parseList(html, baseUrl = LIST_URL) {
       if (seen.has(key) || !url || !onHost(url, HOST)) continue;
       seen.add(key);
       const dateText = textOf(m[4] || '');
-      const it = { key, title: textOf(m[3]), dateText: dateText || null, listedAt: null, url, assets: [], section: tab, rank: RANK[tab] };
+      const it = { key, title: textOf(m[3]), dateText: dateText || null, listedAt: null, url, assets: [], section: tab, rank: rankOf(tab, textOf(m[3])) };
       items.push({ ...it, skip: skipBy(SKIP, it) });
     }
   }

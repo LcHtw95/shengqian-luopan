@@ -75,6 +75,27 @@ export const PROMO_CARD_UNSTATED = {
   condition: '有卡才適用；官網只寫憑卡或卡友，沒有說明是哪一種卡，請先向門市確認',
 };
 
+/** 官網沒說是哪一種卡的兩種寫法。 */
+export const PROMO_CARD_WORDS = /憑\s*卡|卡友/;
+const MEMBER_CARD = /(?:會員|福利)卡/g;
+const PAY_CARD = /聯名卡|信用卡|金融卡|簽帳|刷卡|悠遊|一卡通|icash|pay|街口|儲值|隨行卡|錢包|敬老|愛心|銀行|(?:中信|中國信託|玉山|國泰|台新|星展|富邦|永豐|元大|聯邦|兆豐|華南|華銀|彰化|彰銀|合庫|土銀|一銀|台企|臺企|凱基|樂天|匯豐|渣打|遠東|遠銀|新光|陽信|安泰|王道|上海|台中商|花旗|美國運通|第一(?![波檔次件杯組天名週周個期階站屆份張盒包瓶季月年]))[^,;，。；、\s]{0,6}卡/i;
+const nfkc = (s) => String(s ?? '').normalize('NFKC');
+/** 官方原文裡看得出是哪一種卡時，回傳那個寫法；看不出來回 null。有寫卡名就不能說「未說明是哪一種卡」。 */
+export function promoNamedCard(text) {
+  const t = nfkc(text);
+  return (t.match(PAY_CARD) || t.match(new RegExp(MEMBER_CARD.source)) || [null])[0];
+}
+/**
+ * 官方原文寫「憑卡」「卡友」時，是不是一定要填 payLimit。
+ * 唯一的例外：原文寫明是會員卡或福利卡、紀錄標了要會員，而且原文沒有同時出現任何付款卡或支付的字樣。
+ */
+export function promoCardNeedsLimit(text, needsMembership) {
+  const t = nfkc(text);
+  if (!PROMO_CARD_WORDS.test(t)) return false;
+  const rest = t.replace(MEMBER_CARD, ' ');
+  return !(needsMembership === true && rest !== t && !PAY_CARD.test(rest));
+}
+
 const HTTPS = /^https:\/\/[^\s"'<>`]+$/;
 const TEXT = /^[^\u0000-\u001f\u007f<>]*$/;
 const HOST = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;

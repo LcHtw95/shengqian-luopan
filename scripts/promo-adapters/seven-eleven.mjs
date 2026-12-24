@@ -15,17 +15,20 @@ const EPOINT_URL = `https://${HOST}/event/epointprima/index.aspx`;
 export const OVERVIEW_URL = `https://${HOST}/special/newsList.aspx`;
 const KEY = /^[a-z0-9][a-z0-9-]{1,39}$/;
 
-// 一定不收的類別：看分區、連結路徑與固定的頁面名稱
+// 一定不收的類別：看分區、連結路徑與固定的頁面名稱。
+// 集點頁上有「快閃購活動期間」的不略過：那一段是報會員手機就能買的加價購，不必集點（多半沒寫加購價，收不收由讀的人判斷，所以排最後）
 const SKIP = [
-  { code: 'point-collect', why: '集點與點數加購頁的項目，要累積或用點數兌換', test: (it) => it.section === 'epointprima' },
+  { code: 'point-collect', why: '這一項只有集點活動、沒有快閃購期間，要累積或用點數兌換', test: (it) => it.section === 'epointprima' && it.flash !== true },
   { code: 'communication', why: '多國語言的購物溝通說明頁，不是活動', test: (it) => /^\/event\/\d{4}communication\//i.test(new URL(it.url).pathname) },
   { code: 'store-lookup', why: '門市或主題店查詢頁，不是活動', test: (it) => /門市(?:主題店)?查詢$/.test(it.title) },
   { code: 'character-zone', why: '卡通周邊商品的上市清單，不是活動', test: (it) => /^OPEN!卡通專區$/.test(it.title) },
   { code: 'store-opening', why: '單一門市的開幕活動', test: (it) => it.key.startsWith('event-') && /開幕$/.test(it.title) && !it.dateText },
 ];
-/** 精選美味（food）最前面，其次嚴選商品（product）、便利生活（news）；主題活動（event）多半是宣傳，排後面。有寫活動期間的再往前一級。 */
+/** 精選美味（food）最前面，其次嚴選商品（product）、便利生活（news）；主題活動（event）多半是宣傳，排後面。有寫活動期間的再往前一級。
+ * 標題就看得出是儲值、發票、集點或支付加碼的多半不收，排到說明頁那一級（不略過）。 */
+const LATER = /儲值|發票|集點|支付工具|點數加贈|購物金/;
 const RANK = { food: 3, product: 5, news: 6, event: 6 };
-const rankOf = (it) => (RANK[it.key.split('-')[0]] ?? 7) - (it.dateText ? 1 : 0);
+const rankOf = (it) => (LATER.test(it.title) ? 8 : (RANK[it.key.split('-')[0]] ?? 7)) - (it.dateText && !LATER.test(it.title) ? 1 : 0);
 
 // 項目有多新：上架日（SDate）與編號裡的日期取比較晚的。只看一邊都會看錯：
 // 「超值組合」一直沿用 2022 年的編號、上架日是新的；「2026年ibon票券優惠」的上架日是 2017 年、編號是新的。
@@ -93,7 +96,7 @@ export function parseEpoint(html, baseUrl = EPOINT_URL) {
     const assets = uniq([pic && abs(pic, baseUrl), /\.pdf(?:\?|$)/i.test(url) ? url : null]).filter((u) => onHost(u, HOST));
     const text = block.split(/<\/(?:p|li|h1|h2|div)>/i).map(textOf).filter(Boolean).join('\n');
     const it = { key: `ep-${cid}`, title, dateText: flash ? textOf(flash[1]) || null : null, listedAt: null, url, assets, section: 'epointprima', content: text, rank: 9 };
-    items.push({ ...it, skip: skipBy(SKIP, it) });
+    items.push({ ...it, skip: skipBy(SKIP, { ...it, flash: !!it.dateText }) });
   });
   return items;
 }

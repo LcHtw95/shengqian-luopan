@@ -113,6 +113,7 @@ export function linksOf(html, baseUrl, host, max = 20) {
 /**
  * 一定不收的類別：rules 是 [{ code, why, test(item) }]，第一條成立的當成略過的理由（{ code, why }），都不成立回 undefined。
  * 只寫「看分區、編號前綴、固定類別字就能確定」的規則；拿不準的不寫，留給讀的人判斷。
+ * 略過之後，清單上那一項沒變就不會再出現，所以寧可少略過：看標題關鍵字的規則要錨定官網固定的格式。
  */
 export const skipBy = (rules, item) => {
   const r = rules.find((x) => x.test(item));

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import {
   NOTICE_WORDS, WHY_EXPIRED, WHY_GAVE_UP, createRequester, curlArgs, fingerprint, imagesLeft, loadLedger, pageText, parseRobots,
   netContext, readMatches, robotsAllows, runApply, runFetch, runProbe, safeHref, squash, tilePlan, todayStatus,
-  WHY_STALE, applyNotes, pdfDpi, runFetchLinks, shareSlots,
+  WHY_STALE, applyNotes, carryUsage, listedPeriod, pdfDpi, runFetchLinks, shareSlots,
 } from '../scripts/promo-probe.mjs';
 import { PROMO_CARD_UNSTATED, emptyPromoState, promoAttestHash, validatePromoState } from '../scripts/promo-config.mjs';
 import * as starbucks from '../scripts/promo-adapters/starbucks.mjs';
@@ -1371,10 +1371,10 @@ test('P48 讀圖表的數字只認 numbers 欄：期間原文與標示裡的數�
   assert.equal(readMatches(entry({ numbers: undefined }), r), false);
 });
 
-test('P47 指令列的連網動作不能換設定檔：--out 與 --fetch 不接受 --root，也不理會 PROMO_CONFIG', () => {
-  const net = netContext({ out: '/tmp/x' }, { PROMO_CONFIG: '/tmp/elsewhere/promos.config.json', PROMO_STATE: 'x', BUILD_DATE: TODAY });
+test('P47 指令列的連網動作不能換設定檔：--out 與 --fetch 不接受 --root，也不理會 PROMO_CONFIG、PROMO_STATE、BUILD_DATE', () => {
+  const net = netContext({ out: '/tmp/x' }, { PROMO_CONFIG: '/tmp/elsewhere/promos.config.json', PROMO_STATE: 'x', BUILD_DATE: TODAY, HOME: '/h' });
   assert.equal(net.root, root, '一律是這支程式所在的專案');
-  assert.deepEqual(net.env, { PROMO_STATE: 'x', BUILD_DATE: TODAY });
+  assert.deepEqual(net.env, { HOME: '/h' }, '換日期或換狀態檔也不能把每日上限歸零');
   assert.throws(() => netContext({ out: '/tmp/x', root: '/tmp/elsewhere' }), /--root 只能搭配 --today 或 --apply/);
   // 指到放了自製設定檔（白名單換成別的主機）的資料夾：在讀設定、發任何請求之前就結束
   const other = JSON.parse(JSON.stringify(CFG));
@@ -1477,12 +1477,13 @@ test('先看額度再下載：額度是 0 時不抓圖；一項的圖太多只�
   assert.match(e.note, /圖片額度用完（一天 40 張，所有執行合計）/);
   assert.deepEqual([e.complete, e.missing.map((m) => m.why)], [false, ['圖片額度用完']]);
 
-  // 一張圖 12 段，超過 imagesPerItem（8）：不讀、額度沒有動，其他項目照常
+  // 一張圖 12 段，超過 imagesPerItem（8）：切前 8 段、寫明不完整
   const d2 = await probeDay(makeRoot(), { only: ['mos'], extra: MOS_EXTRA, tools: fakeTools(1600 * 11) });
   const e2 = (await d2.fetch('mos', ['id1091'])).items.mos.id1091;
-  assert.deepEqual([e2.images, e2.dh, e2.complete], [0, null, false]);
-  assert.match(e2.note, /這一項圖太多，只讀了前 0 張（共 1 張）/);
-  assert.equal(readJson(join(d2.out, 'ledger.json')).images, 0);
+  assert.deepEqual([e2.images, e2.dh, e2.complete], [8, null, false]);
+  assert.match(e2.note, /有一張圖太長，一項最多讀 8 段/);
+  assert.match(e2.missing[0].why, /後面的沒有讀/);
+  assert.equal(readJson(join(d2.out, 'ledger.json')).images, 8);
 });
 
 test('檔案太大：fetch.json 寫明內容不完整，列出缺的是哪一個', async () => {
@@ -1510,7 +1511,12 @@ test('依類別略過：不佔待辦、記下類別與原因；真的收錄過�
   const codesOf = (id) => d.probe.brands[id].skipped.reduce((o, x) => ({ ...o, [x.code]: (o[x.code] || 0) + 1 }), {});
   assert.deepEqual(codesOf('starbucks'), { 'star-redeem': 4, 'star-bonus': 2 });
   const seven = codesOf('seven-eleven');
-  assert.equal(seven['point-collect'] + d.probe.brands['seven-eleven'].diff.expired.filter((k) => k.startsWith('ep-')).length, 56, '集點頁 56 項：不是過期就是依類別略過');
+  // 集點頁：有「快閃購活動期間」的是報會員手機就能買的加價購，不略過、排最後；只有集點活動的才略過
+  assert.equal(seven['point-collect'], 1);
+  assert.ok(d.probe.brands['seven-eleven'].skipped.some((x) => x.key === 'ep-487' && /沒有快閃購期間/.test(x.why)));
+  const eps = readJson(join(d.out, 'seven-eleven/list.json')).items.filter((it) => it.key.startsWith('ep-'));
+  for (const it of eps) assert.deepEqual([it.rank, !!it.skip], [9, !it.dateText], it.key);
+  assert.ok(!d.probe.brands['seven-eleven'].todo.some((k) => k.startsWith('ep-')), '排最後，不佔前面的名額');
   for (const c of ['store-opening', 'communication', 'character-zone', 'store-lookup']) assert.ok(seven[c] >= 1, c);
   const cosmedCodes = codesOf('cosmed');
   for (const c of ['anti-fraud', 'winners', 'recruit', 'store-list', 'store-opening']) assert.ok(cosmedCodes[c] >= 1, c);
@@ -1720,4 +1726,201 @@ test('指令列：--images 與 --links 認得；用法不對時在發出任何�
     assert.deepEqual([r.status, /編號見 fetch\.json 的 links，不能給網址/.test(r.stderr)], [1, true], bad + r.stderr);
   }
   assert.match(cli(['--fetch=starbucks', '--keys=n1', '--images']).stderr, /找不到今天的清單/);
+});
+
+// =====================================================================================
+// 第二輪查核發現的回歸測試
+// =====================================================================================
+
+/** 星巴克五個各有 8 張圖的活動（測試樣本）；maxRequests 放寬，只看圖片上限。 */
+const MANY = [9001, 9002, 9003, 9004, 9005];
+const manyPics = () => {
+  const [t1, t3] = nine();
+  const extra = { [SB_LIST]: sbList(t1, t3) };
+  for (const n of MANY) {
+    const names = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => `/common/${n}-${k}.jpg`);
+    extra[sbUrl(n)] = html(`<html><body><h3 class="page_title">x</h3><div class="event_content"><p>內容 ${n}</p>${names.map((u) => `<img src="${u}">`).join('')}</div><div class="fields"></div></body></html>`);
+    for (const u of names) extra[`https://www.starbucks.com.tw${u}`] = reply(200, `jpg ${u}`, { 'content-type': 'image/jpeg' });
+  }
+  return extra;
+};
+const WIDE = { ...CFG, brands: CFG.brands.map((b) => (b.channel === 'starbucks' ? { ...b, maxRequests: 200 } : b)) };
+const jpgs = (calls) => calls.filter((c) => c.url.endsWith('.jpg')).length;
+
+test('--carry：今天稍早的合併請求沒有合併時，把它用掉的額度接過來；只會讓用量變大，不是今天的不接', async () => {
+  const dir = makeRoot({ cfg: WIDE });
+  const keys = MANY.map((n) => `n${n}`);
+  const opts = { extra: manyPics(), tools: fakeTools(1000) };
+  const am = await probeDay(dir, opts);
+  await am.fetch('starbucks', keys, { images: true });
+  am.apply();
+  const carried = join(tmp('luopan-promo-carry-'), 'promo-state.json');
+  writeJson(carried, stateOf(dir));
+  assert.equal(stateOf(dir).run.images, 20);
+  rmSync(join(dir, 'data/promo-state.json')); // 合併請求關掉、沒有合併：主線上看不到
+  const out = tmp('luopan-promo-out-');
+  const a = archive(opts.extra);
+  const deps = depsOf(a, clock(), opts.tools);
+  await runProbe({ root: dir, env: envOf(), outDir: out, only: ['starbucks'], carry: [carried], deps });
+  const r = await runFetch({ root: dir, env: envOf(), outDir: out, brandId: 'starbucks', keys, images: true, deps });
+  assert.deepEqual([Object.values(r.items.starbucks).reduce((n, e) => n + e.images, 0), jpgs(a.calls)], [0, 0], '星巴克的 20 張上午已經用完');
+  runApply({ root: dir, env: envOf(), outDir: out });
+  const st = stateOf(dir);
+  assert.deepEqual([st.run.images, st.run.brandImages], [20, { starbucks: 20 }]);
+  assert.ok(st.run.requests > readJson(carried).run.requests, '兩次的請求數合計');
+
+  // 同一份重複接不會加兩次；用量比較小的檔不會讓用量變小；自己寫出去的那一份不重複算
+  assert.equal(carryUsage(out, TODAY, emptyPromoState(), carried), true);
+  assert.equal(loadLedger(out, TODAY, emptyPromoState()).base.images, 20);
+  const own = join(tmp('luopan-promo-carry-'), 's.json');
+  writeJson(own, st);
+  const before = readJson(join(out, 'ledger.json')).base;
+  assert.equal(carryUsage(out, TODAY, emptyPromoState(), own), false);
+  assert.deepEqual(readJson(join(out, 'ledger.json')).base, before);
+  // 昨天的不接；不合格的檔直接報錯
+  writeJson(own, { ...st, run: { ...st.run, date: '2026-12-23' } });
+  assert.equal(carryUsage(tmp('luopan-promo-out-'), TODAY, emptyPromoState(), own), false);
+  writeJson(own, { ...st, run: { ...st.run, images: -5 } });
+  assert.throws(() => carryUsage(out, TODAY, emptyPromoState(), own), /--carry 指定的狀態檔不合格/);
+  // 只給 --out 用
+  const cli = spawnSync(process.execPath, [join(root, 'scripts/promo-probe.mjs'), '--fetch=starbucks', '--keys=n1', `--carry=${carried}`, `--out=${tmp('luopan-promo-out-')}`], { encoding: 'utf8' });
+  assert.match(cli.stderr, /--carry=<狀態檔> 只能搭配 --out/);
+});
+
+test('同一個 key 重跑 --fetch --images：圖沒變就沿用切好的段，不重複扣額度，也不會重新給滿一項的 8 段', async () => {
+  const d = await probeDay(makeRoot({ cfg: WIDE }), { extra: manyPics(), tools: fakeTools(1000) });
+  const first = (await d.fetch('starbucks', ['n9001'], { images: true })).items.starbucks.n9001;
+  assert.equal(first.images, 8);
+  const calls = d.a.calls.length;
+  for (const images of [true, false, true]) {
+    const e = (await d.fetch('starbucks', ['n9001'], { images })).items.starbucks.n9001;
+    assert.deepEqual([e.images, e.complete, e.files.flatMap((f) => f.tiles || [])], [8, true, first.files.flatMap((f) => f.tiles || [])]);
+    for (const t of e.files.flatMap((f) => f.tiles || [])) assert.ok(existsSync(join(d.out, 'starbucks/n9001', t)));
+  }
+  assert.equal(jpgs(d.a.calls.slice(calls)), 0);
+  assert.equal(readJson(join(d.out, 'ledger.json')).images, 8);
+  // 圖換了：要重新切，但這一項今天的 8 段已經用完
+  const file = join(d.out, 'fetch.json');
+  const all = readJson(file);
+  for (const f of all.items.starbucks.n9001.files) if (f.kind === 'image') f.sha = '0'.repeat(16);
+  writeJson(file, all);
+  const e = (await d.fetch('starbucks', ['n9001'], { images: true })).items.starbucks.n9001;
+  assert.deepEqual([e.images, e.complete, readJson(join(d.out, 'ledger.json')).images], [0, false, 8]);
+});
+
+test('剩下的額度不夠切一張圖之後，這一項與同品牌後面的圖都不再下載', async () => {
+  const d = await probeDay(makeRoot({ cfg: WIDE }), { extra: manyPics(), tools: fakeTools(3579) }); // 一張 3 段
+  const r = await d.fetch('starbucks', MANY.map((n) => `n${n}`), { images: true });
+  assert.equal(Object.values(r.items.starbucks).reduce((n, e) => n + e.images, 0), 18);
+  // 切出來的 6 張，加上前三項各一張「放不下才知道」的、以及遇到額度不夠的那一張
+  assert.equal(jpgs(d.a.calls), 10);
+  assert.equal(r.items.starbucks.n9005.files.filter((f) => f.sha && f.kind === 'image').length, 0);
+});
+
+test('圖片來源與隔日複核忘了加 --images：任何品牌都算沒有讀到，要說出來，也不更新重讀日', async () => {
+  const img = 'https://www.starbucks.com.tw/common/9001-0.jpg';
+  const image = (n, over) => rec(`starbucks-20261202-n${n}`, `n${n}`, { firstSeenAt: '2026-12-20', ...over, source: { method: 'image', image: img, verifiedAt: '2026-12-20', confidence: 'medium' } });
+  const live = image(9002);
+  const state = { ...emptyPromoState(), attest: { [live.id]: { at: '2026-12-23', kind: 'image', h: promoAttestHash(live), reads: 1 } } };
+  const dir = makeRoot({ cfg: WIDE, state, docs: { starbucks: [image(9001, { hold: { reason: 'image-unclear', since: '2026-12-20', note: 'x' } }), live] } });
+  const d = await probeDay(dir, { extra: manyPics(), tools: fakeTools(1000) });
+  assert.deepEqual([d.probe.brands.starbucks.confirm, d.probe.brands.starbucks.held], [['n9002'], ['n9001']]);
+  await d.fetch('starbucks', ['n9001', 'n9002']);
+  const r = d.apply();
+  assert.deepEqual(r.unread.filter((u) => u.kind !== 'todo').map((u) => [u.kind, u.keys]), [['confirm', ['n9002']], ['held', ['n9001']]]);
+  assert.match(applyNotes(r).join('\n'), /隔日複核 1／1 項：n9002/);
+  assert.equal(stateOf(dir).seen.starbucks.n9001.read, undefined);
+  await d.fetch('starbucks', ['n9001', 'n9002'], { images: true });
+  assert.deepEqual(d.apply().unread.filter((u) => u.kind !== 'todo'), []);
+  assert.equal(stateOf(dir).seen.starbucks.n9001.read, TODAY);
+});
+
+test('全聯：清單標題寫「憑卡」「卡友」而紀錄沒寫付款限制 → 列為問題（引句抄日期那一行也躲不掉）；混了兩種期間 → 印「注意」、不擋', async () => {
+  const dir = makeRoot();
+  const d = await probeDay(dir, { only: ['pxmart'] });
+  const items = readJson(join(d.out, 'pxmart/list.json')).items;
+  const card = items.find((x) => x.title === '卡友特惠價');
+  const two = items.find((x) => x.title === '抗漲專區');
+  // 這兩頁是合成的樣本，頁面上沒有期間文字：直接補在取回的內容裡
+  await d.fetch('pxmart', [card.key, two.key]);
+  for (const k of [card.key, two.key]) writeFileSync(join(d.out, 'pxmart', k, 'content.txt'), '活動日期 2026-12-18 ~ 2026-12-30\n');
+  const px = (it, over = {}) => rec(`pxmart-20261218-${it.key}`, it.key, { validFrom: '2026-12-18', validUntil: '2026-12-30', payLimit: null, needsMembership: null, ...over, period: { text: '2026-12-18 ~ 2026-12-30', ...over.period }, source: { url: it.url, title: '特惠價', quote: '活動日期 2026-12-18 ~ 2026-12-30' } });
+  setDoc(dir, 'pxmart', [px(card)]);
+  assert.deepEqual(codes(d.apply()), [`pay-unstated:pxmart-20261218-${card.key}`]);
+  setDoc(dir, 'pxmart', [px(card, { needsMembership: true })]);
+  assert.deepEqual(codes(d.apply()), [`pay-unstated:pxmart-20261218-${card.key}`], '標會員也不行');
+  setDoc(dir, 'pxmart', [px(card, { payLimit: PROMO_CARD_UNSTATED.payLimit })]);
+  assert.deepEqual(codes(d.apply()), []);
+
+  setDoc(dir, 'pxmart', [px(two)]);
+  const r = d.apply();
+  assert.deepEqual([codes(r), r.hints.length], [[], 1]);
+  assert.match(applyNotes(r).join('\n'), /注意（pxmart）：.*有 2 種品項期間（.*2026\/12\/18-2026\/12\/24 有 1 項/);
+  setDoc(dir, 'pxmart', [px(two, { validUntil: '2026-12-24', period: { alt: { text: '2026/12/18-2026/12/24', where: '內嵌資料的品項期間' } } })]);
+  assert.deepEqual(d.apply().hints, []);
+});
+
+test('robots 比對：百分比編碼、連續斜線、../ 換個寫法一樣擋；內容裡不允許的連結列出來就標明，轉到站外的連結不會讓品牌停下', async () => {
+  const rules = parseRobots('User-agent: *\nDisallow: /starbuckschannel/\nDisallow: /%E6%B4%BB%E5%8B%95/', CFG.userAgent);
+  for (const p of ['/starbuckschannel/x', '/%73tarbuckschannel/x', '//starbuckschannel/x', '/x%2F..%2Fstarbuckschannel/x', '/%2Fstarbuckschannel/x', '/%e6%b4%bb%e5%8b%95/a']) assert.equal(robotsAllows(rules, p), false, p);
+  for (const p of ['/stores/allevent.jspx', '/stores/allevent/show.jspx?n=1', '/starbucks']) assert.equal(robotsAllows(rules, p), true, p);
+  assert.equal(robotsAllows(parseRobots('User-agent: *\nDisallow: /活動/', CFG.userAgent), '/%E6%B4%BB%E5%8B%95/a'), false, '規則直接寫中文也認得');
+
+  const B = 'https://www.starbucks.com.tw';
+  const [t1, t3] = nine();
+  const page = (n, links) => html(`<html><body><h3 class="page_title">x</h3><div class="event_content"><p>內容 ${n}</p>${links.map((l) => `<a href="${B}${l}">連結</a>`).join('')}</div><div class="fields"></div></body></html>`);
+  const d = await probeDay(makeRoot(), { extra: { [SB_LIST]: sbList(t1, t3), [sbUrl(9001)]: page(1, ['/%73tarbuckschannel/x', '/moved']), [sbUrl(9002)]: page(2, []), [`${B}/moved`]: reply(302, '', { location: 'https://other.invalid/a' }) } });
+  const e = (await d.fetch('starbucks', ['n9001'])).items.starbucks.n9001;
+  assert.deepEqual([e.links[0].url, e.links[0].denied], [null, true]);
+  assert.match(readFileSync(join(d.out, 'starbucks/n9001/composed.txt'), 'utf8'), /robots\.txt 不允許讀這一頁/);
+  const before = d.a.calls.length;
+  const r = await runFetchLinks({ root: d.dir, env: envOf(), outDir: d.out, brandId: 'starbucks', key: 'n9001', links: [1, 2], deps: depsOf(d.a, d.c) });
+  assert.deepEqual(r.linkFiles.map((x) => x.note), ['robots.txt 不允許讀這一頁', 'redirect-out']);
+  assert.deepEqual(d.a.calls.slice(before).map((c) => c.url), [`${B}/moved`], '站外的主機沒有被連到');
+  assert.equal((await d.fetch('starbucks', ['n9002'])).items.starbucks.n9002.status, 'ok', '後面的項目照常');
+  assert.equal(readJson(join(d.out, 'ledger.json')).brands.starbucks.stopped, null);
+});
+
+test('依類別略過不誤殺：標題看起來像優惠的康是美公告、沒寫明用星星或點數換的星巴克項目，都留給讀的人', () => {
+  const li = (t) => `<li class="list--1"><a href="news_detail.aspx?id=9"><p>${t}</p><span>2026-12-08</span></a></li>`;
+  const cos = (t) => cosmed.parseList(li(t)).items[0].skip?.code || null;
+  for (const t of ['會員招募滿千送百 新會員95折', '全台門市 歡慶開幕週年慶 全店85折', '全店滿千折百 抽iPhone 中獎名單1/5公告', '全台門市歡慶開幕', '限定組合買一送一 限店販售門市', '防詐騙提醒 出示本頁享95折']) assert.equal(cos(t), null, t);
+  assert.deepEqual(['【中獎公告】冒險$50元抽抽樂單筆買10抽', '12/19-12/27 南英門市 歡慶開幕', '應屆藥師【儲備藥師店長 】', '理膚寶水設置專櫃店門市', '防詐騙貼心提醒'].map(cos), ['winners', 'store-opening', 'recruit', 'store-list', 'anti-fraud']);
+  const sb = (t) => starbucks.parseList(sbList([], [[1, t, null]]).body.toString()).items[0].skip?.code || null;
+  for (const t of ['單筆滿600贈中杯美式兌換券', '會員獨享 任選兩杯$188 出示畫面兌換', '憑星巴克發票兌換免費中杯飲料', '下午3點至5點出示畫面兌換中杯飲料']) assert.equal(sb(t), null, t);
+  assert.deepEqual(['30顆星兌換：大杯美式乙杯', 'OPENPOINT 115點可兌換大杯美式乙杯', '購物提袋開放金星禮兌換', '週末星享 滿600贈6星'].map(sb), ['star-redeem', 'star-redeem', 'star-redeem', 'star-bonus']);
+});
+
+test('標題裡單獨一個開跑日只當起始日，不會過了那天就當成已經結束；寫明起訖的照樣判定過期', async () => {
+  const p = (title, dateText = null) => listedPeriod({ title, dateText, listedAt: '2026-12-08' }, TODAY);
+  for (const [t, dt] of [['全店第二件6折 12/10開跑'], ['12/10上市 新品買一送一', '12/10'], ['12/10(四) 正式開賣 新品', '12/10'], ['12/10起 全店85折', '12/10']]) assert.deepEqual([p(t, dt).from, p(t, dt).until], ['2026-12-10', null], t);
+  assert.equal(p('聖誕特賣 12/10').guessed, true);
+  assert.deepEqual([p('12/10 會員日', '12/10').until, p('12/10 會員日', '12/10').guessed], ['2026-12-10', undefined]);
+  // 整條路徑：換掉存檔裡一則公告的標題與公告日
+  const src = raw('cosmed/news-c1.html');
+  const listUrl = 'https://www.cosmed.com.tw/news.aspx?c=1';
+  const run = async (title) => {
+    const at = src.indexOf('news_detail.aspx?id=3152');
+    const li = src.slice(src.lastIndexOf('<li', at), src.indexOf('</li>', at));
+    const swapped = li.replace(/(<p[^>]*>)[\s\S]*?<\/p>/, `$1${title}</p>`).replace('2026-10-30', '2026-12-08');
+    assert.notEqual(swapped, li);
+    const d = await probeDay(makeRoot(), { only: ['cosmed'], extra: { [listUrl]: html(src.replace(li, swapped)) } });
+    const it = readJson(join(d.out, 'cosmed/list.json')).items.find((x) => x.key === 'id3152');
+    assert.deepEqual([it.title, it.listedAt], [title, '2026-12-08']);
+    return d.probe.brands.cosmed.diff.expired.includes('id3152');
+  };
+  assert.deepEqual([await run('全店第二件6折 12/10開跑'), await run('聖誕特賣 12/10'), await run('12/9-12/12 全店85折')], [false, false, true]);
+});
+
+test('待辦先後：星巴克有價格與折扣的在前、LINE 與集點在後；說明頁不會替品牌多要名額', async () => {
+  const d = await probeDay(makeRoot(), { only: ['starbucks', 'seven-eleven', 'pxmart', 'cosmed'] });
+  const rank = (id, key) => readJson(join(d.out, id, 'list.json')).items.find((it) => it.key.startsWith(key)).rank;
+  for (const k of ['n5541', 'n4353', 'n2313']) for (const back of ['n5552', 'n5424', 'n5441', 'n4952', 'n3640']) assert.ok(rank('starbucks', k) < rank('starbucks', back), `${k} ${back}`);
+  assert.deepEqual([rank('seven-eleven', 'news-c020'), rank('seven-eleven', 'news-c032'), rank('cosmed', 'id2872')], [8, 8, 8]);
+  assert.deepEqual(d.probe.brands.starbucks.todo.slice(0, 3), ['n5542', 'n5520', 'n5541']);
+  const keys = (n) => Array.from({ length: n }, (_, i) => `k${i}`);
+  const limits = { newItemsPerBrand: 8, newItemsPerRun: 10 };
+  const got = shareSlots([{ id: 'a', weight: 3, keys: keys(40), likely: 2 }, { id: 'b', weight: 1, keys: keys(9), likely: 9 }], limits);
+  assert.deepEqual(got, { a: 2, b: 8 }, '40 則裡只有 2 則像優惠');
+  assert.deepEqual(shareSlots([{ id: 'a', weight: 3, keys: keys(40), likely: 0 }], limits), { a: 8 }, '沒有別人要用時照樣排得到');
 });

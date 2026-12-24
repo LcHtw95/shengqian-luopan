@@ -365,7 +365,7 @@
 | V21 | 時段：上述欄位（`timeText` 自己除外）提到時刻或時段時，`timeText` 必填：`19:00`、幾點（`7 點`、`七點起`；「集滿 5 點」「滿 10 點兌換」「1 點心」不算）、幾時（`17 時`）、`5pm`、點前、點後、時段、早餐／早午餐／午餐／晚餐／下午茶／宵夜加「時間、限定、供應」、打烊、閉店前、關店前。`howLimit` 不得寫時刻 |
 | V22 | `title`、`summary`、`conditions`、`howLimit`、`timeText`、`memberNote` 和官方原文（`source.quote`、`source.title`）連續 15 個字以上相同就擋下；也不得包含完整的引句，或 12 個字以上的完整標題。比對前先正規化（全形轉半形）、去掉空白與標點符號，並把 `items` 裡的品名從兩邊拿掉。算品名的 `items`：兩個字以上、不像一句話（沒有句讀，沒有「優惠、活動、即可、半價、折扣、買幾送幾、第二件、幾折」這類字）；不算品名的 `items` 和其他欄位一樣要比對。任何一項 `items` 都不得包含整句引句 |
 | V23 | 同一個 `sourceKey` 加短尾，未保留、未下架的紀錄期間不得重疊（同一頁有兩種品項期間時用不同的短尾拆成兩筆） |
-| V24 | 官網只寫「憑卡」「卡友」、沒有說是哪一種卡（目前只有全聯，`PROMO_CARD_UNSTATED`）：`payLimit` 只能是固定句子「需憑卡，官網未說明是哪一種卡」，而且官方原文（`source.title` 或 `source.quote`）真的有這兩個詞之一、沒有寫出卡名、`needsMembership` 是 `true`、`memberNote` 與 `conditions` 第一條是固定句子、信心最高 `medium`。其他「未說明、不明」的 `payLimit` 一律擋下。全聯的原文有這兩個詞而 `payLimit` 是空的也擋下，不能用 `source.ack` 放行（官方寫了是福利卡這類會員卡、而且標了限會員的除外） |
+| V24 | 官網只寫「憑卡」「卡友」、沒有說是哪一種卡（目前只有全聯，`PROMO_CARD_UNSTATED`）：`payLimit` 只能是固定句子「需憑卡，官網未說明是哪一種卡」，而且官方原文（`source.title` 或 `source.quote`）真的有這兩個詞之一、沒有寫出卡名、`needsMembership` 是 `true`、`memberNote` 與 `conditions` 第一條是固定句子、信心最高 `medium`。其他「未說明、不明」的 `payLimit` 一律擋下。全聯的原文有這兩個詞而 `payLimit` 是空的也擋下，不能用 `source.ack` 放行（原文寫明會員卡或福利卡、標了限會員，而且沒有同時出現任何付款卡或支付的除外）；`--apply` 另外拿清單上的標題比對，引句沒抄到這兩個詞也會列出來。`payLimit` 寫「無」「沒提」這類沒有寫出限制的也擋下 |
 
 V18 到 V21 掃哪些欄位：`title`、`summary`、`items`、`conditions`、`howLimit`、`storeScope.note`、`payLimit`、`memberNote`、`timeText`、`source.title`、`source.quote`，各類只排除本來就該寫那一類字的欄位（上表括號裡寫的）。比對前先正規化：全形字轉成半形（`１９：００`、`Ｐａｙ` 一樣抓得到）、去掉零寬字元。
 
@@ -403,7 +403,7 @@ V18 到 V21 是用關鍵字抓的，詞表寧可多抓，會有誤判（例如�
 - `brands[].hosts`：這個品牌允許請求與引用的主機名稱，完整比對，不接受萬用字元。
 - `brands[].promoUrl`：給使用者點的官方活動入口。`listUrls`：清單入口，紀錄的來源不能是它們。
 - `brands[].priority`（可以不寫，1 到 5，預設 1）：待辦名額怎麼分的權重。
-- `limits` 有三個可以不寫的：`imagesPerItem`（一項最多切幾段圖，預設 8）、`linksPerItem`（一項一天最多讀幾個內容裡的連結，預設 2）、`heldRetryDays`（同一筆保留隔幾天重讀，預設 3）。
+- `limits` 有三個可以不寫的：`imagesPerItem`（一項最多切幾段圖，預設 8）、`linksPerItem`（同一個暫存資料夾裡一項最多讀幾個內容裡的連結，預設 2）、`heldRetryDays`（同一筆保留隔幾天重讀，預設 3）。
 - `initialization`（可以不寫，或 `null`）：`{ "until", "newItemsPerBrand", "newItemsPerRun" }`，到 `until` 那天為止用它當每次處理新公告的上限（最多 30 與 60；`until` 超過今天 14 天不生效）。用法見 PROMOS_RUNBOOK 的「初始化」。
 - 環境變數 `PROMO_CONFIG` 可以指到別的檔（測試用）。格式不對時，店家活動整個當成關閉（`PROMOS_STRICT=1` 時失敗）。
 

@@ -965,6 +965,16 @@ test('V24 全聯「憑卡」「卡友」：官網沒說是哪一種卡時只能�
     [(p) => { p.payLimit = null; p.source.ack = ['pay', 'member']; p.source.note = '不構成限制'; }, /payLimit: 官方原文寫了「憑卡」.*不能用 source\.ack 放行/],
   ];
   for (const [edit, re] of cases) mustFail(check('pxmart', [card(edit)]), re);
+  // 沒寫 payLimit 的唯一例外是會員卡或福利卡；原文同時有付款卡或支付就不適用，也不能用 ack 放行
+  const member = (quote, ack) => card((p) => { p.payLimit = null; p.memberNote = '限會員卡'; p.conditions = ['要同品項一次買兩件']; p.source.quote = `2026/12/18-12/30 ${quote}`; if (ack) { p.source.ack = ['pay']; p.source.note = '不構成限制'; } });
+  mustPass(check('pxmart', [member('福利卡 憑卡買一送一')]));
+  for (const q of ['限玉山銀行 憑卡買一送一', '限玉山信用卡 憑卡買一送一', 'PX Pay 卡友特惠價', '福利卡 玉山信用卡 憑卡買一送一']) mustFail(check('pxmart', [member(q, true)]), /payLimit: 官方原文寫了「(?:憑卡|卡友)」/);
+  // 「憑某某卡」是付款限制
+  mustFail(check('pxmart', [card((p) => { p.payLimit = null; p.summary = '同品項買兩件，只收一件的錢。'; p.memberNote = '限會員'; p.conditions = ['要同品項一次買兩件']; p.source.title = '買一送一'; p.source.quote = '2026/12/18-12/30 憑中信卡買一送一'; })]), /payLimit: source\.quote 提到「憑中信卡」/);
+  // 原文寫了付款方式就不能說未說明；「第一波憑卡」不是第一銀行
+  for (const w of ['刷卡', '街口', '樂天卡友']) mustFail(check('pxmart', [card((p) => { p.source.quote = `2026/12/18-12/30 ${w} 憑卡買一送一`; })]), /payLimit 要照寫是哪一種卡/);
+  mustPass(check('pxmart', [card((p) => { p.source.title = '第一波憑卡買一送一'; })]));
+  for (const v of ['無', '沒有限制', '需憑卡（卡別官網沒提）']) mustFail(check('pxmart', [card((p) => { p.payLimit = v; })]), /只能用固定的寫法/);
   // 其他品牌不能用
   mustFail(check('starbucks', [good((p) => { p.payLimit = U.payLimit; p.needsMembership = true; p.memberNote = U.memberNote; p.conditions = [U.condition]; p.source.quote = '憑卡套餐組合199元'; p.source.confidence = 'medium'; })]), /只給 pxmart 用/);
 });

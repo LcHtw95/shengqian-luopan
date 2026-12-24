@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   loadPromoConfig, promoBrand, URGENCY_WORDS, PROMO_HYPE, RELATIVE_DAY_WORDS,
   PROMO_MECHANICS, PROMO_PERIOD_BASES, PROMO_HOLD_REASONS, PROMO_STORE_SCOPES, PROMO_METHODS, PROMO_ACKS,
-  PROMO_TIERS, PROMO_OFF_REASONS, PROMO_BRAND_STATES, PROMO_CARD_UNSTATED,
+  PROMO_TIERS, PROMO_OFF_REASONS, PROMO_BRAND_STATES, PROMO_CARD_UNSTATED, PROMO_CARD_WORDS, promoCardNeedsLimit, promoNamedCard,
 } from './promo-config.mjs';
 import { parsePeriod, resolvePeriod, parseListedDates, NO_YEAR } from './promo-dates.mjs';
 import { effectiveUntil, contentFreshness, brandFreshness, daysBetween, addDays, NO_DAY } from '../src/assets/promo-core.js';
@@ -78,9 +78,9 @@ const HOME_FILE = /^\/(?:index|default|home)(?:\.[a-z0-9]{1,5})?$/;
 // 文字提到付款工具、會員、星期或時段，而對應的欄位是空的，這一筆就不能進主線（真正的例外寫在 source.ack）。
 // 比對前一律先正規化（全形轉半形、去掉零寬字元），所以下面的樣式只寫半形。詞表寧可多抓：誤判用 source.ack 放行。
 const fold = (v) => v.normalize('NFKC').replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, '');
-const PAY_WORDS = /聯名卡|信用卡|刷卡|簽帳|pay|支付|icash|悠遊|一卡通|卡友|持卡|刷[^,;，。；、\s]{0,6}卡|街口|儲值|隨行卡|錢包/i;
-// 官方原文裡看得出是哪一種卡的寫法（V24 用）：有寫卡名就不能說「未說明是哪一種卡」
-const NAMED_CARD = /聯名卡|信用卡|金融卡|簽帳|會員卡|福利卡|悠遊|一卡通|icash|pay|敬老|愛心|銀行|(?:中信|玉山|國泰|台新|星展|富邦|永豐|元大|聯邦|兆豐|華南|第一)[^,;，。；、\s]{0,6}卡/i;
+const PAY_WORDS = /聯名卡|信用卡|刷卡|簽帳|pay|支付|icash|悠遊|一卡通|卡友|持卡|刷[^,;，。；、\s]{0,6}卡|憑(?!卡)(?![^,;，。；、\s]{0,6}(?:會員|福利)卡)[^,;，。；、\s]{1,6}卡|街口|儲值|隨行卡|錢包/i;
+// payLimit 說「不知道是哪一種」或根本沒寫出限制的寫法（V24 用）
+const PAY_UNKNOWN = /未(?:說明|寫|提|標|註明)|沒有?(?:說明|寫|提|標|講|註明)|不明|不清楚|不確定|不知|不詳|^(?:無|沒有|不限|無限制|沒有限制|皆可|都可以|任何卡)$/;
 // App 只抓「要用 App 才有」的寫法：條件裡順帶提到（例：綁在 App 付款不算）不算會員限制
 const MEMBER_WORDS = /會員|金卡|黑卡|福利卡|星禮程|報手機|報電話|貴賓|(?<![a-z])vip(?![a-z])|openpoint|登入|帳號|點數|(?:限|須|需|請|透過|使用|下載|開啟|出示)[^,;，。；、]{0,8}(?<![a-z])app(?![a-z])|(?<![a-z])app\s*(?:限定|專屬|獨享|獨家|才有)/i;
 /** timeText、howLimit 一律不得出現的星期用語（沒有 ack 可以放行，所以只收不會誤判的）。 */
@@ -435,19 +435,19 @@ function checkPromoRecord(p, q, err, ctx) {
   // payLimit 有值，所以這一筆照舊不會被當成「沒有付款限制」算進首頁與附近清單。
   const U = PROMO_CARD_UNSTATED;
   const src = fold(official.map(([, v]) => (typeof v === 'string' ? v : '')).join(' '));
-  if (p.payLimit === null && U.brands.includes(ctx.channelId) && /憑卡|卡友/.test(src) && !(p.needsMembership === true && NAMED_CARD.test(src))) {
-    err(`${q}.payLimit`, `官方原文寫了「${src.match(/憑卡|卡友/)[0]}」，payLimit 必填（這兩個詞不能用 source.ack 放行）：寫出是哪一種卡；官網沒說明時用固定的寫法「${U.payLimit}」`);
+  if (p.payLimit === null && U.brands.includes(ctx.channelId) && promoCardNeedsLimit(src, p.needsMembership)) {
+    err(`${q}.payLimit`, `官方原文寫了「${src.match(PROMO_CARD_WORDS)[0]}」，payLimit 必填（這兩個詞不能用 source.ack 放行）：寫出是哪一種卡；官網沒說明時用固定的寫法「${U.payLimit}」`);
   }
   if (typeof p.payLimit === 'string') {
     if (p.payLimit === U.payLimit) {
       if (!U.brands.includes(ctx.channelId)) err(`${q}.payLimit`, `「${U.payLimit}」只給 ${U.brands.join('、')} 用；其他品牌請寫出是哪一種卡，寫不出來就不收`);
-      if (!/憑卡|卡友/.test(src)) err(`${q}.payLimit`, `「${U.payLimit}」只能用在官方原文寫「憑卡」或「卡友」的活動（source.title 或 source.quote 要抄到那個詞）`);
-      const named = src.match(NAMED_CARD);
-      if (named) err(`${q}.payLimit`, `官方原文寫了「${named[0]}」，payLimit 要照寫是哪一種卡，不能寫未說明`);
+      if (!PROMO_CARD_WORDS.test(src)) err(`${q}.payLimit`, `「${U.payLimit}」只能用在官方原文寫「憑卡」或「卡友」的活動（source.title 或 source.quote 要抄到那個詞）`);
+      const named = promoNamedCard(src);
+      if (named) err(`${q}.payLimit`, `官方原文寫了「${named}」，payLimit 要照寫是哪一種卡，不能寫未說明`);
       if (p.needsMembership !== true || p.memberNote !== U.memberNote) err(`${q}.memberNote`, `payLimit 是「${U.payLimit}」時，needsMembership 必須是 true、memberNote 必須是「${U.memberNote}」`);
       if (conditions[0] !== U.condition) err(`${q}.conditions[0]`, `payLimit 是「${U.payLimit}」時，第一條必須是「${U.condition}」`);
       if (s && s.confidence === 'high') err(`${q}.source.confidence`, '官網沒有說明是哪一種卡時最高只能 medium');
-    } else if (/未說明|沒有?(?:說明|寫明|寫)|未寫明|不明|不清楚|不確定/.test(p.payLimit)) err(`${q}.payLimit`, `要寫出是哪一種付款方式；官網只寫憑卡或卡友時，只能用固定的寫法「${U.payLimit}」`);
+    } else if (PAY_UNKNOWN.test(p.payLimit)) err(`${q}.payLimit`, `要寫出是哪一種付款方式；官網只寫憑卡或卡友時，只能用固定的寫法「${U.payLimit}」`);
   }
   const member = mention(MEMBER_WORDS, fields('payLimit', 'timeText'));
   if (member && p.needsMembership !== true && !ack.includes('member')) err(`${q}.needsMembership`, `${member}，限會員時填 true；確認這個字不構成限制的話，在 source.ack 列 member 並在 source.note 寫理由`);
