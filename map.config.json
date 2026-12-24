@@ -1,0 +1,11 @@
+{ "v": 1,
+  "tiles": { "url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+             "attribution": "© OpenStreetMap 貢獻者",
+             "attributionUrl": "https://www.openstreetmap.org/copyright",
+             "privacyUrl": "https://osmfoundation.org/wiki/Privacy_Policy",
+             "provider": "OpenStreetMap 基金會及其內容傳遞服務商",
+             "crossOrigin": "anonymous",
+             "maxZoom": 19 },
+  "minZoom": 7, "maxZoom": 18,
+  "bounds": [[21.7, 117.9], [26.5, 122.3]],
+  "center": [23.7, 121.0], "zoom": 7 }
