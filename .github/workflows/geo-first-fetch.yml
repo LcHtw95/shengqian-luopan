@@ -38,4 +38,4 @@ jobs:
           git add probe data/geo
           git commit -m "第一次店點抓取結果" || exit 0
           git push
-# rerun 0544
+# rerun 0945
