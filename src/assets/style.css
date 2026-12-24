@@ -324,6 +324,93 @@ button.btn { font: inherit; font-weight: 600; border: 0; cursor: pointer; min-he
 }
 
 /* === nearby:start === */
+/* 底圖詢問列：有邊框的一塊，兩顆按鈕同樣式、同寬（不可以一顆主色一顆淡色） */
+.n-ask { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; background: var(--surface); border: 1px solid var(--field-line); border-radius: var(--radius); padding: .6rem .75rem; margin: 0 0 .6rem; }
+.n-ask > p { grid-column: 1 / -1; margin: 0; font-size: .85rem; line-height: 1.5; }
+.n-ask > button { width: 100%; }
+/* 「跳過地圖」取得焦點時顯示在地圖區的左上角：桌機的地圖區是 sticky（自成一個堆疊層），沿用全站固定在視窗左上角的寫法會被黏頂頁首蓋住 */
+.n-mapwrap > .skip:focus { position: absolute; top: .5rem; left: .5rem; z-index: 3; box-shadow: 0 2px 8px rgb(0 0 0 / 25%); }
+/* 地圖上方的一行說明（簡圖、底圖載不到、地圖程式載入失敗） */
+.n-map-note { margin: 0 0 .5rem; font-size: .88rem; line-height: 1.5; color: var(--muted); }
+.n-map-note .btn-ghost { margin-left: .25rem; }
+/* 地圖程式載入失敗：只剩清單，桌機也收成單欄 */
+.n-body.no-map { grid-template-columns: minmax(0, 1fr); }
+.n-body.no-map .n-mapwrap { position: static; }
+/* 「搜尋這個區域」疊在地圖下緣中央：按鈕在 DOM 裡緊接在地圖後面，往上拉進地圖裡；避開左上角的縮放鈕、示範資料標籤與右下角的出處 */
+#n-search-here { position: absolute; left: 50%; transform: translateX(-50%); margin-top: -5.6rem; z-index: 2; white-space: nowrap; background: var(--surface); box-shadow: 0 2px 8px rgb(0 0 0 / 25%); }
+
+/* 簡圖（沒有街道底圖，包含進站時的總覽）：底色跟主題走，加淡格線與「北」的標示。距離與位置和有底圖時完全相同 */
+#n-map.no-tiles { background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 3rem 3rem; }
+#n-map.no-tiles::after { content: "北 ↑"; position: absolute; top: .45rem; right: .6rem; z-index: 450; font-size: .75rem; font-weight: 700; line-height: 1.5; color: var(--muted); pointer-events: none; }
+/* 覆寫 Leaflet（它的樣式表比較晚載入，選擇器前面加 #n-map 提高權重）：縮放鈕 44×44、出處與比例尺的字至少 12px */
+#n-map .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; font-size: 22px; }
+#n-map .leaflet-control-attribution, #n-map .leaflet-control-scale-line { font-size: 12px; line-height: 1.5; }
+/* 出處列留出左下角比例尺的位置（換行時不蓋住它） */
+#n-map .leaflet-bottom.leaflet-right { max-width: calc(100% - 6.5rem); }
+/* 簡圖上的範圍圈跟著主題走（深色底上原本的深藍看不清楚）；有底圖時維持固定的深藍 */
+#n-map.no-tiles .n-ring { stroke: var(--muted); }
+/* 深色模式：有底圖時把圖磚調暗一點（底圖永遠是淺色） */
+:root[data-theme="dark"] #n-map:not(.no-tiles) .leaflet-tile-pane { filter: brightness(.8) contrast(1.1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #n-map:not(.no-tiles) .leaflet-tile-pane { filter: brightness(.8) contrast(1.1); } }
+
+/* 地圖上的元件一律用固定顏色，不跟深淺色主題：底圖永遠是淺色，簡圖的深色底則靠白邊分開。
+   硬規則：所有通路的門市標記大小、顏色、圖層順序完全相同，只有文字不同。這裡不可以出現依通路區分的選擇器。 */
+/* 前面加 #n-map：Leaflet 的樣式表比較晚載入，它的 .leaflet-marker-icon { display: block } 會蓋掉同權重的規則 */
+#n-map .n-bubble, #n-map .n-pin, #n-map .n-anchor { display: flex; align-items: center; justify-content: center; }
+#n-map .n-bubble, #n-map .n-pin { cursor: pointer; }
+/* 總覽泡泡：44px 的點擊範圍裡一個不超過 40px 的圓（白底、深色數字，和門市標記的實心膠囊分得出來） */
+.n-bubble-in { flex: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: #fff; color: #17211e; border: 2px solid #0b6b62; box-shadow: 0 0 0 1px rgb(23 33 30 / 45%); font-size: 12px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.n-bubble-m { width: 36px; height: 36px; }
+.n-bubble-l { width: 40px; height: 40px; }
+/* 門市標記：44px 高的點擊範圍裡一個膠囊形標籤（高 28px、左右內距 8px、最小寬 32px），文字是通路的縮寫 */
+.n-pin-in { flex: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center; height: 28px; min-width: 32px; padding: 0 8px; border-radius: 999px; background: #0b6b62; color: #fff; border: 2px solid #fff; box-shadow: 0 0 0 1px #17211e; font-size: .75rem; font-weight: 700; line-height: 1; white-space: nowrap; }
+/* 選取中：放大加橘色外框，不只靠顏色 */
+.n-pin.is-sel .n-pin-in { transform: scale(1.2); box-shadow: 0 0 0 3px #b4530a; }
+/* 基準點：靜態圓點加文字標籤，不做脈動動畫 */
+.n-anchor-dot { flex: none; box-sizing: border-box; width: 14px; height: 14px; border-radius: 50%; background: #1d4f91; border: 2px solid #fff; box-shadow: 0 0 0 1px #17211e; }
+.n-anchor-t { position: absolute; top: 17px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 700; line-height: 1.5; color: #1d4f91; background: rgb(255 255 255 / 92%); border-radius: 999px; padding: 0 6px; }
+/* 簡圖上的地名（有底圖時不畫） */
+.n-place > span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-size: 12px; line-height: 1.3; color: var(--muted); }
+
+/* 清單：一個通路一列，整列的標題可點（展開在原地） */
+#n-summary { margin-bottom: .4rem; }
+#n-attr { margin: 0 0 .8rem; }
+#n-old { display: block; color: var(--warn); font-weight: 600; }
+.n-pending { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: .5rem .8rem; margin: 0 0 .8rem; font-weight: 600; }
+.n-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+.n-row { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .15rem .9rem .7rem; }
+/* 目前在地圖上選取的那一列：左邊加粗框（不只靠顏色） */
+.n-row[aria-current="true"] { border-left: 5px solid var(--accent); padding-left: calc(.9rem - 4px); }
+.n-row > h4 { margin: 0; font-size: 1.02rem; line-height: 1.45; }
+.n-row-btn { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .7rem; width: 100%; min-height: 2.75rem; padding: .3rem 0; font: inherit; font-weight: 700; color: var(--text); background: none; border: 0; text-align: left; cursor: pointer; }
+.n-row-btn::after { content: ""; flex: none; width: .5rem; height: .5rem; margin: -.2rem .15rem 0 .1rem; border-right: 2px solid var(--brand); border-bottom: 2px solid var(--brand); transform: rotate(45deg); }
+.n-row-btn[aria-expanded="true"]::after { margin-top: .25rem; transform: rotate(225deg); }
+.n-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.n-dist { flex: 0 1 auto; margin-left: auto; font-weight: 400; font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.n-meta { margin: 0; font-size: .9rem; color: var(--muted); }
+.n-note { margin: .2rem 0 0; font-size: .85rem; color: var(--warn); }
+.n-best { margin-top: .4rem; }
+/* 收合的一列只有回饋率、上限與條件標籤（沒有金額）；兩筆時每筆各佔一行，各自帶比對層級 */
+.n-sum { margin: 0; font-size: .92rem; line-height: 1.65; overflow-wrap: anywhere; }
+.n-sum .answer-row { display: block; }
+.n-sum .answer-row + .answer-row { margin-top: .3rem; }
+.n-sum .answer-k { font-size: .72rem; margin-right: .4rem; }
+.n-level { display: inline-block; font-size: .75rem; line-height: 1.5; color: var(--muted); background: var(--surface-2); border-radius: 6px; padding: 0 .4rem; white-space: nowrap; vertical-align: middle; }
+/* 只命中一般消費回饋的通路用較淡的字（對比仍在 4.5 以上） */
+.n-sum.only-general, .n-sum.none { color: var(--muted); }
+.n-detail { margin-top: .6rem; border-top: 1px dashed var(--line); }
+.n-detail h5 { font-size: .95rem; line-height: 1.45; margin: .9rem 0 .4rem; }
+.n-detail h6 { font-size: 1rem; line-height: 1.45; }
+.n-detail .result { padding: .75rem; box-shadow: none; }
+.n-detail > p { margin: .5rem 0; }
+.n-stores { list-style: none; padding: 0; margin: 0; }
+.n-stores li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .1rem .8rem; padding: .3rem 0; border-bottom: 1px solid var(--line); }
+.n-store { display: flex; flex-direction: column; min-width: 0; font-size: .92rem; line-height: 1.5; }
+.n-store-name { font-weight: 600; }
+.n-store-act { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .8rem; font-size: .88rem; }
+.n-store-act a { display: inline-block; padding-block: .55rem; }
+#n-more { margin-top: .6rem; }
+#n-tail { margin-top: 1rem; }
 /* === nearby:end === */
 
 /* === game:start === */
