@@ -587,8 +587,9 @@ progress.g-xp { display: block; width: min(100%, 26rem); height: .9rem; accent-c
 /* 店家活動：品牌自己辦的門市活動（店家活動頁、通路頁的那一段、首頁區塊、附近清單的展開區）。這一段只在建置有輸出店家活動時用得到 */
 /* 主選單多一項：項目的左右留白縮一點，1280 像素寬時維持一行（不改既有項目的順序與文字） */
 @media (min-width: 48rem) { body[data-promos] .nav a { padding-inline: .5rem; } }
-/* 48rem 到 62rem 之間（原本 10 項剛好排得進一列的寬度）再縮一點：多了一項之後，頁首的列數與高度在每個寬度都和沒有店家活動時相同 */
-@media (min-width: 48rem) and (max-width: 61.99rem) { body[data-promos] .nav a { padding-inline: .35rem; } }
+/* 48rem 到 62rem 之間再縮一點，要比上面「頁首」那一段 10 項時的 .32rem 更小，第 11 項才排得進同一列：
+   頁首的列數與高度在每個寬度都和沒有店家活動時相同（驗收 R6 逐一量 768 到 1104 像素） */
+@media (min-width: 48rem) and (max-width: 61.99rem) { body[data-promos] .nav a { padding-inline: .25rem; } }
 .p-brand > h2 { margin-top: 1.6em; margin-bottom: .3em; }
 .p-brand-note { margin: .2rem 0 .6rem; font-size: .92rem; color: var(--muted); }
 /* 接在句尾的連結與收錄範圍表裡的連結：觸控範圍上下各多出一段，合計至少 44 像素高。用看不見的 ::after 撐開，行距與聚焦時的外框都不變 */
