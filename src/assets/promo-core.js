@@ -16,7 +16,8 @@ export const FRESH_DEFAULTS = Object.freeze({ agingDays: 2, hideDays: 4, content
  */
 export const NO_DAY = '0001-01-01';
 
-export const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
+/** YYYY-MM-DD，而且是真的存在的那一天（Date.parse 對 2026-11-31 不回 NaN，會算成 12/1，所以要轉回來比對）。 */
+export const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(Date.parse(s)).toISOString().slice(0, 10) === s;
 
 /** YYYY-MM-DD 加上 n 天。 */
 export const addDays = (date, n) => new Date(Date.parse(date) + n * DAY).toISOString().slice(0, 10);

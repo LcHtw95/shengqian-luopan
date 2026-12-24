@@ -41,7 +41,7 @@ test('日期小工具：星期、加減天數、天數差、日期格式', () =>
   assert.equal(daysBetween('2026-12-20', '2026-12-24'), 4);
   assert.equal(daysBetween('2026-12-24', '2026-12-20'), -4);
   assert.equal(isDate('2026-12-24'), true);
-  for (const bad of ['2026-13-01', '2026/12/24', '', null, undefined, 20261224]) assert.equal(isDate(bad), false, String(bad));
+  for (const bad of ['2026-13-01', '2026-11-31', '2027-02-29', '2026/12/24', '', null, undefined, 20261224]) assert.equal(isDate(bad), false, String(bad));
 });
 
 test('P18 promoStatus：範例 5（只有週一、帳面到 12/31）', () => {

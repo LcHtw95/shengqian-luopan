@@ -618,9 +618,16 @@ test('P12 品牌的清單對照太久就整個收起；清單讀起來不對勁�
   for (const status of ['shrunk', 'structure']) {
     merged({ promos, state: stateWith('starbucks', { status, checkedAt: '2026-12-24', reconciledAt: '2026-12-23', failStreak: 1 }) }, (m) => {
       assert.deepEqual([row(m.site, 'starbucks').state, row(m.site, 'starbucks').count], ['suspect', 4], status);
+      assert.equal(row(m.site, 'starbucks').checkedAt, '2026-12-24', '畫面要寫哪一天讀到的清單不對勁');
+      assert.deepEqual(m.site.brands.filter((b) => 'checkedAt' in b).map((b) => b.channel), ['starbucks'], '其他狀態不帶');
+      assert.deepEqual(validatePromoSite(m.site), []);
       assert.deepEqual(m.report.promos.suspectBrands, ['starbucks']);
     });
   }
+  // 隔天半夜重建時還沒有新的對照：寫的是真正讀到的那一天，不是建置當天
+  merged({ promos, date: '2026-12-25', state: stateWith('starbucks', { status: 'shrunk', checkedAt: '2026-12-24', reconciledAt: '2026-12-23', failStreak: 1 }) }, (m) => {
+    assert.deepEqual([m.site.builtFor, row(m.site, 'starbucks').state, row(m.site, 'starbucks').checkedAt], ['2026-12-25', 'suspect', '2026-12-24']);
+  });
   // 別種失敗（逾時）不算清單異常；清單異常但同一天後來對照成功了也不算
   merged({ promos, state: stateWith('starbucks', { status: 'timeout', checkedAt: '2026-12-24', reconciledAt: '2026-12-23', failStreak: 1 }) }, (m) => assert.equal(row(m.site, 'starbucks').state, 'ok'));
   merged({ promos, state: stateWith('starbucks', { status: 'shrunk', checkedAt: '2026-12-24', reconciledAt: '2026-12-24' }) }, (m) => assert.equal(row(m.site, 'starbucks').state, 'ok'));

@@ -249,7 +249,7 @@ function mergePromos() {
     if (state.paused === true || (st && st.paused === true)) row.state = 'paused'; // B5
     else if (st && st.review === true) row.state = 'review'; // B11
     else if (brandFreshness(row.reconciledAt, today, fresh) === 'stale') row.state = 'stale'; // B6
-    else if ((st.status === 'shrunk' || st.status === 'structure') && isDate(st.checkedAt) && st.checkedAt > row.reconciledAt) row.state = 'suspect'; // B11
+    else if ((st.status === 'shrunk' || st.status === 'structure') && isDate(st.checkedAt) && st.checkedAt > row.reconciledAt) { row.state = 'suspect'; row.checkedAt = st.checkedAt; } // B11（checkedAt 給畫面寫「哪一天讀到的清單怪怪的」）
     else row.state = 'ok';
     if (row.state === 'stale') sum.staleBrands.push(b.channel);
     if (row.state === 'suspect') sum.suspectBrands.push(b.channel);

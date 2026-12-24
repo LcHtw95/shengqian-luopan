@@ -640,6 +640,7 @@ export function validatePromoSite(site, { siteChannels } = {}) {
     if ((b.tier === 'off') !== (b.state === 'off')) err(`${q}.state`, 'tier 是 off 若且唯若 state 是 off');
     if (b.reconciledAt !== null && !isDay(b.reconciledAt)) err(`${q}.reconciledAt`, 'YYYY-MM-DD 或 null');
     else if ((b.state === 'ok' || b.state === 'suspect') && brandFreshness(b.reconciledAt, T, site.fresh) === 'stale') err(`${q}.state`, `清單對照日（${b.reconciledAt ?? '沒有對照過'}）距 builtFor（${T}）已達 hideDays，狀態應該是 stale`);
+    if (b.checkedAt !== undefined && (b.state !== 'suspect' || !isDay(b.checkedAt) || b.checkedAt > T)) err(`${q}.checkedAt`, '只有 suspect 的品牌才帶，必須是不晚於 builtFor 的日期');
     if (b.offReason !== null && !PROMO_OFF_REASONS.includes(b.offReason)) err(`${q}.offReason`, `${PROMO_OFF_REASONS.join('|')} 或 null`);
     if (!isUrl(b.promoUrl)) err(`${q}.promoUrl`, '必須是 https 網址');
     for (const k of ['count', 'held', 'overflow', 'backlog']) if (!isInt(b[k])) err(`${q}.${k}`, '必須是不小於 0 的整數');
