@@ -93,6 +93,7 @@ async function scene(id, vp, opt, fn) {
     ...(opt.reducedMotion ? { reducedMotion: 'reduce' } : {}),
     ...(opt.colorScheme ? { colorScheme: opt.colorScheme } : {}),
     ...(opt.noJs ? { javaScriptEnabled: false } : {}),
+    ...(opt.touch ? { hasTouch: true, isMobile: true } : {}),
   });
   const T = { mode: opt.tiles || 'ok', n: 0, reqs: [] };
   const reqs = [];
@@ -293,6 +294,40 @@ async function keysTo(page, lat, lng, zooms = [9, 12, 15]) {
 }
 const hosts = (list) => [...new Set(list.map((u) => { try { return new URL(u).host; } catch { return u; } }))];
 
+// ----- 查核後補的情境共用的工具 -----
+const SMALL = { name: 'small', width: 320, height: 568 };
+const NARROW = [VPS[1], SMALL];
+const KAO_GEO = { latitude: 22.6273, longitude: 120.3014 };
+/** 元件有沒有整個落在視窗裡（扣掉黏頂頁首）。 */
+const inViewport = (page, sel) => page.evaluate((sel) => {
+  const el = typeof sel === 'string' ? document.querySelector(sel) : document.activeElement;
+  if (!el || !el.getClientRects().length) return false;
+  const r = el.getBoundingClientRect();
+  const head = document.querySelector('.site-header');
+  const hb = head ? Math.max(0, head.getBoundingClientRect().bottom) : 0;
+  return r.top >= hb - 1 && r.bottom <= innerHeight + 1;
+}, sel);
+/** 地圖上的門市標記：每一個的中心點得到自己嗎、膠囊彼此有沒有重疊。 */
+const pinState = async (page) => {
+  await page.evaluate(() => { window.__showMap(); });
+  await page.waitForTimeout(500);
+  return page.evaluate(() => {
+    const map = document.querySelector('#n-map');
+    const mr = map.getBoundingClientRect();
+    const pins = [...map.querySelectorAll('.n-pin')].map((p) => {
+      const r = p.querySelector('.n-pin-in').getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      const inMap = x > mr.left + 1 && x < mr.right - 1 && y > mr.top + 1 && y < mr.bottom - 1 && y > 0 && y < innerHeight;
+      const top = inMap ? document.elementFromPoint(x, y) : null;
+      return { text: p.textContent, title: p.getAttribute('title') || '', name: p.querySelector('.n-pin-in').getAttribute('aria-label') || '', role: p.querySelector('.n-pin-in').getAttribute('role') || '', sel: p.classList.contains('is-sel'), inMap, hit: !!top && p.contains(top), x, y, box: [r.left, r.top, r.right, r.bottom] };
+    });
+    let overlaps = 0;
+    for (let i = 0; i < pins.length; i++) for (let j = i + 1; j < pins.length; j++) { const a = pins[i].box; const b = pins[j].box; if (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) overlaps++; }
+    return { pins, n: pins.length, inMap: pins.filter((p) => p.inMap).length, blocked: pins.filter((p) => p.inMap && !p.hit).map((p) => p.text), overlaps, zoom: Number(map.dataset.zoom), total: Number((document.querySelector('#n-summary').textContent.match(/、(\d+) 間門市/) || [])[1] || 0) };
+  });
+};
+
 // ===== M1 載入時不要權限、不連外 =====
 await both('M1', {}, async ({ page, T, reqs, tag }) => {
   await open(page);
@@ -459,7 +494,12 @@ if (TILE_RE && MAIN) {
     const s = await snap(page);
     const total = Number((s.summary.match(/、(\d+) 間門市/) || [])[1]);
     ok(`${tag} 圖磚被擋：進入簡圖，有說明與「再試一次」`, s.noTiles && s.note.includes('街道底圖載不到') && (await page.locator('#n-map-note button').textContent()) === '再試一次', s.note.slice(0, 40));
-    ok(`${tag} 圖磚被擋：標記數正確、清單正常`, s.pins === Math.min(60, total) && s.rows.length > 0, `標記 ${s.pins}、門市 ${total}`);
+    // 查核後的調整（M-F1）：地圖不再把範圍內的門市全部疊著畫，只畫目前畫面裡放得下、每一個都點得到的。
+    // 原本這裡比的是「標記數等於 min(60, 門市數)」；改成比畫出來的標記本身對不對，以及沒畫完時摘要有沒有照實說
+    const pv = await pinState(page);
+    ok(`${tag} 圖磚被擋：標記照常畫出（每一個都點得到、互不重疊、不超過 60 個與門市總數），沒畫完時摘要照實說明；清單正常`,
+      pv.n > 0 && pv.n === s.pins && pv.n <= Math.min(60, total) && pv.blocked.length === 0 && pv.overlaps === 0 && (pv.n < total) === s.summary.includes('地圖只標出目前畫面裡放得下的門市') && s.rows.length > 0,
+      `標記 ${s.pins}、門市 ${total}、點不到 ${pv.blocked.length}、重疊 ${pv.overlaps}`);
     ok(`${tag} 圖磚被擋：播報一次`, s.says.filter((t) => t.includes('街道底圖載不到')).length === 1, s.says.join(' / '));
     const n = T.n;
     if (KAO) await pickArea(page, KAO);
@@ -1186,6 +1226,565 @@ await scene('M8', VPS[0], { storage: { 'luopan.nearby': '{"v":1,"radius":"x","ar
   const d = await page.evaluate(() => ({ open: document.querySelector('#n-privacy-more').open, focus: document.activeElement.tagName, inside: !!document.activeElement.closest('#n-privacy-more') }));
   ok(`${tag} 「了解詳情」：展開詳細說明並把焦點移到它的標題`, d.open && d.focus === 'SUMMARY' && d.inside, JSON.stringify(d));
 });
+
+// ===== 查核後補的情境（M40 起；每一項對應一個查核發現，註明在名稱後面） =====
+// ===== M40 密集區的標記每一個都點得到（M-F1） =====
+for (const vp of [...VPS, SMALL]) {
+  await scene('M40', vp, {}, async ({ page, tag, shot }) => {
+    await open(page);
+    await locate(page);
+    if (TILE_RE) await page.click('#n-tiles-no');
+    const judge = async (label) => {
+      const v = await pinState(page);
+      ok(`${tag} ${label}：畫出來的標記每一個都點得到（中心沒有被別的標記或控制項蓋住）`, v.inMap > 0 && v.blocked.length === 0, `${v.inMap} 個在畫面裡，${v.blocked.length} 個點不到：${v.blocked.slice(0, 6).join('、')}（範圍內 ${v.total} 間）`);
+      ok(`${tag} ${label}：標記彼此不重疊，同一個畫面最多 60 個`, v.overlaps === 0 && v.n <= 60, `${v.n} 個，${v.overlaps} 組重疊`);
+      return v;
+    };
+    const a = await judge('1 公里');
+    await shot('pins-1km');
+    await page.locator('#n-list .n-row-btn').first().click();
+    const s = await pinState(page);
+    const sel = s.pins.filter((p) => p.sel);
+    ok(`${tag} 展開一列後，選取中的標記在最上層、點得到`, sel.length === 1 && sel[0].hit, JSON.stringify(sel.map((p) => [p.text, p.hit])));
+    await page.locator('#n-list .n-row-btn').first().click();
+    await humanSelect(page, '#n-radius', '5000');
+    await page.waitForFunction(() => document.querySelector('#n-summary').textContent.includes('5 公里內'));
+    const b = await judge('5 公里');
+    await shot('pins-5km');
+    // 放大兩級：原本擠掉的會出現（範圍內的門市比畫出來的多時），而且一樣每個都點得到
+    await zoomTo(page, b.zoom + 2);
+    await page.waitForTimeout(400);
+    const c = await judge('5 公里放大兩級');
+    const sum = await page.textContent('#n-summary');
+    if (b.total > b.n) ok(`${tag} 有門市沒標出來時，摘要照實說明（不說地圖或清單以外的話）`, sum.includes('地圖只標出目前畫面裡放得下的門市') && !sum.includes('只標出 60 間'), sum.slice(-70));
+    else ok(`${tag} 門市全部標出來時，摘要沒有多餘的說明`, a.n === a.total || !sum.includes('地圖只標出') || c.n < c.total, sum.slice(-40));
+  });
+}
+
+// ===== M41 定位或示範之後，畫面上看得到結果（M-F2） =====
+for (const vp of [...VPS, SMALL]) {
+  await scene('M41', vp, {}, async ({ page, tag, shot }) => {
+    await open(page);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.click('#n-locate');
+    await settled(page);
+    await page.waitForTimeout(1200); // 平滑捲動
+    const v = await page.evaluate(() => {
+      const f = document.querySelector('#n-found');
+      const fr = f && f.getClientRects().length ? f.getBoundingClientRect() : null;
+      const m = document.querySelector('#n-map').getBoundingClientRect();
+      const head = document.querySelector('.site-header');
+      const hb = head ? Math.max(0, head.getBoundingClientRect().bottom) : 0;
+      return { found: fr ? f.textContent : '', mapVis: Math.round(Math.min(innerHeight, m.bottom) - Math.max(hb, m.top)), mapH: Math.round(m.height), y: Math.round(scrollY), focus: document.activeElement.id, pins: document.querySelectorAll('#n-map .n-pin').length, rows: document.querySelectorAll('#n-list .n-row').length };
+    });
+    ok(`${tag} 定位後按鈕下面有一行看得見的結果`, v.rows === 0 || /找到 \d+ 個通路、\d+ 間門市/.test(v.found), v.found || '（沒有）');
+    ok(`${tag} 定位後地圖被帶進畫面（至少看得到 200px），焦點留在按鈕`, v.mapVis >= Math.min(200, v.mapH) && v.focus === 'n-locate', `看得到 ${v.mapVis}px／地圖高 ${v.mapH}px，捲動 ${v.y}px，焦點 ${v.focus}`);
+    await shot('located-view');
+    if (v.rows > 0) {
+      await page.click('#n-found .n-jump');
+      await page.waitForTimeout(900);
+      ok(`${tag} 「看清單」把焦點帶到清單標題，而且看得到`, (await page.evaluate(() => document.activeElement.id)) === 'n-list-h' && await inViewport(page, '#n-list-h'));
+    }
+  });
+}
+// 用鍵盤按的時候：焦點（看得到焦點框的按鈕）不能被捲出畫面或捲到頁首底下；結果那一行就在按鈕下面
+for (const vp of [...VPS, SMALL]) {
+  await scene('M41', vp, {}, async ({ page, tag }) => {
+    await open(page);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    for (let i = 0; i < 80 && (await page.evaluate(() => document.activeElement.id)) !== 'n-locate'; i++) await page.keyboard.press('Tab');
+    await page.waitForTimeout(700);
+    await page.keyboard.press('Enter');
+    await settled(page);
+    await page.waitForTimeout(1300);
+    const v = await page.evaluate(() => ({ focus: document.activeElement.id, ring: document.activeElement.matches(':focus-visible'), found: document.querySelector('#n-found')?.textContent || '' }));
+    ok(`${tag} 用鍵盤按定位：焦點還在按鈕上，按鈕與結果那一行都在視窗裡（沒有被捲走或被頁首蓋住）`, v.focus === 'n-locate' && v.ring && await inViewport(page, '#n-locate') && await inViewport(page, '#n-found') && /找到 \d+ 個通路/.test(v.found), JSON.stringify(v).slice(0, 120));
+  });
+}
+if (MAIN) {
+  await scene('M41', VPS[1], {}, async ({ page, tag }) => {
+    await open(page);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.click('#n-demo');
+    await settled(page, `${MAIN.name}一帶`);
+    await page.waitForTimeout(1200);
+    const v = await page.evaluate(() => { const m = document.querySelector('#n-map').getBoundingClientRect(); return { found: document.querySelector('#n-found')?.textContent || '', mapVis: Math.round(Math.min(innerHeight, m.bottom) - Math.max(0, m.top)) }; });
+    ok(`${tag} 按示範：按鈕下面有結果，地圖被帶進畫面`, v.found.includes(`${MAIN.name}一帶`) && /找到 \d+ 個通路/.test(v.found) && v.mapVis >= 200, `${v.found}｜${v.mapVis}px`);
+  });
+}
+
+// ===== M42 格子檔下載失敗後，不拿舊格子的店點對新基準點計算（M-F3） =====
+{
+  const far = MAIN && KAO && !cellsAround(MAIN.lat, MAIN.lng, info.index.cellE5).some((k) => cellsAround(KAO.lat, KAO.lng, info.index.cellE5).includes(k));
+  if (far) {
+    const expect2k = groupNearby(await pointsAround(KAO.lat, KAO.lng), KAO, 2000).length;
+    const expect5k = groupNearby(await pointsAround(KAO.lat, KAO.lng), KAO, 5000).length;
+    await both('M42', { allow: /data\/geo\/c\/|Failed to load resource|ERR_FAILED/ }, async ({ page, tag, cells }) => {
+      await open(page);
+      await page.click('#n-demo');
+      await settled(page, `${MAIN.name}一帶`);
+      await page.route(CELL_RE, (r) => r.abort());
+      await humanSelect(page, '#n-area', KAO.id);
+      await page.waitForFunction(() => { const m = document.querySelector('#n-msg'); return m && !m.hidden && m.textContent.includes('載入失敗'); }, null, { timeout: 8000 });
+      await page.waitForTimeout(400);
+      const f = await snap(page);
+      ok(`${tag} 格子檔下載失敗：舊清單收掉，摘要不再寫上一個地區，也不說「沒有門市」`, f.rows.length === 0 && !f.summary.includes(MAIN.name) && f.summary.includes(`${KAO.name}一帶`) && f.summary.includes('沒有載入成功') && !f.summary.includes('沒有本站收錄'), f.summary.slice(0, 60));
+      ok(`${tag} 格子檔下載失敗：地圖上沒有留下上一個地區的標記`, f.pins === 0, `${f.pins} 個`);
+      await page.unroute(CELL_RE);
+      const c0 = cells().length;
+      await humanSelect(page, '#n-radius', '2000');
+      await page.waitForTimeout(1500);
+      const g = await snap(page);
+      ok(`${tag} 網路恢復後換範圍：先重新下載格子檔`, cells().length > c0, `${c0}→${cells().length}`);
+      ok(`${tag} 網路恢復後換範圍：列出「${KAO.name}」2 公里內實際的 ${expect2k} 個通路，不是「沒有門市」`, g.summary.startsWith(`${KAO.name}一帶 2 公里內`) && (expect2k ? g.summary.includes(`有 ${expect2k} 個通路`) && g.rows.length > 0 && g.msg === '' : g.summary.includes('沒有本站收錄')), g.summary.slice(0, 50));
+    });
+    await scene('M42', VPS[1], { allow: /data\/geo\/c\/|Failed to load resource|ERR_FAILED/ }, async ({ page, tag, cells }) => {
+      await open(page);
+      await page.click('#n-demo');
+      await settled(page, `${MAIN.name}一帶`);
+      await page.route(CELL_RE, (r) => r.abort());
+      await humanSelect(page, '#n-area', KAO.id);
+      await page.waitForFunction(() => { const m = document.querySelector('#n-msg'); return m && !m.hidden && m.textContent.includes('載入失敗'); }, null, { timeout: 8000 });
+      // 網路還沒恢復時換範圍：維持載入失敗，不會變成「沒有門市」
+      await humanSelect(page, '#n-radius', '5000');
+      await page.waitForTimeout(1200);
+      const f = await snap(page);
+      ok(`${tag} 網路還沒恢復時換範圍：維持載入失敗的訊息，沒有「擴大到 5 公里」`, f.msg.includes('載入失敗') && !f.summary.includes('沒有本站收錄') && f.rows.length === 0 && f.msgBtn === '再試一次', `${f.summary.slice(0, 40)}｜${f.msgBtn}`);
+      await page.unroute(CELL_RE);
+      const c0 = cells().length;
+      await page.click('#n-msg button');
+      await settled(page, `${KAO.name}一帶 5 公里內`);
+      const g = await snap(page);
+      ok(`${tag} 按「再試一次」：重新下載並列出 5 公里內的 ${expect5k} 個通路`, cells().length > c0 && (expect5k ? g.summary.includes(`有 ${expect5k} 個通路`) && g.rows.length > 0 : true), g.summary.slice(0, 50));
+    });
+  } else if (!only.length || only.includes('M42')) ok('M42 格子檔下載失敗（這份資料沒有兩個不同方格的地區，略過）', true);
+}
+
+// ===== M43 手機上由選單觸發的空結果與失敗：按鈕就在操作的地方（M-F4）；M54 按了之後焦點看得到（M-PA-7） =====
+{
+  const run = !only.length || only.includes('M43') || only.includes('M54');
+  let hollow = null; // 1 公里內沒有門市、5 公里內有的地區
+  if (run) {
+    const list = DEMO ? info.areas : [...info.areas].reverse().slice(0, 160);
+    for (const a of list) { const pts = await pointsAround(a.lat, a.lng); if (!groupNearby(pts, a, 1000).length && groupNearby(pts, a, 5000).length) { hollow = a; break; } }
+  }
+  const buttonInView = (page, label) => page.evaluate((label) => {
+    const head = document.querySelector('.site-header');
+    const hb = head ? Math.max(0, head.getBoundingClientRect().bottom) : 0;
+    return [...document.querySelectorAll('#nearby button')].filter((b) => b.textContent.trim() === label && b.getClientRects().length).map((b) => { const r = b.getBoundingClientRect(); return r.top >= hb && r.bottom <= innerHeight; });
+  }, label);
+  if (hollow) {
+    for (const vp of NARROW) {
+      await scene('M43', vp, {}, async ({ page, tag, shot }) => {
+        await open(page);
+        await page.evaluate(() => document.querySelector('#n-area').scrollIntoView({ block: 'start', behavior: 'instant' }));
+        await humanSelect(page, '#n-area', hollow.id);
+        await page.waitForSelector('#n-msg:not([hidden])');
+        await page.waitForTimeout(500);
+        const seen = await buttonInView(page, '擴大到 5 公里');
+        ok(`${tag} 選了沒有門市的地區（${hollow.name}）：不必捲動就看得到「擴大到 5 公里」`, seen.some(Boolean) && (await page.evaluate(() => document.activeElement.id)) === 'n-area', JSON.stringify(seen));
+        await shot('empty-inline');
+        await page.locator('#n-summary .n-sum-act').click();
+        await page.waitForFunction(() => document.querySelector('#n-summary').textContent.includes('5 公里內有'));
+        await page.waitForTimeout(700);
+        ok(`${tag} 按摘要旁的「擴大到 5 公里」：清單出現，焦點在看得到的地方`, (await snap(page)).rows.length > 0 && await inViewport(page, null), await page.evaluate(() => document.activeElement.id));
+      });
+      await scene('M54', vp, {}, async ({ page, tag }) => {
+        await open(page);
+        await humanSelect(page, '#n-area', hollow.id);
+        await page.waitForSelector('#n-msg:not([hidden])');
+        await page.focus('#n-msg button');
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => document.querySelector('#n-summary').textContent.includes('5 公里內有'));
+        await page.waitForTimeout(900);
+        const f = await page.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return { id: document.activeElement.id, top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight }; });
+        ok(`${tag} 用鍵盤按訊息框的「擴大到 5 公里」：焦點移到清單標題，而且在視窗裡`, f.id === 'n-list-h' && await inViewport(page, null), JSON.stringify(f));
+      });
+    }
+  } else if (run) ok('M43／M54（這份資料找不到 1 公里內沒有、5 公里內有門市的地區，略過）', true);
+  if (KAO) {
+    for (const vp of NARROW) {
+      await scene('M43', vp, { allow: /data\/geo\/c\/|Failed to load resource|ERR_FAILED/ }, async ({ page, tag }) => {
+        await open(page);
+        await page.evaluate(() => document.querySelector('#n-area').scrollIntoView({ block: 'start', behavior: 'instant' }));
+        await page.route(CELL_RE, (r) => r.abort());
+        await humanSelect(page, '#n-area', KAO.id);
+        await page.waitForSelector('#n-msg:not([hidden])');
+        await page.waitForTimeout(500);
+        const seen = await buttonInView(page, '再試一次');
+        ok(`${tag} 選地區時格子檔下載失敗：不必捲動就看得到「再試一次」`, seen.some(Boolean), JSON.stringify(seen));
+        await page.unroute(CELL_RE);
+        await page.locator('#n-summary .n-sum-act').click();
+        await settled(page, `${KAO.name}一帶`);
+        const s = await snap(page);
+        ok(`${tag} 按摘要旁的「再試一次」：重新下載，訊息收起，焦點沒有掉回文件開頭`, s.msg === '' && !s.summary.includes('沒有載入成功') && s.focus !== 'BODY', `${s.summary.slice(0, 30)}｜焦點 ${s.focus}`);
+      });
+    }
+  }
+}
+
+// ===== M44 底圖載入過之後整個斷線：退回簡圖並提示（M-F5） =====
+if (TILE_RE && MAIN) {
+  await both('M44', { allow: /Failed to load resource|ERR_FAILED/ }, async ({ page, tag, T, shot }) => {
+    await open(page);
+    await pickArea(page, MAIN);
+    await page.waitForFunction(() => !document.querySelector('#n-map').classList.contains('no-tiles'), null, { timeout: 8000 });
+    await page.waitForTimeout(600);
+    const z = (await snap(page)).zoom;
+    T.mode = 'abort';
+    await zoomTo(page, z + 2);
+    const fell = await page.waitForFunction(() => document.querySelector('#n-map').classList.contains('no-tiles'), null, { timeout: 9000 }).then(() => true, () => false);
+    await page.waitForTimeout(1500);
+    const s = await snap(page);
+    ok(`${tag} 底圖載入過之後全部載不到：退回簡圖，有說明與「再試一次」`, fell && s.noTiles && s.note.includes('街道底圖載不到') && (await page.locator('#n-map-note button').count()) === 1, s.note.slice(0, 30) || '（沒有說明）');
+    ok(`${tag} 底圖中途斷線：播報一次，出處列換回只有店點`, s.says.filter((t) => t.includes('街道底圖載不到')).length === 1 && !s.attr.includes('店點與底圖'), s.says.slice(-2).join(' / '));
+    const n = T.n;
+    await page.focus('#n-map');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(900);
+    ok(`${tag} 退回簡圖後不再送出圖磚請求`, T.n === n, `${n}→${T.n}`);
+    await shot('tiles-lost');
+    T.mode = 'ok';
+    if (fell) {
+      await page.click('#n-map-note button');
+      await page.waitForFunction(() => !document.querySelector('#n-map').classList.contains('no-tiles'), null, { timeout: 8000 });
+      ok(`${tag} 網路恢復後按「再試一次」：底圖回來`, !(await snap(page)).noTiles && T.n > n);
+    }
+  });
+}
+
+// ===== M45 格子檔下載比較久的時候有「正在載入」（M-F6） =====
+if (MAIN) {
+  await both('M45', {}, async ({ page, tag }) => {
+    await open(page);
+    await page.route(CELL_RE, async (r) => { await sleep(1600); await r.continue().catch(() => {}); });
+    await page.click('#n-demo');
+    await page.waitForTimeout(900);
+    const mid = await page.evaluate(() => ({ sum: document.querySelector('#n-summary').textContent, busy: document.querySelector('#n-list').getAttribute('aria-busy'), found: document.querySelector('#n-found')?.hidden === false ? document.querySelector('#n-found').textContent : '', rows: document.querySelectorAll('#n-list .n-row').length }));
+    ok(`${tag} 下載中：摘要與按鈕下面寫「正在載入…」，清單標成 aria-busy`, mid.sum.includes('正在載入') && mid.busy === 'true' && mid.found.includes('正在載入') && mid.rows === 0, JSON.stringify(mid).slice(0, 120));
+    await settled(page, `${MAIN.name}一帶 1 公里內`);
+    await page.waitForTimeout(1500);
+    const end = await page.evaluate(() => ({ sum: document.querySelector('#n-summary').textContent, busy: document.querySelector('#n-list').getAttribute('aria-busy'), says: window.__n.says.slice() }));
+    ok(`${tag} 下載完成：換成結果，aria-busy 拿掉，最後播報的是結果`, !end.sum.includes('正在載入') && end.busy === null && /個通路/.test(end.says[end.says.length - 1] || ''), end.says.join(' / '));
+  });
+}
+
+// ===== M46 基準點不再是選單選的地區時，選單回到「請選擇地區」（M-F7） =====
+if (MAIN) {
+  await both('M46', {}, async ({ page, tag }) => {
+    await open(page);
+    await pickArea(page, MAIN);
+    await page.click('#n-locate');
+    await settled(page, '你附近');
+    const a = await page.evaluate(() => ({ v: document.querySelector('#n-area').value, last: document.querySelector('#n-last').hidden ? '' : document.querySelector('#n-last').textContent }));
+    ok(`${tag} 選地區後改用定位：選單回到「請選擇地區」，「上次選的」還在`, a.v === '' && a.last.includes(MAIN.name), JSON.stringify(a));
+    await pickArea(page, MAIN);
+    const b = await snap(page);
+    ok(`${tag} 再選一次同一個地區：有反應，回到那個地區`, b.summary.startsWith(`${MAIN.name}一帶`) && (await page.evaluate(() => document.querySelector('#n-area').value)) === MAIN.id, b.summary.slice(0, 30));
+    await dragMap(page, 150, 130);
+    if (await page.locator('#n-search-here').isVisible()) {
+      await page.click('#n-search-here');
+      await settled(page, '地圖中心');
+      ok(`${tag} 按「搜尋這個區域」之後：選單回到「請選擇地區」`, (await page.evaluate(() => document.querySelector('#n-area').value)) === '');
+    }
+  });
+}
+
+// ===== M47 連續操作時不唸出過時的結果（M-F8） =====
+if (MAIN) {
+  await both('M47', {}, async ({ page, tag }) => {
+    await open(page);
+    await page.click('#n-demo');
+    await settled(page, `${MAIN.name}一帶`);
+    await page.waitForTimeout(2800);
+    const n0 = (await snap(page)).says.length;
+    await page.focus('#n-radius');
+    await page.keyboard.press('Shift');
+    for (const r of ['500', '2000', '5000']) await page.selectOption('#n-radius', r);
+    await page.waitForTimeout(4200);
+    const s = await snap(page);
+    const fresh = s.says.slice(n0);
+    ok(`${tag} 連續換三次範圍：最後唸的是畫面上的 5 公里，中間過時的 2 公里沒有唸`, s.summary.includes('5 公里內') && fresh.length >= 1 && fresh.length <= 2 && fresh[fresh.length - 1].includes('5 公里內') && !fresh.some((t) => t.includes('2 公里內')), fresh.join(' / '));
+  });
+}
+
+// ===== M48 展開後的門市清單：精簡、列得完、標出地圖上選的那一間；標記有讀得出來的名稱（M-F9、M-F12、M-PA-1） =====
+for (const vp of [...VPS, SMALL]) {
+  await scene('M48', vp, {}, async ({ page, tag, mobile, shot }) => {
+    await open(page);
+    await locate(page);
+    if (TILE_RE) await page.click('#n-tiles-no');
+    const names = await pinState(page);
+    ok(`${tag} 每個標記都有讀得出來的名稱（通路、門市名與距離），不只是縮寫`, names.n > 0 && names.pins.every((p) => p.role === 'img' && p.name === p.title && p.name.length > p.text.length && /公[尺里]$/.test(p.name)), JSON.stringify(names.pins.slice(0, 2).map((p) => [p.text, p.name])));
+    const bub = await page.evaluate(() => { const b = document.querySelector('#n-map .n-bubble-in'); return b ? [b.getAttribute('role'), b.getAttribute('aria-label')] : null; });
+    if (bub) ok(`${tag} 總覽泡泡的數字有名稱`, bub[0] === 'img' && /這一帶收錄 \d+ 間門市/.test(bub[1] || ''), JSON.stringify(bub));
+    if (await page.locator('#n-more').isVisible()) await page.click('#n-more');
+    const many = async () => (await snap(page)).rows.map((r, i) => ({ i, n: Number((r.meta.match(/範圍內 (\d+) 間/) || [])[1] || 0) })).find((r) => r.n > 5);
+    let big = await many();
+    if (!big) { await humanSelect(page, '#n-radius', '5000'); await page.waitForFunction(() => document.querySelector('#n-summary').textContent.includes('5 公里內')); if (await page.locator('#n-more').isVisible()) await page.click('#n-more'); big = await many(); }
+    if (!big) { ok(`${tag} 門市清單（這份資料沒有超過 5 間門市的通路，略過）`, true); return; }
+    const row = page.locator('#n-list .n-row').nth(big.i);
+    await row.locator('.n-row-btn').click();
+    await row.locator('.n-stores li').first().waitFor();
+    const read = () => row.evaluate((li) => {
+      const items = [...li.querySelectorAll('.n-stores li')];
+      const hs = (list) => Math.max(0, ...list.map((x) => Math.round(x.getBoundingClientRect().height)));
+      return { n: items.length, h: hs(items.filter((x) => !x.classList.contains('is-cur'))), hCur: hs(items.filter((x) => x.classList.contains('is-cur'))), texts: items.map((x) => x.querySelector('.n-store').textContent), names: items.map((x) => x.querySelector('.n-store-name').textContent), more: li.querySelector('.n-stores-more')?.textContent || '', old: /另有 \d+ 間/.test(li.querySelector('.n-detail').textContent), focusLi: document.activeElement.tagName === 'LI' && !!document.activeElement.closest('.n-stores') };
+    });
+    const a = await read();
+    ok(`${tag} 展開後先列最近的 5 間，其餘有「再顯示」按鈕（不是只寫另有幾間）`, a.n === 5 && /再顯示 \d+ 間|顯示其餘 \d+ 間門市/.test(a.more) && !a.old, `${a.n} 間｜${a.more}`);
+    // 一間門市兩行：名稱與距離一行、動作一行（44px 的按鈕）。320px 寬放不下按鈕和連結並排，動作會折成兩行；選取的那一間多一行「地圖上選取的門市」
+    const cap = vp.width <= 320 ? 125 : 80;
+    ok(`${tag} 每間門市一小塊（不超過 ${cap}px；選取的那一間多一行標籤，不超過 ${cap + 25}px）`, a.h > 0 && a.h <= cap && a.hCur <= cap + 25, `一般 ${a.h}px，選取的 ${a.hCur}px`);
+    await row.locator('.n-stores').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    ok(`${tag} 沒有分店名的門市用方位與距離當名稱，同一列的門市彼此分得出來`, new Set(a.texts).size === a.texts.length && a.names.every((t) => t !== '未命名門市' && t.length > 0), a.names.slice(0, 3).join('｜'));
+    await shot('stores');
+    let last = a;
+    for (let i = 0; i < 40 && last.more; i++) { await row.locator('.n-stores-more').click(); const now = await read(); if (i === 0) ok(`${tag} 按「再顯示」：多列出門市，焦點移到第一間新列出的`, now.n > a.n && now.focusLi, `${a.n}→${now.n}`); last = now; }
+    ok(`${tag} 一直按到底：範圍內的 ${big.n} 間全部列得出來`, last.n === big.n && !last.more, `${last.n}/${big.n}`);
+    // 點一個標記：門市清單裡標出是哪一間（挑離基準點最遠、點得到的那個，通常不在前 5 間裡）
+    await row.locator('.n-row-btn').click();
+    const st = await pinState(page);
+    const dist = (t) => { const m = t.match(/，([\d.,]+) 公(尺|里)$/); return m ? Number(m[1].replace(/,/g, '')) * (m[2] === '里' ? 1000 : 1) : 0; };
+    const pin = st.pins.filter((p) => p.inMap && p.hit).sort((x, y) => dist(y.title) - dist(x.title))[0];
+    if (!pin) { ok(`${tag} 找得到可點的標記`, false); return; }
+    await page.mouse.click(pin.x, pin.y);
+    await page.waitForSelector('#n-list .n-row[aria-current="true"] .n-stores li[aria-current="true"]', { timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(1500); // 捲到那一間是平滑捲動
+    const cur = await page.evaluate(() => {
+      const items = [...document.querySelectorAll('#n-list .n-stores li[aria-current="true"]')];
+      const li = items[0];
+      const r = li ? li.getBoundingClientRect() : null;
+      return { n: items.length, text: li ? li.textContent : '', inView: !!r && r.bottom > 0 && r.top < innerHeight, cls: li ? li.className : '', row: li ? li.closest('.n-row').querySelector('.n-name').textContent : '' };
+    });
+    const branch = pin.title.replace(/，[^，]*$/, '').replace(cur.row, '').trim();
+    ok(`${tag} 點標記（${pin.title}）：門市清單裡列出並標出那一間，有文字標示、在可視範圍內`, cur.n === 1 && cur.text.includes('地圖上選取的門市') && cur.inView && pin.title.startsWith(cur.row) && (branch ? cur.text.includes(branch) : true), cur.n ? `${cur.n} 間標示；在可視範圍：${cur.inView}；列：${cur.row}；${cur.text.slice(0, 40)}` : '（沒有標出）');
+  });
+}
+// 清單是完整的：把每一列、每一個「再顯示」都展開之後，列出的門市數等於摘要寫的門市數
+await scene('M48', VPS[0], {}, async ({ page, tag }) => {
+  await open(page);
+  await locate(page);
+  if (TILE_RE) await page.click('#n-tiles-no');
+  if (await page.locator('#n-more').isVisible()) await page.click('#n-more');
+  const total = Number(((await page.textContent('#n-summary')).match(/、(\d+) 間門市/) || [])[1] || 0);
+  const rows = await page.locator('#n-list .n-row').count();
+  for (let i = 0; i < rows; i++) {
+    const row = page.locator('#n-list .n-row').nth(i);
+    await row.locator('.n-row-btn').click();
+    for (let k = 0; k < 60 && await row.locator('.n-stores-more').count(); k++) await row.locator('.n-stores-more').click();
+  }
+  const listed = await page.locator('#n-list .n-stores li').count();
+  ok(`${tag} 全部展開後，清單列出的門市數等於摘要的 ${total} 間（地圖上的每一間清單裡都有）`, total > 0 && listed === total, `${listed}/${total}`);
+});
+
+// ===== M49 先示範、再定位：回答底圖詢問之前，沒有任何圖磚網址被指定給 <img>（M-PA-2） =====
+if (TILE_RE && MAIN) {
+  await both('M49', { geo: KAO_GEO }, async ({ ctx, page, tag, T }) => {
+    await ctx.addInitScript(() => {
+      const log = window.__img = [];
+      const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+      Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, enumerable: d.enumerable, get() { return d.get.call(this); }, set(v) { log.push(String(v)); d.set.call(this, v); } });
+      const sa = Element.prototype.setAttribute;
+      Element.prototype.setAttribute = function (k, v) { if (this instanceof HTMLImageElement && String(k).toLowerCase() === 'src') log.push(String(v)); return sa.call(this, k, v); };
+    });
+    await open(page);
+    await page.click('#n-demo');
+    await settled(page, `${MAIN.name}一帶`);
+    await page.waitForFunction(() => !document.querySelector('#n-map').classList.contains('no-tiles'), null, { timeout: 8000 });
+    await page.waitForTimeout(600);
+    const host = TILE_HOST;
+    const before = await page.evaluate((h) => window.__img.filter((u) => u.includes(h)).length, host);
+    const n0 = T.n;
+    await page.click('#n-locate');
+    await settled(page, '你附近');
+    await page.waitForTimeout(2500);
+    const after = await page.evaluate((h) => window.__img.filter((u) => u.includes(h)), host);
+    const s = await snap(page);
+    ok(`${tag} 示範時底圖有載入（對照）`, before > 0 && n0 > 0, `指定 ${before} 次、請求 ${n0} 次`);
+    ok(`${tag} 先示範再定位、還沒回答：沒有任何圖磚網址被指定給 <img>，也沒有圖磚請求`, after.length === before && T.n === n0 && s.ask && s.noTiles, `多指定 ${after.length - before} 次（例：${after[before] || '無'}）、請求 ${n0}→${T.n}`);
+  });
+}
+
+// ===== M50 兩欄版面、矮視窗：詢問列出現時黏住的地圖區不會比視窗高（M-PA-3） =====
+if (TILE_RE) {
+  for (const vp of [{ name: 'short-1366x650', width: 1366, height: 650 }, { name: 'short-960x540', width: 960, height: 540 }]) {
+    await scene('M50', vp, {}, async ({ page, tag, shot }) => {
+      await open(page);
+      await locate(page);
+      await page.waitForTimeout(900);
+      const read = () => page.evaluate(() => {
+        const w = document.querySelector('.n-mapwrap');
+        const r = w.getBoundingClientRect();
+        const a = document.querySelector('#n-map .leaflet-control-attribution').getBoundingClientRect();
+        return { pos: getComputedStyle(w).position, top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight, attrVis: Math.round(Math.min(innerHeight, a.bottom) - Math.max(0, a.top)), ask: !document.querySelector('#n-tiles-ask').hidden };
+      });
+      await page.evaluate(() => { const l = document.querySelectorAll('#n-list .n-row'); (l[2] || l[l.length - 1] || document.querySelector('#n-list-h')).scrollIntoView({ block: 'start', behavior: 'instant' }); });
+      await page.waitForTimeout(300);
+      const a = await read();
+      ok(`${tag} 詢問列出現時：地圖區不會黏成比視窗還高的一塊`, a.ask && (a.pos !== 'sticky' || a.bottom <= a.vh), JSON.stringify(a));
+      await page.locator('#n-map .leaflet-control-attribution a').last().focus(); // 示範資料的出處列只有 Leaflet 的連結
+      await page.waitForTimeout(500);
+      ok(`${tag} 詢問列出現時：鍵盤焦點移到出處列的連結，看得到`, await inViewport(page, null), JSON.stringify(await read()));
+      await shot('short-ask');
+      await page.click('#n-tiles-no');
+      await page.evaluate(() => { const l = document.querySelectorAll('#n-list .n-row'); (l[2] || l[l.length - 1] || document.querySelector('#n-list-h')).scrollIntoView({ block: 'start', behavior: 'instant' }); });
+      await page.waitForTimeout(300);
+      const b = await read();
+      ok(`${tag} 回答之後：地圖區恢復黏住，整塊在視窗裡`, !b.ask && b.pos === 'sticky' && b.bottom <= b.vh && b.attrVis > 0, JSON.stringify(b));
+    });
+  }
+}
+
+// ===== M51 地圖程式比定位結果晚載完：詢問列出現時照樣播報（M-PA-4） =====
+if (TILE_RE) {
+  await both('M51', {}, async ({ page, tag }) => {
+    await page.route(/\/leaflet\.js/, async (r) => { await sleep(2500); await r.continue().catch(() => {}); });
+    await page.goto(HOME, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => document.querySelectorAll('#n-area option').length > 1, null, { timeout: 15000 });
+    const early = await page.evaluate(() => document.querySelector('#n-map').classList.contains('leaflet-container'));
+    await page.click('#n-locate');
+    await settled(page);
+    await page.waitForSelector('#n-map.leaflet-container', { timeout: 15000 });
+    await page.waitForTimeout(4000);
+    const s = await snap(page);
+    ok(`${tag} 地圖程式晚載完：詢問列出現，而且播報了一次「要不要載入街道底圖」`, !early && s.ask && s.says.filter((t) => t.includes('要不要載入街道底圖')).length === 1, s.says.join(' / '));
+  });
+}
+
+// ===== M52 深色模式：地圖出處列的連結對比至少 4.5（M-PA-5） =====
+await both('M52', { colorScheme: 'dark' }, async ({ page, tag }) => {
+  await open(page);
+  const v = await page.evaluate((src) => {
+    const contrast = (0, eval)(src);
+    const el = document.querySelector('#n-map .leaflet-control-attribution');
+    const bg = getComputedStyle(el).backgroundColor;
+    const parts = bg.match(/[\d.]+/g) || [];
+    return { bg, opaque: parts.length === 3 || Number(parts[3]) === 1, link: [...el.querySelectorAll('a')].map((a) => Math.round(contrast(getComputedStyle(a).color, bg) * 100) / 100), text: Math.round(contrast(getComputedStyle(el).color, bg) * 100) / 100 };
+  }, CONTRAST);
+  ok(`${tag} 深色模式：出處列是不透明的底，連結與文字的對比至少 4.5`, v.opaque && v.link.length >= (DEMO ? 1 : 2) && v.link.every((c) => c >= 4.5) && v.text >= 4.5, JSON.stringify(v));
+});
+
+// ===== M53 減少動態：用方向鍵移動地圖一步到位（M-PA-6） =====
+await both('M53', { reducedMotion: true }, async ({ page, tag }) => {
+  await open(page);
+  await page.evaluate(() => { window.__showMap(); });
+  await page.focus('#n-map');
+  const watch = page.evaluate(() => new Promise((res) => {
+    const pane = document.querySelector('#n-map .leaflet-map-pane');
+    const seen = new Set();
+    const t0 = performance.now();
+    const tick = () => { seen.add(pane.style.transform); if (performance.now() - t0 < 700) requestAnimationFrame(tick); else res(seen.size); };
+    tick();
+  }));
+  await page.waitForTimeout(80);
+  await page.keyboard.press('ArrowDown');
+  const n = await watch;
+  ok(`${tag} 減少動態：按一次方向鍵，地圖只有移動前後兩個位置（沒有滑動過場）`, n === 2, `${n} 個位置`);
+});
+
+// ===== M55 小螢幕的總覽圖：數字最大的泡泡看得到（M-F10） =====
+for (const vp of [SMALL, { name: 'phone-375', width: 375, height: 667 }, VPS[1]]) {
+  await scene('M55', vp, {}, async ({ page, tag, shot }) => {
+    await open(page);
+    await page.waitForTimeout(600);
+    const read = () => page.evaluate(() => {
+      window.__showMap();
+      const map = document.querySelector('#n-map');
+      const mr = map.getBoundingClientRect();
+      const list = [...map.querySelectorAll('.n-bubble')].map((b) => {
+        const r = b.querySelector('.n-bubble-in').getBoundingClientRect();
+        const inside = r.left >= mr.left && r.right <= mr.right && r.top >= mr.top && r.bottom <= mr.bottom;
+        const top = inside ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
+        return { n: Number(b.textContent), ok: inside && !!top && b.contains(top) };
+      }).sort((x, y) => y.n - x.n);
+      const total = list.reduce((s, b) => s + b.n, 0);
+      return { zoom: Number(map.dataset.zoom), count: list.length, top3: list.slice(0, 3), share: total ? list.filter((b) => b.ok).reduce((s, b) => s + b.n, 0) / total : 0, out: !map.querySelector('.leaflet-control-zoom-out').classList.contains('leaflet-disabled'), labels: map.querySelectorAll('.n-place').length };
+    });
+    const a = await read();
+    ok(`${tag} 進站的總覽：數字最大的三個泡泡整顆看得到、沒有被控制項蓋住`, a.top3.length > 0 && a.top3.every((b) => b.ok), JSON.stringify(a.top3));
+    ok(`${tag} 進站的總覽：看得到的泡泡涵蓋八成以上的門市；放不下整個本島時可以再縮小一級`, a.share >= 0.8 && (a.share >= 0.95 || a.out), `涵蓋 ${Math.round(a.share * 100)}%，縮放 ${a.zoom}，可縮小：${a.out}`);
+    console.log(`INFO  ${tag} 總覽：縮放 ${a.zoom}，${a.count} 個泡泡，整顆看得到的涵蓋 ${Math.round(a.share * 1000) / 10}% 的門市，地名 ${a.labels} 個`);
+    await shot('overview');
+    if (a.share < 0.95 && a.out) {
+      await page.click('#n-map .leaflet-control-zoom-out');
+      await page.waitForFunction((z) => Number(document.querySelector('#n-map').dataset.zoom) < z, a.zoom, { timeout: 5000 });
+      await page.waitForTimeout(500);
+      const b = await read();
+      const boxes = await page.evaluate(() => [...document.querySelectorAll('#n-map .n-bubble')].map((x) => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }));
+      let hit = 0;
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) if (boxes[i][0] < boxes[j][2] && boxes[j][0] < boxes[i][2] && boxes[i][1] < boxes[j][3] && boxes[j][1] < boxes[i][3]) hit++;
+      ok(`${tag} 縮小一級：泡泡合併成更大的格子、互不重疊，看得到的門市變多`, b.zoom === a.zoom - 1 && hit === 0 && b.share > a.share, `涵蓋 ${Math.round(b.share * 100)}%，${b.count} 個泡泡，${hit} 組重疊`);
+      await shot('overview-out');
+    }
+  });
+}
+
+// ===== M56 觸控裝置：單指在地圖上滑動是捲頁面，兩指才移動地圖（M-F11） =====
+await scene('M56', VPS[1], { touch: true }, async ({ ctx, page, tag }) => {
+  await open(page);
+  await locate(page);
+  if (TILE_RE) await page.tap('#n-tiles-no');
+  await page.waitForTimeout(1200);
+  const cdp = await ctx.newCDPSession(page);
+  const where = () => page.evaluate(() => {
+    const m = document.querySelector('#n-map').getBoundingClientRect();
+    const d = document.querySelector('#n-map .n-anchor-dot').getBoundingClientRect();
+    return { y: Math.round(scrollY), x0: m.left + m.width / 2, y0: m.top + m.height / 2, dotX: Math.round(d.left - m.left), dotY: Math.round(d.top - m.top), ta: getComputedStyle(document.querySelector('#n-map')).touchAction, search: !document.querySelector('#n-search-here').hidden, hint: document.querySelector('#n-map').classList.contains('n-two-finger') };
+  });
+  await page.evaluate(() => { const m = document.querySelector('#n-map'); window.scrollTo({ top: m.getBoundingClientRect().top + scrollY - (innerHeight - m.offsetHeight) / 2, behavior: 'instant' }); });
+  await page.waitForTimeout(300);
+  const a = await where();
+  const swipe = async (points, dy) => {
+    const at = (k) => points.map(([x, y], id) => ({ x, y: y + (dy * k) / 10, id }));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
+    for (let k = 1; k <= 10; k++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(k) }); await page.waitForTimeout(25); }
+    const mid = await where().catch(() => null);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(700);
+    return mid;
+  };
+  const mid = await swipe([[a.x0, a.y0 + 60]], -200);
+  const b = await where();
+  ok(`${tag} 單指在地圖上往上滑：頁面跟著捲動，地圖沒有被拖走，也沒有跳出「搜尋這個區域」`, b.y - a.y >= 100 && b.dotX === a.dotX && Math.abs(b.dotY - a.dotY) <= 1 && !b.search, `捲動 ${a.y}→${b.y}，基準點 (${a.dotX},${a.dotY})→(${b.dotX},${b.dotY})，touch-action ${a.ta}`);
+  ok(`${tag} 單指滑過地圖時提示「用兩指移動地圖」`, !!mid && mid.hint, JSON.stringify(mid));
+  await page.evaluate(() => { const m = document.querySelector('#n-map'); window.scrollTo({ top: m.getBoundingClientRect().top + scrollY - (innerHeight - m.offsetHeight) / 2, behavior: 'instant' }); });
+  await page.waitForTimeout(1800);
+  const c = await where();
+  await swipe([[c.x0 - 40, c.y0 + 40], [c.x0 + 40, c.y0 + 40]], -90);
+  const d = await where();
+  ok(`${tag} 兩指一起滑：移動的是地圖，頁面不捲`, Math.abs(d.y - c.y) <= 2 && Math.abs(d.dotY - c.dotY) >= 40, `捲動 ${c.y}→${d.y}，基準點 y ${c.dotY}→${d.dotY}`);
+  const p = await hitPoint(page, '.n-pin');
+  if (p) {
+    await page.touchscreen.tap(p.x, p.y);
+    const picked = await page.waitForSelector('#n-list .n-row[aria-current="true"]', { timeout: 4000 }).then(() => true, () => false);
+    ok(`${tag} 用手指點標記照樣有反應`, picked, p.title);
+  }
+});
+
+// ===== M57 簡圖右上角的地名不和「北」的標示疊在一起（M-F14） =====
+if (MAIN) {
+  await both('M57', {}, async ({ page, tag, shot }) => {
+    await open(page);
+    if (TILE_RE) await page.click('#n-tiles');
+    await pickArea(page, MAIN);
+    await page.evaluate(() => { window.__showMap(); });
+    await page.waitForTimeout(500);
+    const v = await page.evaluate(() => {
+      const map = document.querySelector('#n-map');
+      const m = map.getBoundingClientRect();
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const north = [m.right - 3.6 * rem, m.top, m.right, m.top + 1.8 * rem];
+      const ctl = [...map.querySelectorAll('.leaflet-control')].map((c) => { const r = c.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
+      const labels = [...map.querySelectorAll('.n-place > span')].map((s) => { const r = s.getBoundingClientRect(); return { t: s.textContent, b: [r.left, r.top, r.right, r.bottom] }; });
+      const cut = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+      return { simple: map.classList.contains('no-tiles'), n: labels.length, north: labels.filter((l) => cut(l.b, north)).map((l) => l.t), ctl: labels.filter((l) => ctl.some((c) => cut(l.b, c))).map((l) => l.t) };
+    });
+    ok(`${tag} 簡圖：沒有地名和右上角的「北」或地圖的控制項疊在一起`, v.simple && v.north.length === 0 && v.ctl.length === 0, `${v.n} 個地名；疊到「北」：${v.north.join('、') || '無'}；疊到控制項：${v.ctl.join('、') || '無'}`);
+    await shot('simple-labels');
+  });
+}
 
 await browser.close();
 
