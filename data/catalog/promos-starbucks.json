@@ -105,6 +105,166 @@
         "quote": "點購指定星冰樂品項焦糖/巧克力/摩卡 可可碎片星冰樂(大杯) 送比利時巧克力棉花糖餅乾(乙片)",
         "note": "清單與內頁的期間一致；同頁活動圖寫 12/2(三)-12/28(一)、點購指定星冰樂品項（乙杯）送餅乾（乙片）、指定品項是焦糖／巧克力／摩卡可可碎片星冰樂（大杯），和頁面文字一致。三款飲料的品名是把官方用斜線並列的寫法展開。不合併使用的項目官方另列了兌換星禮程回饋與優惠，條件裡寫成「回饋兌換」（這是不能併用的項目，不是參加資格，所以沒有標成限會員）。"
       }
+    },
+    {
+      "id": "starbucks-20261202-n5541",
+      "sourceKey": "n5541",
+      "title": "星沁爽兩款特大杯均一價 99 元",
+      "summary": "草莓巴西莓檸檬風味、草莓巴西莓椰奶風味兩款星沁爽，特大杯每杯 99 元。",
+      "mechanic": "price-off",
+      "items": [
+        "草莓巴西莓檸檬風味星沁爽",
+        "草莓巴西莓椰奶風味星沁爽"
+      ],
+      "validFrom": "2026-12-02",
+      "validUntil": "2026-12-28",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/2(三)-12/28(一)",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": "車道、外送外賣、預訂與行動預點不適用",
+      "conditions": [
+        "車道服務、外送、外賣、預訂與行動預點都不適用",
+        "機場管制區內門市與典藏 DREAM PLAZA 台北門市不參加",
+        "只有特大杯是這個價錢；各門市備貨不同，賣完就沒有",
+        "不能和其他折扣、優惠、回饋兌換或行銷活動合併使用",
+        "換植物奶、加料這類客製化要另外付費"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "excludes",
+        "note": "機場管制區內門市與星巴克典藏 DREAM PLAZA 台北門市不適用",
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5541",
+        "title": "期間限定｜星沁爽指定品項 特大杯單一價99元",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "medium",
+        "quote": "活動期間草莓巴西莓檸檬/椰奶風味星沁爽，特大杯單一價99元。",
+        "note": "清單與內頁的期間都是 2026/12/2 到 12/28，同頁活動圖寫 12/2 至 12/28、特大杯 99 元，一致。品項兩處不同：頁面文字只列檸檬與椰奶兩款，活動圖另外多印一款草莓巴西莓風味冰雪星沁爽；照規定只收兩邊都有的兩款，信心因此定為中等。兩款的完整品名取自活動圖（頁面文字用斜線並列）。不合併使用的項目官方另列了兌換星禮程回饋與優惠，條件裡寫成「回饋兌換」（這是不能併用的項目，不是參加資格，所以沒有標成限會員）。"
+      }
+    },
+    {
+      "id": "starbucks-20260701-n5404-mon",
+      "sourceKey": "n5404",
+      "title": "聯名卡週一飲料買一送一",
+      "summary": "每週一用 uniopen 聯名卡在門市買兩杯大杯以上、容量冰熱口味都相同的飲料，其中一杯免費。",
+      "mechanic": "bogo",
+      "items": [],
+      "validFrom": "2026-07-01",
+      "validUntil": "2026-12-31",
+      "ongoing": false,
+      "period": {
+        "text": "2026/07/01(三)-12/31(四)",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": [
+        1
+      ],
+      "onDates": null,
+      "timeText": null,
+      "howLimit": "車道、外送外賣、預訂與行動預點不適用",
+      "conditions": [
+        "要用中國信託 uniopen 聯名卡單筆全額付款；綁在隨行卡、星巴克 App 或行動錢包付款都不算",
+        "部分門市不參加（官方另有名單）；車道、外送、外賣、預訂與行動預點也不適用",
+        "兩杯的容量、冰熱、口味要完全相同；每人每次最多買二送二，飲料要當場一次領完",
+        "雲朵冰搖濃縮咖啡類、冰淇淋飲品、罐裝飲料、典藏系列咖啡、手沖、虹吸式咖啡與含酒精飲料不適用",
+        "不能和其他折扣、優惠、回饋兌換或行銷活動合併使用",
+        "換植物奶、加料這類客製化要另外付費"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": "限中國信託 uniopen 聯名卡單筆全額支付",
+      "storeScope": {
+        "type": "excludes",
+        "note": "部分指定門市不參加好友分享，官方另有不參加門市的名單公告",
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5404",
+        "title": "uniopen 聯名卡｜每週一飲料好友分享、每週二指定飲料糕點組合享8折優惠",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "購買兩杯大杯(含)以上容量/冰熱/口味皆一致的飲料，其中一杯由星巴克招待。",
+        "note": "清單與內頁的期間字串是「2026/07/01(三)-12/31(四) 每週一、二」，期間抄前半段，星期填在星期欄位。同一則公告有兩個活動，拆成兩筆。可用的付款方式官方寫的是聯名卡實體卡、感應式支付（Apple Pay、Google Pay、Samsung Pay）與卡片附加的 icash 2.0（含自動加值）；不適用綁定隨行卡或星巴克 App 支付、行動錢包（icash Pay、OPEN 錢包、LINE Pay、台灣行動支付等）。不合併使用的項目官方另列了兌換星禮程回饋與優惠，條件裡寫成「回饋兌換」（這是不能併用的項目，不是參加資格，所以沒有標成限會員）；條件裡的 App 指的是不能用的付款方式，不是要用 App 才能參加。這一筆是活動一（每週一）。內頁有連到「不參與好友分享活動門市名單公告」的連結（內頁編號 4982），那一頁不在今天的清單上、沒有取回確認，所以沒有填名單網址。"
+      }
+    },
+    {
+      "id": "starbucks-20260701-n5404-tue",
+      "sourceKey": "n5404",
+      "title": "聯名卡週二咖啡配餐點組合 8 折",
+      "summary": "每週二用 uniopen 聯名卡買大杯美式咖啡配起司里肌可頌 164 元，或配經典起司蛋糕 188 元。",
+      "mechanic": "bundle",
+      "items": [
+        "大杯美式咖啡",
+        "起司里肌可頌",
+        "經典起司蛋糕"
+      ],
+      "validFrom": "2026-07-01",
+      "validUntil": "2026-12-31",
+      "ongoing": false,
+      "period": {
+        "text": "2026/07/01(三)-12/31(四)",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": [
+        2
+      ],
+      "onDates": null,
+      "timeText": null,
+      "howLimit": "車道、外送外賣、預訂與行動預點不適用",
+      "conditions": [
+        "要用中國信託 uniopen 聯名卡單筆全額付款；綁在隨行卡、星巴克 App 或行動錢包付款都不算",
+        "官方寫部分指定門市不適用，沒有列出是哪些；車道、外送、外賣、預訂與行動預點也不適用",
+        "飲料冰熱都可以，可加價換大杯那堤；可頌可加價換起司牛肉可頌，蛋糕可換法式岩漿巧克力蛋糕",
+        "各門市備貨不同，賣完就沒有",
+        "不能和其他折扣、優惠、回饋兌換或行銷活動合併使用",
+        "換植物奶、加料這類客製化要另外付費"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": "限中國信託 uniopen 聯名卡單筆全額支付",
+      "storeScope": {
+        "type": "excludes",
+        "note": "官方寫部分指定門市不適用，沒有列出組合優惠不適用的門市",
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5404",
+        "title": "uniopen 聯名卡｜每週一飲料好友分享、每週二指定飲料糕點組合享8折優惠",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "組合一：大杯美式咖啡+起司里肌可頌，優惠價164元",
+        "note": "清單與內頁的期間字串是「2026/07/01(三)-12/31(四) 每週一、二」，期間抄前半段，星期填在星期欄位。同一則公告有兩個活動，拆成兩筆。可用的付款方式官方寫的是聯名卡實體卡、感應式支付（Apple Pay、Google Pay、Samsung Pay）與卡片附加的 icash 2.0（含自動加值）；不適用綁定隨行卡或星巴克 App 支付、行動錢包（icash Pay、OPEN 錢包、LINE Pay、台灣行動支付等）。不合併使用的項目官方另列了兌換星禮程回饋與優惠，條件裡寫成「回饋兌換」（這是不能併用的項目，不是參加資格，所以沒有標成限會員）；條件裡的 App 指的是不能用的付款方式，不是要用 App 才能參加。這一筆是活動二（每週二）；組合二是大杯美式咖啡加經典起司蛋糕，優惠價 188 元。"
+      }
     }
   ]
 }

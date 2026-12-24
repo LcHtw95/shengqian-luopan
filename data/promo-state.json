@@ -3,13 +3,13 @@
   "paused": false,
   "run": {
     "date": "2026-12-24",
-    "runs": 2,
-    "requests": 113,
-    "images": 49,
-    "minutes": 13,
+    "runs": 3,
+    "requests": 174,
+    "images": 64,
+    "minutes": 19,
     "brandsOk": 6,
     "brandsFailed": 0,
-    "backlog": 131,
+    "backlog": 118,
     "pruned": 0
   },
   "brands": {
@@ -20,7 +20,7 @@
       "failStreak": 0,
       "recent": "1",
       "listed": 21,
-      "backlog": 15,
+      "backlog": 11,
       "review": false,
       "paused": false
     },
@@ -42,7 +42,7 @@
       "failStreak": 0,
       "recent": "1",
       "listed": 88,
-      "backlog": 59,
+      "backlog": 56,
       "review": false,
       "paused": false
     },
@@ -64,7 +64,7 @@
       "failStreak": 0,
       "recent": "1",
       "listed": 41,
-      "backlog": 6,
+      "backlog": 3,
       "review": false,
       "paused": false
     },
@@ -75,7 +75,7 @@
       "failStreak": 0,
       "recent": "1",
       "listed": 51,
-      "backlog": 42,
+      "backlog": 39,
       "review": false,
       "paused": false
     }
@@ -127,6 +127,36 @@
         "first": "2026-12-24",
         "last": "2026-12-24",
         "cls": "promo"
+      },
+      "n5541": {
+        "fp": "99ce30797821be2c",
+        "dh": "08dbb983bfed5264",
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "n5441": {
+        "fp": "0d1b6394840a1207",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "要累積點數才能換糕點兌換券或購物金的集點活動"
+      },
+      "n5404": {
+        "fp": "74ad6475bdc8007e",
+        "dh": "d6f62db25d1e1e33",
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "n4952": {
+        "fp": "ba48a4ab60dbe54b",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "聯名卡消費與儲值的點數回饋，屬付款工具的優惠"
       }
     },
     "louisa": {
@@ -401,6 +431,30 @@
         "last": "2026-12-24",
         "cls": "skip",
         "why": "用 App 到指定門市打卡的活動，沒有門市購物優惠與期間"
+      },
+      "event-e028-20260825001": {
+        "fp": "273ece24c5f88c81",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "要用運動幣付款才有的購物金加碼，屬付款工具的優惠"
+      },
+      "event-e021-20250116001": {
+        "fp": "8fdc847d6a221080",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "多國語言的購物溝通說明頁，沒有優惠內容與期間"
+      },
+      "event-e034-20260720001": {
+        "fp": "53683d2354c32170",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "卡通周邊商品的上市清單，沒有優惠內容與期間"
       }
     },
     "mos": {
@@ -689,6 +743,29 @@
         "first": "2026-12-24",
         "last": "2026-12-24",
         "cls": "promo"
+      },
+      "bb-20261218-d26254": {
+        "fp": "d05f69b43febb533",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "官方頁面只寫憑卡，沒有說明是哪一種卡與資格，主要條件讀不全"
+      },
+      "bb-20261218-4fef9e": {
+        "fp": "3144cec29e99ae51",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "官方頁面只寫卡友價與加贈點數，沒有說明是哪一種卡與資格，主要條件讀不全"
+      },
+      "bb-20261218-698e2c": {
+        "fp": "5b1fa0c856648905",
+        "dh": "c7006b70f3837d1c",
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "promo"
       }
     },
     "cosmed": {
@@ -761,6 +838,30 @@
         "last": "2026-12-24",
         "cls": "skip",
         "why": "單一門市的開幕活動"
+      },
+      "id3176": {
+        "fp": "18c286fd5fa69f90",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "要加 LINE 好友領券才有的贈品，屬 LINE 限定"
+      },
+      "id3175": {
+        "fp": "c09ff3b461e1da81",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "用 OPENPOINT 點數加價換購商品，屬點數兌換"
+      },
+      "id3174": {
+        "fp": "361800c2a0b4b377",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "標題寫明要加 LINE 好友並綁定會員才送，屬 LINE 限定"
       }
     }
   },
@@ -799,6 +900,30 @@
       "at": "2026-12-24",
       "kind": "text",
       "h": "82a514a41ace8ae7",
+      "reads": 1
+    },
+    "starbucks-20261202-n5541": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "cd12cc744880c57f",
+      "reads": 1
+    },
+    "starbucks-20260701-n5404-mon": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "96067e2902cbc562",
+      "reads": 1
+    },
+    "starbucks-20260701-n5404-tue": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "6e2afadcaf348fcd",
+      "reads": 1
+    },
+    "pxmart-20261218-bb-20261218-698e2c": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "a4a9c0c90afb8ffa",
       "reads": 1
     }
   }
