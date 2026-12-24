@@ -2,6 +2,8 @@
 // 省錢羅盤｜店家活動進自動合併前的護欄（G1 到 G12）。
 // 資料的合併請求會自動合併，所以在檢查裡多一道「和主線比」的關卡：一次新增太多、大量消失、
 // 把已上架的期間改寬、沒有經過核對就改期間、動到站主的緊急開關，都會被擋下，合併請求留著等人看。
+// 規格的 G 表以外另外多擋三件事（都併在既有的編號下，說明見 docs/DATA_SCHEMA.md）：
+// 圖片來源的複核次數憑空變大（G9）、解除保留卻沒有當天重讀（G9）、已上架的紀錄放寬限制或改數字卻沒有當天重讀（G3）。
 //
 // 用法：node scripts/promo-guard.mjs --base=<git ref> [--root=<專案資料夾>]
 //   --base  比較基準。資料合併請求的檢查用 HEAD^1（取出的是合併提交，第一個上代就是它對應的主線）；
@@ -36,6 +38,22 @@ const hostOf = (u) => { try { return new URL(u).hostname; } catch { return ''; }
 const urlsOf = (p) => [p?.source?.url, p?.source?.image, p?.storeScope?.listUrl].filter((u) => typeof u === 'string' && u);
 /** 陣列 a 是不是 b 的子集。null 表示「每天都適用」：從 null 變成陣列是變嚴，從陣列變回 null 是變寬。 */
 const subsetOf = (a, b) => b === null || b === undefined || (Array.isArray(a) && Array.isArray(b) && a.every((x) => b.includes(x)));
+/** title、summary、items 裡出現的每一個數字（價格、折數、件數），排序後串起來比。 */
+const numbersOf = (p) => [...new Set([p?.title, p?.summary, ...(Array.isArray(p?.items) ? p.items : [])].flatMap((t) => String(t ?? '').normalize('NFKC').match(/\d+(?:[.,]\d+)*/g) || []))].sort().join(' ');
+/**
+ * 已上架的紀錄放寬了哪些限制（G3 用）。這些欄位決定一筆活動會不會被當成「沒有付款、會員、時段限制」算進首頁與附近清單，
+ * 也決定畫面上寫的價格；拿掉或改掉時要當天重讀過。回傳說明文字的陣列。
+ */
+function loosened(old, p) {
+  const out = [];
+  for (const k of ['payLimit', 'memberNote', 'timeText', 'howLimit']) if (typeof old[k] === 'string' && old[k] && (p[k] === null || p[k] === undefined || p[k] === '')) out.push(`${k} 從有值變成空的`);
+  if (old.needsMembership === true && p.needsMembership !== true) out.push(`needsMembership 從 true 改成 ${p.needsMembership}`);
+  const narrow = (t) => t === 'excludes' || t === 'listed';
+  if (narrow(old.storeScope?.type) && !narrow(p.storeScope?.type)) out.push(`storeScope.type 從 ${old.storeScope.type} 改成 ${p.storeScope?.type}`);
+  if (Array.isArray(old.conditions) && old.conditions.length && !(Array.isArray(p.conditions) && p.conditions.length)) out.push('conditions 整個清空');
+  if (numbersOf(old) !== numbersOf(p)) out.push('title、summary、items 裡的數字有變動');
+  return out;
+}
 
 /**
  * 護欄本體（純函式，不碰 git 與檔案）。
@@ -129,6 +147,10 @@ export function guardCheck({ config, base, head, committed = [], uncommitted = [
         const narrower = p.validUntil !== old.validUntil || !same(p.onDates, old.onDates) || !same(p.weekdays, old.weekdays);
         if (narrower && p.source?.verifiedAt !== runDate) add('G3', ch, `${id}：縮短期間或減少適用日時，source.verifiedAt 必須是 ${runDate}（當天重讀過）`);
       }
+      // G3（補充，規格的 G 表沒有列）：拿掉付款、會員、時段、領取方式的限制，把門市範圍改寬，或改了畫面上的數字，
+      // 和縮短期間同一套要求：當天重讀過，而且有當次的核對憑據。還在保留中、或這次改成下架的不查（不會上架）
+      const loose = !p.hold && !p.withdrawnAt ? loosened(old, p) : [];
+      if (loose.length && !(p.source?.verifiedAt === runDate && attested(p))) add('G3', ch, `${id}：已上架的紀錄放寬了限制或改了數字（${loose.join('；')}），source.verifiedAt 必須是 ${runDate}（當天重讀過），而且要有當次的核對憑據`);
     }
 
     // G4：來源換主機，或網址的主機不在白名單內
@@ -159,6 +181,8 @@ export function guardCheck({ config, base, head, committed = [], uncommitted = [
     if (!p.hold) {
       const need = !old || !!old.hold || promoAttestHash(old) !== promoAttestHash(p) || old.source?.verifiedAt !== p.source?.verifiedAt;
       if (need && !attested(p)) add('G9', ch, `${id}：沒有和紀錄現況相符的核對憑據（狀態檔 attest.${id} 的 at 要等於 source.verifiedAt、h 要等於紀錄現況的雜湊）；紀錄要經過 promo-probe --apply 核對，不能手改`);
+      // 新上架與解除保留比照 G10 把下架改回上架：一定是當天讀過的。保留期間留在狀態檔裡的舊憑據不能拿來沿用
+      else if ((!old || old.hold) && p.source?.verifiedAt !== runDate) add('G9', ch, `${id}：${old ? '解除保留' : '新的紀錄'}時 source.verifiedAt 必須是 ${runDate}（當天重讀過），不能沿用先前的核對憑據`);
     }
 
     // G10：把下架改回上架
@@ -190,6 +214,37 @@ export function guardCheck({ config, base, head, committed = [], uncommitted = [
     if (H.has(id)) continue;
     if (p.hold?.reason === 'manual') add('G8', ch, `${id}：站主手動保留（manual）的紀錄不得由自動流程移除`);
     else if (!p.hold && !prunable(p)) add('G12', ch, `${id}：紀錄被刪掉了。只有主線上保留中的、或最後適用日（或下架日）已經過了 ${prune} 天的紀錄可以移除；要下架請設 withdrawnAt`);
+  }
+
+  // G9（複核次數）：圖片來源要在不同日子讀過兩次才進首頁與附近清單，依據就是 attest.<id>.reads，所以它不能憑空變大。
+  // 新出現的憑據、種類或雜湊和主線不同的憑據（紀錄改過，視同第一次收錄）只能是 1；
+  // 沿用主線的憑據一次最多加 1，而且要是今天對著主線上早就有的同一筆紀錄複核的（at 是 run.date、主線那一筆的 at 更早、紀錄的查核日是今天）。
+  // 頁面文字的憑據不計次數，一律不得變動。
+  const baseAttest = baseState.attest && typeof baseState.attest === 'object' ? baseState.attest : {};
+  for (const [id, a] of Object.entries(state.attest)) {
+    // 主線那一筆形狀不對（不該發生）就當成沒有
+    const b = baseAttest[id];
+    const was = b && typeof b === 'object' && (b.kind === 'text' || b.kind === 'image') && Number.isInteger(b.reads) && b.reads >= 1 ? b : null;
+    const ch = H.get(id)?.ch || B.get(id)?.ch || null;
+    if (a.kind !== 'image') {
+      const want = was && was.kind === 'text' ? was.reads : 1;
+      if (a.reads !== want) add('G9', ch, `${id}：頁面文字的核對憑據不計複核次數，attest.${id}.reads 必須是 ${want}，現在是 ${a.reads}`);
+      continue;
+    }
+    const carried = !!was && was.kind === 'image' && was.h === a.h;
+    if (!carried) {
+      if (a.reads !== 1) add('G9', ch, `${id}：圖片來源新的核對憑據（主線上沒有，或紀錄改過）reads 必須是 1，現在是 ${a.reads}；複核要等另一天的執行`);
+      continue;
+    }
+    if (a.reads <= was.reads) continue;
+    const rec = H.get(id)?.p;
+    const why = [];
+    if (a.reads !== was.reads + 1) why.push(`一次只能加 1（主線是 ${was.reads}，現在是 ${a.reads}）`);
+    if (a.at !== runDate) why.push(`at 必須是 ${runDate}`);
+    if (!(isDate(was.at) && was.at < runDate)) why.push(`主線那一筆的 at（${was.at}）必須早於 ${runDate}（同一天讀兩次不算複核）`);
+    if (!B.has(id)) why.push('主線上沒有這筆紀錄');
+    if (!rec || rec.hold || rec.source?.verifiedAt !== runDate || !attested(rec)) why.push(`紀錄要是今天複核過的（未保留、source.verifiedAt 是 ${runDate}、憑據和紀錄現況相符）`);
+    if (why.length) add('G9', ch, `${id}：圖片來源的複核次數（attest.${id}.reads）從 ${was.reads} 變成 ${a.reads}，但${why.join('、')}`);
   }
 
   // G5：合併後的上架總數
@@ -288,8 +343,13 @@ function run(argv, env) {
   for (const name of existsSync(catalog) ? readdirSync(catalog).sort() : []) {
     const m = `data/catalog/${name}`.match(PROMO_FILE);
     if (!m) continue;
-    const doc = parse(readFileSync(join(catalog, name), 'utf8'), `data/catalog/${name}`, m[1]);
-    if (!doc) continue;
+    const text = readFileSync(join(catalog, name), 'utf8');
+    const doc = parse(text, `data/catalog/${name}`, m[1]);
+    if (doc === null || typeof doc !== 'object' || Array.isArray(doc)) {
+      // 內容是 null、陣列或字串這種合法的 JSON：不能靜靜略過（那個品牌會被當成沒有動到）。解析失敗的上面已經記了
+      if (!problems.some((x) => x.includes(`data/catalog/${name} `))) problems.push(`G0 [${m[1]}] data/catalog/${name} 的內容必須是物件（{ kind, channelId, promos }）`);
+      continue;
+    }
     if (!Array.isArray(doc.promos) || doc.promos.some((p) => !p || typeof p !== 'object' || typeof p.id !== 'string')) { problems.push(`G0 [${m[1]}] data/catalog/${name} 的 promos 必須是活動紀錄的陣列`); continue; }
     head.files[m[1]] = doc.promos;
   }

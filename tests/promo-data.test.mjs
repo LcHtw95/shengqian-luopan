@@ -194,6 +194,25 @@ test('P04 V4、V6、V12、V14：日期彼此的關係', () => {
   mustFail(check('starbucks', [good((p) => { p.hold = { since: '2026-12-24' }; })]), /hold\.reason: date-ambiguous\|/);
 });
 
+test('不存在的日期（11/31、2/30）不算日期：onDates、firstSeenAt、withdrawnAt、hold.since、source.verifiedAt 都擋下', () => {
+  // 期間是 11/2 到 12/28，onDates 寫了不存在的 11/31：放行的話最後適用日會算成 11/31，畫面會寫出不存在的「下次」
+  const nov = () => reid(good((p) => { p.validFrom = '2026-11-02'; p.period.text = '2026/11/2–12/28'; p.firstSeenAt = '2026-11-02'; }));
+  mustPass(check('starbucks', [{ ...nov(), onDates: ['2026-11-30'] }]), '11/30 是真的日期');
+  mustFail(check('starbucks', [{ ...nov(), onDates: ['2026-11-31'] }]), /onDates: 日期的陣列/);
+  mustFail(check('starbucks', [good((p) => { p.firstSeenAt = '2026-11-31'; })]), /firstSeenAt: YYYY-MM-DD/);
+  mustFail(check('starbucks', [good((p) => { p.withdrawnAt = '2027-02-30'; })]), /withdrawnAt: YYYY-MM-DD 或 null/);
+  mustFail(check('starbucks', [good((p) => { p.hold = { reason: 'date-ambiguous', since: '2027-02-30', note: null }; })]), /hold\.since: YYYY-MM-DD/);
+  mustFail(check('starbucks', [good((p) => { p.source.verifiedAt = '2027-02-30'; })]), /source\.verifiedAt: YYYY-MM-DD/);
+  mustFail(check('starbucks', [good((p) => { p.validUntil = '2026-12-32'; })]), /validUntil: YYYY-MM-DD 或 null/);
+  // 閏年的 2/29 是真的日期，平年的不是
+  mustPass(check('starbucks', [good((p) => { p.withdrawnAt = '2028-02-29'; })]));
+  mustFail(check('starbucks', [good((p) => { p.withdrawnAt = '2027-02-29'; })]), /withdrawnAt: YYYY-MM-DD 或 null/);
+  // 合併輸出的檢查用同一個判斷
+  const site = json(join(FIX, 'site/promos.json'));
+  site.promos[0].source.verifiedAt = '2026-11-31';
+  mustFail(validatePromoSite(site), /source\.verifiedAt: YYYY-MM-DD/);
+});
+
 test('P04 V7 到 V10：來源', () => {
   mustFail(check('starbucks', [good((p) => { p.source.method = 'search'; })]), /source\.method: page\|pdf\|image（不接受 search）/);
   mustFail(check('starbucks', [good((p) => { p.source.confidence = 'low'; })]), /source\.confidence: high\|medium（不接受 low）/);
@@ -210,6 +229,16 @@ test('P04 V7 到 V10：來源', () => {
   mustFail(check('starbucks', [good((p) => { p.source.url = 'https://www.starbucks.com.tw/'; })]), /來源不能是網站首頁/);
   mustFail(check('starbucks', [good((p) => { p.source.url = 'https://www.starbucks.com.tw/stores/allevent.jspx'; })]), /來源不能是品牌的清單入口/);
   mustFail(check('starbucks', [good((p) => { p.source.url = 'https://www.starbucks.com.tw/stores/allevent.jspx?page=2'; })]), /來源不能是品牌的清單入口/);
+  // 換個寫法還是同一頁：多一條斜線、大小寫、百分比編碼、沒有查詢參數的 index 檔
+  for (const u of ['https://www.starbucks.com.tw//', 'https://www.starbucks.com.tw///', 'https://www.starbucks.com.tw/index.jspx', 'https://www.starbucks.com.tw/Index.html', 'https://www.starbucks.com.tw/%2F']) {
+    mustFail(check('starbucks', [good((p) => { p.source.url = u; })]), /來源不能是網站首頁/, u);
+  }
+  for (const u of ['https://www.starbucks.com.tw/stores//allevent.jspx', 'https://www.starbucks.com.tw/stores/AllEvent.jspx', 'https://www.starbucks.com.tw/stores/allevent%2Ejspx', 'https://www.starbucks.com.tw//stores/allevent.jspx/', 'https://www.starbucks.com.tw/STORES/ALLEVENT.JSPX?page=2']) {
+    mustFail(check('starbucks', [good((p) => { p.source.url = u; })]), /來源不能是品牌的清單入口/, u);
+  }
+  // 內頁照常通過（大小寫與查詢參數都留著）；index 檔帶查詢參數是內頁
+  mustPass(check('starbucks', [good((p) => { p.source.url = 'https://www.starbucks.com.tw/stores/allevent/Show.jspx?n=5542'; })]));
+  mustPass(check('starbucks', [good((p) => { p.source.url = 'https://www.starbucks.com.tw/index.jspx?n=5542'; })]));
   // 設定檔標了 detailOnList 的品牌（清單就是內容）可以用清單入口當來源
   const seven = good((p) => { p.source.url = 'https://www.7-11.com.tw/event/epointprima/index.aspx'; });
   mustPass(check('seven-eleven', [reid(seven, 'seven-eleven')]), 'detailOnList');
@@ -246,6 +275,10 @@ test('P04 V13、V15、V16、V23', () => {
   // V16
   mustFail(check('starbucks', [good((p) => { p.needsApp = true; })]), /needsApp: 只能用 App 的活動不在收錄範圍/);
   mustFail(check('starbucks', [good((p) => { p.verified = false; })]), /verified: 店家活動沒有「未查核先上架」這條路/);
+  // needsApp 只有 false 可以留著；紀錄層的 verified 不論值是什麼都不認
+  for (const v of ['true', 1, 'false', null, 0]) mustFail(check('starbucks', [good((p) => { p.needsApp = v; })]), /needsApp: 只能是 false/, JSON.stringify(v));
+  mustPass(check('starbucks', [good((p) => { p.needsApp = false; })]));
+  for (const v of [true, 'true', null]) mustFail(check('starbucks', [good((p) => { p.verified = v; })]), /verified: 不是活動紀錄的欄位/, JSON.stringify(v));
   // V23：同一個 sourceKey 加短尾，未保留、未下架的紀錄期間不得重疊
   const later = reid(good((p) => { p.validFrom = '2026-12-10'; p.period.text = '2026/12/10–12/28'; }));
   mustFail(check('starbucks', [good(), later]), /和「starbucks-20261202-n5542」是同一個 sourceKey 與短尾，期間不得重疊/);
@@ -351,6 +384,77 @@ test('P09 V18 到 V21：文字提到付款工具、會員、星期或時段，�
   mustFail(check('starbucks', [good((p) => { p.timeText = '每天 19:00 之後'; p.howLimit = '19:00 後限外帶'; })]), /howLimit: 不得寫時刻/);
 });
 
+test('V18 到 V21 的詞表：常見的其他寫法、全形字、寫在別的欄位，一樣要填對應的欄位', () => {
+  const NOTE = '這個字出現在不適用的說明裡，活動本身沒有這項限制。';
+  const RULES = {
+    V18: { field: /payLimit: .*限定付款方式時必填/, ack: 'pay', fix: (p) => { p.payLimit = '限指定信用卡'; } },
+    V19: { field: /needsMembership: .*限會員時填 true/, ack: 'member', fix: (p) => { p.needsMembership = true; p.memberNote = '限會員'; } },
+    V20: { field: /weekdays: .*要填 weekdays 或 onDates/, ack: 'weekday', fix: (p) => { p.weekdays = [1, 2, 3, 4, 5]; } },
+    V21: { field: /timeText: .*有時段限制時必填/, ack: 'time', fix: (p) => { p.timeText = '晚上才有'; } },
+  };
+  const phrases = {
+    V18: ['限中信卡友', '限 uniopen 卡持卡人', '刷指定銀行卡才有', '限街口結帳', '限用隨行卡結帳', '限 ＬＩＮＥ Ｐａｙ', '限儲值金結帳', '限電子錢包'],
+    V19: ['限 OPENPOINT 帳號', '須登入 APP 出示條碼', '限 APP 行動預點', 'ＡＰＰ 限定', '限門市貴賓', '須登入才能買', '限 VIP', '點數可折抵', '限會\u200b員'],
+    V20: ['限週間', '周間才有', '每月 15 日才有', '每月8、18、28日', '限 (一)~(五)', '限（一）～（五）', '限一至五', 'Mon-Fri 供應', '每逢 8 號', '逢五才有', '12/25 當天不適用', '12 月 25 日不供應', '24 號不適用'],
+    V21: ['晚上 7 點起才有', '17 時至 20 時供應', '下午 2 點到 5 點供應', '每日17點起供應', '5pm 之後', '5 P.M. 之後', '早餐限定', '下午茶供應', '19點整開賣', '１９：００ 之後才有', '晚上七點起', '打烊前兩小時'],
+  };
+  for (const [rule, list] of Object.entries(phrases)) {
+    const r = RULES[rule];
+    for (const text of list) {
+      for (const [name, put] of [['conditions', (p) => { p.conditions = [text]; }], ['source.quote', (p) => { p.source.quote = `套餐組合，${text}`; }]]) {
+        const label = `${rule}「${text}」寫在 ${name}`;
+        const errors = check('starbucks', [good(put)]);
+        mustFail(errors, r.field, label);
+        assert.equal(errors.length, 1, `${label}：${JSON.stringify(errors)}`);
+        mustPass(check('starbucks', [good((p) => { put(p); r.fix(p); })]), `${label} 補上欄位`);
+        mustPass(check('starbucks', [good((p) => { put(p); p.source.ack = [r.ack]; p.source.note = NOTE; })]), `${label} 列了 ack 而且有理由`);
+      }
+    }
+  }
+  // 寫在原本不掃的欄位：items、storeScope.note、payLimit、memberNote、timeText
+  const elsewhere = [
+    ['V20', (p) => { p.items = ['每週二限定可頌']; }, /items\[0\] 提到「每週」/],
+    ['V19', (p) => { p.items = ['會員限定可頌']; }, /items\[0\] 提到「會員」/],
+    ['V21', (p) => { p.items = ['晚間 19:00 後套餐']; }, /items\[0\] 提到「19:00」/],
+    ['V20', (p) => { p.storeScope = { type: 'excludes', note: '每週二部分門市不適用', listUrl: null }; }, /storeScope\.note 提到「每週」/],
+    ['V18', (p) => { p.storeScope = { type: 'listed', note: '限刷卡門市', listUrl: null }; }, /storeScope\.note 提到「刷卡」/],
+    ['V20', (p) => { p.payLimit = '每週二限刷聯名卡'; }, /payLimit 提到「每週」/],
+    ['V19', (p) => { p.payLimit = '限會員綁定的聯名卡'; }, /payLimit 提到「會員」/],
+    ['V21', (p) => { p.payLimit = '19:00 後限刷聯名卡'; }, /payLimit 提到「19:00」/],
+    ['V19', (p) => { p.timeText = '會員 19:00 後'; }, /timeText 提到「會員」/],
+    ['V18', (p) => { p.timeText = '刷卡 19:00 後'; }, /timeText 提到「刷卡」/],
+    ['V18', (p) => { p.needsMembership = true; p.memberNote = '限聯名卡會員'; }, /memberNote 提到「聯名卡」/],
+    ['V21', (p) => { p.needsMembership = true; p.memberNote = '限 19:00 後入會的會員'; }, /memberNote 提到「19:00」/],
+  ];
+  for (const [rule, put, where] of elsewhere) {
+    const errors = check('starbucks', [good(put)]);
+    mustFail(errors, RULES[rule].field, `${rule} ${where}`);
+    mustFail(errors, where);
+    assert.equal(errors.length, 1, `${rule} ${where}：${JSON.stringify(errors)}`);
+  }
+  // 本來就該寫那一類字的欄位不查自己那一類
+  mustPass(check('starbucks', [good((p) => { p.payLimit = '限刷 uniopen 聯名卡或街口支付'; })]));
+  mustPass(check('starbucks', [good((p) => { p.needsMembership = true; p.memberNote = '限 OPENPOINT 會員'; })]));
+  mustPass(check('starbucks', [good((p) => { p.timeText = '晚上 7 點到打烊前'; })]));
+  // timeText、howLimit 的星期用語沒有 ack 可以放行：只收不會誤判的（多了「週間」），「每月限購一次」這種次數限制照常可以寫
+  mustFail(check('starbucks', [good((p) => { p.weekdays = [1, 2, 3, 4, 5]; p.timeText = '週間 19:00 之後'; })]), /timeText: 不得寫星期與日期/);
+  mustFail(check('starbucks', [good((p) => { p.timeText = '每天 １２／２４ 之後'; })]), /timeText: 不得寫星期與日期/);
+  mustFail(check('starbucks', [good((p) => { p.timeText = '每天 19:00 之後'; p.howLimit = '１９：００ 後限外帶'; })]), /howLimit: 不得寫時刻/);
+  mustPass(check('starbucks', [good((p) => { p.howLimit = '每人每月限購一次'; })]));
+  // 不該誤擋的寫法：點數與品名的「點」、次數、天數、期間本身的日期與星期註記
+  const fine = ['週年慶合購', '集滿 5 點可兌換', '滿 10 點兌換一杯', '買 2 送 1 點心', '1 號餐加 20 元升級', '購買後 7 日內兌換', '24 小時門市也適用', '每人每月限購一次', '每人每日限購 2 組',
+    '第二件 5 折', 'Happy Hour 不併用', '3 日鮮乳除外', '買一至五件都算', '2026/12/2 開賣', '12/28 止', '12 月 28 日為止', '外送不適用'];
+  for (const text of fine) mustPass(check('starbucks', [good((p) => { p.conditions = [text]; })]), text);
+  // 官方引句帶著整則公告的期間與星期註記不算；後面接著「不適用」的日期才算
+  mustPass(check('starbucks', [good((p) => { p.source.quote = '2026/12/2(三)–12/28(一)【可頌】套餐組合199元，兌換至 12/31'; })]));
+  mustFail(check('starbucks', [good((p) => { p.source.quote = '2026/12/2–12/28 套餐組合199元，12/24、12/25 不適用'; })]), /source\.quote 提到日期「12\/24」/);
+  // 官方頁面標題上的日期不查（一則公告拆成多筆時本來就對不上）
+  mustPass(check('starbucks', [good((p) => { p.source.title = '12/20–12/25 聖誕套餐'; })]));
+  // 規格範例 5 的條件順帶提到 App（綁在 App 付款不算），不算會員限制
+  assert.ok(rec('starbucks-20260701-n5404-mon').conditions.some((c) => /App/.test(c)));
+  assert.equal(rec('starbucks-20260701-n5404-mon').needsMembership, null);
+});
+
 test('P09 V17：期間長度', () => {
   // 月份讀錯一碼的「2026/12/31-12/30」會自動跨年成 364 天
   const rolled = reid(good((p) => { p.period.text = '2026/12/31-12/30'; p.validFrom = '2026-12-31'; p.validUntil = '2027-12-30'; }));
@@ -393,6 +497,28 @@ test('P09 V22：不照抄官方原文（品名除外）', () => {
   mustFail(check('starbucks', [good((p) => { p.source.quote = '套餐組合199元'; p.conditions = ['官方寫套餐組合199元']; })]), /conditions\[0\]: 不得包含完整的 source\.quote/);
   mustFail(check('starbucks', [good((p) => { p.source.title = '經典滿足套餐冬季限定新登場'; p.summary = '經典滿足套餐冬季限定新登場，合購 199 元。'; })]), /summary: 不得包含完整的 source\.title/);
   mustPass(check('starbucks', [good((p) => { p.summary = '經典滿足套餐，合購 199 元。'; })]), '標題不到 12 個字');
+});
+
+test('V22 不能靠 items 或換標點繞過：整句原文放進 items、單一個字的 items、把逗號換成頓號', () => {
+  const sentence = '買大杯以上飲料享第二杯半價優惠活動到月底';
+  // 整句官方原文放進 items，summary 也照抄：兩邊都擋
+  const copied = check('starbucks', [good((p) => { p.source.quote = sentence; p.items = [sentence]; p.summary = sentence; })]);
+  mustFail(copied, /items\[0\]: 不得包含完整的 source\.quote（items 只列品名）/);
+  mustFail(copied, /summary: 不得包含完整的 source\.quote/);
+  // items 是原文的一大段（像一句話，不是品名）：不拿來當品名，自己也要比對
+  const part = check('starbucks', [good((p) => { p.source.quote = `${sentence}，數量有限`; p.items = ['買大杯以上飲料享第二杯半價優惠活動']; p.summary = '買大杯以上飲料享第二杯半價優惠活動，到月底。'; })]);
+  mustFail(part, /items\[0\]: 和官方原文.*有連續 17 個字相同/);
+  mustFail(part, /summary: 和官方原文.*有連續 \d+ 個字相同/);
+  // 單一個字的 items 不能拿來切斷相同的字串
+  const quote = '活動期間購買指定套餐組合即可享有一百九十九元優惠價';
+  mustFail(check('starbucks', [good((p) => { p.source.quote = quote; p.items = ['享']; p.summary = '這裡寫約定套餐組合即可享有一百九十九元，其餘自己改寫。'; })]), /summary: .*連續 15 個字相同/);
+  // 中間的標點換掉、加空白或換成全形，連起來還是同一句
+  const punct = '買大杯以上飲料，享第二杯半價優惠，活動到月底';
+  mustFail(check('starbucks', [good((p) => { p.source.quote = punct; p.summary = '買大杯以上飲料、享第二杯半價優惠！活動到這個月底。'; })]), /summary: .*連續 \d+ 個字相同/);
+  mustFail(check('starbucks', [good((p) => { p.source.quote = '套餐組合199元'; p.conditions = ['官方寫套餐組合１９９元']; })]), /conditions\[0\]: 不得包含完整的 source\.quote/);
+  // 真的品名（就算很長、就算佔了引句的大半）照常不算
+  const name = '經典咖啡松露生巧克力蛋糕六吋分享款';
+  mustPass(check('starbucks', [good((p) => { p.items = [name]; p.summary = `${name}，合購 199 元。`; p.source.quote = `【${name}】套餐組合199元`; })]), '長品名');
 });
 
 // ---------- 合併 ----------
@@ -627,6 +753,22 @@ test('P17 內容查核過久的不輸出；圖片來源可以整個關掉；圖�
   const noAttest = fixState();
   delete noAttest.attest['mos-20261216-id1091-tea'];
   merged({ promos: { mos }, state: noAttest }, (m) => assert.deepEqual(m.site.promos.map((p) => p.confirmed), [false, false]));
+  // 光有 reads: 2 不夠：憑據要是圖片的，而且雜湊要和紀錄現況相符
+  const TEA = 'mos-20261216-id1091-tea';
+  assert.deepEqual([fixState().attest[TEA].kind, fixState().attest[TEA].reads], ['image', 2]);
+  const attestWith = (patch) => { const s = fixState(); Object.assign(s.attest[TEA], patch); return s; };
+  merged({ promos: { mos }, state: attestWith({ kind: 'text' }) }, (m) => assert.deepEqual(m.site.promos.map((p) => p.confirmed), [false, false], '文字憑據'));
+  merged({ promos: { mos }, state: attestWith({ h: '0'.repeat(16) }) }, (m) => assert.deepEqual(m.site.promos.map((p) => p.confirmed), [false, false], '雜湊不符'));
+  merged({ promos: { mos }, state: attestWith({ reads: 9 }) }, (m) => assert.deepEqual(m.site.promos.map((p) => p.confirmed), [false, true], '次數夠而且相符'));
+  // 複核之後紀錄上的數字被改了（圖片來源的雜湊含數字）：回到還沒複核
+  const edited = clone(mos);
+  const tea = edited.find((p) => p.id === TEA);
+  assert.match(tea.summary, /\d/);
+  tea.summary = tea.summary.replace(/\d+/, '9');
+  merged({ promos: { mos: edited } }, (m) => {
+    assert.deepEqual(m.site.promos.map((p) => p.confirmed), [false, false]);
+    assert.equal(m.report.promos.unconfirmed, 2);
+  });
   // 頁面文字來源一律算複核過，不看憑據
   merged({ promos: { starbucks: fixFile('starbucks').promos }, state: { ...fixState(), attest: {} } }, (m) => {
     assert.equal(m.site.promos.length, 4);
@@ -653,6 +795,12 @@ test('合併：店家活動的資料、設定檔或狀態檔有問題時整個�
     [{ promos: allPromos(), config: { ...fixConfig(), imageSources: 'maybe' } }, /店家活動設定檔不合格/],
     // 設定檔沒有列的品牌
     [{ promos: allPromos(), config: { ...fixConfig(), brands: fixConfig().brands.filter((b) => b.channel !== 'mos') } }, /promos-mos\.json：schema 驗證失敗.*沒有列在 promos\.config\.json 裡/],
+    // 內容是合法的 JSON 但不是物件：一樣只是店家活動的問題，卡片照常寫出來
+    [{ promos: allPromos(), raw: { 'promos-louisa.json': 'null' } }, /promos-louisa\.json：內容必須是物件/],
+    [{ promos: allPromos(), raw: { 'promos-louisa.json': '[]' } }, /promos-louisa\.json：內容必須是物件/],
+    [{ promos: allPromos(), raw: { 'promos-louisa.json': '"x"' } }, /promos-louisa\.json：內容必須是物件/],
+    // 合併店家活動的過程丟出例外（BUILD_DATE 不是日期，算日期時會出錯）：接住，當成關閉
+    [{ promos: allPromos(), date: '2026-13-45' }, /合併店家活動時發生錯誤/],
   ];
   for (const [opts, re] of cases) {
     merged(opts, (m) => {

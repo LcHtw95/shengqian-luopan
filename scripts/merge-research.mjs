@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateDoc } from './validate-research.mjs';
 import { durationFromText } from './duration.mjs';
-import { loadPromoConfig, loadPromoState } from './promo-config.mjs';
+import { loadPromoConfig, loadPromoState, promoAttestHash } from './promo-config.mjs';
 // 日期與可見性的判斷和瀏覽器端用同一份，不另寫
 import { effectiveUntil, contentFreshness, brandFreshness, sortPromos, addDays, isDate, FRESH_DEFAULTS } from '../src/assets/promo-core.js';
 
@@ -74,6 +74,8 @@ for (const key of processOrder) {
     if (useCatalog && key.startsWith('promos-')) { promoFiles.push({ key, file, error: 'JSON 解析失敗：' + e.message }); continue; }
     report.sources.push({ key, verified, status: 'JSON 解析失敗：' + e.message }); continue;
   }
+  // 檔名是店家活動的檔而內容不是物件（null、陣列、字串）：算店家活動的問題，不能讓整個合併停在這裡
+  if (useCatalog && key.startsWith('promos-') && (doc === null || typeof doc !== 'object' || Array.isArray(doc))) { promoFiles.push({ key, file, error: '內容必須是物件（{ kind, channelId, promos }）' }); continue; }
   if (doc && doc.kind === 'promos') { if (useCatalog) promoFiles.push({ key, file, doc }); continue; }
   let polished = false;
   if (useCatalog) { verified = doc.verified !== false; polished = !!doc.polished; }
@@ -199,13 +201,16 @@ if (existsSync(ovFile)) {
 // 規則 B1 到 B11（docs/DATA_SCHEMA.md「kind = "promos"」）。「今天」和其他資料一樣取 BUILD_DATE，沒有才取台灣日期。
 // 資料、設定檔或狀態檔有問題時：印警告，並把店家活動整個當成關閉（店家活動的問題不能擋住整站每天的重建）；
 // PROMOS_STRICT=1 時改成失敗（CI 與資料合併請求的檢查用）。沒有設定檔或沒有任何 promos 檔不算問題，寫出關閉的空結果。
+const emptyPromoSum = () => ({ enabled: false, files: promoFiles.length, published: 0, held: 0, withdrawn: 0, expired: 0, early: 0, overflow: 0, staleContent: 0, imageOff: 0, unconfirmed: 0, brandHidden: 0, staleBrands: [], suspectBrands: [], reviewBrands: [] });
+/** 店家活動關閉的空結果。 */
+const promosOff = (note, problems = []) => ({
+  site: { kind: 'promos', builtFor: today, enabled: false, paused: false, fresh: { ...FRESH_DEFAULTS }, perBrandPublished: 8, brands: [], promos: [] },
+  sum: { ...emptyPromoSum(), note, ...(problems.length ? { problems } : {}) },
+  problems,
+});
 function mergePromos() {
-  const sum = { enabled: false, files: promoFiles.length, published: 0, held: 0, withdrawn: 0, expired: 0, early: 0, overflow: 0, staleContent: 0, imageOff: 0, unconfirmed: 0, brandHidden: 0, staleBrands: [], suspectBrands: [], reviewBrands: [] };
-  const off = (note, problems = []) => ({
-    site: { kind: 'promos', builtFor: today, enabled: false, paused: false, fresh: { ...FRESH_DEFAULTS }, perBrandPublished: 8, brands: [], promos: [] },
-    sum: { ...sum, note, ...(problems.length ? { problems } : {}) },
-    problems,
-  });
+  const sum = emptyPromoSum();
+  const off = promosOff;
   let cfg;
   try { cfg = loadPromoConfig(root, process.env); } catch (e) { return off('設定檔不合格', [e.message]); }
   if (!cfg) return off('沒有 promos.config.json');
@@ -271,8 +276,10 @@ function mergePromos() {
     sum.overflow += row.overflow;
     for (const p of keep) {
       const { hold, withdrawnAt, supersedes, ...rest } = p;
-      // 圖片來源要在不同日子讀過兩次（狀態檔的核對憑據）才算複核過；還沒複核的照常輸出，但畫面不放進首頁與附近清單
-      const confirmed = p.source.method === 'image' ? (state.attest[p.id]?.reads ?? 0) >= 2 : true;
+      // 圖片來源要在不同日子讀過兩次（狀態檔的核對憑據）才算複核過；還沒複核的照常輸出，但畫面不放進首頁與附近清單。
+      // 憑據要是圖片的、而且和紀錄現況相符（期間、引句或圖上的數字改過之後雜湊會對不上）；對不上就當成還沒複核
+      const a = state.attest[p.id];
+      const confirmed = p.source.method === 'image' ? !!a && a.kind === 'image' && a.h === promoAttestHash(p) && a.reads >= 2 : true;
       if (!confirmed) sum.unconfirmed++;
       promos.push({ channelId: b.channel, effectiveUntil: effectiveUntil(p), confirmed, ...rest });
     }
@@ -282,7 +289,9 @@ function mergePromos() {
   sum.enabled = cfg.enabled === true;
   return { site: { kind: 'promos', builtFor: today, enabled: cfg.enabled === true, paused: state.paused === true, fresh, perBrandPublished: cap, brands, promos }, sum, problems };
 }
-const promoResult = mergePromos();
+// 店家活動這一段不管出什麼錯（沒料到的資料形狀、BUILD_DATE 不是日期）都不能讓其他資料寫不出來：當成關閉並留下訊息
+let promoResult;
+try { promoResult = mergePromos(); } catch (e) { promoResult = promosOff('合併店家活動時發生錯誤，店家活動整個關閉', [`合併店家活動時發生錯誤：${e && e.message ? e.message : e}`]); }
 const PROMOS_STRICT = process.env.PROMOS_STRICT === '1';
 if (promoResult.problems.length) {
   console.error(`店家活動：有 ${promoResult.problems.length} 個問題${PROMOS_STRICT ? '' : '（只是警告，不擋合併；店家活動整個當成關閉。設定 PROMOS_STRICT=1 會改成失敗）'}：\n  ${promoResult.problems.slice(0, 20).join('\n  ')}`);

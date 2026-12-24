@@ -452,6 +452,116 @@ test('P49 G9：新的或改過期間、引句、查核日的紀錄，都要有�
   assert.deepEqual(rules(withHeld, released((s) => { delete s.attest['starbucks-20261202-n7000']; })), ['G9 [starbucks]']);
 });
 
+/** 圖片來源的紀錄（摩斯）。 */
+const img = (key, o = {}) => {
+  const p = P(key, { ch: 'mos', ...o });
+  Object.assign(p.source, { method: 'image', image: `https://${HOSTS.mos}/upload/${key}.jpg`, confidence: 'medium' });
+  return p;
+};
+
+test('G9 圖片來源的複核次數（attest.reads）不能憑空變大：新憑據只能是 1，沿用主線的一次加 1，而且要是另一天、當天複核過的', () => {
+  const id = 'mos-20261202-id1001';
+  const base = main({ mos: [img('id1001')] });
+  assert.deepEqual(validateDoc({ kind: 'promos', channelId: 'mos', promos: base.files.mos }, 'data/catalog/promos-mos.json', { promoConfig: fixConfig() }), []);
+  assert.deepEqual(base.state.attest[id], { at: Y, kind: 'image', h: promoAttestHash(base.files.mos[0]), reads: 1 });
+  // (1) 新增一筆圖片來源，同一個合併請求的憑據就寫 reads: 2
+  const fid = 'mos-20261202-id2001';
+  const added = (reads) => pr(base, (f) => { f.mos.push(img('id2001', { first: T })); }, (s) => { s.attest[fid].reads = reads; });
+  passes({ base, head: added(1) }, '新增、reads 1');
+  blocked({ base, head: added(2) }, 'G9', 'mos', new RegExp(`${fid}：圖片來源新的核對憑據.*reads 必須是 1，現在是 2`));
+  // (2)(3) 主線上 reads 1：紀錄與查核日都沒動，只把 reads 改大
+  const bumped = (reads) => pr(base, null, (s) => { s.attest[id].reads = reads; });
+  blocked({ base, head: bumped(2) }, 'G9', 'mos', new RegExp(`attest\\.${id}\\.reads）從 1 變成 2，但at 必須是 ${T}`));
+  blocked({ base, head: bumped(9) }, 'G9', 'mos', /從 1 變成 9，但一次只能加 1/);
+  // 正常的複核：今天重讀、紀錄的查核日與憑據的 at 都是今天、主線那一筆是昨天的 → reads 加 1 通過
+  const confirm = (reads, tweak) => pr(base, (f) => { f.mos[0].source.verifiedAt = T; }, (s) => { s.attest[id].reads = reads; if (tweak) tweak(s); });
+  assert.equal(confirm(2).state.attest[id].at, T);
+  passes({ base, head: confirm(2) }, '隔天複核');
+  assert.deepEqual(rules(base, confirm(3)), ['G9 [mos]'], '一次加 2');
+  // 主線那一筆的 at 就是今天（同一天讀兩次不算複核）
+  const sameDay = main({ mos: [img('id1001', { verified: T })] });
+  assert.deepEqual(rules(sameDay, pr(sameDay, null, (s) => { s.attest[id].reads = 2; })), ['G9 [mos]']);
+  // 紀錄今天改過（雜湊和主線的憑據不同）：視同第一次收錄，reads 只能是 1
+  const changed = (reads) => pr(base, (f) => { reread(f.mos[0], (p) => { p.validUntil = '2026-12-28'; p.period.text = '2026/12/2–2026/12/28'; }); }, (s) => { s.attest[id].reads = reads; });
+  assert.deepEqual(rules(base, changed(1)), []);
+  assert.deepEqual(rules(base, changed(2)), ['G9 [mos]']);
+  // 主線上是頁面文字的憑據，這次改成圖片來源：一樣從 1 開始
+  const text = main({ mos: [P('id1001', { ch: 'mos' })] });
+  const toImage = (reads) => pr(text, (f) => { f.mos[0] = img('id1001', { verified: T }); }, (s) => { s.attest[id].reads = reads; });
+  assert.deepEqual(rules(text, toImage(1)), []);
+  assert.deepEqual(rules(text, toImage(2)), ['G9 [mos]']);
+  // 頁面文字的憑據不計次數：不得變動
+  const page = BASE3();
+  assert.deepEqual(rules(page, pr(page, null, (s) => { s.attest['starbucks-20261202-n1001'].reads = 2; })), ['G9 [starbucks]']);
+  assert.deepEqual(rules(page, pr(page, (f) => { f.starbucks.push(fresh('n2001')); }, (s) => { s.attest['starbucks-20261202-n2001'].reads = 2; })), ['G9 [starbucks]']);
+  // 主線上已經複核過（reads 2）的照常沿用；往下調不擋
+  const done = main({ mos: [img('id1001')] });
+  done.state.attest[id].reads = 2;
+  assert.deepEqual(rules(done, pr(done, null, (s) => { s.attest[id].reads = 2; })), []);
+  assert.deepEqual(rules(done, pr(done, null, (s) => { s.attest[id].reads = 1; })), []);
+  // 預先在狀態檔放一筆還沒有紀錄的憑據，隔天連紀錄一起補上、reads 寫 2：主線上沒有這筆紀錄，不算複核
+  const seeded = main({ mos: [img('id1001')] });
+  const ghost = img('id2001', { first: T });
+  seeded.state.attest[fid] = { at: Y, kind: 'image', h: promoAttestHash(ghost), reads: 1 };
+  assert.deepEqual(rules(seeded, pr(seeded, (f) => { f.mos.push(ghost); }, (s) => { s.attest[fid].reads = 2; })), ['G9 [mos]']);
+});
+
+test('G9 解除保留一定要當天重讀過：保留期間留在狀態檔裡的舊憑據不能沿用', () => {
+  const id = 'starbucks-20261202-n7000';
+  const base = main({ starbucks: [A(), B(), P('n7000', { hold: { reason: 'image-unclear', since: Y, note: '官方換了圖，這次讀不準' } })] });
+  // 上架時留下的憑據，保留期間還在主線的狀態檔裡（每日程式只清紀錄已經不存在的憑據）
+  base.state.attest[id] = attestOf({ ...base.files.starbucks[2], hold: null });
+  // 只把 hold 改回 null，其他一字不動、查核日還是昨天：舊憑據的 at 與 h 都對得上，但沒有重讀
+  const stale = pr(base, (f) => { f.starbucks[2].hold = null; });
+  assert.deepEqual(stale.state.attest[id], base.state.attest[id]);
+  blocked({ base, head: stale }, 'G9', 'starbucks', new RegExp(`${id}：解除保留時 source\\.verifiedAt 必須是 ${T}`));
+  // 當天重讀過（查核日是今天、憑據也是今天的）→ 通過
+  passes({ base, head: pr(base, (f) => { reread(f.starbucks[2], (p) => { p.hold = null; }); }) });
+  // 新的紀錄也一樣：查核日不是今天就不算當天讀過
+  assert.deepEqual(rules(BASE3(), pr(BASE3(), (f) => { f.starbucks.push(fresh('n2001', { from: '2026-12-01', first: '2026-12-20', verified: Y })); })), ['G7 [starbucks]', 'G9 [starbucks]']);
+});
+
+test('G3 已上架的紀錄拿掉付款、會員、時段限制、把門市範圍改寬或改了數字，要當天重讀過而且有當次的憑據', () => {
+  const limited = () => P('n1001', { payLimit: '限指定聯名卡', needsMembership: true, memberNote: '限星禮程會員', timeText: '每天 19:00 之後', howLimit: '限內用',
+    storeScope: { type: 'excludes', note: '機場門市不適用', listUrl: null }, conditions: ['每人限購一組'] });
+  const base = main({ starbucks: [limited(), B(), C()] });
+  assert.match(base.files.starbucks[0].title, /\d/);
+  const edit = (fn) => pr(base, (f) => { fn(f.starbucks[0]); });
+  const loosen = [
+    (p) => { p.payLimit = null; },
+    (p) => { p.needsMembership = null; p.memberNote = null; },
+    (p) => { p.needsMembership = false; },
+    (p) => { p.timeText = null; },
+    (p) => { p.howLimit = null; },
+    (p) => { p.storeScope = { type: 'all', note: null, listUrl: null }; },
+    (p) => { p.storeScope = { type: 'unstated', note: null, listUrl: null }; },
+    (p) => { p.conditions = []; },
+    (p) => { p.title = p.title.replace(/\d+/, '99'); },
+    (p) => { p.summary = `${p.summary} 加購價 49 元。`; },
+    (p) => { p.items = ['任選 3 件']; },
+  ];
+  for (const [i, fn] of loosen.entries()) {
+    assert.deepEqual(rules(base, edit(fn)), ['G3 [starbucks]'], `第 ${i + 1} 種放寬，沒有重讀`);
+    assert.deepEqual(rules(base, edit((p) => reread(p, fn))), [], `第 ${i + 1} 種放寬，當天重讀過`);
+    // 查核日改成今天，但憑據還是主線上那一份（沒有經過當次的核對）
+    assert.deepEqual(rules(base, pr(base, (f) => { reread(f.starbucks[0], fn); }, (s) => { s.attest['starbucks-20261202-n1001'] = clone(base.state.attest['starbucks-20261202-n1001']); })), ['G3 [starbucks]', 'G9 [starbucks]'], `第 ${i + 1} 種放寬，沒有當次的憑據`);
+  }
+  // 整個合併請求只做這一件事也擋得下來（走 git 的完整流程）
+  blocked({ base, head: edit((p) => { p.payLimit = null; p.needsMembership = null; p.memberNote = null; p.timeText = null; p.conditions = []; }) }, 'G3', 'starbucks', /放寬了限制或改了數字（payLimit 從有值變成空的；memberNote 從有值變成空的；timeText 從有值變成空的；needsMembership 從 true 改成 null；conditions 整個清空）/);
+  // 變嚴、換個說法、改不含數字的說明：不需要重讀
+  const fine = [
+    (p) => { p.payLimit = '限 uniopen 聯名卡'; },
+    (p) => { p.conditions = ['每人每次限購一組', '外送不適用']; },
+    (p) => { p.storeScope = { type: 'listed', note: '只有名單上的門市', listUrl: null }; },
+    (p) => { p.timeText = '每天 20:00 之後'; },
+    (p) => { p.summary = p.summary.replace(/。$/, '，數量有限。'); },
+  ];
+  for (const [i, fn] of fine.entries()) assert.deepEqual(rules(base, edit(fn)), [], `第 ${i + 1} 種不算放寬`);
+  // 這次同時下架或設成保留的不查（不會上架）；主線上保留中的紀錄可以隨意改
+  assert.deepEqual(rules(base, edit((p) => { p.payLimit = null; p.withdrawnAt = T; })), []);
+  assert.deepEqual(rules(base, edit((p) => { p.payLimit = null; p.hold = { reason: 'text-mismatch', since: T, note: '' }; })), []);
+});
+
 test('P49 G10：把下架改回上架，要清單上今天看得到、今天重讀過、有憑據', () => {
   const base = main({ starbucks: [A(), B(), { ...C(), withdrawnAt: '2026-12-22' }] });
   const id = 'starbucks-20261202-n1003';
@@ -507,6 +617,12 @@ test('護欄自己無法完成檢查時一樣擋下（G0）：狀態檔沒更新
   blocked({ base, head: { files: head.files, state: { ...head.state, version: 2 } } }, 'G0', '全站', /狀態檔不合格/);
   blocked({ base, head, extra: (repo) => repo.put('data/catalog/promos-starbucks.json', '{ 壞掉') }, 'G0', 'starbucks', /不是合法的 JSON/);
   blocked({ base, head, extra: (repo) => repo.put('data/catalog/promos-starbucks.json', { kind: 'promos', channelId: 'starbucks', promos: 'x' }) }, 'G0', 'starbucks', /promos 必須是活動紀錄的陣列/);
+  // 內容是合法的 JSON 但不是物件（null、陣列、字串）：不能靜靜略過那個品牌。主線上那個品牌沒有紀錄或只有保留中的紀錄時也一樣
+  for (const text of ['null', '[]', '"x"', '0']) {
+    blocked({ base, head, extra: (repo) => repo.put('data/catalog/promos-cosmed.json', text) }, 'G0', 'cosmed', /promos-cosmed\.json 的內容必須是物件/, text);
+  }
+  const withHeld = main({ starbucks: [A(), B(), C()], cosmed: [held('id7000', { ch: 'cosmed' })] });
+  blocked({ base: withHeld, head: pr(withHeld, (f) => { f.starbucks.push(fresh('n2001')); }), extra: (repo) => repo.put('data/catalog/promos-cosmed.json', 'null') }, 'G0', 'cosmed', /內容必須是物件/);
   const repo = makeRepo();
   try {
     repo.put('promos.config.json', fixConfig());

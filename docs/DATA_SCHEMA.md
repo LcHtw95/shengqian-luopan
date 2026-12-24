@@ -288,7 +288,8 @@
 - `firstSeenAt`：本站第一次寫下這一期內容的日期，之後不改。官方沒寫年份時，年份以它為基準推算。
 - `withdrawnAt`：下架的那一天，有值就不上架。`supersedes`：這一筆取代了哪一個 id（延長或更正時用）。
 - `hold`：`{ "reason", "since", "note" }`，有值就不上架。`reason` 是 `date-ambiguous`（期間解析不出唯一答案）、`image-unclear`（圖上的數字看不清楚）、`source-conflict`（官方兩處寫的對不起來）、`text-mismatch`（抄的字在抓回的內容裡找不到）、`manual`（站主手動保留，自動流程不得設、不得解）。保留中的紀錄，`validUntil` 與 `period.text` 可以先填 `null`。
-- 只能用 App 的活動不在收錄範圍，紀錄不得有 `needsApp: true`；也不得有 `verified: false`。
+- 只能用 App 的活動不在收錄範圍：紀錄有 `needsApp` 這個鍵時只能是 `false`（`true`、`"true"`、`1` 都擋下）。紀錄層沒有 `verified` 這個欄位，不論值是什麼都擋下。
+- 日期欄位（`validFrom`、`validUntil`、`onDates`、`firstSeenAt`、`withdrawnAt`、`hold.since`、`source.verifiedAt`）必須是真的存在的那一天，`2026-11-31`、`2027-02-30` 不算。
 
 **來源**和其他種類不同的地方：
 
@@ -344,29 +345,31 @@
 |---|---|
 | V1 | 檔案層：檔名、`channelId`、只有三個鍵、筆數上限；要有 `promos.config.json`，沒有就回報「缺少 promos.config.json」 |
 | V2 | 每個欄位的型別、必填、列舉與字數；不認得的鍵擋下 |
-| V3 | id 符合上面的規則、所有品牌合起來不重複；`supersedes` 指的那一筆如果還在檔裡，必須已經下架 |
+| V3 | id 符合上面的規則、同一個檔內不重複（不同品牌的檔之間重複是合併時才查，查到就整個關閉）；有修訂尾碼的必須有 `supersedes`；`supersedes` 指的那一筆如果還在檔裡，必須是同一個 `sourceKey` 而且已經下架 |
 | V4 | `validFrom` 不晚於 `validUntil`；`ongoing` 是 `true` 時 `validUntil` 必須是 `null`，是 `false` 而且沒有保留時 `validUntil` 必填 |
 | V5 | 期間核對（保留中的紀錄不核對） |
 | V6 | `weekdays` 與 `onDates` 不能同時有值；指定了星期，期間內至少要有一天適用 |
 | V7 | `method` 只有 `page`、`pdf`、`image`；`confidence` 只有 `high`、`medium`，而且受上面的上限限制 |
 | V8 | `method` 是 `image` 時 `source.image` 必填 |
-| V9 | 網址是 https、主機在白名單內；`source.url` 不是首頁、不是清單入口 |
+| V9 | 網址是 https、主機在白名單內；`source.url` 不是首頁、不是清單入口。比對前先把路徑解開百分比編碼、連續的斜線併成一條、轉小寫，所以 `//`、`/stores//allevent.jspx`、`AllEvent.jspx`、`allevent%2Ejspx` 都算同一頁；沒有查詢參數的 `index`、`default`、`home`（含副檔名）算首頁 |
 | V10 | `source.quote` 最多 80 字、`period.text` 最多 40 字 |
 | V11 | 給人看的欄位不寫催促或誇大的用語（限時、必買、錯過這一類，清單是 `scripts/site-config.mjs` 的 `URGENCY_WORDS` 加 `scripts/promo-config.mjs` 的 `PROMO_HYPE`；`conditions` 不查這一項，因為官方條款本身會寫到「不得與限時優惠併用」）；所有給人看的欄位（含 `conditions`）不寫相對日期（今天、明天、後天、昨天）、網址、連續 8 個以上的數字 |
 | V12 | `firstSeenAt` 不晚於 `source.verifiedAt`；`validFrom` 不晚於 `source.verifiedAt` 加 31 天；`validUntil` 不早於 `firstSeenAt` |
 | V13 | `storeScope.note` 和 `type` 相符 |
 | V14 | `withdrawnAt` 不早於 `firstSeenAt`；`hold` 要有 `reason` 與 `since` |
 | V15 | 沒有結束日的上架紀錄一個品牌最多 2 筆 |
-| V16 | 不得有 `needsApp: true`、`verified: false` |
+| V16 | `needsApp` 只能是 `false` 或不要這個鍵；紀錄層不得有 `verified`（任何值）；檔案層不得有 `verified: false` |
 | V17 | 期間超過 `limits.maxPeriodDays`（120）天的，只有頁面文字或有文字層的 PDF、官方寫明年份、不是靠跨年推算的才收；超過 400 天一律不收 |
-| V18 | `title`、`summary`、`conditions`、`source.quote` 提到付款工具（聯名卡、信用卡、刷卡、Pay、支付、icash、悠遊、一卡通）時，`payLimit` 必填 |
-| V19 | 提到會員、金卡、黑卡、福利卡、星禮程、報手機、報電話時，`needsMembership` 不能是 `null` |
-| V20 | 提到每週、週幾（週三、周末）、星期、禮拜、平日、假日時，`weekdays` 或 `onDates` 要有值 |
-| V21 | 提到時刻或時段（`19:00`、幾點前、幾點後、早餐時段、時段）時，`timeText` 必填 |
-| V22 | `title`、`summary`、`conditions` 和官方原文（`source.quote`、`source.title`）連續 15 個字以上相同就擋下（比對前去掉空白；相同的部分是 `items` 裡的品名不算）；也不得包含完整的引句，或 12 個字以上的完整標題 |
+| V18 | 付款：下面「掃哪些欄位」列的欄位（`payLimit` 自己除外）提到聯名卡、信用卡、刷卡、簽帳、Pay、支付、icash、悠遊、一卡通、卡友、持卡、「刷…卡」、街口、儲值、隨行卡、錢包時，`payLimit` 必填 |
+| V19 | 會員：上述欄位（`memberNote` 自己除外）提到會員、金卡、黑卡、福利卡、星禮程、報手機、報電話、貴賓、VIP、OPENPOINT、登入、帳號、點數，或「限／須／請…App」「App 限定」這種要用 App 才有的寫法時，`needsMembership` 必須是 `true`（填 `false` 或 `null` 都擋下）。另外：`needsMembership` 是 `true` 若且唯若 `memberNote` 有值；是 `false` 時 `source.note` 必填 |
+| V20 | 星期與日期：上述欄位提到每週、週幾（週三、周末、週間）、星期、禮拜、平日、假日、每逢、逢幾、每月幾日、括號裡的星期（`(一)~(五)`；緊接在日期後面的 `12/24(四)` 是註記，不算）、「一至五」、英文縮寫（Mon 到 Sun）時，`weekdays` 或 `onDates` 要有值。**另外寫到的日期**也算：自己寫的欄位出現起訖日與期間字串以外的日期（`12/25 當天不適用`、`24 號不適用`）；官方引句裡的日期要後面緊接著「不適用、除外、不供應、限定」這類字才算（引句常帶著整則公告的期間）；官方頁面標題上的日期不查。`timeText`、`howLimit` 出現每週、週幾、星期、禮拜、平日、假日或 `M/D` 樣式的日期一律擋下，沒有 `ack` 可以放行 |
+| V21 | 時段：上述欄位（`timeText` 自己除外）提到時刻或時段時，`timeText` 必填：`19:00`、幾點（`7 點`、`七點起`；「集滿 5 點」「滿 10 點兌換」「1 點心」不算）、幾時（`17 時`）、`5pm`、點前、點後、時段、早餐／早午餐／午餐／晚餐／下午茶／宵夜加「時間、限定、供應」、打烊、閉店前、關店前。`howLimit` 不得寫時刻 |
+| V22 | `title`、`summary`、`conditions`、`howLimit`、`timeText`、`memberNote` 和官方原文（`source.quote`、`source.title`）連續 15 個字以上相同就擋下；也不得包含完整的引句，或 12 個字以上的完整標題。比對前先正規化（全形轉半形）、去掉空白與標點符號，並把 `items` 裡的品名從兩邊拿掉。算品名的 `items`：兩個字以上、不像一句話（沒有句讀，沒有「優惠、活動、即可、半價、折扣、買幾送幾、第二件、幾折」這類字）；不算品名的 `items` 和其他欄位一樣要比對。任何一項 `items` 都不得包含整句引句 |
 | V23 | 同一個 `sourceKey` 加短尾，未保留、未下架的紀錄期間不得重疊 |
 
-V18 到 V21 是用關鍵字抓的，會有誤判（例如條件寫「不限付款方式」）。確認過那個字不構成限制時，在 `source.ack` 列出確認過的項目（`pay`、`member`、`weekday`、`time`），並在 `source.note` 寫理由；有 `ack` 沒有理由一樣不過。
+V18 到 V21 掃哪些欄位：`title`、`summary`、`items`、`conditions`、`howLimit`、`storeScope.note`、`payLimit`、`memberNote`、`timeText`、`source.title`、`source.quote`，各類只排除本來就該寫那一類字的欄位（上表括號裡寫的）。比對前先正規化：全形字轉成半形（`１９：００`、`Ｐａｙ` 一樣抓得到）、去掉零寬字元。
+
+V18 到 V21 是用關鍵字抓的，詞表寧可多抓，會有誤判（例如條件寫「不限付款方式」「不累積點數」）。確認過那個字不構成限制時，在 `source.ack` 列出確認過的項目（`pay`、`member`、`weekday`、`time`），並在 `source.note` 寫理由；有 `ack` 沒有理由一樣不過。
 
 既有的用語檢查（內部用語、非台灣用語）照樣適用；`source`、`period`、`sourceKey`、`hold`、`supersedes` 不顯示，不檢查。
 
@@ -417,7 +420,7 @@ V18 到 V21 是用關鍵字抓的，會有誤判（例如條件寫「不限付�
 - 這個檔只由 `scripts/promo-probe.mjs --apply` 寫入；人只改 `paused`（全站或單一品牌的緊急開關）與把 `review` 清掉。剛建立時是空的（`run` 是 `null`，其餘是空物件）。
 - `brands.<id>.reconciledAt`：這個品牌最後一次完成清單對照的日期，畫面上的「對照過」就是指它。`status` 是最近一次讀清單的結果；`review` 是「大量消失，等人確認」。
 - `seen`：清單上每一則公告的指紋與第一次、最後一次看到的日期。
-- `attest.<id>`：**核對憑據**。`at` 那天程式確認過這筆的期間字串與引句都在抓回的官方內容裡（`kind` 是 `text`），或讀圖的結果和紀錄一致（`kind` 是 `image`，`reads` 是在不同日子通過的次數，2 以上才算複核過）。`h` 是紀錄的期間欄位與引句的雜湊，紀錄被手改而沒有重新核對時會對不上。
+- `attest.<id>`：**核對憑據**。`at` 那天程式確認過這筆的期間字串與引句都在抓回的官方內容裡（`kind` 是 `text`），或讀圖的結果和紀錄一致（`kind` 是 `image`，`reads` 是在不同日子通過的次數，2 以上才算複核過）。`h` 是紀錄的期間欄位與引句的雜湊（圖片來源另外含 `title`、`summary`、`items` 裡的數字），紀錄被手改而沒有重新核對時會對不上。`reads` 只由程式加：新的憑據是 1，另一天複核通過才加 1（護欄 G9 會擋下憑空變大的次數）；頁面文字的憑據固定是 1。
 - 環境變數 `PROMO_STATE` 可以指到別的檔（測試用）。
 
 ### 合併輸出 `data/site/promos.json`
@@ -454,11 +457,11 @@ V18 到 V21 是用關鍵字抓的，會有誤判（例如條件寫「不限付�
 | B10 | `imageSources` 是 `off` 時，圖片來源的不輸出 |
 | B11 | 狀態檔的 `review` 是 `true`：整個品牌不輸出，狀態是 `review`。狀態檔的 `status` 是 `shrunk` 或 `structure`、而且 `checkedAt` 晚於 `reconciledAt`（今天清單讀起來不對勁）：照常輸出，狀態是 `suspect`，畫面加註 |
 
-- `promos[]` 的每一筆多三個欄位：`channelId`、算好的 `effectiveUntil`、`confirmed`（頁面文字來源一律 `true`；圖片來源要 `attest.<id>.reads` 達 2 才是 `true`，還沒複核的照常輸出）。不含 `hold`、`withdrawnAt`、`supersedes`。
+- `promos[]` 的每一筆多三個欄位：`channelId`、算好的 `effectiveUntil`、`confirmed`（頁面文字來源一律 `true`；圖片來源要狀態檔有這一筆的圖片憑據（`kind` 是 `image`）、`h` 和紀錄現況相符、而且 `reads` 達 2 才是 `true`；憑據對不上或還沒複核的照常輸出，但 `confirmed` 是 `false`）。不含 `hold`、`withdrawnAt`、`supersedes`。
 - `brands[].state` 同時符合好幾種時，取排在前面的：`off`、`paused`、`review`、`stale`、`suspect`、`ok`。只有 `ok` 與 `suspect` 的品牌有輸出的紀錄。
 - `brands[].count` 是這個品牌輸出的筆數；`held`、`overflow`、`backlog` 讓畫面照實說「另有幾項」。
 - 沒有 `promos.config.json`、或沒有任何 `promos-*.json` 時，輸出 `enabled: false`、`brands` 與 `promos` 都是空陣列，其他合併結果不受影響。
-- 店家活動的檔、設定檔或狀態檔有問題時：**只印警告，店家活動整個當成關閉，其他資料照常合併**；`PROMOS_STRICT=1` 時改成失敗。問題清單寫在 `merge-report.json` 的 `promos.problems`。
+- 店家活動的檔、設定檔或狀態檔有問題時：**只印警告，店家活動整個當成關閉，其他資料照常合併**；`PROMOS_STRICT=1` 時改成失敗。問題清單寫在 `merge-report.json` 的 `promos.problems`。`promos-*.json` 的內容不是物件（`null`、陣列、字串），或合併店家活動的過程自己出錯（例如 `BUILD_DATE` 不是日期），也照這一條處理，卡片、帳戶與支付照常寫出來。
 - `merge-report.json` 多一節 `promos`：`enabled`、`files`、`published`、`held`、`withdrawn`、`expired`、`early`、`overflow`、`staleContent`、`imageOff`、`unconfirmed`、`brandHidden`、`staleBrands`、`suspectBrands`、`reviewBrands`（後三個是通路 id 的陣列）。`counts` 與 `sources` 不含店家活動。
 - `npm run validate` 的第二步（`scripts/validate-site-data.mjs`）會檢查這個檔的形狀，而且**一律和 `builtFor` 比，不讀時鐘**：有紀錄的最後適用日早於 `builtFor`、品牌收起了卻還有紀錄、筆數對不起來，都會回報。同樣是沒設 `PROMOS_STRICT=1` 時只警告。
 
@@ -470,20 +473,20 @@ V18 到 V21 是用關鍵字抓的，會有誤判（例如條件寫「不限付�
 |---|---|
 | G1 | 一次新增太多上架紀錄（以公告計）：單一品牌超過 10 則，或全部品牌合計超過 20 則 |
 | G2 | 大量消失：主線上還會繼續的上架紀錄有 4 筆以上的品牌，這次超過一半不再上架；或 2 到 3 筆的品牌全部不再上架。當天或隔天就到期的不計 |
-| G3 | 已上架的 id 期間被改寬（見上面「id 規則」）；縮短時查核日不是當天 |
+| G3 | 已上架的 id 期間被改寬（見上面「id 規則」）；縮短時查核日不是當天。**另外**（規格的表沒有列，這裡多擋）：已上架的 id 放寬了限制或改了數字，卻沒有當天重讀（查核日不是當天，或沒有當次的核對憑據）。放寬指 `payLimit`、`memberNote`、`timeText`、`howLimit` 從有值變成空的，`needsMembership` 從 `true` 改成別的值，`storeScope.type` 從 `excludes`／`listed` 改成 `all`／`unstated`，`conditions` 整個清空；數字指 `title`、`summary`、`items` 裡出現的數字有增減。同一次變更裡改成下架或保留的不查 |
 | G4 | 既有 id 的來源換了主機；新增或改過的紀錄有網址的主機不在白名單內，或品牌不是 `auto` |
 | G5 | 合併後的上架總數超過 `limits.totalPublished`（60） |
 | G6 | 狀態檔有晚於今天的日期；`run.date` 或任何品牌的 `reconciledAt` 比主線的更早 |
 | G7 | 既有 id 的查核日倒退、`firstSeenAt` 被改；新 id 的 `firstSeenAt` 不是當天（解除保留時沿用原本的日期除外） |
 | G8 | `paused` 和主線不同；`review` 從 `true` 變成 `false`；`manual` 保留的紀錄被新增、解除、修改或移除 |
-| G9 | 新的、剛解除保留的、或期間欄位、引句、查核日和主線不同的紀錄，狀態檔沒有相符的核對憑據 |
+| G9 | 新的、剛解除保留的、或期間欄位、引句、查核日和主線不同的紀錄，狀態檔沒有相符的核對憑據；新的與剛解除保留的紀錄查核日不是當天（保留期間留在狀態檔裡的舊憑據不能沿用）。**複核次數**：圖片憑據的 `reads` 憑空變大——新出現的、或種類、雜湊和主線不同的憑據不是 1；沿用主線的憑據一次加超過 1，或加 1 但不是「當天對著主線上早就有的同一筆紀錄複核」（`at` 是當天、主線那一筆的 `at` 更早、紀錄的查核日是當天）；頁面文字憑據的 `reads` 有變動 |
 | G10 | 把 `withdrawnAt` 改回 `null`，但清單上當天沒看到這一項、沒有當天重讀、或沒有憑據 |
 | G11 | 有 `supersedes` 的新紀錄，被取代的那一筆不在主線上、不是同一則公告，或沒有在這次變更裡下架 |
 | G12 | 變更含店家活動的檔時，整個合併請求動了 `data/catalog/promos-*.json` 與 `data/promo-state.json` 以外的檔；或紀錄被直接刪掉（只有保留中的、或過期滿 `limits.pruneAfterDays` 天的可以移除） |
 
 - 護欄裡的「當天」指合併請求狀態檔的 `run.date`，不讀時鐘（只有 G6 的「晚於今天」讀時鐘）。
 - 設定檔讀的是主線那一版，合併請求不能靠改設定放寬自己的上限。
-- `G0` 表示護欄自己無法完成檢查（找不到比較基準、檔案不是合法的 JSON、狀態檔沒有 `run.date`），一樣算擋下。
+- `G0` 表示護欄自己無法完成檢查（找不到比較基準、檔案不是合法的 JSON、品牌檔的內容不是物件、狀態檔沒有 `run.date`），一樣算擋下。
 - 本機執行時，還沒提交的變更也算在內；`data/site/` 底下還沒提交的檔是合併腳本剛產生的輸出，不算。
 
 ## 店點資料（data/geo）
