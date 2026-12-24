@@ -193,7 +193,7 @@ test('check-dist 會擋下行內指令、javascript: 連結與重複的標題', 
 
 test('資料被竄改時建置自己擋：網址只輸出 https、數字與文字一律跳脫', () => {
   const dir = dataCopy((edit, d) => {
-    edit('site/cards.json', (cards) => { cards[0].officialUrl = 'javascript:alert(document.domain)'; cards[0].rewards[0].source.url = 'javascript:alert(1)//https://x'; });
+    edit('site/cards.json', (cards) => { cards[0].officialUrl = 'javascript:alert(document.domain)'; cards.find((c) => c.rewards.length).rewards[0].source.url = 'javascript:alert(1)//https://x'; });
     edit('site/accounts.json', (a) => { a[0].tiers[0].durationMonths = '<img src=x onerror=alert(3)>'; a[0].officialUrl = 'http://insecure.example/'; });
     edit('site/payments.json', (p) => { p[0].officialUrl = 'data:text/html,<script>alert(4)</script>'; });
     edit('site/invest.json', (items) => { const it = items.find((i) => (i.facts || []).length); it.facts[0].source.url = 'JaVaScRiPt:alert(5)'; });
@@ -308,7 +308,9 @@ test('sitemap：lastmod 用各頁資料的查核、生效或到期日，沒有�
   assert.equal(entry('guides/'), '');
   assert.equal(entry(''), `<lastmod>${site.builtAt}</lastmod>`);
   const card = site.cards.find((c) => c.rewards.length);
-  const newest = card.rewards.flatMap((r) => [r.source.verifiedAt, r.validFrom, r.validUntil && addDays(r.validUntil, 1)]).filter((d) => d && d <= site.builtAt).sort().pop();
+  // 合併時剔除的過期優惠（expired）也算：到期的隔天，頁面內容就變了。它只在合併結果裡，公開的資料檔沒有
+  const gone = JSON.parse(readFileSync(join(root, 'data/site/cards.json'), 'utf8')).find((c) => c.id === card.id).expired || [];
+  const newest = [...card.rewards, ...gone].flatMap((r) => [r.source?.verifiedAt, r.validFrom, r.validUntil && addDays(r.validUntil, 1)]).filter((d) => d && d <= site.builtAt).sort().pop();
   assert.equal(entry(`cards/${card.id}/`), `<lastmod>${newest}</lastmod>`);
   for (const f of pagesOf(main.dir)) {
     const rel = f.slice(main.dir.length + 1).replace(/index\.html$/, '');

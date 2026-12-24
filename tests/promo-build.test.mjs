@@ -815,7 +815,10 @@ test('接線：app.js 靜態匯入並把 initPromos 包在自己的 try/catch；
   assert.ok(/^\.p-status \{[^}]*border-radius: \.8em;/m.test(block) && !/\.p-status \{[^}]*999px/.test(block));
   assert.match(block, /@media \(forced-colors: active\) \{ #p-filter \[aria-pressed="true"\] \{ border-width: 3px; \} \}/);
   // 主選單多一項：原本 10 項剛好排成一列的那段寬度再縮一點
-  assert.match(block, /@media \(min-width: 48rem\) and \(max-width: 61\.99rem\) \{ body\[data-promos\] \.nav a \{ padding-inline: \.35rem; \} \}/);
+  // 平板直向的寬度：多一項時的左右內距要比 10 項時更小，不然會折成兩列（實際量測在 tests/e2e-promos.mjs 的 R6）
+  const base = css.match(/@media \(min-width: 48rem\) and \(max-width: 61\.99rem\) \{\n(?:  .*\n)*?  \.nav a \{ padding: \S+ (\.\d+)rem;/);
+  const more = block.match(/@media \(min-width: 48rem\) and \(max-width: 61\.99rem\) \{ body\[data-promos\] \.nav a \{ padding-inline: (\.\d+)rem; \} \}/);
+  assert.ok(base && more && Number(more[1]) < Number(base[1]), `10 項 ${base?.[1]}rem、11 項 ${more?.[1]}rem`);
   // 篩選鈕的排版規則寫成 .js #p-filter：沒有 JavaScript 時不能蓋過全站藏 .js-only 的規則
   assert.ok(/^\.js #p-filter \{ display: flex;/m.test(block) && !/^#p-filter \{[^}]*display/m.test(block));
   assert.match(block, /\.p-facts > \.p-pay \{ border: 2px solid var\(--warn\); background: var\(--warn-soft\); color: var\(--warn\); font-weight: 700; \}/);
