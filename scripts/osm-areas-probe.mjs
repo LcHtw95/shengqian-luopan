@@ -17,10 +17,10 @@ async function q(query) {
 }
 const clean = (v) => String(v ?? '').replace(/[\t\r\n]+/g, ' ').trim();
 mkdirSync('probe', { recursive: true });
-const places = await q(`[out:json][timeout:300];area["ISO3166-1"="TW"][admin_level=2]->.tw;node["place"~"^(city|town|suburb|village)$"](area.tw);out tags;`);
+const places = await q(`[out:json][timeout:300];area["ISO3166-1"="TW"][admin_level=2]->.tw;node["place"~"^(city|town|suburb|village)$"](area.tw);out body;`);
 console.log('places', places.length);
 const P = ['name', 'name:zh', 'name:en', 'place', 'is_in', 'population', 'wikidata', 'admin_level'];
-writeFileSync('probe/place-nodes.tsv', [['id', 'lat', 'lon', ...P].join('\t'), ...places.map((e) => [e.id, e.lat.toFixed(5), e.lon.toFixed(5), ...P.map((k) => clean(e.tags?.[k]))].join('\t'))].join('\n') + '\n');
+writeFileSync('probe/place-nodes.tsv', [['id', 'lat', 'lon', ...P].join('\t'), ...places.filter((e) => typeof e.lat === 'number').map((e) => [e.id, e.lat.toFixed(5), e.lon.toFixed(5), ...P.map((k) => clean(e.tags?.[k]))].join('\t'))].join('\n') + '\n');
 await new Promise((r) => setTimeout(r, 15_000));
 const st = await q(`[out:json][timeout:300];area["ISO3166-1"="TW"][admin_level=2]->.tw;(nwr["railway"="station"](area.tw);nwr["public_transport"="station"]["train"="yes"](area.tw););out tags center;`);
 console.log('stations', st.length);
