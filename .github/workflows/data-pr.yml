@@ -1,23 +1,28 @@
 # 資料更新的合併請求：檢查通過、而且只改 data/ 底下的檔案，就自動合併並重新部署。
-# 只處理本 repo 自己的分支（外部 fork 的請求一律不自動合併）。
+# 只處理本 repo 自己的分支、目標分支是 main 的請求（外部 fork 的請求一律不自動合併）。
 # 想改成人工審核：到 Settings → Secrets and variables → Actions → Variables 新增 AUTO_MERGE_DATA = off。
 name: Data update PR
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
     paths: ['data/**']
+# 預設只給讀取權限；合併需要的寫入權限只開在 merge 這個工作
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write
+  contents: read
 concurrency:
   group: data-pr-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 jobs:
-  check-and-merge:
+  # 執行合併請求裡的腳本與資料：只有讀取權限，也不把權杖留在工作目錄
+  check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -27,14 +32,30 @@ jobs:
       - run: node --test tests/*.test.mjs
       - run: node build.mjs
       - run: node scripts/check-dist.mjs
+  # 不取出程式碼、不執行合併請求裡的任何東西；只合併「剛才檢查過的那個 commit」
+  merge:
+    needs: check
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.base.ref == 'main' &&
+      vars.AUTO_MERGE_DATA != 'off'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
       - name: 只改資料檔才自動合併
-        if: github.event.pull_request.head.repo.full_name == github.repository && vars.AUTO_MERGE_DATA != 'off'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          files=$(gh pr diff "$PR" --name-only)
+          files=$(gh api "repos/$GH_REPO/pulls/$PR/files" --paginate --jq '.[].filename')
+          if [ -z "$files" ]; then echo "讀不到變更的檔案清單，留給人工審核"; exit 0; fi
           if echo "$files" | grep -qv '^data/'; then echo "含 data/ 以外的檔案，留給人工審核"; exit 0; fi
           gh pr ready "$PR" 2>/dev/null || true
-          gh pr merge "$PR" --squash --delete-branch
+          # --match-head-commit：檢查之後分支又有新的 commit 時不合併，等新 commit 的檢查跑完
+          gh pr merge "$PR" --squash --delete-branch --match-head-commit "$HEAD_SHA"
           gh workflow run pages.yml --ref main

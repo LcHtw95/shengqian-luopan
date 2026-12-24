@@ -38,3 +38,12 @@ jobs:
           n=$(gh issue list --label data-refresh --state open --json number --jq '.[0].number // empty')
           if [ -n "$n" ]; then gh issue edit "$n" --body-file freshness-report.md
           else gh issue create --title "資料待複查（自動產生，每日更新）" --label data-refresh --body-file freshness-report.md; fi
+      # 選用：正式站放在 Vercel 或 Cloudflare Pages 時，這兩個平台只在推送時建置。
+      # 把平台提供的 Deploy Hook 網址存成 repo secret DEPLOY_HOOK_URL，每天檢查完就會觸發一次重新部署，過期的優惠才會每天下架。
+      - name: 觸發代管平台重新部署（有設定 DEPLOY_HOOK_URL 才執行）
+        if: ${{ !cancelled() }}
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ]; then echo "沒有設定 DEPLOY_HOOK_URL，略過"; exit 0; fi
+          curl -fsS --proto =https --max-time 30 -X POST -o /dev/null "$DEPLOY_HOOK_URL"

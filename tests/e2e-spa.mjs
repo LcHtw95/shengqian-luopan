@@ -140,6 +140,41 @@ for (const h of ['#main', '#nope']) {
   ok('資料載入失敗時通路頁顯示錯誤', f.list.includes('資料載入失敗') && f.note.includes('資料載入失敗') && !f.note.includes('張卡有資料') && f.disabled, f.note);
   await p.close();
 }
+// 代管環境的限制：單一 index.html、行內片段要能執行（所以單頁版不加 meta 的內容安全政策）、資產用相對路徑且不帶查詢字串
+{
+  const p = await ctx.newPage();
+  const requests = [];
+  p.on('request', (r) => requests.push(r.url()));
+  const snapErrs = [];
+  p.on('console', (m) => { if (m.type() === 'error') snapErrs.push(m.text()); });
+  let restored = 0;
+  await p.addInitScript(() => { window.claude = { hot: { snapshot: (fn) => { window.__snap = fn; }, ready: (cb) => { window.__ready = cb; } } }; });
+  await p.goto(base + '/index.html', { waitUntil: 'networkidle' });
+  const shell = await p.evaluate(() => ({ csp: !!document.querySelector('meta[http-equiv="Content-Security-Policy"]'), inline: [...document.scripts].filter((s) => !s.src && s.type === 'module').length, hooked: typeof window.__ready === 'function', js: document.documentElement.classList.contains('js'), opts: document.querySelectorAll('#f-channel option').length }));
+  ok('單頁版：保留代管環境的行內片段並可執行，不加 meta 政策', shell.inline === 1 && shell.hooked && !shell.csp && shell.js && snapErrs.length === 0, JSON.stringify(shell) + snapErrs.slice(0, 1).join(''));
+  // 片段的用途：重新載入後把表單值放回去。首頁的下拉選單是靜態輸出的，所以放得回去
+  await p.selectOption('#f-channel', 'pxmart');
+  const snap = await p.evaluate(() => window.__snap && window.__snap());
+  await p.reload({ waitUntil: 'networkidle' });
+  await p.evaluate((d) => window.__ready(d), snap);
+  await p.waitForSelector('#results .result', { timeout: 3000 }).catch(() => {});
+  restored = await p.locator('#results .result').count();
+  ok('單頁版：重新載入後片段可還原查詢器的通路', (await p.locator('#f-channel').inputValue()) === 'pxmart' && restored > 0, JSON.stringify(snap));
+  const own = requests.filter((u) => u.startsWith(base));
+  ok('單頁版：只載入同一個資料夾底下的檔案，網址不帶查詢字串', own.length === requests.length && own.every((u) => !u.includes('?')) && own.some((u) => u.endsWith('/assets/theme.js')), requests.filter((u) => !u.startsWith(base) || u.includes('?')).slice(0, 3).join(' '));
+  // 通路頁的下拉選單只帶目前這一項，其餘由程式補上；沒有類別頁的空類別顯示找不到
+  await p.goto(base + '/index.html#channels--momo', { waitUntil: 'networkidle' });
+  await p.waitForSelector('#r-card-list .result');
+  const sel = await p.evaluate(() => ({ n: document.querySelectorAll('#f-channel option').length, v: document.querySelector('#f-channel').value }));
+  ok('單頁版：通路頁的下拉選單由程式補齊', sel.n === shell.opts - 1 && sel.v === 'momo', JSON.stringify(sel));
+  const data = await (await p.request.get(base + '/data/site-data.json')).json();
+  const size = (await (await p.request.get(base + '/data/pages/channels.json')).body()).length;
+  ok('單頁版：通路資料不重複輸出整份選單', size > 0 && size < 1024 * 1024, `${Math.round(size / 1024)} KB`);
+  await p.evaluate((id) => { location.hash = '#channels--' + id; }, data.noPage[0]);
+  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('找不到'), null, { timeout: 3000 }).catch(() => {});
+  ok('單頁版：沒有類別頁的空類別顯示找不到', (await p.locator('h1').innerText()).includes('找不到'), data.noPage[0]);
+  await p.close();
+}
 await browser.close();
 const fail = results.filter((r) => !r.pass);
 for (const r of results) console.log(`${r.pass ? '✓' : '✗'} ${r.name}${r.extra ? '　' + r.extra : ''}`);

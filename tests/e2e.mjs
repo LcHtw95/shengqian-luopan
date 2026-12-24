@@ -338,13 +338,116 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
   ok(`${vp.name} 無 JS 錯誤`, errs.length === 0, errs.slice(0, 3).join(' | '));
   await ctx.close();
 }
+// 內容安全政策（meta）：平常瀏覽沒有任何違規；被塞進頁面的行內指令、事件屬性、javascript: 連結都不會執行
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-TW' });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI)); });
+  const seen = [];
+  for (const path of ['/', '/channels/pxmart/', '/cards/', '/accounts/', '/about/']) {
+    await page.goto(base + path, { waitUntil: 'networkidle' });
+    if (path === '/channels/pxmart/') { await page.fill('#f-amount', '3000'); await page.click('.theme-toggle'); await page.click('.theme-toggle'); await page.waitForTimeout(400); }
+    seen.push(...(await page.evaluate(() => window.__csp)));
+  }
+  const policy = await page.evaluate(() => document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content || '');
+  ok('CSP：每頁帶 meta 政策，不含 unsafe-inline', policy.includes("script-src 'self'") && policy.includes("style-src 'self'") && !policy.includes('unsafe-inline'), policy);
+  ok('CSP：正常瀏覽沒有違規', seen.length === 0, seen.slice(0, 3).join(' | '));
+  const blocked = await page.evaluate(async () => {
+    const s = document.createElement('script'); s.textContent = 'window.__x1 = 1'; document.head.append(s);
+    const d = document.createElement('div'); d.innerHTML = '<img src="data:image/gif;base64,AAAA" onerror="window.__x2 = 1"><a id="x3" href="javascript:window.__x3=1">x</a>'; document.body.append(d);
+    await new Promise((r) => setTimeout(r, 300));
+    document.getElementById('x3').click();
+    await new Promise((r) => setTimeout(r, 200));
+    return { inline: !window.__x1, handler: !window.__x2, jsUrl: !window.__x3, reports: window.__csp.length };
+  });
+  ok('CSP：行內指令、事件屬性、javascript: 連結都被擋下', blocked.inline && blocked.handler && blocked.jsUrl && blocked.reports >= 3, JSON.stringify(blocked));
+  // 瀏覽器分頁列的顏色跟著站內的深淺色切換
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  const themeColor = () => page.evaluate(() => ({ theme: document.documentElement.dataset.theme || 'auto', metas: [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content), surface: (() => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--surface').trim(); return c.fillStyle; })() }));
+  await page.click('.theme-toggle');
+  const t1 = await themeColor();
+  await page.click('.theme-toggle');
+  const t2 = await themeColor();
+  ok('theme-color 跟著深淺色切換', t1.theme !== t2.theme && t1.metas.every((m) => m === t1.surface) && t2.metas.every((m) => m === t2.surface) && t1.surface !== t2.surface, JSON.stringify([t1, t2]));
+  await page.reload({ waitUntil: 'networkidle' });
+  const t3 = await themeColor();
+  ok('重新整理後 theme-color 仍和選的主題一致', t3.theme === t2.theme && t3.metas.every((m) => m === t3.surface), JSON.stringify(t3));
+  await ctx.close();
+}
+// 沒有整類適用回饋的類別：搜尋直接給底下的通路，不出現「整個類別」選項，也沒有空的類別頁
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-TW' });
+  const page = await ctx.newPage();
+  const data = await (await page.request.get(base + '/data/site-data.json')).json();
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  const opts = await page.$$eval('#f-channel option', (els) => els.map((e) => e.value));
+  ok('空類別不列在通路清單', data.emptyCats.length > 0 && data.emptyCats.every((id) => !opts.includes(id)), data.emptyCats.join('、'));
+  const one = data.noPage[0];
+  const cat = data.channels.categories.find((c) => c.id === one);
+  const kid = data.channels.channels.find((c) => c.category === one);
+  await page.fill('#f-q', cat.name);
+  await page.waitForSelector('#f-suggest [role="option"]');
+  const sug = await page.$$eval('#f-suggest [role="option"]', (els) => els.map((e) => e.dataset.id));
+  ok('搜尋空類別的名稱：建議的是底下的通路', sug.includes(kid.id) && !sug.includes(one), `${cat.name} → ${sug.join('、')}`);
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#results .result, #results .empty', { timeout: 3000 }).catch(() => {});
+  ok('按 Enter 選到該通路而不是空的類別', (await page.locator('#f-channel').inputValue()) === kid.id, await page.locator('#f-channel').inputValue());
+  ok('只有一個通路的空類別沒有類別頁', (await page.request.get(`${base}/channels/${one}/`)).status() === 404 && (await page.request.get(`${base}/channels/${kid.id}/`)).status() === 200);
+  await page.goto(`${base}/channels/${kid.id}/`, { waitUntil: 'networkidle' });
+  const sel = await page.evaluate(() => ({ n: document.querySelectorAll('#f-channel option').length, v: document.querySelector('#f-channel').value, links: [...document.querySelectorAll('.crumbs a')].map((a) => a.getAttribute('href')) }));
+  ok('通路頁的下拉選單由瀏覽器補齊，並停在目前的通路', sel.n === opts.filter(Boolean).length && sel.v === kid.id && !sel.links.some((h) => h.includes(one)), JSON.stringify(sel));
+  await page.selectOption('#f-channel', 'pxmart');
+  await page.waitForURL('**/channels/pxmart/**');
+  ok('從補齊的選單可切換到其他通路', (await page.locator('h1').innerText()).includes('全聯'));
+  // 支付排行的連結直接帶到該支付工具
+  await page.waitForSelector('#r-pay-list a[href*="payments/#"]');
+  await page.click('#r-pay-list a[href*="payments/#"]');
+  await page.waitForURL('**/payments/**');
+  const tgt = await page.evaluate(() => ({ id: location.hash.slice(1), found: !!document.getElementById(location.hash.slice(1)) }));
+  ok('支付排行的連結帶到行動支付頁的該項目', tgt.id.length > 0 && tgt.found, JSON.stringify(tgt));
+  const hub = data.emptyCats.find((id) => !data.noPage.includes(id));
+  if (hub) {
+    await page.goto(`${base}/channels/${hub}/`, { waitUntil: 'networkidle' });
+    const h = await page.evaluate(() => ({ robots: document.querySelector('meta[name="robots"]')?.content, finder: !!document.querySelector('#finder'), kids: document.querySelectorAll('main .tile, main .tiles a').length, text: document.querySelector('main').innerText }));
+    ok('有多個通路的空類別：導覽頁列出底下通路、不畫空排行、不給搜尋引擎收錄', h.robots === 'noindex' && !h.finder && h.kids >= 2 && h.text.includes('沒有收錄整個') && !h.text.includes('沒有查到適用此通路'), JSON.stringify({ ...h, text: h.text.length }));
+  }
+  await ctx.close();
+}
+// 換期日（頁面是舊的、系統時間已到新的一期）：各頁依當天日期改標、收起已到期的項目並提醒
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-TW' });
+  const page = await ctx.newPage();
+  const data = await (await page.request.get(base + '/data/site-data.json')).json();
+  const day = '2027-01-02';
+  const alive = (r) => (!r.validFrom || r.validFrom <= day) && (!r.validUntil || r.validUntil >= day);
+  const pending = data.cards.filter((c) => !c.rewards.some(alive)).length;
+  await page.clock.install({ time: new Date(`${day}T04:00:00Z`) });
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  const home = await page.evaluate(() => ({ note: document.querySelector('#pending-note')?.hidden === false ? document.querySelector('#pending-note').textContent : '', stale: !!document.querySelector('#stale-note'), rows: [...document.querySelectorAll('[data-live-group] [data-live-row]')].filter((r) => !r.hidden && r.querySelector('.badge.expired')).length, ending: document.querySelectorAll('.badge.ending').length }));
+  ok('換期日：首頁提醒有幾張卡的新一期權益還在查核', pending > 0 && home.note.includes(`本站收錄的 ${data.cards.length} 張卡中，有 ${pending} 張的優惠已經到期`) && home.stale, home.note.slice(0, 60));
+  ok('換期日：首頁的到期清單不留已到期的項目', home.rows === 0, JSON.stringify(home));
+  await page.goto(base + '/channels/cat-general/', { waitUntil: 'networkidle' });
+  const ch = await page.evaluate(() => ({ note: document.querySelector('#pending-note')?.hidden === false, before: !!(document.querySelector('#pending-note').compareDocumentPosition(document.querySelector('#r-answer')) & Node.DOCUMENT_POSITION_FOLLOWING), expired: document.querySelectorAll('#r-card-list .result .badge.expired').length, scope: document.querySelector('#r-note').textContent }));
+  ok('換期日：通路頁在答案之前提醒，排行不含已到期的回饋', ch.note && ch.before && ch.expired === 0 && /只比較本站收錄的 \d+ 張卡，其中 \d+ 張在這裡有回饋資料/.test(ch.scope), JSON.stringify(ch));
+  await page.goto(base + '/cards/', { waitUntil: 'networkidle' });
+  const list = await page.evaluate(() => { const els = [...document.querySelectorAll('.card-best')]; return { n: els.length, expired: els.filter((e) => e.querySelector('.badge.expired')).length, marked: els.filter((e) => e.classList.contains('is-expired')).length, deco: getComputedStyle(els.find((e) => e.classList.contains('is-expired'))?.querySelector('b') || document.body).textDecorationLine }; });
+  ok('換期日：信用卡列表的「收錄的回饋中最高」改標已過期', list.expired > 0 && list.expired === list.marked && list.deco.includes('line-through'), JSON.stringify(list));
+  const gone = data.cards.find((c) => c.rewards.length && !c.rewards.some(alive));
+  await page.goto(`${base}/cards/${gone.id}/`, { waitUntil: 'networkidle' });
+  const card = await page.evaluate(() => { const g = document.querySelector('[data-live-group="count"]'); return { count: g?.querySelector('[data-live-count]')?.textContent, h2: g?.querySelector('h2')?.textContent }; });
+  ok('換期日：卡片頁「現行回饋」的筆數依當天日期重算', card.count === '0' && /0 筆/.test(card.h2), JSON.stringify(card));
+  await page.goto(base + '/deadlines/', { waitUntil: 'networkidle' });
+  const dl = await page.evaluate(() => [...document.querySelectorAll('[data-live-group]')].map((g) => { const rows = [...g.querySelectorAll('[data-live-row]')]; const vis = rows.filter((r) => !r.hidden); return { mode: g.dataset.liveGroup, vis: vis.length, bad: vis.filter((r) => r.querySelector(g.dataset.liveGroup === 'upcoming' ? '.badge:not(.upcoming)' : '.badge.expired')).length, shown: Number(g.querySelector('[data-live-count]')?.textContent) }; }));
+  ok('換期日：到期清單各區只留還沒到期的項目，筆數跟著更新', dl.length >= 2 && dl.every((g) => g.bad === 0 && (Number.isNaN(g.shown) || g.shown === g.vis)), JSON.stringify(dl));
+  await ctx.close();
+}
 // 到期邏輯：把系統時間調到一年後，全部有期限的資料應顯示已過期並出現過期提醒
 {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-TW' });
   const page = await ctx.newPage();
   await page.clock.install({ time: new Date('2028-03-01T04:00:00Z') });
   await page.goto(base + '/channels/cat-general/', { waitUntil: 'networkidle' });
-  ok('一年後：出現資料過舊提醒', (await page.locator('.stale').count()) === 1);
+  ok('一年後：出現資料過舊提醒', (await page.locator('#stale-note').count()) === 1 && (await page.locator('#stale-note').innerText()).includes('之後沒有重新產生') && (await page.locator('#pending-note').isVisible()), (await page.locator('#stale-note').innerText()).slice(0, 40));
   ok('一年後：無「剩 N 天」殘留', (await page.locator('.badge.ending').count()) === 0);
   const live = await page.locator('#r-card-list .result .badge.expired').count();
   ok('一年後：排行不含已過期資料', live === 0, `${live}`);

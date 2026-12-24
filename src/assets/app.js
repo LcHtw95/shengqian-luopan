@@ -1,6 +1,6 @@
 // 省錢羅盤｜瀏覽器端互動（查詢器、到期標示、我的卡、帳戶試算）
 import { buildIndex, rank, validity, todayTaipei, daysBetween, fmtDate, fmtMoney, searchChannels, accountInterest, headlineTier } from './engine.js';
-import { esc, resultsList, interestCell, answerLine, rateCell, isPick, TOP_N, MAX_AMOUNT } from './render.js';
+import { esc, resultsList, interestCell, answerLine, rateCell, isPick, bestFree, pickNote, scopeNote, pendingText, TOP_N, MAX_AMOUNT } from './render.js';
 
 const body = document.body;
 const BASE = body.dataset.base || './';
@@ -27,6 +27,9 @@ $('.theme-toggle')?.addEventListener('click', () => {
   const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   root.dataset.theme = dark ? 'light' : 'dark';
   try { localStorage.setItem('luopan.theme', root.dataset.theme); } catch { /* 略過 */ }
+  // 瀏覽器介面的顏色跟著手動選的主題：直接讀樣式表裡頁首的底色，不另外寫一份色碼
+  const color = getComputedStyle(root).getPropertyValue('--surface').trim();
+  if (color) for (const m of $$('meta[name="theme-color"]')) { m.removeAttribute('media'); m.setAttribute('content', color); }
 });
 const header = $('.site-header');
 const navBtn = $('.nav-toggle');
@@ -53,13 +56,39 @@ function refreshValidity(rootEl = document) {
     if (host) host.classList.toggle('is-expired', v === 'expired');
   }
 }
+/**
+ * 站台還沒重建、頁面上的資料已經過了期限時：清單、筆數與標題跟著今天的日期改，不把已過期的資料當成現行的。
+ * 區塊標 data-live-group：hide＝過期的列收起來；upcoming＝只留尚未生效的；count＝不收，只重算筆數（卡片頁的現行回饋）。
+ * 要在 refreshValidity 之後執行（依它標好的狀態判斷）。
+ */
+function refreshGroups(rootEl = document) {
+  for (const g of $$('[data-live-group]', rootEl)) {
+    const mode = g.dataset.liveGroup;
+    let shown = 0, items = 0, gone = 0;
+    for (const row of $$(mode === 'count' ? '[data-reward]' : '[data-live-row]', g)) {
+      const state = ($('[data-validity]', row)?.className || '').replace('badge', '').trim();
+      const keep = mode === 'upcoming' ? state === 'upcoming' : state !== 'expired';
+      if (mode !== 'count') row.hidden = !keep;
+      if (keep) { shown++; items += Number(row.dataset.n) || 1; } else gone++;
+    }
+    for (const blk of $$('[data-live-block]', g)) blk.hidden = !$$('[data-live-row]', blk).some((r) => !r.hidden);
+    for (const n of $$('[data-live-count]', g)) n.textContent = shown;
+    for (const n of $$('[data-live-items]', g)) n.textContent = items;
+    for (const n of $$('[data-live-empty]', g)) n.hidden = shown > 0;
+    for (const n of $$('[data-live-total]', g)) n.hidden = gone > 0; // 建置當時算的總數已經不準，收起來
+    for (const n of $$('[data-live-gone]', g)) n.hidden = !(gone > 0 && shown === 0);
+  }
+}
 const built = body.dataset.built;
+const STALE_DAYS = Number(body.dataset.staleDays) || 2;
 function staleNotice() {
-  if (!(built && daysBetween(built, TODAY) > 30) || $('main > .stale')) return;
+  const age = built ? daysBetween(built, TODAY) : 0;
+  if (!(age > STALE_DAYS) || $('#stale-note')) return;
   const n = document.createElement('p');
   n.className = 'stale';
+  n.id = 'stale-note';
   n.setAttribute('role', 'status');
-  n.textContent = `本站資料建置於 ${fmtDate(built)}，距今已超過 30 天，部分優惠可能已變更，請務必點官方來源確認。`;
+  n.textContent = `這一頁產生於 ${fmtDate(built)}（${age} 天前），之後沒有重新產生。在那之後到期的優惠已依今天的日期標示或收起，但新的優惠與條件變更不會出現在這裡，請務必點官方來源確認。`;
   $('main')?.prepend(n);
 }
 
@@ -145,6 +174,34 @@ async function initFinder(finder) {
   const onChannelPage = !!finder.dataset.channel;
   const channelName = (id) => index.get(id)?.name || '';
   let current = finder.dataset.channel || '';
+  // 沒有「整個類別都適用」的回饋的類別（保費、電信費等）：清單不列「整個類別」，搜尋到時換成它底下的通路
+  const hiddenCats = new Set([...(data.emptyCats || []), ...(data.noPage || [])]);
+  const search = (text) => {
+    const out = [];
+    for (const c of searchChannels(index, text)) {
+      for (const x of hiddenCats.has(c.id) ? data.channels.channels.filter((k) => k.category === c.id).map((k) => index.get(k.id)) : [c]) if (x && !out.includes(x)) out.push(x);
+    }
+    return out;
+  };
+  // 通路頁的清單在 HTML 裡只有目前這一個選項，其餘在這裡補上（首頁的清單是建置時就寫好的）
+  if (onChannelPage && sel.options.length <= 1) {
+    sel.textContent = '';
+    for (const cat of data.channels.categories) {
+      const og = document.createElement('optgroup');
+      og.label = cat.name;
+      if (!hiddenCats.has(cat.id) || cat.id === current) og.append(new Option(`${cat.name}（整個類別）`, cat.id));
+      for (const c of data.channels.channels) if (c.category === cat.id) og.append(new Option(c.name, c.id));
+      sel.append(og);
+    }
+    sel.value = current;
+  }
+  // 換期提醒：依今天的日期算有幾張卡的優惠全數到期（站台還沒重建時也算得出來）
+  const pendNote = $('#pending-note');
+  if (pendNote) {
+    const pend = data.cards.filter((c) => !c.rewards.some((r) => validity(r, TODAY) !== 'expired')).length;
+    pendNote.hidden = !pend;
+    pendNote.textContent = pend ? pendingText(pend, data.cards.length) : '';
+  }
   const savedRaw = store.get('luopan.finder', {});
   const saved = savedRaw && typeof savedRaw === 'object' && !Array.isArray(savedRaw) ? savedRaw : {};
   if (validAmount(saved.amount)) amt.value = Math.round(saved.amount);
@@ -173,10 +230,11 @@ async function initFinder(finder) {
     const opts = { today: TODAY, amount, includeNew: neu.checked, noCondition: noc.checked, owned: own.checked ? owned : null };
     const cardList = rank(data.cards, target, opts);
     const payList = rank(data.payments, target, { ...opts, owned: null });
-    const cctx = { today: TODAY, amount, ownerHref: (id) => href(`cards/${id}/`), kind: 'card', target, channelName };
-    const pctx = { today: TODAY, amount, ownerHref: () => href('payments/'), kind: 'payment', target, channelName };
-    const ownNote = own.checked ? (owned.size ? `只比較你勾選的 ${owned.size} 張卡。` : '你還沒有勾選任何卡，請到「信用卡」頁勾選「我有這張」。') : '';
-    const note = `依消費 ${fmtMoney(amount)} 估算，共 ${cardList.length} 張卡有資料。${ownNote}排序只看估算回饋金額，標示「待確認」的資料不列為首選。`;
+    const cctx = { today: TODAY, amount, ownerHref: (id) => href(`cards/${id}/`), kind: 'card', target, channelName, free: bestFree(cardList) };
+    // 支付工具連到支付頁的該段落（單頁版的網址只有路由，不能再接錨點）
+    const pctx = { today: TODAY, amount, ownerHref: (id) => href('payments/') + (SPA ? '' : `#${id}`), kind: 'payment', target, channelName, free: bestFree(payList) };
+    const ownNote = own.checked ? (owned.size ? `你勾選了只看自己的 ${owned.size} 張卡。` : '你還沒有勾選任何卡，請到「信用卡」頁勾選「我有這張」。') : '';
+    const note = scopeNote({ amount, total: data.cards.length, matched: cardList.length, own: ownNote });
     // 重畫前記下使用者展開了哪些項目，重畫後還原
     const box = $('#results');
     const moreOpen = !!$('details.more', box)?.open;
@@ -193,14 +251,14 @@ async function initFinder(finder) {
     } else {
       box.innerHTML = `<h2 id="r-cards" tabindex="-1">${esc(target.name)}：信用卡回饋排行</h2><p class="muted">${esc(note)}</p>${cardsHtml}` +
         (payList.length ? `<h2>支付工具本身的回饋</h2>${resultsList(payList, pctx)}` : '') +
-        `<p><a class="btn" href="${href(`channels/${target.id}/`)}">看${esc(target.name)}的完整頁面（含會員疊加攻略）→</a></p>`;
+        `<p><a class="btn" href="${esc(href(`channels/${target.id}/`))}">看${esc(target.name)}的完整頁面（含會員疊加攻略）→</a></p>`;
     }
     for (const li of $$('.result', box)) if (opened.has(li.dataset.owner)) $('details.cond', li).open = true;
     refreshValidity(box);
     if (announce) {
       const best = cardList[0];
       say(`${target.name}：消費 ${fmtMoney(amount)}，比較 ${cardList.length} 張卡，` + (isPick(best)
-        ? `估算最高 ${best.owner.issuer} ${best.owner.name}，約回饋 ${fmtMoney(best.est.value)}。`
+        ? `估算最高 ${best.owner.issuer} ${best.owner.name}${pickNote(best.reward) ? `（${pickNote(best.reward)}）` : ''}，約回饋 ${fmtMoney(best.est.value)}。`
         : cardList.length ? '沒有可列為首選的資料。' : '沒有查到現行回饋資料。'));
     }
   };
@@ -213,7 +271,7 @@ async function initFinder(finder) {
     box.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
   };
   const go = (id, viaSearch = false) => {
-    if (!id || !index.has(id)) return;
+    if (!id || !index.has(id) || (data.noPage || []).includes(id)) return;
     if (onChannelPage && id !== current) { location.href = href(`channels/${id}/`); return; }
     current = id; sel.value = id; render();
     if (!onChannelPage) reveal(viaSearch);
@@ -244,14 +302,14 @@ async function initFinder(finder) {
   const show = () => {
     const s = q.value.trim();
     if (!s) return hide();
-    const found = searchChannels(index, s).slice(0, 8);
+    const found = search(s).slice(0, 8);
     sug.innerHTML = found.map((c, i) => `<li role="option" id="sg-${i}" aria-selected="false" data-id="${esc(c.id)}"><span>${esc(c.name)}</span> <small>${c.isCategory ? '類別' : esc(channelName(c.category))}</small></li>`).join('');
     sug.hidden = !found.length; none.hidden = !!found.length; active = -1;
     q.setAttribute('aria-expanded', String(!!found.length)); q.removeAttribute('aria-activedescendant');
     say(found.length ? `有 ${found.length} 個建議，用上下鍵選擇，或直接按 Enter 選第一個。` : none.textContent);
   };
   const pick = (id) => { q.value = ''; hide(); go(id, true); };
-  finder.addEventListener('submit', (e) => { e.preventDefault(); const f = q.value.trim() && searchChannels(index, q.value)[0]; if (f) pick(f.id); });
+  finder.addEventListener('submit', (e) => { e.preventDefault(); const f = q.value.trim() && search(q.value)[0]; if (f) pick(f.id); });
   q.addEventListener('input', show);
   q.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -264,7 +322,7 @@ async function initFinder(finder) {
     } else if (e.key === 'Enter') {
       e.preventDefault();
       const li = options()[active] || options()[0];
-      const id = li ? li.dataset.id : q.value.trim() && searchChannels(index, q.value)[0]?.id;
+      const id = li ? li.dataset.id : q.value.trim() && search(q.value)[0]?.id;
       if (id) pick(id);
     } else if (e.key === 'Escape' && !(sug.hidden && none.hidden)) {
       e.preventDefault(); hide();
@@ -321,6 +379,7 @@ function startCalc() {
 
 function initPage() {
   refreshValidity();
+  refreshGroups();
   staleNotice();
   initFilters();
   initOwned();
