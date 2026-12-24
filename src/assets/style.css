@@ -286,14 +286,17 @@ button.btn { font: inherit; font-weight: 600; border: 0; cursor: pointer; min-he
   .finder.compact.more-open .f-more { grid-column: 1 / -1; justify-self: start; }
   .hero.has-nearby h1 { font-size: 1.25rem; margin: .2em 0 .4em; }
   .hero.has-nearby .finder { margin: .6rem 0 .8rem; gap: .6rem 1rem; padding: .8rem; }
-  /* 有附近區塊時，查詢器下方「先選一個通路…」的提示在手機上不佔版面（仍留給螢幕閱讀器） */
-  .hero.has-nearby #results .hint.js-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* 換期提醒（有卡片的優惠全數到期時才出現，約 134px 高）講的是「目前的排行不含這些卡」：有附近區塊的手機首頁在還沒有排行時先不佔版面
      （否則地圖在第一屏只剩約 150px），仍留給螢幕閱讀器；選了通路、畫出排行後（app.js 在 .hero 加 has-results）照常顯示。
-     附近清單自己的換期提醒在清單摘要下面，由 nearby.js 輸出。沒有 JavaScript 時不套用（那時沒有查詢器也沒有附近區塊）。 */
+     附近清單自己的換期提醒在清單摘要下面，由 nearby.js 輸出。沒有 JavaScript 時不套用（那時沒有查詢器也沒有附近區塊）。
+     「這一頁產生於 N 天前」的過期提示（#stale-note，站台超過兩天沒有重建才出現）刻意不比照處理：它講的是整頁資料可能過時，
+     比地圖重要。那時 390×844 的第一屏只看得到約 100px 的地圖，是「至少 200px」的例外（tests/e2e-map.mjs 的 M26 有對應的斷言）。 */
   .js .hero.has-nearby:not(.has-results) #pending-note { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (min-width: 48rem) { #f-more { display: none; } }
+/* 有附近區塊時，查詢器下方「先選一個通路…」的提示不佔版面（仍留給螢幕閱讀器）：手機上是為了讓地圖進第一屏；
+   桌機上它佔掉約 90px，1280×800 的第一屏因此只看得到 188px 的地圖，而它說的「下方的常用通路」已經被附近區塊隔到很下面 */
+.hero.has-nearby #results .hint.js-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .nearby > h2 { margin: 1.4em 0 .5em; }
 .n-main { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .5rem; }
 #n-privacy { margin: 0 0 .6rem; line-height: 1.55; }

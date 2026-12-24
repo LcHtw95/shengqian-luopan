@@ -141,7 +141,7 @@ const areaById = (id) => (id && mem.areas ? mem.areas.find((a) => a.id === id) |
 // ----- 播報與訊息 -----
 /**
  * 給螢幕閱讀器的一句話（#n-status，role=status）。整份清單不放進 live region；兩句之間留間隔，後一句才不會蓋掉前一句。
- * kind 是這句話的種類（'locate' 定位開始、'list' 清單的結果或載入狀態、'ask' 底圖詢問、'tiles' 底圖載不到）：
+ * kind 是這句話的種類（'locate' 定位開始、'list' 清單的結果或載入狀態、'ask' 底圖詢問、'tiles' 回答底圖詢問或底圖載不到、'pick' 點了地圖上的標記）：
  * 同一類還排著沒唸的舊句子直接換成新的，連續操作時不會把已經過時的結果一句一句唸完。
  */
 function say(text, kind = 'list') {
@@ -771,6 +771,9 @@ function pick(ch, i) {
   if (!mem.expanded.has(ch)) toggleRow(li, true);
   markCurrent(ch, i, { pan: false });
   (li.querySelector(`.n-stores li[data-i="${i}"]`) || li).scrollIntoView({ block: 'nearest' });
+  // 標記只能用指標點（鍵盤與螢幕閱讀器走清單）；點了之後畫面捲到清單裡的那一間，用一句話說明發生了什麼
+  const it = g.items[i];
+  say(`已在清單標出${ui.site.index.get(ch)?.name || ''}${it.branch ? ` ${it.branch}` : ''}，${it.dir} ${fmtDistance(it.d)}。`, 'pick');
 }
 
 // ----- 地圖 -----
@@ -973,8 +976,8 @@ function chooseTiles(on, { focusMap = false } = {}) {
   if (my.map) {
     my.tilesShown = on;
     my.map.setTiles(on);
-    // 詢問列收起後按鈕會消失：把焦點移到地圖，不讓它掉回文件開頭
-    if (focusMap) $('#n-map')?.focus({ preventScroll: true });
+    // 詢問列收起後按鈕會消失：把焦點移到地圖，不讓它掉回文件開頭；選了什麼用一句話播報（底圖載不到時，後面那一句會接著唸或直接取代它）
+    if (focusMap) { $('#n-map')?.focus({ preventScroll: true }); say(on ? '開始載入街道底圖。' : '先用簡圖，沒有載入街道底圖。', 'tiles'); }
   }
   syncNote();
 }

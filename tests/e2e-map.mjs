@@ -936,9 +936,13 @@ await scene('M26', VPS[1], {}, async ({ page, tag, shot }) => {
   const top = await page.evaluate(() => { const r = document.querySelector('#n-map').getBoundingClientRect(); const st = document.querySelector('#stale-note'); return { vis: Math.round(Math.min(innerHeight, r.bottom) - r.top), sw: document.documentElement.scrollWidth, iw: innerWidth, stale: st && st.getClientRects().length ? Math.round(st.getBoundingClientRect().height) : 0 }; });
   await shot('rollover-first-screen');
   ok(`${tag} 換期日（${day}）：沒有橫向捲動`, top.sw <= top.iw, `${top.sw}/${top.iw}`);
-  // 「這一頁產生於 N 天前」的過期提示在附近區塊之外，出現時會把地圖往下推：那是站台沒有重建的狀態，數字照實印出來，由整合者決定門檻
-  if (top.stale) console.log(`INFO  ${tag} 換期日（${day}）而且頁面已過期（建置日 ${built}）：過期提示高 ${top.stale}px，第一屏看得到 ${top.vis}px 的地圖`);
-  else ok(`${tag} 換期日（${day}，頁面是當天建置的）：第一屏仍然看得到至少 200px 高的地圖`, top.vis >= 200, `看得到 ${top.vis}px`);
+  // 「這一頁產生於 N 天前」的過期提示在附近區塊之外，出現時會把地圖往下推：那是站台超過兩天沒有重建的狀態。
+  // 整合時的決定：這是 M26（至少 200px）的例外——「資料可能過時、請看官方來源」比地圖重要，提示不縮短也不收起；
+  // 但第一屏仍要看得出下面有地圖（至少 80px，實測 100px），數字照實印出來。
+  if (top.stale) {
+    console.log(`INFO  ${tag} 換期日（${day}）而且頁面已過期（建置日 ${built}）：過期提示高 ${top.stale}px，第一屏看得到 ${top.vis}px 的地圖`);
+    ok(`${tag} 換期日而且頁面已過期（M26 的例外：過期提示優先）：第一屏仍然看得到至少 80px 高的地圖`, top.vis >= 80, `看得到 ${top.vis}px，過期提示高 ${top.stale}px`);
+  } else ok(`${tag} 換期日（${day}，頁面是當天建置的）：第一屏仍然看得到至少 200px 高的地圖`, top.vis >= 200, `看得到 ${top.vis}px`);
   if (MAIN) {
     await pickArea(page, MAIN);
     const p = await page.evaluate(() => { const el = document.querySelector('#n-pending'); return { text: el && !el.hidden ? el.textContent : '', afterAttr: el?.previousElementSibling?.id || '', attrAfterSummary: document.querySelector('#n-summary').nextElementSibling?.id }; });
@@ -1006,6 +1010,10 @@ if (TILE_RE) {
     await page.waitForFunction(() => !document.querySelector('#n-map').classList.contains('no-tiles'), null, { timeout: 8000 });
     const y = await snap(page);
     ok(`${tag} 按「載入底圖」：有圖磚請求、記成 on、詢問列收起、勾選框打勾、焦點在地圖`, T.n > 0 && prefsOf(y).tiles === 'on' && !y.ask && y.tilesBox === true && y.focus === 'n-map', `圖磚 ${T.n}｜焦點 ${y.focus}`);
+    // 播報排隊、兩句之間留有間隔：等到它唸出來為止（定位的結果與詢問排在前面）
+    await page.waitForFunction((needle) => window.__n.says.some((t) => t.includes(needle)), '開始載入街道底圖', { timeout: 8000 }).catch(() => {});
+    const y2 = await snap(page);
+    ok(`${tag} 按「載入底圖」：播報一次「開始載入街道底圖」（按鈕收起後不是只有焦點移動）`, y2.says.filter((t) => t.includes('開始載入街道底圖')).length === 1, y2.says.join(' / '));
     await shot('tiles-on');
   });
   await both('M31', {}, async ({ page, tag, T }) => {
@@ -1013,7 +1021,9 @@ if (TILE_RE) {
     await locate(page);
     await page.click('#n-tiles-no');
     await page.waitForTimeout(1200);
+    await page.waitForFunction((needle) => window.__n.says.some((t) => t.includes(needle)), '先用簡圖，沒有載入街道底圖', { timeout: 8000 }).catch(() => {});
     const s = await snap(page);
+    ok(`${tag} 按「先用簡圖」：播報一次「先用簡圖，沒有載入街道底圖」`, s.says.filter((t) => t.includes('先用簡圖，沒有載入街道底圖')).length === 1, s.says.join(' / '));
     ok(`${tag} 按「先用簡圖」：圖磚請求仍是 0、記成 off、詢問列收起、焦點在地圖`, T.n === 0 && prefsOf(s).tiles === 'off' && !s.ask && s.tilesBox === false && s.noTiles && s.focus === 'n-map', `圖磚 ${T.n}｜焦點 ${s.focus}`);
     await page.click('#n-tiles'); // 之後可以用勾選框改
     await page.waitForFunction(() => !document.querySelector('#n-map').classList.contains('no-tiles'), null, { timeout: 8000 });
@@ -1559,6 +1569,10 @@ for (const vp of [...VPS, SMALL]) {
       return { n: items.length, text: li ? li.textContent : '', inView: !!r && r.bottom > 0 && r.top < innerHeight, cls: li ? li.className : '', row: li ? li.closest('.n-row').querySelector('.n-name').textContent : '' };
     });
     const branch = pin.title.replace(/，[^，]*$/, '').replace(cur.row, '').trim();
+    await page.waitForFunction((needle) => window.__n.says.some((t) => t.includes(needle)), '已在清單標出', { timeout: 8000 }).catch(() => {});
+    const saysAfter = (await snap(page)).says;
+    const picked = saysAfter.filter((t) => t.startsWith('已在清單標出'));
+    ok(`${tag} 點標記：播報一次「已在清單標出…」，講的是那一間（通路名稱與分店）`, picked.length === 1 && picked[0].includes(cur.row) && (branch ? picked[0].includes(branch) : true) && [...picked[0]].length <= 80, saysAfter.slice(-2).join(' / '));
     ok(`${tag} 點標記（${pin.title}）：門市清單裡列出並標出那一間，有文字標示、在可視範圍內`, cur.n === 1 && cur.text.includes('地圖上選取的門市') && cur.inView && pin.title.startsWith(cur.row) && (branch ? cur.text.includes(branch) : true), cur.n ? `${cur.n} 間標示；在可視範圍：${cur.inView}；列：${cur.row}；${cur.text.slice(0, 40)}` : '（沒有標出）');
   });
 }
