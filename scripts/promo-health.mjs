@@ -1,15 +1,18 @@
 #!/usr/bin/env node
 // 省錢羅盤｜店家活動的看門狗（H1 到 H12）與每週一的抽查樣本（規格 7.7）
 //
-//   node scripts/promo-health.mjs [--prs=<檔>] [--out=<檔>] [--audit-out=<檔>]
-//     --prs        開著的合併請求清單（gh pr list --state open --json number,title,createdAt,url 的輸出），給 H4 用
+//   node scripts/promo-health.mjs [--prs=<檔>] [--prev=<檔>] [--out=<檔>] [--comment-out=<檔>] [--audit-out=<檔>]
+//     --prs        開著的合併請求清單（gh pr list --state open --json number,title,createdAt,url,isCrossRepository 的輸出），給 H4 用
+//     --prev       現在開著的看門狗議題的內文（沒有就不給）。和它比，挑出這次新出現的狀況
 //     --out        看門狗議題的內文寫到這個檔（預設 promo-health.md）
+//     --comment-out  有新出現的狀況時，要另外留言的內容寫到這個檔（預設 promo-health-comment.md；沒有就不寫）
 //     --audit-out  每週一的抽查樣本寫到這個檔（預設 promo-audit.md；不是週一不寫）
 //
 // 讀主線的設定檔、狀態檔與品牌檔，再對「本站自己的正式網址」發一個請求（H8）。
 // 這支程式不發任何請求到品牌官網：唯一會連的主機是 scripts/site-url.mjs 算出來的本站網址，
 // 而且那個主機如果出現在任何品牌的白名單裡，程式直接拒絕執行。
-// 輸出的第一行是「要開議題」或「要關議題」；在 GitHub Actions 裡另外寫出 health=open|close 與 audit=yes|no。
+// 輸出的第一行是「要開議題」或「要關議題」；在 GitHub Actions 裡另外寫出 health=open|close、notify=yes|no 與 audit=yes|no。
+// notify：議題已經開著時只改內文，GitHub 不會通知任何人，所以有新出現的狀況就要另外留言。
 // 結束碼永遠是 0（有狀況是「要開議題」，不是工作失敗）；程式自己出錯才是 1。
 import { execFile } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -50,14 +53,16 @@ const periodOf = (r) => (r.ongoing ? `${r.validFrom || '即日'} 起（官方沒
  *   prs：開著的合併請求 [{ number, title, createdAt, url }]；nowMs：現在時間（毫秒）
  *   site：讀正式站的結果 { url, status, body, error }（H8）
  *   history：[昨天的狀態檔, 前天的狀態檔]（主線在那一天結束時的內容；讀不到給 null）
- * 回傳 { ok, checks: [{ id, ok, title, lines, notes }] }。lines 不是空的就是這一項不成立；
+ * 回傳 { ok, checks: [{ id, ok, title, lines, notes, keys }] }。lines 不是空的就是這一項不成立；
+ * keys 和 lines 一一對應，是那一行的代號（例如 H3:mos:shrunk），不含日期與筆數，用來判斷是不是新出現的狀況；
  * notes 是不影響開關議題的提醒（例如站主自己設的人工保留），議題開著的時候一併列出。
  */
 export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Date.now(), site = null, history = [] }) {
   const autos = cfg.brands.filter((b) => b.tier === 'auto').map((b) => b.channel);
   const brand = (id) => state.brands?.[id] || null;
   const checks = [];
-  const add = (id, title, lines, notes = []) => checks.push({ id, ok: lines.length === 0, title, lines, notes });
+  // lines 裡的每一項是文字，或 [代號, 文字]；只有文字的代號就是檢查的編號
+  const add = (id, title, rows, notes = []) => checks.push({ id, ok: rows.length === 0, title, lines: rows.map((r) => (Array.isArray(r) ? r[1] : r)), keys: rows.map((r) => (Array.isArray(r) ? `${id}:${r[0]}` : id)), notes });
 
   // H1
   add('H1', '今天有寫回', state.run?.date === today ? [] : [`狀態檔的 run.date 是 ${state.run?.date || '（沒有）'}，不是今天（${today}）：今天的兩次排程都沒有把結果合併進主線。`]);
@@ -65,9 +70,9 @@ export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Da
   // H2
   add('H2', '每個自動更新的品牌都在兩天內對照過', autos.flatMap((id) => {
     const at = brand(id)?.reconciledAt;
-    if (!isDate(at)) return [`${id}：還沒有對照成功過。`];
+    if (!isDate(at)) return [[id, `${id}：還沒有對照成功過。`]];
     const gap = daysBetween(at, today);
-    return gap < 2 ? [] : [`${id}：上次對照成功是 ${at}（${gap} 天前）。`];
+    return gap < 2 ? [] : [[id, `${id}：上次對照成功是 ${at}（${gap} 天前）。`]];
   }));
 
   // H3
@@ -76,15 +81,16 @@ export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Da
   for (const id of autos) {
     const b = brand(id);
     if (!b) continue;
-    if (URGENT_STATUS.includes(b.status)) h3.push(`${id}：${b.status}（${STATUS_TEXT[b.status]}）。`);
-    else if (b.failStreak >= 2) h3.push(`${id}：連續 ${b.failStreak} 天讀不到清單，最近一次是 ${b.status}（${STATUS_TEXT[b.status] || b.status}）。`);
+    if (URGENT_STATUS.includes(b.status)) h3.push([`${id}:${b.status}`, `${id}：${b.status}（${STATUS_TEXT[b.status]}）。`]);
+    else if (b.failStreak >= 2) h3.push([`${id}:${b.status}`, `${id}：連續 ${b.failStreak} 天讀不到清單，最近一次是 ${b.status}（${STATUS_TEXT[b.status] || b.status}）。`]);
   }
   add('H3', '清單讀得到、結構正常', h3);
 
-  // H4
+  // H4。只看本專案自己的分支：repo 是公開的，外人從分叉開一個同樣標題的請求不算。
+  // 標題也不印出來（議題由機器人帳號發，不能替別人貼文字或連結），只印編號與本專案的請求網址
   add('H4', '沒有卡住的店家活動合併請求', prs
-    .filter((p) => typeof p?.title === 'string' && p.title.startsWith(PR_TITLE_PREFIX) && Number.isFinite(Date.parse(p.createdAt)) && nowMs - Date.parse(p.createdAt) > PR_MAX_HOURS * 3600000)
-    .map((p) => `#${p.number}「${p.title}」開著超過 ${PR_MAX_HOURS} 小時沒有合併（檢查沒過或有衝突）${p.url ? `：${p.url}` : ''}`));
+    .filter((p) => p?.isCrossRepository === false && Number.isInteger(p.number) && typeof p?.title === 'string' && p.title.startsWith(PR_TITLE_PREFIX) && Number.isFinite(Date.parse(p.createdAt)) && nowMs - Date.parse(p.createdAt) > PR_MAX_HOURS * 3600000)
+    .map((p) => [String(p.number), `#${p.number} 開著超過 ${PR_MAX_HOURS} 小時沒有合併（檢查沒過或有衝突）${/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(p.url || '') ? `：${p.url}` : ''}`]));
 
   // H5、H6。人工保留（hold.reason 是 manual）是站主自己的決定，程式不清理、也不要求補齊：
   // 不算進 H5（不然議題永遠關不掉，真正的狀況會被淹沒），只另外列成一行提醒
@@ -105,7 +111,7 @@ export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Da
   add('H7', '沒有時好時壞的品牌', autos.flatMap((id) => {
     const recent = brand(id)?.recent || '';
     const okCount = [...recent].filter((c) => c === '1').length;
-    return recent.length >= 7 && okCount < 5 ? [`${id}：最近 7 個有執行的日子只有 ${okCount} 天對照成功（${recent}）。建議把它在 promos.config.json 改成 off（要人改設定檔，不會自動合併）。`] : [];
+    return recent.length >= 7 && okCount < 5 ? [[id, `${id}：最近 7 個有執行的日子只有 ${okCount} 天對照成功（${recent}）。建議把它在 promos.config.json 改成 off（要人改設定檔，不會自動合併）。`]] : [];
   }));
 
   // H8（全站暫停時正式站本來就沒有店家活動，和開關關著一樣改看首頁；見 siteTarget）
@@ -120,7 +126,7 @@ export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Da
       for (const id of autos) {
         const main = brand(id)?.reconciledAt;
         const live = data.brands.find((b) => b.channel === id)?.reconciledAt || null;
-        if (isDate(main) && (!isDate(live) || live < main)) h8.push(`${id}：正式站的對照日是 ${live || '（沒有）'}，比主線的 ${main} 舊（資料合併了但還沒部署上去）。`);
+        if (isDate(main) && (!isDate(live) || live < main)) h8.push([id, `${id}：正式站的對照日是 ${live || '（沒有）'}，比主線的 ${main} 舊（資料合併了但還沒部署上去）。`]);
       }
     }
   } else {
@@ -131,18 +137,18 @@ export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Da
 
   // H9
   add('H9', '沒有等人確認的品牌', autos.filter((id) => brand(id)?.review === true)
-    .map((id) => `${id}：review 是 true（護欄擋下過大量消失，整個品牌先收起來了）。請對照官網確認後，在 GitHub 網頁上把 data/promo-state.json 裡這個品牌的 review 改回 false。`));
+    .map((id) => [id, `${id}：review 是 true（護欄擋下過大量消失，整個品牌先收起來了）。${brand(id).vanished?.length ? `已經從官方清單消失的是：${brand(id).vanished.join('、')}。` : ''}請對照官網確認後，在 GitHub 網頁上把 data/promo-state.json 裡這個品牌的 review 改回 false，vanished 那一行不要動：真的下架的不會再顯示，清單讀錯的隔天會自己恢復。`]));
 
   // H10
   add('H10', '新公告沒有連續三天整理不完', autos.flatMap((id) => {
     const days = [state, history[0], history[1]].map((s) => s?.brands?.[id]?.backlog);
-    return days.every((n) => Number.isInteger(n) && n > 0) ? [`${id}：連續 3 天都有沒整理的新公告（今天 ${days[0]} 則、昨天 ${days[1]} 則、前天 ${days[2]} 則）。`] : [];
+    return days.every((n) => Number.isInteger(n) && n > 0) ? [[id, `${id}：連續 3 天都有沒整理的新公告（今天 ${days[0]} 則、昨天 ${days[1]} 則、前天 ${days[2]} 則）。`]] : [];
   }));
 
   // H11：清單讀到了，但今天排的新項目一項都沒讀到（例如內容全在圖上而圖片額度用完）。不報的話看起來和一切正常一樣
   const ran = autos.filter((id) => brand(id)?.checkedAt === today);
   add('H11', '清單對照成功的品牌，待辦也有讀到', ran.filter((id) => brand(id).todoAsked > 0 && brand(id).todoRead === 0)
-    .map((id) => `${id}：清單對照成功，但待辦都沒讀到（今天排了 ${brand(id).todoAsked} 項）。${brand(id).status === 'quota' ? '今天的圖片或請求額度用完了。' : ''}`),
+    .map((id) => [id, `${id}：清單對照成功，但待辦都沒讀到（今天排了 ${brand(id).todoAsked} 項）。${brand(id).status === 'quota' ? '今天的圖片或請求額度用完了。' : ''}`]),
   ran.filter((id) => brand(id).status === 'quota').map((id) => `${id}：${STATUS_TEXT.quota}，有內容留到下一次。`));
 
   // H12：全聯的檔期頁（edm）每一檔共用同一個網址，換檔之後舊紀錄的官方連結會連到新的一檔
@@ -151,9 +157,30 @@ export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Da
   const nowEdm = seenPx.at(-1);
   add('H12', '共用網址的檔期頁沒有連到別檔', nowEdm ? (docs.pxmart || [])
     .filter((r) => EDM.test(r.sourceKey) && r.sourceKey < nowEdm && isLive(r, today))
-    .map((r) => `${r.id}：檔期頁已經換成 ${nowEdm}，這筆的官方連結點過去是別檔的內容。請對照官網，已經換檔就把 withdrawnAt 設成今天。`) : []);
+    .map((r) => [r.id, `${r.id}：檔期頁已經換成 ${nowEdm}，這筆的官方連結點過去是別檔的內容。請對照官網，已經換檔就把 withdrawnAt 設成今天。`]) : []);
 
   return { ok: checks.every((c) => c.ok), checks };
+}
+
+/** 平常就可能開著很多天、不急著處理的項目：照樣列在議題裡，但不為它另外留言。 */
+export const QUIET_CHECKS = ['H5', 'H10'];
+const MARK = 'promo-health-keys';
+/** 這次不成立的代號（不含 QUIET_CHECKS）。 */
+export const urgentKeys = (result) => [...new Set(result.checks.filter((c) => !c.ok && !QUIET_CHECKS.includes(c.id)).flatMap((c) => c.keys))].sort();
+/** 議題內文最後一行藏著上一次的代號；讀不到（舊格式或被人改過）回傳 null。 */
+export function previousKeys(body) {
+  const m = String(body ?? '').match(new RegExp(`<!-- ${MARK}:([\\w:. -]*) -->`));
+  return m ? m[1].split(' ').filter(Boolean) : null;
+}
+/**
+ * 和上一次的議題內文比，這次新出現的狀況要另外留的言；沒有新的回傳 null。
+ * prev 是 null 代表議題還沒開（開議題本身就會通知）。讀不到上一次的代號時，寧可多留一次。
+ */
+export function healthComment(result, { today, prev }) {
+  if (prev === null || prev === undefined) return null;
+  const old = new Set(previousKeys(prev) || []);
+  const rows = result.checks.filter((c) => !c.ok && !QUIET_CHECKS.includes(c.id)).flatMap((c) => c.lines.filter((_, i) => !old.has(c.keys[i])).map((l) => `- ${c.id}　${l.trim()}`));
+  return rows.length ? [`${today} 新出現的狀況（上面的內文已經更新成今天的完整結果）：`, '', ...rows].join('\n') + '\n' : null;
 }
 
 /** 看門狗議題的內文（每天覆蓋）。 */
@@ -173,6 +200,7 @@ export function healthMarkdown(result, { today, enabled, paused = false, siteUrl
     lines.push('');
   }
   lines.push(`這張議題由 promos-daily.yml 的 health 工作每天覆蓋；全部正常時自動關閉。檢查的正式站：${siteUrl || '（沒有）'}。這個工作不讀任何品牌官網。`);
+  lines.push('', `<!-- ${MARK}: ${urgentKeys(result).join(' ')} -->`);
   return lines.filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n') + '\n';
 }
 
@@ -267,7 +295,7 @@ export function loadDocs(root, cfg) {
  * 整個流程（讀檔 → 檢查 → 產生議題內文）。deps 可以換掉對外的部分（測試用）：
  *   fetchSite(url) → { url, status, body, error }；stateOn(date) → 狀態檔或 null；now() → 毫秒
  */
-export async function runHealth({ root = ROOT, env = process.env, prs = [], deps = {} } = {}) {
+export async function runHealth({ root = ROOT, env = process.env, prs = [], prev = null, deps = {} } = {}) {
   const cfg = loadPromoConfig(root, env);
   if (!cfg) throw new Error('缺少 promos.config.json');
   const state = loadPromoState(root, env);
@@ -291,6 +319,7 @@ export async function runHealth({ root = ROOT, env = process.env, prs = [], deps
   return {
     today, result, sample, output, siteUrl, target,
     markdown: healthMarkdown(result, { today, enabled: cfg.enabled, paused: state.paused === true, siteUrl }),
+    comment: healthComment(result, { today, prev }),
     auditMarkdown: sample ? auditMarkdown(sample, { today }) : null,
   };
 }
@@ -298,7 +327,7 @@ export async function runHealth({ root = ROOT, env = process.env, prs = [], deps
 async function main(argv) {
   const args = {};
   for (const a of argv) {
-    const m = a.match(/^--(prs|out|audit-out)=(.+)$/);
+    const m = a.match(/^--(prs|prev|out|comment-out|audit-out)=(.+)$/);
     if (!m) throw new Error(`看不懂的參數：${a}`);
     args[m[1]] = m[2];
   }
@@ -307,11 +336,14 @@ async function main(argv) {
     prs = JSON.parse(readFileSync(args.prs, 'utf8'));
     if (!Array.isArray(prs)) throw new Error('--prs 的檔案內容要是陣列');
   }
-  const r = await runHealth({ prs });
+  // 議題還沒開時，流程會給一個空的檔案
+  const prevText = args.prev && existsSync(args.prev) ? readFileSync(args.prev, 'utf8') : '';
+  const r = await runHealth({ prs, prev: prevText.trim() ? prevText : null });
   writeFileSync(args.out || 'promo-health.md', r.markdown);
+  if (r.comment) writeFileSync(args['comment-out'] || 'promo-health-comment.md', r.comment);
   if (r.auditMarkdown) writeFileSync(args['audit-out'] || 'promo-audit.md', r.auditMarkdown);
   console.log(r.output.join('\n'));
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `health=${r.result.ok ? 'close' : 'open'}\naudit=${r.sample ? 'yes' : 'no'}\n`);
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `health=${r.result.ok ? 'close' : 'open'}\nnotify=${r.comment ? 'yes' : 'no'}\naudit=${r.sample ? 'yes' : 'no'}\n`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

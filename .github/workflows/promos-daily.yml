@@ -84,21 +84,34 @@ jobs:
       - name: 列出開著的合併請求（H4 用）
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh pr list --state open --limit 100 --json number,title,createdAt,url > "$RUNNER_TEMP/promo-prs.json"
+        run: gh pr list --state open --limit 100 --json number,title,createdAt,url,isCrossRepository > "$RUNNER_TEMP/promo-prs.json"
+      - id: issue
+        name: 讀現在開著的看門狗議題（和今天的結果比，才知道哪些是新出現的）
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh issue list --label promo-health --state open --json number --jq '.[0].number // empty')
+          : > "$RUNNER_TEMP/promo-health-prev.md"
+          if [ -n "$n" ]; then gh issue view "$n" --json body --jq '.body' > "$RUNNER_TEMP/promo-health-prev.md"; fi
+          echo "number=$n" >> "$GITHUB_OUTPUT"
       - id: health
         name: 檢查 H1 到 H12
         env:
           SITE_URL: ${{ vars.SITE_URL }}
-        run: node scripts/promo-health.mjs --prs="$RUNNER_TEMP/promo-prs.json" --out="$RUNNER_TEMP/promo-health.md" --audit-out="$RUNNER_TEMP/promo-audit.md"
+        run: node scripts/promo-health.mjs --prs="$RUNNER_TEMP/promo-prs.json" --prev="$RUNNER_TEMP/promo-health-prev.md" --comment-out="$RUNNER_TEMP/promo-health-comment.md" --out="$RUNNER_TEMP/promo-health.md" --audit-out="$RUNNER_TEMP/promo-audit.md"
       - name: 開立、更新或關閉看門狗議題
         env:
           GH_TOKEN: ${{ github.token }}
           HEALTH: ${{ steps.health.outputs.health }}
+          NOTIFY: ${{ steps.health.outputs.notify }}
+          n: ${{ steps.issue.outputs.number }}
         run: |
           gh label create promo-health --description "店家活動看門狗（自動產生，每天覆蓋）" --color D93F0B 2>/dev/null || true
-          n=$(gh issue list --label promo-health --state open --json number --jq '.[0].number // empty')
           if [ "$HEALTH" = "open" ]; then
-            if [ -n "$n" ]; then gh issue edit "$n" --body-file "$RUNNER_TEMP/promo-health.md"
+            if [ -n "$n" ]; then
+              # 改內文不會通知任何人，所以有新出現的狀況先留言。先留言再改內文：中途失敗時明天會再留一次，不會漏掉
+              if [ "$NOTIFY" = "yes" ]; then gh issue comment "$n" --body-file "$RUNNER_TEMP/promo-health-comment.md"; fi
+              gh issue edit "$n" --body-file "$RUNNER_TEMP/promo-health.md"
             else gh issue create --title "店家活動看門狗（自動產生，每天覆蓋）" --label promo-health --body-file "$RUNNER_TEMP/promo-health.md"; fi
           elif [ -n "$n" ]; then
             gh issue close "$n" --comment "今天的檢查全部正常，自動關閉。"

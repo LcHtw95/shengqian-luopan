@@ -263,7 +263,7 @@ test('loadPromoState：沒有檔案回傳初始狀態，PROMO_STATE 可以指到
 
 // ----- 核對憑據的雜湊 -----
 
-test('promoAttestHash：期間欄位或引句被改就變；只改說明文字不變；圖片來源連數字也算', () => {
+test('promoAttestHash：期間欄位、引句或畫面上看得到的任何一欄被改就變；查核日與保留不影響', () => {
   const text = catalog.starbucks.promos.find((p) => p.id === 'starbucks-20261202-n5542');
   const image = catalog.mos.promos.find((p) => p.id === 'mos-20261201-id1091-hotdog');
   const clone = (p, f) => { const q = structuredClone(p); f(q); return q; };
@@ -276,18 +276,22 @@ test('promoAttestHash：期間欄位或引句被改就變；只改說明文字�
     (q) => { q.period.alt = { text: '12/2-12/30', where: '頁尾' }; }, (q) => { q.weekdays = [1]; }, (q) => { q.onDates = ['2026-12-02']; },
     (q) => { q.source.quote += '。'; }, (q) => { q.source.method = 'pdf'; },
   ]) assert.notEqual(promoAttestHash(clone(text, f)), h);
-  // 文字來源：改寫過的標題、摘要、條件、查核日不影響
-  for (const f of [(q) => { q.title = '好友分享：第二杯 5 折'; }, (q) => { q.summary += '。'; }, (q) => { q.conditions.push('x'); }, (q) => { q.source.verifiedAt = '2026-12-30'; }, (q) => { q.hold = null; }]) {
-    assert.equal(promoAttestHash(clone(text, f)), h);
+  // 畫面上看得到的欄位：改一個字也要重新核對
+  for (const f of [(q) => { q.title = '好友分享：第二杯 5 折'; }, (q) => { q.summary += '。'; }, (q) => { q.items.push('x'); }, (q) => { q.mechanic = 'gift'; }, (q) => { q.conditions.push('x'); }, (q) => { q.conditions = q.conditions.slice(1); },
+    (q) => { q.payLimit = '限某一張卡'; }, (q) => { q.needsMembership = q.needsMembership === true ? null : true; }, (q) => { q.memberNote = 'x'; }, (q) => { q.timeText = '每天 19:00 之後'; }, (q) => { q.howLimit = 'x'; },
+    (q) => { q.storeScope.note = 'x'; }, (q) => { q.storeScope.type = 'excludes'; }, (q) => { q.storeScope.listUrl = 'https://www.starbucks.com.tw/x'; }, (q) => { q.source.url += '1'; }, (q) => { q.source.confidence = 'low'; }]) {
+    assert.notEqual(promoAttestHash(clone(text, f)), h, String(f));
   }
-  // 圖片來源：圖上讀到的數字（價格、件數）被改也要重新核對；沒有數字的改寫不影響
+  // 查核日、保留、第一次看到的日期不影響
+  for (const f of [(q) => { q.source.verifiedAt = '2026-12-30'; }, (q) => { q.hold = null; }, (q) => { q.firstSeenAt = '2026-12-01'; }]) assert.equal(promoAttestHash(clone(text, f)), h);
+  // 圖片來源也一樣
   const hi = promoAttestHash(image);
   assert.ok(image.summary.includes('75 元'));
   assert.notEqual(promoAttestHash(clone(image, (q) => { q.summary = q.summary.replace('75 元', '70 元'); })), hi);
   assert.notEqual(promoAttestHash(clone(image, (q) => { q.title += ' 2 件'; })), hi);
   assert.notEqual(promoAttestHash(clone(image, (q) => { q.summary += ' 原價 80 元'; })), hi);
   assert.notEqual(promoAttestHash(clone(image, (q) => { q.items.push('第 2 件'); })), hi);
-  assert.equal(promoAttestHash(clone(image, (q) => { q.title += '（指定品項）'; })), hi);
+  assert.notEqual(promoAttestHash(clone(image, (q) => { q.title += '（指定品項）'; })), hi);
   // 壞掉的輸入不丟錯
   assert.match(promoAttestHash({}), /^[0-9a-f]{16}$/);
   assert.match(promoAttestHash(null), /^[0-9a-f]{16}$/);

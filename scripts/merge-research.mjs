@@ -12,7 +12,7 @@ import { validateDoc } from './validate-research.mjs';
 import { durationFromText } from './duration.mjs';
 import { loadPromoConfig, loadPromoState, promoAttestHash } from './promo-config.mjs';
 // 日期與可見性的判斷和瀏覽器端用同一份，不另寫
-import { effectiveUntil, contentFreshness, brandFreshness, sortPromos, addDays, isDate, FRESH_DEFAULTS } from '../src/assets/promo-core.js';
+import { NO_DAY, effectiveUntil, contentFreshness, brandFreshness, sortPromos, addDays, isDate, FRESH_DEFAULTS } from '../src/assets/promo-core.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dir = join(root, 'data/research');
@@ -256,10 +256,12 @@ function mergePromos() {
     if (row.state === 'review') sum.reviewBrands.push(b.channel);
 
     const live = [];
+    const vanished = new Set(st?.vanished || []);
     for (const p of docs.get(b.channel)?.promos || []) {
-      if (p.hold) { row.held++; sum.held++; continue; } // B1
-      if (p.withdrawnAt) { sum.withdrawn++; continue; } // B2
       const last = effectiveUntil(p);
+      // B1：保留中的。已經過了最後適用日的保留算過期，不算進「另有 n 項本站讀不準」；沒有寫出結束日的照算
+      if (p.hold) { if (last !== null && last !== NO_DAY && last < today) sum.expired++; else { row.held++; sum.held++; } continue; }
+      if (p.withdrawnAt || vanished.has(p.id)) { sum.withdrawn++; continue; } // B2（vanished：已經從官方清單消失、等每日流程正式下架的）
       if (last !== null && last < today) { sum.expired++; continue; } // B3
       if (p.validFrom && p.validFrom > addDays(today, 14)) { sum.early++; continue; } // B4
       if (contentFreshness(p.source.verifiedAt, today, fresh) === 'hide') { sum.staleContent++; continue; } // B9

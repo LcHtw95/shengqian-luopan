@@ -10,8 +10,9 @@ import { fileURLToPath } from 'node:url';
 import {
   NOTICE_WORDS, WHY_EXPIRED, WHY_GAVE_UP, createRequester, curlArgs, fingerprint, imagesLeft, loadLedger, pageText, parseRobots,
   netContext, readMatches, robotsAllows, runApply, runFetch, runProbe, safeHref, squash, tilePlan, todayStatus,
-  WHY_STALE, applyNotes, carryUsage, listedPeriod, pdfDpi, runFetchLinks, shareSlots,
+  WHY_STALE, applyNotes, carryUsage, curlExec, run, listedPeriod, pdfDpi, runFetchLinks, shareSlots,
 } from '../scripts/promo-probe.mjs';
+import { guardCheck } from '../scripts/promo-guard.mjs';
 import { PROMO_CARD_UNSTATED, emptyPromoState, promoAttestHash, validatePromoState } from '../scripts/promo-config.mjs';
 import * as starbucks from '../scripts/promo-adapters/starbucks.mjs';
 import * as louisa from '../scripts/promo-adapters/louisa.mjs';
@@ -965,6 +966,143 @@ test('P48 --review 把品牌的 review 設成 true，之後不帶參數仍然是
   st = stateOf(dir);
   assert.deepEqual([st.brands.mos.review, st.brands.mos.paused, st.paused, st.brands.mos.checkedAt], [true, true, true, '2026-12-25']);
   assert.throws(() => d2.apply('no-such-brand'), /--review/);
+});
+
+test('解開之後超過上限的內容：途中就停、不讀進記憶體，回報太大；切圖與讀 PDF 的工具到時間就強制結束', async () => {
+  const dir = tmp('luopan-promo-bin-');
+  // 假的 curl：把 -o 指到的檔案一直寫大（壓縮炸彈解開後的樣子）；第一個參數是 small 的網址只寫一點點
+  const fake = (body) => writeFileSync(join(dir, 'curl'), `#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; [ "$1" = "--output" ] && out="$2"; shift; done\n${body}\n`, { mode: 0o755 });
+  const path = process.env.PATH;
+  const go = (maxBytes) => curlExec({ url: 'https://www.starbucks.com.tw/x', userAgent: 't', cookieFile: join(dir, 'ck'), maxBytes, tmpDir: dir });
+  try {
+    process.env.PATH = `${dir}:${path}`;
+    fake('exec cat /dev/zero > "$out"');
+    const t = Date.now();
+    const endless = await go(1024 * 1024);
+    assert.deepEqual([endless.exit, endless.body.length], [63, 0]);
+    assert.ok(Date.now() - t < 10000);
+    fake('head -c 3000000 /dev/zero > "$out"; echo "0 200"');
+    const quick = await go(1024 * 1024);
+    assert.deepEqual([quick.exit, quick.body.length], [63, 0], '在兩次檢查之間就寫完的也一樣');
+    fake('head -c 1000 /dev/zero > "$out"; echo "0 200"');
+    const fine = await go(1024 * 1024);
+    assert.deepEqual([fine.exit, fine.status, fine.body.length], [0, 200, 1000]);
+  } finally { process.env.PATH = path; }
+  await assert.rejects(run('sleep', ['30'], { timeout: 200 }), (e) => e.killed === true && e.signal === 'SIGKILL');
+  assert.match(readFileSync(join(root, 'scripts/promo-probe.mjs'), 'utf8'), /timeout: TOOL_TIMEOUT_MS, killSignal: 'SIGKILL'/);
+});
+
+test('--review 可以給好幾個品牌，連續執行也都記得；指令列接受逗號與重複的寫法', async () => {
+  const dir = makeRoot();
+  const d = await probeDay(dir, { only: ['starbucks', 'mos'] });
+  const on = () => Object.entries(stateOf(dir).brands).filter(([, b]) => b.review).map(([id]) => id).sort();
+  d.apply('mos');
+  assert.deepEqual(on(), ['mos']);
+  d.apply('starbucks');
+  assert.deepEqual(on(), ['mos', 'starbucks'], '第二個品牌不會蓋掉第一個');
+  d.apply();
+  assert.deepEqual(on(), ['mos', 'starbucks'], '之後不帶參數再跑也還在');
+  const cli = (out, ...args) => spawnSync(process.execPath, [join(root, 'scripts/promo-probe.mjs'), `--root=${dir}`, '--apply', `--out=${out}`, ...args], { env: { ...process.env, BUILD_DATE: TODAY, PROMO_CONFIG: '', PROMO_STATE: '' }, encoding: 'utf8' });
+  for (const args of [['--review=mos,starbucks'], ['--review=mos', '--review=starbucks']]) {
+    rmSync(join(d.out, 'review.json'));
+    const r = cli(d.out, ...args);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /整個收起來等人確認的品牌：/);
+    assert.deepEqual(on(), ['mos', 'starbucks'], args.join(' '));
+  }
+  for (const bad of ['--review', '--review=', '--review=mos,Bad!']) assert.equal(cli(d.out, bad).status, 1, bad);
+  // 別的日子留下的不算
+  writeFileSync(join(d.out, 'review.json'), JSON.stringify({ today: '2026-12-01', brands: ['mos'] }));
+  d.apply();
+  assert.deepEqual(on(), []);
+});
+
+test('大量消失的多日演練：被護欄擋下後收起來等人確認，站主清掉 review 不會讓消失的活動重新上架，隔天正式下架；清單讀錯的會自己恢復', async () => {
+  const dir = makeRoot();
+  const keys = ['n5542', 'n9001', 'n9002', 'n9003']; // 後三個不在（測試用的）官方清單上
+  const live = keys.map((k) => { const r = rec(`starbucks-20261202-${k}`, k, {}); r.firstSeenAt = '2026-12-23'; r.source.verifiedAt = '2026-12-23'; return r; });
+  const gone = live.slice(1).map((r) => r.id);
+  setDoc(dir, 'starbucks', live);
+  const attest = Object.fromEntries(live.map((r) => [r.id, { at: '2026-12-23', kind: 'text', h: promoAttestHash(r), reads: 1 }]));
+  const seen = { starbucks: Object.fromEntries(keys.map((k) => [k, { fp: '0123456789abcdef', dh: null, first: '2026-12-23', last: '2026-12-23', cls: 'promo' }])) };
+  writeFileSync(join(dir, 'data/promo-state.json'), JSON.stringify({ ...emptyPromoState(), attest, seen, brands: { starbucks: brandState({ checkedAt: '2026-12-23', reconciledAt: '2026-12-23', recent: '1', listed: 10 }) } }));
+  const guard = (before) => guardCheck({ config: CFG, base: before, head: world(), committed: ['data/promo-state.json'], uncommitted: [], today: stateOf(dir).run.date }).violations.map((v) => v.rule);
+  const world = () => ({ state: structuredClone(stateOf(dir)), files: { starbucks: structuredClone(docOf(dir, 'starbucks')) } });
+  const day = async (today, { withdraw = false, review = null, extra = {} } = {}) => {
+    const before = world();
+    const d = await probeDay(dir, { today, extra });
+    if (d.probe.brands.starbucks.diff.changed.includes('n5542')) {
+      await d.fetch('starbucks', ['n5542']);
+      setDoc(dir, 'starbucks', docOf(dir, 'starbucks').map((r) => (r.sourceKey === 'n5542' ? { ...r, source: { ...r.source, verifiedAt: today } } : r)));
+    }
+    if (withdraw) setDoc(dir, 'starbucks', docOf(dir, 'starbucks').map((r) => (gone.includes(r.id) && !r.withdrawnAt ? { ...r, withdrawnAt: today } : r)));
+    const r = d.apply(review);
+    return { d, r, before, rules: guard(before) };
+  };
+  // 第一天：照 gone 下架 → G2 擋下；還原品牌檔、改用 --review → 通過
+  const first = await day(TODAY, { withdraw: true });
+  assert.deepEqual(first.d.probe.brands.starbucks.diff.gone.sort(), ['n9001', 'n9002', 'n9003']);
+  assert.deepEqual(first.rules, ['G2']);
+  setDoc(dir, 'starbucks', docOf(dir, 'starbucks').map((r) => ({ ...r, withdrawnAt: null })));
+  first.d.apply('starbucks');
+  assert.deepEqual(guard(first.before), []);
+  assert.deepEqual([stateOf(dir).brands.starbucks.review, stateOf(dir).brands.starbucks.vanished, stateOf(dir).brands.starbucks.reconciledAt], [true, gone, TODAY]);
+  assert.deepEqual(validatePromoState(stateOf(dir)), []);
+  // 站主把 review 改回 false：那三筆在合併時就不輸出（tests/promo-data.test.mjs），隔天正式下架不再被擋，之後也不再循環
+  const parked = world();
+  const clear = () => { const s = stateOf(dir); s.brands.starbucks.review = false; writeFileSync(join(dir, 'data/promo-state.json'), JSON.stringify(s)); };
+  clear();
+  const second = await day('2026-12-25', { withdraw: true });
+  assert.deepEqual(second.rules, []);
+  assert.deepEqual([stateOf(dir).brands.starbucks.review, stateOf(dir).brands.starbucks.vanished], [false, undefined]);
+  const third = await day('2026-12-26');
+  assert.deepEqual([third.d.probe.brands.starbucks.diff.gone, third.rules], [[], []]);
+  // 另一種結局：清單其實讀錯了，隔天又看得到 → 程式自己把它從 vanished 拿掉，恢復上架
+  setDoc(dir, 'starbucks', parked.files.starbucks);
+  writeFileSync(join(dir, 'data/promo-state.json'), JSON.stringify(parked.state));
+  clear();
+  const list = raw('starbucks/allevent.html').replace(/(<div id="tabs-1"[\s\S]*?<ul[^>]*>)/, `$1${['9001', '9002', '9003'].map((n) => `<li><a href="allevent/show.jspx?n=${n}"><h3>測試活動 ${n}</h3><p>2026/12/2-2026/12/28</p></a></li>`).join('')}`);
+  const back = await day('2026-12-25', { extra: { [SB_LIST]: html(list) } });
+  assert.deepEqual([back.d.probe.brands.starbucks.diff.gone, back.rules, stateOf(dir).brands.starbucks.vanished], [[], [], undefined]);
+});
+
+test('改了已上架紀錄看得到的內容卻沒有今天重讀過：--apply 列為問題', async () => {
+  const dir = makeRoot();
+  const id = 'starbucks-20261202-n5542';
+  const r = rec(id, 'n5542', { source: { quote: '套餐組合' } });
+  r.firstSeenAt = '2026-12-23'; r.source.verifiedAt = '2026-12-23'; r.conditions = ['每人限購一組', '外送不適用'];
+  setDoc(dir, 'starbucks', [r]);
+  writeFileSync(join(dir, 'data/promo-state.json'), JSON.stringify({ ...emptyPromoState(), attest: { [id]: { at: '2026-12-23', kind: 'text', h: promoAttestHash(r), reads: 1 } } }));
+  const d = await probeDay(dir);
+  assert.deepEqual(codes(d.apply()), []);
+  for (const edit of [(p) => { p.conditions = ['每人限購一組']; }, (p) => { p.storeScope = { type: 'excludes', note: '只有離島門市不適用', listUrl: null }; }, (p) => { p.payLimit = '限另一張卡'; }]) {
+    const p = structuredClone(r); edit(p);
+    setDoc(dir, 'starbucks', [p]);
+    assert.deepEqual(codes(d.apply()), [`changed-unverified:${id}`]);
+  }
+  // 今天取回並重讀過就通過，憑據換成新的雜湊
+  await d.fetch('starbucks', ['n5542']);
+  const p = structuredClone(r); p.conditions = ['每人限購一組']; p.source.verifiedAt = TODAY;
+  setDoc(dir, 'starbucks', [p]);
+  assert.deepEqual(codes(d.apply()), []);
+  assert.deepEqual(stateOf(dir).attest[id], { at: TODAY, kind: 'text', h: promoAttestHash(p), reads: 1 });
+});
+
+test('上架總數快到上限：--out 只給剩下的名額；超過時 --apply 列出各品牌筆數與今天新寫的紀錄', async () => {
+  const cfg = structuredClone(CFG);
+  cfg.limits.totalPublished = 5;
+  const dir = makeRoot();
+  writeFileSync(join(dir, 'promos.config.json'), JSON.stringify(cfg));
+  const mk = (k, day) => { const r = rec(`mos-20261202-${k}`, k, {}); r.firstSeenAt = day; r.source.verifiedAt = day; return r; };
+  setDoc(dir, 'mos', ['id1', 'id2', 'id3', 'id4'].map((k) => mk(k, '2026-12-23')));
+  const d = await probeDay(dir);
+  assert.deepEqual([d.probe.limits.newItemsPerRun, d.probe.limits.room, d.probe.brands.starbucks.todo.length], [1, 1, 1]);
+  await d.fetch('starbucks', ['n5542']);
+  setDoc(dir, 'starbucks', [rec('starbucks-20261202-n5542', 'n5542', {})]);
+  assert.ok(!codes(d.apply()).some((c) => c.startsWith('total-cap')), '剛好 5 筆');
+  setDoc(dir, 'starbucks', [rec('starbucks-20261202-n5542', 'n5542', {}), rec('starbucks-20261202-n5542-b', 'n5542', {})]);
+  const over = d.apply().problems.find((p) => p.code === 'total-cap');
+  assert.match(over.text, /上架紀錄共 6 筆，超過上限 5 筆.*starbucks 2 筆、mos 4 筆.*今天新寫的：starbucks（starbucks-20261202-n5542、starbucks-20261202-n5542-b）/);
 });
 
 test('P48 --today：全部對照成功而且沒有待辦 → 今天已完成；否則 → 需要執行與品牌清單', () => {

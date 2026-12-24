@@ -78,6 +78,25 @@ const HOME_FILE = /^\/(?:index|default|home)(?:\.[a-z0-9]{1,5})?$/;
 // 文字提到付款工具、會員、星期或時段，而對應的欄位是空的，這一筆就不能進主線（真正的例外寫在 source.ack）。
 // 比對前一律先正規化（全形轉半形、去掉零寬字元），所以下面的樣式只寫半形。詞表寧可多抓：誤判用 source.ack 放行。
 const fold = (v) => v.normalize('NFKC').replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, '');
+/**
+ * 給人看的文字裡不該有的東西（V11）：外站的網址與網域、社群帳號、要人加好友、電話或帳號那樣的長數字、
+ * 標籤用的角括號、看不見或會把文字反過來排的字元。官方內頁如果被動了手腳，這些最容易把人帶到別的地方去；
+ * 要給讀者的連結一律放在 source.url 與 storeScope.listUrl（主機有白名單）。回傳原因的陣列。
+ */
+const DOMAIN = /[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\s?\.\s?(?:com|net|org|tw|cc|io|me|co|info|biz|shop|store|app|xyz|top|site|online|link|vip|club|live|page|gg|ly|cn|hk|jp|us|tv|dev|ai|gl|be|id|im|la|to|ws|asia|click|icu|fun|pro|win|bid|work|today)(?![a-z0-9])/i;
+export function contactLike(v) {
+  const out = [];
+  if (/[\u0000-\u0008\u000b-\u001f\u007f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/.test(v)) out.push('不可以有看不見的字元或改變文字方向的字元');
+  const t = fold(v);
+  if (/http|www\.|:\/\//i.test(t) || DOMAIN.test(t)) out.push('不寫網址');
+  if (/@/.test(t)) out.push('不寫社群帳號或電子郵件（@）');
+  if (/加(?:入|為|個)?\s*(?:官方)?\s*(?:line|賴)?\s*(?:官方)?(?:帳號)?(?:為|成)?\s*好友|(?:加|私)\s*(?:line|賴)|line\s*(?:id|搜尋)|私訊|掃(?:描)?\s*(?:qr|二維碼)/i.test(t)) out.push('不寫要人加好友、私訊或掃碼的話');
+  if (/[<>]/.test(t)) out.push('不可以有角括號');
+  // 電話、帳號：把連字號、空白、括號、點拿掉後有 8 個以上連著的數字。先拿掉日期（2026-12-18、2026/12/18）與時間（11:00-14:00），那些不是號碼
+  const plain = t.replace(/(?<!\d)20\d{2}\s?[-/.]\s?\d{1,2}\s?[-/.]\s?\d{1,2}(?!\d)/g, '日').replace(/(?<!\d)\d{1,2}:\d{2}(?!\d)/g, '時');
+  if (/\d(?:[-‐-―\s().+]{0,3}\d){7,}/.test(plain)) out.push('不寫連續 8 個以上的數字（電話、帳號，中間有連字號或空白的也算）');
+  return out;
+}
 const PAY_WORDS = /聯名卡|信用卡|刷卡|簽帳|pay|支付|icash|悠遊|一卡通|卡友|持卡|刷[^,;，。；、\s]{0,6}卡|憑(?!卡)(?![^,;，。；、\s]{0,6}(?:會員|福利)卡)[^,;，。；、\s]{1,6}卡|街口|儲值|隨行卡|錢包/i;
 // payLimit 說「不知道是哪一種」或根本沒寫出限制的寫法（V24 用）
 const PAY_UNKNOWN = /未(?:說明|寫|提|標|註明)|沒有?(?:說明|寫|提|標|講|註明)|不明|不清楚|不確定|不知|不詳|^(?:無|沒有|不限|無限制|沒有限制|皆可|都可以|任何卡)$/;
@@ -402,8 +421,7 @@ function checkPromoRecord(p, q, err, ctx) {
   for (const [k, v] of [...shown, ...conditions.map((c, i) => [`conditions[${i}]`, c])]) {
     const hit = RELATIVE_DAY_WORDS.filter((w) => v.includes(w));
     if (hit.length) err(`${q}.${k}`, `不寫相對日期「${hit.join('」「')}」（日期一律填在結構化欄位，畫面上的「今天」由瀏覽器依當下日期補上）`);
-    if (/http|www\./i.test(v)) err(`${q}.${k}`, '不寫網址');
-    if (/\d{8,}/.test(v)) err(`${q}.${k}`, '不寫連續 8 個以上的數字');
+    for (const why of contactLike(v)) err(`${q}.${k}`, why);
   }
 
   // V12：日期和查核日、第一次看到日的關係（日期是 null 的部分跳過）

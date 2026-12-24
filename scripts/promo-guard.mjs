@@ -3,7 +3,7 @@
 // 資料的合併請求會自動合併，所以在檢查裡多一道「和主線比」的關卡：一次新增太多、大量消失、
 // 把已上架的期間改寬、沒有經過核對就改期間、動到站主的緊急開關，都會被擋下，合併請求留著等人看。
 // 規格的 G 表以外另外多擋三件事（都併在既有的編號下，說明見 docs/DATA_SCHEMA.md）：
-// 圖片來源的複核次數憑空變大（G9）、解除保留卻沒有當天重讀（G9）、已上架的紀錄放寬限制或改數字卻沒有當天重讀（G3）。
+// 圖片來源的複核次數憑空變大（G9）、解除保留卻沒有當天重讀（G9）、已上架的紀錄改了任何看得到的欄位卻沒有當天重讀（G3）。
 //
 // 用法：node scripts/promo-guard.mjs --base=<git ref> [--root=<專案資料夾>]
 //   --base  比較基準。資料合併請求的檢查用 HEAD^1（取出的是合併提交，第一個上代就是它對應的主線）；
@@ -40,11 +40,14 @@ const urlsOf = (p) => [p?.source?.url, p?.source?.image, p?.storeScope?.listUrl]
 const subsetOf = (a, b) => b === null || b === undefined || (Array.isArray(a) && Array.isArray(b) && a.every((x) => b.includes(x)));
 /** title、summary、items 裡出現的每一個數字（價格、折數、件數），排序後串起來比。 */
 const numbersOf = (p) => [...new Set([p?.title, p?.summary, ...(Array.isArray(p?.items) ? p.items : [])].flatMap((t) => String(t ?? '').normalize('NFKC').match(/\d+(?:[.,]\d+)*/g) || []))].sort().join(' ');
+/** 畫面上看得到、期間以外的欄位（G3 用）；和 promo-config.mjs 的 promoAttestHash 納入的是同一批。 */
+const SHOWN = ['title', 'summary', 'items', 'mechanic', 'conditions', 'payLimit', 'needsMembership', 'memberNote', 'timeText', 'howLimit', 'storeScope'];
+const SHOWN_SOURCE = ['url', 'method', 'confidence', 'quote'];
 /**
- * 已上架的紀錄放寬了哪些限制（G3 用）。這些欄位決定一筆活動會不會被當成「沒有付款、會員、時段限制」算進首頁與附近清單，
- * 也決定畫面上寫的價格；拿掉或改掉時要當天重讀過。回傳說明文字的陣列。
+ * 已上架的紀錄改了哪些看得到的欄位（G3 用）。條件少一條、門市說明換一句、付款限制換一張卡，都可能讓人白跑一趟，
+ * 所以不分變寬或變嚴，只要改了就要當天重讀過。放寬的幾種另外寫清楚，訊息比較好懂。回傳說明文字的陣列。
  */
-function loosened(old, p) {
+function shownChanges(old, p) {
   const out = [];
   for (const k of ['payLimit', 'memberNote', 'timeText', 'howLimit']) if (typeof old[k] === 'string' && old[k] && (p[k] === null || p[k] === undefined || p[k] === '')) out.push(`${k} 從有值變成空的`);
   if (old.needsMembership === true && p.needsMembership !== true) out.push(`needsMembership 從 true 改成 ${p.needsMembership}`);
@@ -52,6 +55,9 @@ function loosened(old, p) {
   if (narrow(old.storeScope?.type) && !narrow(p.storeScope?.type)) out.push(`storeScope.type 從 ${old.storeScope.type} 改成 ${p.storeScope?.type}`);
   if (Array.isArray(old.conditions) && old.conditions.length && !(Array.isArray(p.conditions) && p.conditions.length)) out.push('conditions 整個清空');
   if (numbersOf(old) !== numbersOf(p)) out.push('title、summary、items 裡的數字有變動');
+  const fields = [...SHOWN.filter((k) => !same(old[k] ?? null, p[k] ?? null)), ...SHOWN_SOURCE.filter((k) => !same(old.source?.[k] ?? null, p.source?.[k] ?? null)).map((k) => `source.${k}`),
+    ...(same(old.period ?? null, p.period ?? null) ? [] : ['period'])];
+  if (fields.length) out.push(`改了 ${fields.join('、')}`);
   return out;
 }
 
@@ -115,9 +121,12 @@ export function guardCheck({ config, base, head, committed = [], uncommitted = [
   const freshTotal = freshCount.reduce((n, [, k]) => n + k, 0);
   if (freshTotal > GUARD_NEW_TOTAL) add('G1', null, `全部品牌合計新增 ${freshTotal} 則公告的上架紀錄，超過上限 ${GUARD_NEW_TOTAL} 則（由多到少：${freshCount.map(([ch, n]) => `${ch} ${n}`).join('、')}）`);
 
-  // G2：大量消失。只看主線上「還會繼續」的上架紀錄：最後適用日在 run.date 當天或隔天的本來就要結束，不計
+  // G2：大量消失。只看主線上「還會繼續」的上架紀錄：最後適用日在 run.date 當天或隔天的本來就要結束，不計。
+  // 唯一不用再等人確認的：主線的狀態檔已經把它列在 vanished（從官方清單消失），而且主線上這個品牌的 review 是 false。
+  // vanished 只能在 review 是 true 的時候寫進去（見下面的 G8），review 又只有人能改回 false，所以走到這裡代表人已經確認過了
   for (const ch of brands) {
-    const going = (base.files[ch] || []).filter((p) => !p.hold && !p.withdrawnAt && (last(p) === null || last(p) > addDays(runDate, 1)));
+    const agreed = new Set(baseState.brands?.[ch]?.review === true ? [] : baseState.brands?.[ch]?.vanished || []);
+    const going = (base.files[ch] || []).filter((p) => !agreed.has(p.id) && !p.hold && !p.withdrawnAt && (last(p) === null || last(p) > addDays(runDate, 1)));
     if (going.length < 2) continue;
     const mine = headListed.filter((x) => x.ch === ch);
     const keys = new Set(mine.map(({ p }) => seriesOf(ch, p)));
@@ -147,10 +156,10 @@ export function guardCheck({ config, base, head, committed = [], uncommitted = [
         const narrower = p.validUntil !== old.validUntil || !same(p.onDates, old.onDates) || !same(p.weekdays, old.weekdays);
         if (narrower && p.source?.verifiedAt !== runDate) add('G3', ch, `${id}：縮短期間或減少適用日時，source.verifiedAt 必須是 ${runDate}（當天重讀過）`);
       }
-      // G3（補充，規格的 G 表沒有列）：拿掉付款、會員、時段、領取方式的限制，把門市範圍改寬，或改了畫面上的數字，
-      // 和縮短期間同一套要求：當天重讀過，而且有當次的核對憑據。還在保留中、或這次改成下架的不查（不會上架）
-      const loose = !p.hold && !p.withdrawnAt ? loosened(old, p) : [];
-      if (loose.length && !(p.source?.verifiedAt === runDate && attested(p))) add('G3', ch, `${id}：已上架的紀錄放寬了限制或改了數字（${loose.join('；')}），source.verifiedAt 必須是 ${runDate}（當天重讀過），而且要有當次的核對憑據`);
+      // G3（補充，規格的 G 表沒有列）：畫面上看得到的欄位只要改了，
+      // 就和縮短期間同一套要求：當天重讀過，而且有當次的核對憑據。還在保留中、或這次改成下架的不查（不會上架）
+      const shown = !p.hold && !p.withdrawnAt ? shownChanges(old, p) : [];
+      if (shown.length && !(p.source?.verifiedAt === runDate && attested(p))) add('G3', ch, `${id}：已上架的紀錄改了畫面上看得到的內容（${shown.join('；')}），source.verifiedAt 必須是 ${runDate}（當天重讀過），而且要有當次的核對憑據`);
     }
 
     // G4：來源換主機，或網址的主機不在白名單內
@@ -249,7 +258,10 @@ export function guardCheck({ config, base, head, committed = [], uncommitted = [
 
   // G5：合併後的上架總數
   const cap = config.limits?.totalPublished ?? 60;
-  if (headListed.length > cap) add('G5', null, `合併後的上架紀錄共 ${headListed.length} 筆，超過上限 ${cap} 筆`);
+  if (headListed.length > cap) {
+    const per = brands.map((ch) => [ch, headListed.filter((x) => x.ch === ch).length, fresh.get(ch)?.size || 0]).filter(([, n]) => n).sort((a, b) => b[2] - a[2] || b[1] - a[1]);
+    add('G5', null, `合併後的上架紀錄共 ${headListed.length} 筆，超過上限 ${cap} 筆（這次新增由多到少：${per.map(([ch, n, k]) => `${ch} 共 ${n} 筆、新增 ${k} 則公告`).join('；')}）。照手冊第 7 節從新增最多的品牌開始拿掉今天新寫的紀錄`);
+  }
 
   // G6：狀態檔的日期
   const future = [];
@@ -273,6 +285,14 @@ export function guardCheck({ config, base, head, committed = [], uncommitted = [
     const now = state.brands[ch] || null;
     if ((was?.paused === true) !== (now?.paused === true)) add('G8', ch, `品牌的 paused 和主線不同（${was?.paused === true} → ${now?.paused === true}）；這個開關只能由站主改`);
     if (was?.review === true && now?.review !== true) add('G8', ch, 'review 從 true 變成 false；等人確認的旗標只能由人清掉');
+    // 已經從官方清單消失的紀錄（vanished）：只有品牌整個收起來等人確認時才能新增；拿掉要有理由，不能讓它又上架
+    const had = new Set(was?.vanished || []);
+    const more = (now?.vanished || []).filter((id) => !had.has(id));
+    if (more.length && now?.review !== true) add('G8', ch, `vanished 多了 ${more.slice(0, 6).join('、')}，但 review 不是 true；要先由人確認的消失紀錄只能和 review 一起寫入`);
+    for (const id of had) {
+      const x = H.get(id);
+      if (!(now?.vanished || []).includes(id) && x && listed(x.p) && state.seen[ch]?.[x.p.sourceKey]?.last !== runDate) add('G10', ch, `${id}：從 vanished 拿掉等於重新上架，但清單上 ${runDate} 沒有看到這一項（seen.last）`);
+    }
   }
 
   return { touched: true, violations, stats: { runDate, listed: headListed.length, newAnnouncements: freshTotal } };

@@ -265,6 +265,22 @@ test('P04 V11：給人看的欄位不寫催促、誇大、相對日期、網址�
   assert.deepEqual(wordingIssues([{ id: 'a', hold: { note: '待複核' }, period: { text: '同上' }, title: '同上' }], 'promos'), ['promos[0](a).hold.note: 顯示文字含內部或非台灣用語「待複核」（整理過程的說明請寫在 source.note）', 'promos[0](a).period.text: 顯示文字含內部或非台灣用語「同上」（整理過程的說明請寫在 source.note）', 'promos[0](a).title: 顯示文字含內部或非台灣用語「同上」（整理過程的說明請寫在 source.note）']);
 });
 
+test('V11：外站網域、社群帳號、加好友、電話、角括號、看不見的字元，寫在任何一個看得到的欄位都擋；日期、時間、好友分享不誤擋', () => {
+  const bad = [
+    ['領取前請先到 starbucks-gift.tw 填寫資料', /不寫網址/], ['詳見ｅｘａｍｐｌｅ．ｃｏｍ', /不寫網址/], ['到 bit.ly/abc 領取', /不寫網址/], ['HTTPS://X', /不寫網址/],
+    ['請先加 LINE 好友 @sbgift88 才能領取', /不寫社群帳號/], ['請先加 LINE 好友才能領取', /加好友/], ['加入官方帳號好友', /加好友/], ['私訊小編領取', /加好友/], ['來信 a@b 領取', /不寫社群帳號/],
+    ['請先撥 0800-123-456 登記', /8 個以上的數字/], ['洽 02 2345 6789', /8 個以上的數字/], ['洽（02）2345-6789', /8 個以上的數字/], ['洽０２１２３４５６７８', /8 個以上的數字/],
+    ['<b>免費</b>', /角括號/], ['\u202e可領取', /看不見的字元/], ['外送\u200b不適用', /看不見的字元/], ['外送\u2066不適用', /看不見的字元/],
+  ];
+  for (const [text, re] of bad) mustFail(check('starbucks', [good((p) => { p.conditions = [text]; })]), re, text);
+  const fields = { title: (p, t) => { p.title = t; }, summary: (p, t) => { p.summary = t; }, 'items[0]': (p, t) => { p.items = [t]; }, howLimit: (p, t) => { p.howLimit = t; }, timeText: (p, t) => { p.timeText = t; },
+    payLimit: (p, t) => { p.payLimit = t; }, memberNote: (p, t) => { p.memberNote = t; }, 'storeScope.note': (p, t) => { p.storeScope = { type: 'excludes', note: t, listUrl: null }; } };
+  for (const [k, put] of Object.entries(fields)) assert.ok(check('starbucks', [good((p) => put(p, '洽 gift.tw'))]).some((e) => e.includes(`${k}: 不寫網址`)), k);
+  for (const text of ['好友分享活動不併用', '券的效期到 2026-12-18 為止', '2026/12/18-2026/12/30 的價格', '99 元、199 元、299 元三種', '滿 1000 折 100，滿 2000 折 200', '一次買 2.5 公升', 'No.1 咖啡不參加']) {
+    assert.ok(!check('starbucks', [good((p) => { p.conditions = [text]; })]).some((e) => /不寫|不可以有/.test(e)), text);
+  }
+});
+
 test('P04 V13、V15、V16、V23', () => {
   mustFail(check('starbucks', [good((p) => { p.storeScope.note = '看門市'; })]), /storeScope\.note: type 是 all 或 unstated 時必須是 null/);
   mustFail(check('starbucks', [good((p) => { p.storeScope.type = 'excludes'; })]), /storeScope\.note: type 是 excludes 或 listed 時必填/);
@@ -395,7 +411,7 @@ test('V18 到 V21 的詞表：常見的其他寫法、全形字、寫在別的�
   };
   const phrases = {
     V18: ['限中信卡友', '限 uniopen 卡持卡人', '刷指定銀行卡才有', '限街口結帳', '限用隨行卡結帳', '限 ＬＩＮＥ Ｐａｙ', '限儲值金結帳', '限電子錢包'],
-    V19: ['限 OPENPOINT 帳號', '須登入 APP 出示條碼', '限 APP 行動預點', 'ＡＰＰ 限定', '限門市貴賓', '須登入才能買', '限 VIP', '點數可折抵', '限會\u200b員'],
+    V19: ['限 OPENPOINT 帳號', '須登入 APP 出示條碼', '限 APP 行動預點', 'ＡＰＰ 限定', '限門市貴賓', '須登入才能買', '限 VIP', '點數可折抵'],
     V20: ['限週間', '周間才有', '每月 15 日才有', '每月8、18、28日', '限 (一)~(五)', '限（一）～（五）', '限一至五', 'Mon-Fri 供應', '每逢 8 號', '逢五才有', '12/25 當天不適用', '12 月 25 日不供應', '24 號不適用'],
     V21: ['晚上 7 點起才有', '17 時至 20 時供應', '下午 2 點到 5 點供應', '每日17點起供應', '5pm 之後', '5 P.M. 之後', '早餐限定', '下午茶供應', '19點整開賣', '１９：００ 之後才有', '晚上七點起', '打烊前兩小時'],
   };
@@ -412,6 +428,10 @@ test('V18 到 V21 的詞表：常見的其他寫法、全形字、寫在別的�
       }
     }
   }
+  // 詞中間塞看不見的字元：詞表照樣認得，V11 也不准有這種字元
+  const hidden = check('starbucks', [good((p) => { p.conditions = ['限會\u200b員']; })]);
+  mustFail(hidden, RULES.V19.field);
+  mustFail(hidden, /conditions\[0\]: 不可以有看不見的字元/);
   // 寫在原本不掃的欄位：items、storeScope.note、payLimit、memberNote、timeText
   const elsewhere = [
     ['V20', (p) => { p.items = ['每週二限定可頌']; }, /items\[0\] 提到「每週」/],
@@ -586,6 +606,22 @@ test('P10 保留、下架、過期的不輸出；結束日是當天的仍然有�
       assert.deepEqual(Object.keys(p).slice(0, 3), ['channelId', 'effectiveUntil', 'confirmed']);
       for (const k of ['hold', 'withdrawnAt', 'supersedes']) assert.ok(!(k in p), `${p.id} 不該有 ${k}`);
     }
+  });
+});
+
+test('P10 已經過了最後適用日的保留算過期，不算進「另有 n 項讀不準」；沒寫結束日的保留照算；等人確認過的消失紀錄不輸出', () => {
+  const list = fixFile('starbucks').promos;
+  const hold = { reason: 'text-mismatch', since: '2026-12-20', note: '測試' };
+  const past = { ...structuredClone(rec('starbucks-20261221-n5602')), hold };
+  const now = { ...structuredClone(rec('starbucks-20261224-n5601')), hold };
+  merged({ promos: { starbucks: list.map((p) => (p.id === past.id ? past : p.id === now.id ? now : p)) } }, (m) => {
+    assert.equal(row(m.site, 'starbucks').held, 2, '原本就保留、沒有期間的那一筆，加上今天是最後一天的這一筆');
+    assert.deepEqual([m.report.promos.held, m.report.promos.expired], [2, 1]);
+  });
+  // vanished：review 已經被人清掉、每日流程還沒正式下架的這段時間，也不能重新出現
+  merged({ promos: { starbucks: list }, state: stateWith('starbucks', { vanished: ['starbucks-20261224-n5601'] }) }, (m) => {
+    assert.equal(row(m.site, 'starbucks').state, 'ok');
+    assert.ok(!m.site.promos.some((p) => p.id === 'starbucks-20261224-n5601') && m.site.promos.length === 3);
   });
 });
 

@@ -324,6 +324,34 @@ test('P49 G2：大量消失', () => {
   assert.deepEqual(rules(one, pr(one, (f) => { f.starbucks[0].withdrawnAt = T; })), []);
 });
 
+test('G2 與 vanished：消失的紀錄先由人確認；人清掉 review 之後才放行正式下架，而且不會先重新上架', () => {
+  const four = main({ starbucks: [A(), B(), C(), P('n1004')] });
+  const ids = four.files.starbucks.slice(0, 3).map((p) => p.id);
+  const lost = (s, day) => { for (const k of ['n1001', 'n1002', 'n1003']) s.seen.starbucks[k].last = day; };
+  // 被 G2 擋下的那一天：品牌檔還原，狀態檔記 review 與 vanished
+  const parked = pr(four, null, (s) => { lost(s, Y); s.brands.starbucks.review = true; s.brands.starbucks.vanished = ids; });
+  assert.deepEqual(rules(four, parked), []);
+  // 沒有 review 就不能寫 vanished
+  assert.deepEqual(rules(four, pr(four, null, (s) => { s.brands.starbucks.vanished = ids; })), ['G8 [starbucks]']);
+  // 有 review 也不能跳過 G2 直接下架：主線上的 review 還沒有人清掉
+  const waiting = world(parked.files, Y);
+  waiting.state.brands.starbucks = { ...waiting.state.brands.starbucks, review: true, vanished: ids };
+  const gone = (f) => { for (const p of f.starbucks.slice(0, 3)) p.withdrawnAt = T; };
+  assert.deepEqual(rules(four, pr(four, gone, (s) => { s.brands.starbucks.review = true; s.brands.starbucks.vanished = ids; })), ['G2 [starbucks]']);
+  assert.deepEqual(rules(waiting, pr(waiting, gone, (s) => { s.brands.starbucks.review = true; })), ['G2 [starbucks]']);
+  // 站主清掉 review（vanished 還在主線上）：正式下架放行
+  const cleared = clone(waiting);
+  cleared.state.brands.starbucks.review = false;
+  assert.deepEqual(rules(cleared, pr(cleared, gone)), []);
+  // 不在 vanished 裡的照樣要算：剩下的 1 筆不適用 G2，四筆裡只確認過一筆時仍然擋
+  const one = clone(cleared);
+  one.state.brands.starbucks.vanished = ids.slice(0, 1);
+  assert.deepEqual(rules(one, pr(one, (f) => { for (const p of f.starbucks) p.withdrawnAt = T; })), ['G2 [starbucks]']);
+  // 沒有下架就從 vanished 拿掉，等於重新上架：清單上今天看得到才可以
+  assert.deepEqual(rules(cleared, pr(cleared, null, (s) => lost(s, Y))), ['G10 [starbucks]', 'G10 [starbucks]', 'G10 [starbucks]']);
+  assert.deepEqual(rules(cleared, pr(cleared)), []);
+});
+
 test('P49 G3：已上架的 id，期間只能變嚴', () => {
   const base = BASE3();
   blocked({ base, head: pr(base, (f) => { reread(f.starbucks[0], (p) => { p.validUntil = '2027-01-10'; p.period.text = '2026/12/2–2027/1/10'; }); }) }, 'G3', 'starbucks', /starbucks-20261202-n1001：已上架的紀錄期間只能變嚴（validUntil 從 2026-12-31 改成 2027-01-10）/);
@@ -366,7 +394,7 @@ test('P49 G5：合併後的上架總數超過上限', () => {
   const cfg = fixConfig();
   cfg.limits.totalPublished = 4;
   const base = BASE3();
-  blocked({ base, head: pr(base, (f) => { f.starbucks.push(fresh('n2001'), fresh('n2002')); }), config: cfg }, 'G5', '全站', /合併後的上架紀錄共 5 筆，超過上限 4 筆/);
+  blocked({ base, head: pr(base, (f) => { f.starbucks.push(fresh('n2001'), fresh('n2002')); }), config: cfg }, 'G5', '全站', /合併後的上架紀錄共 5 筆，超過上限 4 筆（這次新增由多到少：starbucks 共 5 筆、新增 2 則公告）/);
   // 下架、保留、已經過了最後適用日的不算
   const head = pr(base, (f) => { f.starbucks[0].withdrawnAt = T; f.starbucks.push(fresh('n2001'), fresh('n2002'), held('n7000', { first: T })); });
   assert.deepEqual(rules(base, head, { config: cfg }), []);
@@ -432,12 +460,12 @@ test('P49 G9：新的或改過期間、引句、查核日的紀錄，都要有�
   blocked({ base, head: pr(base, (f) => { f.starbucks.push(fresh('n2001', { from: T })); }, (s) => { delete s.attest[id]; }) }, 'G9', 'starbucks', new RegExp(`${id}：沒有和紀錄現況相符的核對憑據`));
   const noAttest = (edit) => rules(base, pr(base, (f) => { edit(f.starbucks[0]); }, (s) => { s.attest['starbucks-20261202-n1001'] = clone(base.state.attest['starbucks-20261202-n1001']); }));
   // 憑據還是主線上那一份（沒有重新核對）
-  assert.deepEqual(noAttest((p) => { p.source.quote = '改過的引句'; }), ['G9 [starbucks]']);
-  assert.deepEqual(noAttest((p) => { p.period.text = '2026/12/02–2026/12/31'; }), ['G9 [starbucks]']);
+  assert.deepEqual(noAttest((p) => { p.source.quote = '改過的引句'; }), ['G3 [starbucks]', 'G9 [starbucks]']);
+  assert.deepEqual(noAttest((p) => { p.period.text = '2026/12/02–2026/12/31'; }), ['G3 [starbucks]', 'G9 [starbucks]']);
   assert.deepEqual(noAttest((p) => { p.source.verifiedAt = T; }), ['G9 [starbucks]']);
   assert.deepEqual(noAttest((p) => { p.weekdays = [1]; p.source.verifiedAt = T; }), ['G9 [starbucks]']);
-  // 只改說明文字（不在憑據範圍內）不需要重新核對
-  assert.deepEqual(noAttest((p) => { p.conditions = ['外送不適用']; }), []);
+  // 只改條件或門市說明也一樣：憑據涵蓋畫面上看得到的每一個欄位
+  assert.deepEqual(noAttest((p) => { p.conditions = ['外送不適用']; }), ['G3 [starbucks]', 'G9 [starbucks]']);
   // 憑據的日期或種類不對
   const head = (tweak) => pr(base, (f) => { f.starbucks.push(fresh('n2001')); }, tweak);
   const fid = 'starbucks-20261202-n2001';
@@ -521,9 +549,9 @@ test('G9 解除保留一定要當天重讀過：保留期間留在狀態檔裡�
   assert.deepEqual(rules(BASE3(), pr(BASE3(), (f) => { f.starbucks.push(fresh('n2001', { from: '2026-12-01', first: '2026-12-20', verified: Y })); })), ['G7 [starbucks]', 'G9 [starbucks]']);
 });
 
-test('G3 已上架的紀錄拿掉付款、會員、時段限制、把門市範圍改寬或改了數字，要當天重讀過而且有當次的憑據', () => {
+test('G3 已上架的紀錄只要改了畫面上看得到的內容（條件少一條、門市說明換一句、付款限制換一張卡），就要當天重讀過而且有當次的憑據', () => {
   const limited = () => P('n1001', { payLimit: '限指定聯名卡', needsMembership: true, memberNote: '限星禮程會員', timeText: '每天 19:00 之後', howLimit: '限內用',
-    storeScope: { type: 'excludes', note: '機場門市不適用', listUrl: null }, conditions: ['每人限購一組'] });
+    storeScope: { type: 'excludes', note: '機場門市不適用', listUrl: null }, conditions: ['每人限購一組', '外送不適用'] });
   const base = main({ starbucks: [limited(), B(), C()] });
   assert.match(base.files.starbucks[0].title, /\d/);
   const edit = (fn) => pr(base, (f) => { fn(f.starbucks[0]); });
@@ -539,6 +567,16 @@ test('G3 已上架的紀錄拿掉付款、會員、時段限制、把門市範�
     (p) => { p.title = p.title.replace(/\d+/, '99'); },
     (p) => { p.summary = `${p.summary} 加購價 49 元。`; },
     (p) => { p.items = ['任選 3 件']; },
+    // 只刪掉其中一條條件、換掉一條、改寫門市說明、付款限制換一張卡、改寫說明文字
+    (p) => { p.conditions = ['每人限購一組']; },
+    (p) => { p.conditions = ['不限數量，全部門市都適用', '外送不適用']; },
+    (p) => { p.storeScope = { type: 'excludes', note: '只有離島門市不適用', listUrl: null }; },
+    (p) => { p.storeScope = { type: 'listed', note: '只有名單上的門市', listUrl: null }; },
+    (p) => { p.payLimit = '限 uniopen 聯名卡'; },
+    (p) => { p.memberNote = '不必是會員'; },
+    (p) => { p.timeText = '每天 20:00 之後'; },
+    (p) => { p.summary = p.summary.replace(/。$/, '，數量有限。'); },
+    (p) => { p.source.confidence = 'medium'; },
   ];
   for (const [i, fn] of loosen.entries()) {
     assert.deepEqual(rules(base, edit(fn)), ['G3 [starbucks]'], `第 ${i + 1} 種放寬，沒有重讀`);
@@ -547,16 +585,11 @@ test('G3 已上架的紀錄拿掉付款、會員、時段限制、把門市範�
     assert.deepEqual(rules(base, pr(base, (f) => { reread(f.starbucks[0], fn); }, (s) => { s.attest['starbucks-20261202-n1001'] = clone(base.state.attest['starbucks-20261202-n1001']); })), ['G3 [starbucks]', 'G9 [starbucks]'], `第 ${i + 1} 種放寬，沒有當次的憑據`);
   }
   // 整個合併請求只做這一件事也擋得下來（走 git 的完整流程）
-  blocked({ base, head: edit((p) => { p.payLimit = null; p.needsMembership = null; p.memberNote = null; p.timeText = null; p.conditions = []; }) }, 'G3', 'starbucks', /放寬了限制或改了數字（payLimit 從有值變成空的；memberNote 從有值變成空的；timeText 從有值變成空的；needsMembership 從 true 改成 null；conditions 整個清空）/);
-  // 變嚴、換個說法、改不含數字的說明：不需要重讀
-  const fine = [
-    (p) => { p.payLimit = '限 uniopen 聯名卡'; },
-    (p) => { p.conditions = ['每人每次限購一組', '外送不適用']; },
-    (p) => { p.storeScope = { type: 'listed', note: '只有名單上的門市', listUrl: null }; },
-    (p) => { p.timeText = '每天 20:00 之後'; },
-    (p) => { p.summary = p.summary.replace(/。$/, '，數量有限。'); },
-  ];
-  for (const [i, fn] of fine.entries()) assert.deepEqual(rules(base, edit(fn)), [], `第 ${i + 1} 種不算放寬`);
+  blocked({ base, head: edit((p) => { p.payLimit = null; p.needsMembership = null; p.memberNote = null; p.timeText = null; p.conditions = []; }) }, 'G3', 'starbucks', /改了畫面上看得到的內容（payLimit 從有值變成空的；memberNote 從有值變成空的；timeText 從有值變成空的；needsMembership 從 true 改成 null；conditions 整個清空；改了 conditions、payLimit、needsMembership、memberNote、timeText）/);
+  // 查核日沒動、只把憑據的雜湊改成對得上的也不行：一定要當天重讀過
+  blocked({ base, head: edit((p) => { p.conditions = ['每人限購一組']; }) }, 'G3', 'starbucks', /改了 conditions/);
+  // 整份沒有改的照常通過
+  assert.deepEqual(rules(base, edit(() => {})), []);
   // 這次同時下架或設成保留的不查（不會上架）；主線上保留中的紀錄可以隨意改
   assert.deepEqual(rules(base, edit((p) => { p.payLimit = null; p.withdrawnAt = T; })), []);
   assert.deepEqual(rules(base, edit((p) => { p.payLimit = null; p.hold = { reason: 'text-mismatch', since: T, note: '' }; })), []);

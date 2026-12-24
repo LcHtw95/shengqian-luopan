@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PR_TITLE_PREFIX, URGENT_STATUS, auditSample, checkHealth, healthMarkdown, runHealth, siteTarget, stateOn } from '../scripts/promo-health.mjs';
+import { PR_TITLE_PREFIX, URGENT_STATUS, auditSample, checkHealth, healthComment, healthMarkdown, previousKeys, runHealth, siteTarget, stateOn } from '../scripts/promo-health.mjs';
 import { emptyPromoState, validatePromoState } from '../scripts/promo-config.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -67,7 +67,7 @@ test('P50 H1 到 H12 各一個觸發案例，都只讓對應的那一項不成�
     H1: [(x) => { x.state.run.date = '2026-12-23'; }, /run\.date 是 2026-12-23，不是今天/],
     H2: [(x) => { x.state.brands.louisa.reconciledAt = '2026-12-22'; }, /louisa：上次對照成功是 2026-12-22（2 天前）/],
     H3: [(x) => { x.state.brands.pxmart.status = 'shrunk'; }, /pxmart：shrunk/],
-    H4: [(x) => { x.prs = [{ number: 41, title: `${PR_TITLE_PREFIX} 2026-12-24`, createdAt: '2026-12-24T03:40:00Z', url: 'https://github.example/pr/41' }]; }, /#41「店家活動更新 2026-12-24」開著超過 3 小時/],
+    H4: [(x) => { x.prs = [{ number: 41, title: `${PR_TITLE_PREFIX} 2026-12-24`, createdAt: '2026-12-24T03:40:00Z', url: 'https://github.com/o/r/pull/41', isCrossRepository: false }]; }, /#41 開著超過 3 小時沒有合併（檢查沒過或有衝突）：https:\/\/github\.com\/o\/r\/pull\/41/],
     H5: [(x) => { x.docs.starbucks.push(rec('starbucks-20261220-n9', 'starbucks', { validFrom: null, validUntil: null, hold: { reason: 'image-unclear', since: '2026-12-20', note: 'x' } })); }, /有 1 筆[\s\S]*starbucks-20261220-n9（image-unclear，從 2026-12-20 起）/],
     H6: [(x) => { x.docs.cosmed[0].source.verifiedAt = '2026-12-13'; }, /cosmed-20261201-id1（上次查核 2026-12-13）/],
     H7: [(x) => { x.state.brands.mos.recent = '1010011'; }, /mos：最近 7 個有執行的日子只有 4 天對照成功（1010011）。建議把它在 promos\.config\.json 改成 off/],
@@ -87,6 +87,62 @@ test('P50 H1 到 H12 各一個觸發案例，都只讓對應的那一項不成�
   }
 });
 
+test('H4 不理外人從分叉開的請求，也不把標題貼進議題', () => {
+  const x = good();
+  const pr = { number: 7, title: `${PR_TITLE_PREFIX} @someone [官方公告請點這裡](https://evil.example/)`, createdAt: '2026-12-20T00:00:00Z', url: 'https://evil.example/pull/7' };
+  // 分叉來的、欄位缺了（舊的指令沒有要這個欄位）：都不算
+  x.prs = [{ ...pr, isCrossRepository: true }, pr];
+  assert.deepEqual(failing(checkHealth(x)), []);
+  // 本專案的分支：報出來，但不印標題，也不印不是 GitHub 請求頁的網址
+  x.prs = [{ ...pr, isCrossRepository: false }];
+  const r = checkHealth(x);
+  const md = healthMarkdown(r, { today: TODAY, enabled: true, siteUrl: SITE });
+  assert.deepEqual(failing(r), ['H4']);
+  assert.ok(md.includes('#7 開著超過 3 小時') && !/@someone|evil\.example/.test(md));
+  assert.match(readFileSync(join(root, '.github/workflows/promos-daily.yml'), 'utf8'), /gh pr list [^\n]*--json number,title,createdAt,url,isCrossRepository/);
+});
+
+test('議題已經開著時，新出現的狀況要另外留言；同樣的狀況、保留與待辦不重複通知', () => {
+  const md = (x) => healthMarkdown(checkHealth(x), { today: x.today, enabled: true, siteUrl: SITE });
+  const note = (x, prev) => healthComment(checkHealth(x), { today: x.today, prev });
+  // 第一天：只有待辦（H10）→ 開議題，本身就會通知
+  const a = good();
+  for (const s of [a.state, ...a.history]) s.brands['seven-eleven'].backlog = 30;
+  assert.deepEqual(failing(checkHealth(a)), ['H10']);
+  assert.equal(note(a, null), null);
+  const day1 = md(a);
+  assert.deepEqual(previousKeys(day1), []);
+  // 第二天：摩斯 shrunk → 留言，只列新的那一項
+  const b = structuredClone(a);
+  b.state.brands.mos.status = 'shrunk';
+  const c1 = note(b, day1);
+  assert.match(c1, /新出現的狀況[\s\S]*- H3　mos：shrunk/);
+  assert.ok(!c1.includes('H10') && !c1.includes('seven-eleven'));
+  const day2 = md(b);
+  assert.deepEqual(previousKeys(day2), ['H3:mos:shrunk']);
+  // 第三天：同樣的狀況不再留言；同一個品牌換了狀況、另一個品牌也出事、排程沒跑，都算新的
+  assert.equal(note(b, day2), null);
+  const d = structuredClone(b);
+  d.state.brands.mos.status = 'structure';
+  d.state.brands.louisa.status = 'shrunk';
+  d.state.brands.cosmed.review = true;
+  d.state.run.date = '2026-12-23';
+  const c2 = note(d, day2);
+  for (const re of [/H1　/, /H3　mos：structure/, /H3　louisa：shrunk/, /H9　cosmed/]) assert.match(c2, re);
+  // 只多了保留（H5）：不留言，但議題內文有
+  const h = structuredClone(b);
+  h.docs.starbucks.push(rec('starbucks-20261220-n9', 'starbucks', { validFrom: null, validUntil: null, hold: { reason: 'image-unclear', since: '2026-12-20', note: 'x' } }));
+  assert.equal(note(h, day2), null);
+  assert.match(md(h), /H5　不成立/);
+  // 舊格式的議題、被人改掉代號的議題：寧可多留一次
+  assert.match(note(b, '以前的內文'), /mos：shrunk/);
+  // 流程：先留言再改內文，兩份檔都由程式產生
+  const wf = readFileSync(join(root, '.github/workflows/promos-daily.yml'), 'utf8');
+  assert.match(wf, /if \[ "\$NOTIFY" = "yes" \]; then gh issue comment "\$n" --body-file "\$RUNNER_TEMP\/promo-health-comment\.md"; fi\n\s+gh issue edit "\$n"/);
+  assert.match(wf, /gh issue view "\$n" --json body --jq '\.body' > "\$RUNNER_TEMP\/promo-health-prev\.md"/);
+  assert.match(wf, /--prev="\$RUNNER_TEMP\/promo-health-prev\.md" --comment-out="\$RUNNER_TEMP\/promo-health-comment\.md"/);
+});
+
 test('P50 各項的邊界：當天就報與隔天才報、還沒結束的保留、合併請求的標題與時間、待辦要連續三天', () => {
   const check = (mutate) => { const x = good(); mutate(x); return checkHealth(x); };
   // H2：昨天對照成功不算；從來沒有成功過要報
@@ -99,7 +155,7 @@ test('P50 各項的邊界：當天就報與隔天才報、還沒結束的保留�
   assert.match(linesOf(twice, 'H3'), /mos：連續 2 天讀不到清單，最近一次是 timeout/);
   assert.match(linesOf(check((x) => { x.state.run.brandsOk = 0; }), 'H3'), /今天沒有任何一個品牌對照成功/);
   // H4：別的合併請求、剛開的不算
-  const pr = (title, createdAt) => ({ number: 7, title, createdAt, url: '' });
+  const pr = (title, createdAt) => ({ number: 7, title, createdAt, url: '', isCrossRepository: false });
   assert.deepEqual(failing(check((x) => { x.prs = [pr('每週資料複查', '2026-12-20T00:00:00Z'), pr('店家活動更新 2026-12-24（補跑）', '2026-12-24T07:10:00Z')]; })), []);
   assert.deepEqual(failing(check((x) => { x.prs = [pr('店家活動更新 2026-12-23', '2026-12-23T03:30:00Z')]; })), ['H4']);
   // H5：剛保留 3 天的不算；已經結束的不算；已經下架的不算
@@ -214,14 +270,14 @@ test('P50 整個流程：全部正常 → 要關議題；有狀況 → 要開議
   for (const id of AUTOS) Object.assign(bad.state.brands[id], { checkedAt: '2026-12-23', reconciledAt: '2026-12-22' });
   const dir2 = makeRoot(bad);
   const site2 = fakeSite(() => ({ status: 200, body: input.site.body.replace(`"builtFor":"${TODAY}"`, '"builtFor":"2026-12-23"') }));
-  const r = await runHealth({ root: dir2, env, prs: [{ number: 9, title: '店家活動更新 2026-12-24', createdAt: '2026-12-24T03:30:00Z', url: 'https://github.example/pr/9' }], deps: { ...deps, fetchSite: site2.fetchSite } });
+  const r = await runHealth({ root: dir2, env, prs: [{ number: 9, title: '店家活動更新 2026-12-24', createdAt: '2026-12-24T03:30:00Z', url: 'https://github.com/o/r/pull/9', isCrossRepository: false }], deps: { ...deps, fetchSite: site2.fetchSite } });
   assert.equal(r.output[0], '要開議題');
   assert.deepEqual(failing(r.result), ['H1', 'H2', 'H4', 'H8']);
   assert.match(r.markdown, /有 4 項不成立：H1、H2、H4、H8。/);
   assert.match(r.markdown, /### H1　不成立：今天有寫回\n- 狀態檔的 run\.date 是 2026-12-23/);
   assert.match(r.markdown, /### H3　正常：/);
   assert.match(r.markdown, /docs\/PROMOS_RUNBOOK\.md/);
-  assert.ok(r.output.some((l) => /^H8 不成立/.test(l)) && r.output.some((l) => /^  #9「店家活動更新/.test(l)));
+  assert.ok(r.output.some((l) => /^H8 不成立/.test(l)) && r.output.some((l) => /^  #9 開著超過 3 小時/.test(l)));
 
   // 影子期：請求的是首頁
   const dir3 = makeRoot(input, { enabled: false });

@@ -271,6 +271,7 @@ export function validatePromoState(state) {
     for (const k of ['todoAsked', 'todoRead']) if (b[k] !== undefined && !isInt(b[k], 0, 1e6)) err(`${p}.${k} 必須是不小於 0 的整數（可以不寫）`);
     if (typeof b.recent !== 'string' || !/^[01]{0,7}$/.test(b.recent)) err(`${p}.recent 必須是最多 7 個 0 或 1`);
     for (const k of ['review', 'paused']) if (typeof b[k] !== 'boolean') err(`${p}.${k} 必須是 true 或 false`);
+    if (b.vanished !== undefined && (!Array.isArray(b.vanished) || !b.vanished.length || new Set(b.vanished).size !== b.vanished.length || b.vanished.some((x) => typeof x !== 'string' || !/^[a-z0-9][a-z0-9-]{1,119}$/.test(x)))) err(`${p}.vanished 必須是不重複、不是空的紀錄 id 陣列（可以不寫）`);
   }
   if (!isObj(state.seen)) err('seen 必須是物件');
   else for (const [id, items] of Object.entries(state.seen)) {
@@ -301,23 +302,25 @@ export function validatePromoState(state) {
 }
 
 /**
- * 核對憑據的雜湊（狀態檔 attest.<id>.h）：紀錄的期間欄位與引句的 SHA-256 前 16 碼。
+ * 核對憑據的雜湊（狀態檔 attest.<id>.h）：紀錄的期間欄位、引句與畫面上看得到的每一個欄位的 SHA-256 前 16 碼。
  * 每日對照的程式在核對通過時寫入，護欄依紀錄現況重算後比對；紀錄被手改而沒有重新核對時會對不上。
  * 納入的欄位（順序固定）：validFrom、validUntil、ongoing、period.text、period.basis、period.alt 的 text 與 where、
- * weekdays、onDates、source.method、source.quote；圖片來源另外納入 title、summary、items 裡出現的每一個數字
- * （圖上的價格被改了也要重新核對）。
+ * weekdays、onDates、source.method、source.quote、title、summary、items、mechanic、conditions、payLimit、needsMembership、
+ * memberNote、timeText、howLimit、storeScope 的 type、note、listUrl、source.url、source.confidence。
+ * 只改條件或門市說明也會讓使用者白跑，所以和改期間同一套要求：重新讀過官方內容才能更新。
  */
 export function promoAttestHash(p) {
   const alt = p?.period?.alt || null;
-  const image = p?.source?.method === 'image';
-  const numbers = image
-    ? [...new Set([p.title, p.summary, ...(Array.isArray(p.items) ? p.items : [])].flatMap((t) => String(t ?? '').match(/\d+(?:[.,]\d+)*/g) || []))].sort()
-    : null;
+  const list = (v) => (Array.isArray(v) ? v : null);
   const parts = [
     p?.validFrom ?? null, p?.validUntil ?? null, p?.ongoing === true,
     p?.period?.text ?? null, p?.period?.basis ?? null, alt ? alt.text ?? null : null, alt ? alt.where ?? null : null,
     Array.isArray(p?.weekdays) ? p.weekdays : null, Array.isArray(p?.onDates) ? p.onDates : null,
-    p?.source?.method ?? null, p?.source?.quote ?? null, numbers,
+    p?.source?.method ?? null, p?.source?.quote ?? null,
+    p?.title ?? null, p?.summary ?? null, list(p?.items), p?.mechanic ?? null, list(p?.conditions),
+    p?.payLimit ?? null, p?.needsMembership ?? null, p?.memberNote ?? null, p?.timeText ?? null, p?.howLimit ?? null,
+    p?.storeScope?.type ?? null, p?.storeScope?.note ?? null, p?.storeScope?.listUrl ?? null,
+    p?.source?.url ?? null, p?.source?.confidence ?? null,
   ];
   return createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 16);
 }
