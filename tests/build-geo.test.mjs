@@ -13,7 +13,7 @@ import { serialize } from '../scripts/geo-match.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // 不讓外面的環境變數影響這裡的建置
-const baseEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(SITE_URL|REPO_URL|OUT_DIR|DATA_DIR|LINK_STYLE|SPA|CI|GITHUB_ACTIONS|VERCEL.*|CF_PAGES.*|GEO_DIR|MAP_CONFIG|GAME_CONFIG|GEO_STRICT|CONTACT_URL|SITE_OPERATOR|HOSTING_NAME)$/.test(k)));
+const baseEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(SITE_URL|REPO_URL|OUT_DIR|DATA_DIR|LINK_STYLE|SPA|CI|GITHUB_ACTIONS|VERCEL.*|CF_PAGES.*|GEO_DIR|MAP_CONFIG|GAME_CONFIG|GEO_STRICT|CONTACT_URL|SITE_OPERATOR|HOSTING_NAME|PROMO_CONFIG|PROMO_STATE|PROMOS_STRICT|PROMOS_PREVIEW|PROMOS_OFF)$/.test(k)));
 const made = [];
 after(() => { for (const p of made) rmSync(p, { recursive: true, force: true }); });
 
@@ -680,9 +680,11 @@ test('首頁與每一頁：沒有行內指令、行內樣式與事件屬性、�
       assert.ok(!/<style[\s>]/.test(tags) && !/<[a-z][^>]*\sstyle\s*=/i.test(tags) && !/<[a-z][^>]*\son[a-z]+\s*=/i.test(tags), f);
       const nav = html.match(/<nav id="site-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
       const items = nav.match(/<a [^>]*>/g);
-      assert.equal(items.length, 10, f);
+      // 主選單的項數依這次建置有沒有輸出店家活動推算：有（<body data-promos="1">）是 11 項，沒有是 10 項；「我的羅盤」都是最後一項
+      const count = /<body[^>]* data-promos="1"/.test(html) ? 11 : 10;
+      assert.equal(items.length, count, f);
       assert.equal(items.filter((a) => /class="js-only"/.test(a)).length, 1, f);
-      assert.match(items[9], /^<a class="js-only" id="me-link" href="[^"]*me\/"/);
+      assert.match(items[count - 1], /^<a class="js-only" id="me-link" href="[^"]*me\/"/);
       assert.match(html, /<\/header>\s*<div class="g-toast js-only" id="g-toast" hidden><\/div>\s*<main id="main"/);
     }
     const home = read(t.dir, 'index.html');

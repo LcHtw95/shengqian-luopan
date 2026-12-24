@@ -13,7 +13,7 @@ import { resolveSiteUrl, DEFAULT_SITE_URL } from '../scripts/site-url.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // 不讓外面的環境變數（CI 平台的網址、其他測試的設定）影響這裡的建置；BUILD_DATE 保留，方便用指定日期（例如換期日）跑同一組測試
-const baseEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(SITE_URL|REPO_URL|OUT_DIR|DATA_DIR|LINK_STYLE|SPA|CI|GITHUB_ACTIONS|VERCEL.*|CF_PAGES.*|GEO_DIR|MAP_CONFIG|GAME_CONFIG|GEO_STRICT|CONTACT_URL|SITE_OPERATOR|HOSTING_NAME)$/.test(k)));
+const baseEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(SITE_URL|REPO_URL|OUT_DIR|DATA_DIR|LINK_STYLE|SPA|CI|GITHUB_ACTIONS|VERCEL.*|CF_PAGES.*|GEO_DIR|MAP_CONFIG|GAME_CONFIG|GEO_STRICT|CONTACT_URL|SITE_OPERATOR|HOSTING_NAME|PROMO_CONFIG|PROMO_STATE|PROMOS_STRICT|PROMOS_PREVIEW|PROMOS_OFF)$/.test(k)));
 const made = [];
 after(() => { for (const p of made) rmSync(p, { recursive: true, force: true }); });
 
@@ -168,8 +168,9 @@ test('內容安全政策：每頁有不含 unsafe-inline 的 meta、沒有行內
   assert.ok(!/interest-cohort/.test(headers['Permissions-Policy']));
   // 定位只開放給本站自己（首頁的「用我的位置找附近」），相機與麥克風照舊關閉
   assert.equal(headers['Permissions-Policy'], 'camera=(), microphone=(), geolocation=(self)');
-  // Vercel 每次部署都重新合併（依當天日期剔除過期資料）、驗證、建置、檢查
-  assert.equal(vercel.buildCommand, 'node scripts/merge-research.mjs && node scripts/validate-site-data.mjs && node build.mjs && node scripts/check-dist.mjs');
+  // Vercel 每次部署都重新合併（依當天日期剔除過期資料）、驗證、建置、檢查；
+  // 產物檢查不過時，改成不輸出店家活動再建一次，第二次還不過才讓部署失敗
+  assert.equal(vercel.buildCommand, 'node scripts/merge-research.mjs && node scripts/validate-site-data.mjs && node build.mjs && (node scripts/check-dist.mjs || (PROMOS_OFF=1 node build.mjs && node scripts/check-dist.mjs))');
 });
 
 test('check-dist 會擋下行內指令、javascript: 連結與重複的標題', () => {

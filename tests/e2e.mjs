@@ -17,6 +17,8 @@ const newCtx = async (options) => {
   await ctx.addInitScript(() => { try { if (localStorage.getItem('luopan.game') === null) localStorage.setItem('luopan.game', '{"v":1,"on":false,"notice":1}'); } catch { /* 不能用 localStorage 的頁面（例如 about:blank） */ } });
   return ctx;
 };
+// 沒有 JavaScript 時主選單看得見幾項：依這次建置有沒有輸出店家活動推算（<body data-promos="1"> 多一項「店家活動」）。用屬性判斷，停用 JavaScript 的頁面也讀得到
+const navNoJs = async (page) => ((await page.locator('body').getAttribute('data-promos')) === '1' ? 10 : 9);
 // 手機寬度的首頁把通路下拉選單與三個勾選框收進「更多選項」：要操作它們之前先展開（已展開、桌機寬度、沒有這顆按鈕時不做事）
 const openMore = async (page) => {
   const btn = page.locator('#f-more');
@@ -595,7 +597,7 @@ for (const [k, v] of [['luopan.owned', '5'], ['luopan.owned', '{"a":1}'], ['luop
   const page = await ctx.newPage();
   await page.goto(base + '/', { waitUntil: 'networkidle' });
   const vis = (sel) => page.locator(sel).first().isVisible();
-  ok('無 JS：手機主選單直接展開', (await vis('#site-nav a')) && (await page.locator('#site-nav a:visible').count()) === 9 && !(await vis('.nav-toggle')) && !(await vis('.theme-toggle')));
+  ok('無 JS：手機主選單直接展開', (await vis('#site-nav a')) && (await page.locator('#site-nav a:visible').count()) === (await navNoJs(page)) && !(await vis('.nav-toggle')) && !(await vis('.theme-toggle')));
   ok('無 JS：首頁不顯示查詢器，改顯示說明', !(await vis('#finder')) && (await page.locator('#results .no-js-only').isVisible()) && (await page.locator('#results').innerText()).includes('查詢器需要 JavaScript') && !(await page.locator('#results').innerText()).includes('先選一個通路'));
   ok('無 JS：首頁無橫向捲動', await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'));
   await page.locator('#site-nav a', { hasText: '通路' }).click();
@@ -620,12 +622,12 @@ for (const broken of ['app', 'engine', 'render']) {
   await page.route(new RegExp(`/assets/${broken}[^/]*\\.js`), (r) => r.abort());
   const vis = (sel) => page.locator(sel).first().isVisible();
   await page.goto(base + '/', { waitUntil: 'networkidle' });
-  const home = { cls: await page.evaluate(() => document.documentElement.className), nav: await page.locator('#site-nav a:visible').count(), toggle: await vis('.nav-toggle'), theme: await vis('.theme-toggle'), finder: await vis('#finder'), text: await page.locator('#results').innerText() };
+  const home = { cls: await page.evaluate(() => document.documentElement.className), nav: await page.locator('#site-nav a:visible').count(), navWant: await navNoJs(page), toggle: await vis('.nav-toggle'), theme: await vis('.theme-toggle'), finder: await vis('#finder'), text: await page.locator('#results').innerText() };
   await page.goto(base + '/channels/pxmart/', { waitUntil: 'networkidle' });
   const ch = { finder: await vis('#finder'), results: await page.locator('#r-card-list .result').count(), answer: await vis('#r-answer') };
   await page.goto(base + '/accounts/', { waitUntil: 'networkidle' });
   const ac = { calc: await vis('#acct-calc'), toggle: await vis('#tiers-toggle'), interest: (await page.locator('[data-cell="interest"]').first().innerText()).includes('NT$') };
-  ok(`${broken}.js 載入失敗：選單展開、不顯示無作用的查詢器與按鈕，改顯示說明與靜態內容`, !home.cls.includes('js') && home.nav === 9 && !home.toggle && !home.theme && !home.finder && home.text.includes('沒有載入成功') && !home.text.includes('先選一個通路') && !ch.finder && ch.results === 12 && ch.answer && !ac.calc && !ac.toggle && ac.interest, JSON.stringify({ home: { ...home, text: home.text.slice(0, 20) }, ch, ac }));
+  ok(`${broken}.js 載入失敗：選單展開、不顯示無作用的查詢器與按鈕，改顯示說明與靜態內容`, !home.cls.includes('js') && home.nav === home.navWant && !home.toggle && !home.theme && !home.finder && home.text.includes('沒有載入成功') && !home.text.includes('先選一個通路') && !ch.finder && ch.results === 12 && ch.answer && !ac.calc && !ac.toggle && ac.interest, JSON.stringify({ home: { ...home, text: home.text.slice(0, 20) }, ch, ac }));
   await ctx.close();
 }
 {

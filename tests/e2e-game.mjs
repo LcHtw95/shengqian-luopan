@@ -1053,9 +1053,10 @@ await scenario('沒有 JavaScript', async () => {
   const ctx = await browser.newContext({ viewport: MOBILE, locale: 'zh-TW', javaScriptEnabled: false });
   const page = await ctx.newPage();
   await page.goto(base + '/me/', { waitUntil: 'load' });
-  const v = await page.evaluate(() => ({ hint: [...document.querySelectorAll('main .no-js-only')].filter((e) => e.getClientRects().length).map((e) => e.textContent).join(''), app: document.querySelector('#me-app').getClientRects().length, nav: [...document.querySelectorAll('#site-nav a')].filter((e) => e.getClientRects().length).length, text: document.querySelector('main').innerText, toast: document.querySelector('#g-toast').getClientRects().length }));
+  const v = await page.evaluate(() => ({ hint: [...document.querySelectorAll('main .no-js-only')].filter((e) => e.getClientRects().length).map((e) => e.textContent).join(''), app: document.querySelector('#me-app').getClientRects().length, nav: [...document.querySelectorAll('#site-nav a')].filter((e) => e.getClientRects().length).length, promos: document.body.dataset.promos === '1', text: document.querySelector('main').innerText, toast: document.querySelector('#g-toast').getClientRects().length }));
   ok('沒有 JavaScript：me/ 顯示說明（含「不能兌換」），內容區與通知區不顯示', v.hint.includes('這一頁需要 JavaScript 才能顯示') && v.app === 0 && v.toast === 0 && v.text.includes('不能兌換'), v.hint);
-  ok('沒有 JavaScript：主選單看得見的項目是 9 個', v.nav === 9, `${v.nav}`);
+  // 項數依這次建置有沒有輸出店家活動推算：有的話多一項「店家活動」
+  ok(`沒有 JavaScript：主選單看得見的項目是 ${v.promos ? 10 : 9} 個`, v.nav === (v.promos ? 10 : 9), `${v.nav}`);
   await page.goto(base + '/', { waitUntil: 'load' });
   ok('沒有 JavaScript：首頁沒有任務條', (await page.evaluate(() => document.querySelector('#g-strip').getClientRects().length)) === 0);
   await ctx.close();

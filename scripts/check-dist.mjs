@@ -2,14 +2,110 @@
 // 建置產物檢查：內部連結與資產都存在、每頁必要標記齊全、沒有外部資源與追蹤碼、
 // 沒有行內指令（內容安全政策不允許）、連結只有 https、正式網址一致；
 // 內容安全政策只為 map.config.json 設定的圖磚網域放寬；有店點資料時，地圖程式、授權標示與隱私說明都要齊全；
-// 「我的羅盤」的文案不含催促字眼。
+// 「我的羅盤」的文案不含催促字眼；店家活動的卡片四樣齊全、靜態頁不帶相對日期、不外流官方原文（開關關著時確認什麼都沒輸出）。
 // 用法：node scripts/check-dist.mjs [dist]
+// 這個檔案另外匯出 checkPromoCard()，給 scripts/promo-render-check.mjs 共用；被匯入時不會執行下面的產物檢查。
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveSiteUrl } from './site-url.mjs';
 import { loadSiteConfig, URGENCY_WORDS } from './site-config.mjs';
+import { loadPromoConfig, promoBrand, RELATIVE_DAY_WORDS } from './promo-config.mjs';
+import { PROMO_TEXT, promoTextEntries, fill as promoFill } from '../src/assets/promo-text.js';
 
+const promoUnescape = (s) => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const promoDayOrEmpty = /^(?:\d{4}-\d{2}-\d{2})?$/;
+
+/**
+ * 檢查一張活動卡片的 HTML（promoCard() 的輸出，或從產物裡取出的 <article class="p-card">…</article>）。
+ * 回傳問題的陣列；空陣列表示通過。
+ * ctx：{
+ *   hosts,         // 這個品牌允許連出去的主機（字串陣列）；沒給就不檢查主機
+ *   static,        // 預設 true：靜態頁的卡片，狀態用語必須是空的。false：帶著某一天畫出來的卡片（渲染預檢用），狀態用語可以有字
+ *   relativeWords, // 卡片文字不得出現的相對日期用語；預設是 promo-config.mjs 的 RELATIVE_DAY_WORDS
+ * }
+ * 檢查的事：四樣不拆（標題、期限、會員與門市說明、官方來源連結）齊全；付款限制排在最前面而且和 data-pay 一致；
+ * 圖片來源一定有標示；文字與屬性沒有字面的 null、undefined、NaN；除了瀏覽器端填的狀態用語以外沒有相對日期；
+ * 連結只有 https 而且在品牌的主機白名單裡；沒有圖片、行內樣式；裡面的 <details> 不帶 cond 類別。
+ */
+export function checkPromoCard(html, ctx = {}) {
+  const out = [];
+  const isStatic = ctx.static !== false;
+  const words = Array.isArray(ctx.relativeWords) ? ctx.relativeWords : RELATIVE_DAY_WORDS;
+  const open = typeof html === 'string' ? (html.match(/^\s*<article\b([^>]*)>/) || [])[1] : undefined;
+  if (open === undefined || !/\sclass="p-card"/.test(open) || !/<\/article>\s*$/.test(html)) return ['不是完整的活動卡片（<article class="p-card">…</article>）'];
+  const attr = (name) => (open.match(new RegExp(`\\s${name}="([^"]*)"`)) || [])[1];
+  const flag = (name) => new RegExp(`\\s${name}(?=\\s|=|$)`).test(open);
+  /** 第一個帶這個類別的元素：[整段, 標籤名, 內容]；找不到是 null。卡片裡同一種標籤不會巢狀，所以取到最近的結束標籤就好 */
+  const el = (cls, src = html) => src.match(new RegExp(`<([a-z][a-z0-9]*)\\b[^>]*\\sclass="(?:[^"]*\\s)?${cls}(?:\\s[^"]*)?"[^>]*>([\\s\\S]*?)</\\1>`));
+  const textOf = (h) => promoUnescape(h.replace(/<[^>]+>/g, '')).trim();
+  const hostOf = (u) => { try { return new URL(promoUnescape(u)).hostname; } catch { return ''; } };
+
+  if (!/^[a-z][a-z-]*-?[a-z0-9][a-z0-9-]*$/.test(attr('id') || '')) out.push('卡片沒有合格的 id');
+  if (!flag('data-promo')) out.push('少了 data-promo');
+  for (const k of ['data-ch', 'data-from', 'data-until', 'data-eff', 'data-weekdays', 'data-dates', 'data-timed', 'data-first', 'data-checked', 'data-method', 'data-confirmed']) if (attr(k) === undefined) out.push(`少了 ${k}`);
+  for (const k of ['data-from', 'data-until', 'data-eff']) if (attr(k) !== undefined && !promoDayOrEmpty.test(attr(k))) out.push(`${k} 不是日期`);
+  for (const k of ['data-first', 'data-checked']) if (!/^\d{4}-\d{2}-\d{2}$/.test(attr(k) || '')) out.push(`${k} 不是日期`);
+  if (!attr('data-from') && !attr('data-until')) out.push('data-from 與 data-until 都是空的');
+  if (!['page', 'pdf', 'image'].includes(attr('data-method'))) out.push('data-method 不是認得的值');
+  for (const k of ['data-timed', 'data-confirmed']) if (!['0', '1'].includes(attr(k))) out.push(`${k} 必須是 0 或 1`);
+
+  // 四樣不拆
+  const title = el('p-title');
+  if (!title || !textOf(title[2])) out.push('少了標題（.p-title）');
+  if (!el('p-mech') || !textOf(el('p-mech')[2])) out.push('少了活動類型（.p-mech）');
+  if (!el('p-what') || !textOf(el('p-what')[2])) out.push('少了內容（.p-what）');
+  const when = el('p-when');
+  const status = html.match(/<span class="p-status" data-p-status>([^<]*)<\/span>/);
+  if (!when) out.push('少了期限（.p-when）');
+  else if (!/\d{4}\/\d{1,2}\/\d{1,2}/.test(textOf(when[2].replace(status ? status[0] : '', '')))) out.push('期限（.p-when）沒有寫出帶年份的日期');
+  if (!status) out.push('少了給瀏覽器端填狀態用語的位置（[data-p-status]）');
+  else if (isStatic && status[1] !== '') out.push('靜態頁的狀態用語（[data-p-status]）必須是空的');
+  const facts = el('p-facts');
+  if (!facts) out.push('少了 .p-facts');
+  else {
+    if (!el('p-member', facts[2]) || !textOf(el('p-member', facts[2])[2])) out.push('少了會員說明（.p-member）');
+    if (!el('p-stores', facts[2]) || !textOf(el('p-stores', facts[2])[2])) out.push('少了門市說明（.p-stores）');
+    const pay = el('p-pay', facts[2]);
+    if (flag('data-pay') && attr('data-pay') !== '1') out.push('data-pay 只能是 1');
+    if (attr('data-pay') === '1' && !pay) out.push('data-pay="1" 的卡片沒有 .p-pay');
+    if (pay && attr('data-pay') !== '1') out.push('有 .p-pay 的卡片沒有 data-pay="1"');
+    if (pay && (!/^\s*<li class="p-pay">/.test(facts[2]) || !textOf(pay[2]))) out.push('.p-pay 必須是 .p-facts 的第一個子元素，而且有文字');
+  }
+  if ((attr('data-timed') === '1') !== !!el('p-time')) out.push('data-timed 和時段文字（.p-time）不一致');
+  const src = el('p-src');
+  const srcLinks = src ? [...src[2].matchAll(/<a\b[^>]*\shref="([^"]*)"/g)].map((m) => m[1]) : [];
+  if (!src) out.push('少了官方來源（.p-src）');
+  else {
+    if (srcLinks.length !== 1 || !/^https:\/\//.test(srcLinks[0] || '')) out.push('.p-src 必須正好有一個 https 連結');
+    if (!el('p-checked', src[2]) || !/\d{4}\/\d{1,2}\/\d{1,2}/.test(textOf(el('p-checked', src[2])[2]))) out.push('少了內容查核日（.p-checked）');
+  }
+  if (attr('data-method') === 'image' && !el('p-conf')) out.push('圖片來源的卡片沒有標示（.p-conf）');
+  if (attr('data-confirmed') === '0' && !el('p-conf')) out.push('還沒複核的卡片沒有標示（.p-conf）');
+
+  // 連結：只有 https，而且在這個品牌的主機白名單裡
+  for (const m of html.matchAll(/<a\b[^>]*\shref="([^"]*)"/g)) {
+    if (!/^https:\/\//.test(m[1])) out.push(`連結不是 https：${m[1].slice(0, 80)}`);
+    else if (Array.isArray(ctx.hosts) && !ctx.hosts.includes(hostOf(m[1]))) out.push(`連結的主機不在這個品牌的白名單裡：${hostOf(m[1]) || m[1].slice(0, 80)}`);
+  }
+  if (/<img\b/i.test(html)) out.push('卡片裡有圖片');
+  if (/<[a-z][^>]*\sstyle\s*=/i.test(html)) out.push('卡片裡有行內樣式');
+  if (/<[a-z][^>]*\son[a-z]+\s*=/i.test(html)) out.push('卡片裡有行內事件屬性');
+  for (const m of html.matchAll(/<details\b([^>]*)>/g)) if (/\sclass="(?:[^"]*\s)?cond(?:\s[^"]*)?"/.test(m[1])) out.push('卡片裡的 <details> 帶了 cond 類別（展開時會發遊戲層事件）');
+
+  // 文字
+  const text = textOf(html);
+  const values = [...open.matchAll(/="([^"]*)"/g)].map((m) => m[1]).join(' ');
+  const literal = `${text} ${values}`.match(/(?<![A-Za-z0-9])(?:null|undefined|NaN)(?![A-Za-z0-9])|\[object Object\]/);
+  if (literal) out.push(`文字或屬性含字面的 ${literal[0]}`);
+  const body = textOf(status ? html.replace(status[0], '') : html);
+  const rel = words.filter((w) => body.includes(w));
+  if (rel.length) out.push(`卡片文字含相對日期用語「${rel.join('」「')}」（只能由瀏覽器端填在狀態用語裡）`);
+  return out;
+}
+
+// 以下是產物檢查，只在直接執行這個檔案時跑（被匯入時只提供上面的函式）。為了不動到既有的內容，整段包在一個區塊裡、不另外縮排
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = resolve(root, process.argv[2] || 'dist');
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
@@ -188,6 +284,147 @@ if (hasGeo) {
     if (hit.length) errors.push(`${name}：含催促字眼「${hit.join('」「')}」（遊戲化文案不得催促）`);
   }
 }
+// 店家活動：開關看首頁的 <body data-promos="1">。開著時檢查卡片與各區塊；關著時確認什麼都沒有輸出
+{
+  for (const f of ['assets/promos.js', 'assets/promo-core.js', 'assets/promo-text.js', 'assets/promo-render.js']) if (!existsSync(join(dist, f))) errors.push(`缺少 ${f}`);
+  const read = (f) => { try { return readFileSync(join(dist, f), 'utf8'); } catch { return ''; } };
+  const on = /<body[^>]* data-promos="1"/.test(read('index.html'));
+  // 所有頁面的內文：HTML 檔，加上單頁版放在 data/pages/*.json 裡的各頁
+  const docs = files.map((f) => [f.slice(dist.length + 1), readFileSync(f, 'utf8')]);
+  if (isSpa && existsSync(join(dist, 'data/pages'))) {
+    for (const f of readdirSync(join(dist, 'data/pages'))) {
+      try { for (const p of JSON.parse(read(`data/pages/${f}`))) docs.push([`data/pages/${f}（${p.path}）`, String(p.main || '')]); } catch { errors.push(`data/pages/${f} 不是合法的 JSON`); }
+    }
+  }
+  for (const f of files) {
+    const has = /<body[^>]* data-promos=/.test(readFileSync(f, 'utf8'));
+    if (has !== on) { errors.push(`${f.slice(dist.length + 1)}：<body> 的 data-promos 和首頁不一致`); break; }
+  }
+  const promoPage = pageHtml('promos/');
+  if (!on) {
+    if (existsSync(join(dist, 'promos')) || promoPage) errors.push('店家活動關著，卻有店家活動頁（promos/）');
+    if (existsSync(join(dist, 'data/promos.json'))) errors.push('店家活動關著，卻有 data/promos.json');
+    for (const [name, html] of docs) {
+      const hit = ['class="p-card"', 'id="home-promos"', 'id="promos"', 'data-p-brand', 'data-p-nojs'].filter((w) => html.includes(w));
+      if (hit.length) { errors.push(`${name}：店家活動關著，卻輸出了 ${hit.join('、')}`); break; }
+    }
+  } else {
+    const PT = PROMO_TEXT;
+    let cfg = null;
+    try { cfg = loadPromoConfig(root, process.env); } catch (e) { errors.push(e.message); }
+    if (!cfg) errors.push('店家活動開著，但讀不到設定檔（promos.config.json）');
+    let pub = null;
+    try { pub = JSON.parse(read('data/promos.json')); } catch { /* 下面回報 */ }
+    if (!pub || pub.kind !== 'promos' || !Array.isArray(pub.brands) || !Array.isArray(pub.promos)) errors.push('店家活動開著，但 data/promos.json 不存在或格式不對');
+    if (!promoPage) errors.push('店家活動開著，但沒有店家活動頁（promos/）');
+    try { if (Object.hasOwn(JSON.parse(read('data/site-data.json')), 'promos')) errors.push('data/site-data.json 不該有 promos（店家活動另外放在 data/promos.json）'); } catch { /* 上面已經檢查過檔案在不在 */ }
+
+    // 送到瀏覽器的資料不帶官方原文與整理過程的欄位
+    for (const p of pub?.promos || []) {
+      const extra = [...Object.keys(p.period || {}).filter((k) => !['basis', 'hasAlt'].includes(k)).map((k) => `period.${k}`),
+        ...Object.keys(p.source || {}).filter((k) => !['url', 'method', 'verifiedAt', 'confidence'].includes(k)).map((k) => `source.${k}`),
+        ...['hold', 'withdrawnAt', 'supersedes', 'sourceKey'].filter((k) => Object.hasOwn(p, k))];
+      if (extra.length) { errors.push(`data/promos.json 的 ${p.id} 帶了不該公開的欄位：${extra.join('、')}`); break; }
+    }
+    // 官方的原文（完整的引句、12 個字以上的標題）不得出現在任何頁面或資料檔。原文在合併結果裡，讀得到才檢查
+    let merged = null;
+    try { merged = JSON.parse(readFileSync(join(resolve(root, process.env.DATA_DIR || 'data'), 'site/promos.json'), 'utf8')); } catch { warnings.push('讀不到合併結果（data/site/promos.json），略過「官方原文不外流」的檢查'); }
+    const escHtml = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    const secret = (merged?.promos || []).flatMap((p) => [p.source?.quote, [...String(p.source?.title || '')].length >= 12 ? p.source.title : null]
+      .filter((t) => typeof t === 'string' && t.trim()).map((t) => [p.id, t]));
+    const haystacks = [...docs, ['data/promos.json', read('data/promos.json')]];
+    outer: for (const [id, t] of secret) {
+      for (const [name, body] of haystacks) if (body.includes(t) || body.includes(escHtml(t)) || body.includes(JSON.stringify(t).slice(1, -1))) { errors.push(`${name}：出現了 ${id} 的官方原文（標題或引句不得照登）`); break outer; }
+    }
+
+    // 每一張卡片
+    let cards = 0;
+    const cardErrors = [];
+    for (const [name, html] of docs) {
+      for (const m of html.matchAll(/<article class="p-card"[\s\S]*?<\/article>/g)) {
+        cards++;
+        const ch = (m[0].match(/\sdata-ch="([^"]*)"/) || [])[1] || '';
+        const id = (m[0].match(/\sid="([^"]*)"/) || [])[1] || '？';
+        const brand = promoBrand(cfg, ch);
+        const bad = checkPromoCard(m[0], { hosts: brand?.hosts || [] });
+        if (!brand) bad.push(`設定檔裡沒有 ${ch || '（空的 data-ch）'} 這個品牌`);
+        for (const b of bad) cardErrors.push(`${name}：活動卡片 ${id}：${b}`);
+      }
+    }
+    errors.push(...cardErrors.slice(0, 20));
+    if (cardErrors.length > 20) errors.push(`（活動卡片另有 ${cardErrors.length - 20} 個問題）`);
+
+    // 品牌區塊：開著的品牌有三段預先印好的說明（收起用的那段帶官方入口連結）；其餘狀態沒有卡片、有官方入口連結
+    const link = /<a\b[^>]*\shref="https:\/\/[^"]+"/;
+    for (const [name, html] of docs) {
+      for (const m of html.matchAll(/<section\b([^>]*\sdata-p-brand\b[^>]*)>([\s\S]*?)<\/section>/g)) {
+        const state = (m[1].match(/\sdata-state="([^"]*)"/) || [])[1] || '';
+        const ch = (m[1].match(/\sdata-ch="([^"]*)"/) || [])[1] || '？';
+        const at = `${name}：${ch} 的店家活動區塊`;
+        const para = (cls) => (m[2].match(new RegExp(`<p class="${cls}"[^>]*>[\\s\\S]*?</p>`)) || [''])[0];
+        if (/<img\b|<noscript\b/i.test(m[2])) errors.push(`${at}不得有圖片或 <noscript>`);
+        if (!['ok', 'suspect', 'review', 'stale', 'paused', 'off'].includes(state)) errors.push(`${at}的 data-state 不是認得的值`);
+        for (const k of ['data-reconciled', 'data-aging', 'data-hide', 'data-note-days', 'data-hide-days']) if (!new RegExp(`\\s${k}="`).test(m[1])) errors.push(`${at}少了 ${k}`);
+        if (state === 'ok' || state === 'suspect') {
+          for (const cls of ['p-aging', 'p-stale', 'p-suspect']) if (!para(cls)) errors.push(`${at}少了預先印好的說明 .${cls}`);
+          if (para('p-stale') && !link.test(para('p-stale'))) errors.push(`${at}的收起說明（.p-stale）沒有官方入口連結`);
+          if (para('p-stale') && !/^<p class="p-stale" hidden>/.test(para('p-stale'))) errors.push(`${at}還沒收起，.p-stale 必須帶 hidden`);
+        } else {
+          if (m[2].includes('class="p-card"')) errors.push(`${at}的狀態是 ${state}，不該有活動卡片`);
+          if (!link.test(m[2])) errors.push(`${at}沒有官方入口連結`);
+        }
+      }
+      // 有卡片的頁面一定有「程式沒有執行時」的說明：一般元素、沒有 hidden、不在 <noscript> 裡
+      if (html.includes('class="p-card"')) {
+        if (!/<p class="p-nojs" data-p-nojs>/.test(html)) errors.push(`${name}：有活動卡片，卻沒有預設看得見的說明（[data-p-nojs]）`);
+        if (/<noscript>(?:(?!<\/noscript>)[\s\S])*data-p-nojs/.test(html)) errors.push(`${name}：[data-p-nojs] 不可以放在 <noscript> 裡`);
+      }
+      // 首頁區塊：整段與每張卡片預設都是隱藏的，而且沒有限定付款方式或還沒複核的卡片
+      const home = (html.match(/<section id="home-promos"[^>]*>[\s\S]*?<\/section>/) || [''])[0];
+      if (home) {
+        if (!/^<section id="home-promos"[^>]*\shidden>/.test(home)) errors.push(`${name}：#home-promos 在靜態頁必須是隱藏的`);
+        if (!home.includes('data-p-nojs')) errors.push(`${name}：#home-promos 少了 [data-p-nojs]`);
+        for (const c of home.matchAll(/<article class="p-card"[^>]*>/g)) {
+          const id = (c[0].match(/\sid="([^"]*)"/) || [])[1];
+          if (/\sdata-pay="1"/.test(c[0])) errors.push(`${name}：#home-promos 不得有限定付款方式的卡片（${id}）`);
+          if (/\sdata-confirmed="0"/.test(c[0])) errors.push(`${name}：#home-promos 不得有還沒複核的卡片（${id}）`);
+          if (!/\shidden>$/.test(c[0])) errors.push(`${name}：#home-promos 的卡片在靜態頁必須帶 hidden（${id}）`);
+          if (!/\sdata-reconciled="\d{4}-\d{2}-\d{2}"/.test(c[0]) || !/\sdata-state="ok"/.test(c[0])) errors.push(`${name}：#home-promos 的卡片要帶所屬品牌的對照日與狀態（${id}）`);
+        }
+      }
+    }
+
+    // 店家活動頁：收錄範圍一品牌一列、兩句聲明、每個品牌最多列幾項跟著設定值
+    if (promoPage) {
+      const text = textOf(promoPage);
+      const coverage = (promoPage.match(/<section id="promo-coverage">[\s\S]*?<\/section>/) || [''])[0];
+      const rows = [...coverage.matchAll(/<tr><th scope="row">[\s\S]*?<\/tr>/g)].map((m) => m[0]);
+      // 一個品牌一列：和送到瀏覽器的資料一致，而且都是設定檔裡的品牌。設定檔比合併結果多出品牌（合併之後才加的）只提醒，重新合併就會補上
+      if (pub && rows.length !== pub.brands.length) errors.push(`promos/：收錄範圍有 ${rows.length} 列，data/promos.json 有 ${pub.brands.length} 個品牌`);
+      for (const b of pub?.brands || []) if (cfg && !promoBrand(cfg, b.channel)) errors.push(`promos/：收錄範圍列了設定檔裡沒有的品牌 ${b.channel}`);
+      if (cfg && pub && cfg.brands.length !== pub.brands.length) warnings.push(`店家活動：設定檔有 ${cfg.brands.length} 個品牌，合併結果有 ${pub.brands.length} 個（合併之後改過設定？重新合併後收錄範圍才會一致）`);
+      for (const r of rows) if (!link.test(r)) { errors.push('promos/：收錄範圍有一列沒有官方入口連結'); break; }
+      const offRows = rows.filter((r) => Object.values(PT.offReason).some((reason) => r.includes(reason))).length;
+      if (pub && offRows !== pub.brands.filter((b) => b.state === 'off').length) errors.push('promos/：收錄範圍裡不收錄的品牌，每一列都要寫原因');
+      if (!promoPage.includes('id="p-intro"') || !textOf((promoPage.match(/<p id="p-intro">[\s\S]*?<\/p>/) || [''])[0]).includes('沒有合作或贊助關係')) errors.push('promos/：#p-intro 必須寫明「沒有合作或贊助關係」');
+      for (const w of ['沒收錄不代表沒有活動', '不代表品牌同意或和本站有任何合作']) if (!textOf(coverage).includes(w)) errors.push(`promos/：收錄範圍必須有「${w}」`);
+      if (pub && !textOf(coverage).includes(promoFill(PT.coverage.scope, { perBrand: pub.perBrandPublished }))) errors.push('promos/：收錄範圍的「每個品牌最多列幾項」和設定值不一致');
+      if (cfg && pub && cfg.limits?.perBrandPublished !== pub.perBrandPublished) warnings.push(`店家活動：每個品牌最多列幾項，合併結果是 ${pub.perBrandPublished}，設定檔是 ${cfg.limits?.perBrandPublished}（合併之後改過設定？）`);
+      for (const id of ['p-caveat', 'p-asof', 'p-list', 'p-filter', 'p-f-all', 'p-f-today', 'p-status', 'promo-method']) if (!promoPage.includes(`id="${id}"`)) errors.push(`promos/：少了 #${id}`);
+      if (!promoPage.includes(`>${PT.page.filterToday}<`)) errors.push(`promos/：篩選鈕的文字必須是「${PT.page.filterToday}」`);
+      if (text.includes('不限付款方式')) errors.push('promos/：不得出現「不限付款方式」（這一頁有限定付款方式的活動）');
+    }
+    if (isSpa && !existsSync(join(dist, 'data/pages/promos.json'))) errors.push('單頁版缺少 data/pages/promos.json');
+    if (!textOf(pageHtml('about/')).includes(PT.about.lead)) errors.push('關於頁必須有店家活動怎麼保持最新的那一項');
+
+    // 固定文案：「不限付款方式」只能出現在首頁區塊的說明（那一段保證沒有限定付款方式的卡片）；說和付款方式無關的句子要帶「多數」
+    for (const [key, t] of promoTextEntries()) {
+      if (t.includes('不限付款方式') && key !== 'PROMO_TEXT.home.lead') errors.push(`${key}：「不限付款方式」只能出現在首頁區塊的說明`);
+      for (const sentence of t.split(/[。；]/)) if (/(付款|支付|哪張卡)[^。；]*無關/.test(sentence) && !sentence.includes('多數')) errors.push(`${key}：說和付款方式無關的句子必須帶「多數」`);
+    }
+    if (!cards && pub?.promos?.length) errors.push('data/promos.json 有活動，頁面上卻沒有任何活動卡片');
+  }
+}
 // 單頁版其餘頁面的內文放在 data/pages/*.json，追蹤碼一樣不能有
 if (isSpa && existsSync(join(dist, 'data/pages'))) {
   for (const f of readdirSync(join(dist, 'data/pages'))) if (TRACKERS.test(readFileSync(join(dist, 'data/pages', f), 'utf8'))) errors.push(`data/pages/${f}：含追蹤碼`);
@@ -218,3 +455,4 @@ if (metaCsp && vercelHeaders) {
 console.log(`檢查 ${files.length} 個頁面、${links} 個內部連結：${errors.length ? errors.length + ' 個問題' : '全部通過'}`);
 if (warnings.length) console.log(`提醒 ${warnings.length} 項（不擋建置）：\n${warnings.slice(0, 20).join('\n')}`);
 if (errors.length) { console.log(errors.slice(0, 40).join('\n')); process.exit(1); }
+}

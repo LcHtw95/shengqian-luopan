@@ -16,6 +16,7 @@
 import { buildIndex, rank, validity, daysBetween, fmtMoney } from './engine.js';
 import { esc, safeUrl, resultsList, placeSummary, bestFree, MAX_AMOUNT } from './render.js';
 import { cellsAround, decodeCell, groupNearby, pickMarkers, densePoint, inTaiwan, fmtDistance } from './geo.js';
+import { nearbyPromoLine, nearbyPromoDetail } from './promos.js';
 
 const RADII = [500, 1000, 2000, 5000];
 const RADIUS_TEXT = { 500: '500 公尺', 1000: '1 公里', 2000: '2 公里', 5000: '5 公里' };
@@ -44,6 +45,7 @@ const mem = {
   cells: new Map(), // 格子 → Promise<店點陣列>；失敗的不留
   site: null, // Promise<{ data, index, pending }>
   best: new Map(), // 通路 → { cardList, payList }
+  promos: null, // 店家活動資料（deps.loadPromos 的結果）；還沒載到之前是 null，功能關閉時是 { ok: false, off: true }
   expanded: new Set(), // 展開中的通路
   placeSent: new Set(), // 這次瀏覽已經發過 luopan:place 的通路
   showAll: false,
@@ -595,6 +597,9 @@ function syncPinsNote() {
     ? '地圖只標出目前畫面裡放得下的門市（每個通路最近的一間優先），放大或移動地圖會標出其他的；清單展開後可以列出範圍內的每一間。' : '';
 }
 
+/** 店家活動那兩段（promos.js 的純函式）要的東西；功能關閉或資料還沒到時，那兩個函式回傳空字串。 */
+const pctx = () => ({ today: ui.deps.TODAY, href: ui.deps.href, spa: ui.cfg.spa, channelName: (id) => ui.site.index.get(id)?.name || '' });
+
 function rowHtml(g) {
   const { index } = ui.site;
   const c = index.get(g.ch);
@@ -606,7 +611,7 @@ function rowHtml(g) {
   const meta = [cat ? cat.name : '', `範圍內 ${g.count} 間門市`, g.nearest.branch ? `最近的是${g.nearest.branch}` : ''].filter(Boolean).join('・');
   const sum = placeSummary(b.cardList, { kind: 'card', target: b.target, channelName: (id) => index.get(id)?.name || '', ownedOnly: ownedOnly() });
   return `<li class="n-row" data-ch="${esc(g.ch)}" data-cat="${esc(c.category || '')}"${cur ? ' aria-current="true"' : ''}>
-  <h4><button type="button" class="n-row-btn" aria-expanded="${open}" aria-controls="n-d-${esc(g.ch)}"><span class="n-name">${esc(c.name)}</span><span class="n-dist">${esc(fmtDistance(g.nearest.d))}・${esc(g.nearest.dir)}</span></button></h4>
+  <h4><button type="button" class="n-row-btn" aria-expanded="${open}" aria-controls="n-d-${esc(g.ch)}"><span class="n-name">${esc(c.name)}</span><span class="n-dist">${esc(fmtDistance(g.nearest.d))}・${esc(g.nearest.dir)}</span></button></h4>${nearbyPromoLine(g.ch, mem.promos, pctx())}
   <p class="n-meta">${esc(meta)}</p>
   ${typeof note === 'string' && note ? `<p class="n-note">${esc(note)}</p>` : ''}
   <div class="n-best">${sum}</div>
@@ -634,7 +639,7 @@ function detailHtml(g) {
   return `<h5>信用卡估算回饋前 3 名</h5>
 <p class="muted small">依消費 ${esc(fmtMoney(f.amount))} 估算，沿用上面查詢器的金額與篩選。</p>
 ${cards}
-${pays ? `<h5>支付工具本身的回饋</h5>${pays}` : ''}
+${pays ? `<h5>支付工具本身的回饋</h5>${pays}` : ''}${nearbyPromoDetail(g.ch, mem.promos, pctx())}
 <h5>範圍內的門市</h5>
 <div class="n-stores-wrap">${storesHtml(g)}</div>
 ${page}
@@ -1148,6 +1153,14 @@ export async function init(el, deps) {
       my.io.observe(mapEl);
     }
     if (typeof requestIdleCallback === 'function') { my.idleKind = 'idle'; my.idle = requestIdleCallback(kick, { timeout: 3000 }); } else { my.idleKind = 'timer'; my.idle = setTimeout(kick, 1500); }
+  }
+
+  // 店家活動：載到（或確定載不到）之後重畫一次清單，補上收合列的那一行與展開區的段落。功能關閉時不發請求、也不重畫
+  if (typeof deps.loadPromos === 'function') {
+    deps.loadPromos().then((data) => {
+      mem.promos = data;
+      if (my.alive && !(data && data.off)) renderList();
+    });
   }
 
   await boot();

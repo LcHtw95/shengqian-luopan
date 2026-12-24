@@ -515,6 +515,74 @@ progress.g-xp { display: block; width: min(100%, 26rem); height: .9rem; accent-c
 }
 /* === game:end === */
 
+/* === promos:start === */
+/* 店家活動：品牌自己辦的門市活動（店家活動頁、通路頁的那一段、首頁區塊、附近清單的展開區）。這一段只在建置有輸出店家活動時用得到 */
+/* 主選單多一項：項目的左右留白縮一點，1280 像素寬時維持一行（不改既有項目的順序與文字） */
+@media (min-width: 48rem) { body[data-promos] .nav a { padding-inline: .5rem; } }
+.p-brand > h2 { margin-top: 1.6em; margin-bottom: .3em; }
+.p-brand-note { margin: .2rem 0 .6rem; font-size: .92rem; color: var(--muted); }
+.p-brand-note a, .p-stale a { display: inline-block; }
+.p-nojs, .p-aging, .p-stale, .p-suspect, .p-note, #p-caveat { border-radius: 8px; padding: .55rem .8rem; margin: .6rem 0; font-size: .92rem; line-height: 1.6; }
+.p-nojs { background: var(--info-soft); border-left: 4px solid var(--info); }
+.p-aging, .p-stale, .p-suspect, .p-note, #p-caveat { background: var(--warn-soft); border-left: 4px solid var(--warn); }
+#p-asof { font-size: .92rem; color: var(--muted); }
+/* 只在有 JavaScript 時排成一列：寫成 .js #p-filter，沒有 JavaScript 時才輪得到全站的 .js-only 規則把它藏起來 */
+.js #p-filter { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 .3rem; }
+/* 選中的那一顆：粗體加粗框（不只靠顏色） */
+#p-filter [aria-pressed="true"] { font-weight: 700; border-color: var(--brand); box-shadow: inset 0 0 0 2px var(--brand); }
+#p-status { margin: .2rem 0 0; font-size: .9rem; color: var(--muted); }
+.p-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .85rem 1rem .9rem; margin: .8rem 0; box-shadow: var(--shadow); }
+.p-card > * { max-width: 46rem; }
+.p-card > .p-src { max-width: none; }
+.p-title { margin: 0 0 .4rem; font-size: 1.05rem; line-height: 1.45; }
+.p-mech { display: inline-block; margin-right: .5rem; padding: .05rem .5rem; border-radius: 6px; background: var(--surface-2); color: var(--muted); font-size: .78rem; font-weight: 600; white-space: nowrap; vertical-align: .1em; }
+.p-what { margin: .2rem 0 .5rem; }
+.p-when { margin: .2rem 0 .55rem; font-weight: 600; }
+/* 狀態用語自己一行（瀏覽器端填字之前是空的，不佔位置） */
+.p-status { display: block; width: fit-content; margin: 0 0 .3rem; padding: .05rem .6rem; border: 1px solid currentColor; border-radius: 999px; background: var(--info-soft); color: var(--info); font-size: .82rem; }
+.p-status:empty { display: none; }
+.p-time { font-weight: 400; color: var(--muted); }
+.p-facts { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem .45rem; padding: 0; margin: .3rem 0 .55rem; }
+.p-facts > li { min-width: 0; padding: .12rem .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font-size: .9rem; line-height: 1.6; }
+/* 限定付款方式：粗框、底色、粗體字三樣一起，不只靠顏色 */
+.p-facts > .p-pay { border: 2px solid var(--warn); background: var(--warn-soft); color: var(--warn); font-weight: 700; }
+ul.p-cond, .p-cond ul { margin: .3rem 0; padding-left: 1.2rem; font-size: .92rem; list-style: disc; }
+ul.p-cond li, .p-cond ul li { margin: .15rem 0; }
+details.p-cond { margin: 0 0 .3rem; font-size: .92rem; }
+details.p-cond > summary { cursor: pointer; padding: .55rem 0; min-height: 2.75rem; color: var(--brand); font-weight: 600; }
+.p-src { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .9rem; margin: .5rem 0 0; padding-top: .5rem; border-top: 1px dashed var(--line); font-size: .9rem; }
+.p-src a { display: inline-block; padding-block: .3rem; }
+.p-checked { color: var(--muted); }
+.p-conf { display: flex; flex-wrap: wrap; gap: .3rem .45rem; margin: .35rem 0 0; font-size: .82rem; }
+.p-conf > span { padding: .05rem .5rem; border: 1px solid var(--warn); border-radius: 6px; color: var(--warn); }
+.p-card > .p-note { margin-bottom: 0; }
+#home-promos-list { display: grid; gap: .8rem; margin: .6rem 0; }
+#home-promos-list > .p-card { margin: 0; }
+#promo-coverage th[scope="row"] { white-space: nowrap; }
+/* 窄螢幕：五欄擠不下，一個品牌疊成一塊（做法和數位帳戶的表格一樣），兩個短欄位並排、用欄名當小標 */
+@media (max-width: 40rem) {
+  #promo-coverage thead { display: none; }
+  #promo-coverage tr { display: grid; grid-template-columns: 1fr 1fr; padding: .45rem 0; border-bottom: 6px solid var(--bg); }
+  #promo-coverage tr:last-child { border-bottom: 0; }
+  #promo-coverage th, #promo-coverage td { border-bottom: 0; padding-block: .3rem; }
+  #promo-coverage th[scope="row"], #promo-coverage td:nth-child(2), #promo-coverage td:last-child { grid-column: 1 / -1; white-space: normal; }
+  #promo-coverage td[data-label]::before { content: attr(data-label); display: block; font-size: .8rem; font-weight: 400; color: var(--muted); }
+}
+.n-promo { margin: 0 0 .15rem; font-size: .9rem; }
+.n-promos { margin-top: .2rem; }
+.n-promos > p { margin: .4rem 0; font-size: .92rem; }
+.n-promos .p-card { margin: .6rem 0; padding: .75rem; box-shadow: none; }
+.n-promos .p-title { margin: 0 0 .35rem; font-size: 1rem; }
+@media (min-width: 48rem) {
+  #home-promos-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+@media print {
+  /* 印出來的紙不該有「今天在活動期間內」這類只在當天成立的話，也不需要「程式沒有執行」的說明 */
+  .p-status, .p-nojs, #p-status, .js #p-filter { display: none; }
+  .p-card { break-inside: avoid; box-shadow: none; }
+}
+/* === promos:end === */
+
 /* 列印：一律用淺色配色（深色主題的淺色字印在白紙上看不清楚）。這段要留在檔案最後，才蓋得過前面的深色變數 */
 @media print {
   :root:root {
