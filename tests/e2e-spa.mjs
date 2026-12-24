@@ -20,7 +20,7 @@ await page.waitForSelector('#results .result');
 ok('首頁查詢', (await page.locator('#results .result').count()) > 0);
 // 搜尋依相關程度排序：輸入 line 按 Enter 應選到 LINE Pay
 await page.fill('#f-q', 'line');
-await page.waitForSelector('#f-suggest li[data-id]');
+await page.waitForSelector('#f-suggest [role="option"]');
 await page.keyboard.press('Enter');
 await page.waitForFunction(() => document.querySelector('#results h2')?.textContent.includes('LINE Pay'), null, { timeout: 3000 }).catch(() => {});
 ok('搜尋 line 首選 LINE Pay', (await page.locator('#results h2').first().innerText()).includes('LINE Pay'));
@@ -56,8 +56,9 @@ ok('上一頁可返回', true);
 await page.goto(base + '/index.html#accounts', { waitUntil: 'networkidle' });
 await page.waitForFunction(() => document.querySelector('[data-cell="interest"]')?.textContent.includes('NT$'));
 ok('帳戶試算', true);
-const acctNote = await page.locator('#acct-calc ~ .small').first().innerText();
-ok('帳戶頁估算說明', acctNote.includes('逐月') && acctNote.includes('不計息') && !acctNote.includes('到期後利率不變'), acctNote.slice(0, 40));
+const acctNote = await page.locator('.calc-how').first().textContent();
+ok('帳戶頁估算說明', acctNote.includes('逐月') && acctNote.includes('不計息') && !acctNote.includes('到期後利率不變'), acctNote.replace(/\s+/g, ' ').slice(0, 40));
+ok('帳戶列收合、級距與來源仍在', await page.evaluate(() => { const rows = [...document.querySelectorAll('#acct-table tr[data-account]')]; return rows.length > 0 && rows.every((r) => { const d = r.querySelector('details.tiers-wrap'); return d && !d.open && d.querySelector('.tiers .src a[href^="https://"]') && r.querySelector('[data-cell="rate"] .cond-sum'); }); }));
 const gapCells = await page.evaluate(() => [...document.querySelectorAll('[data-cell="interest"]')].map((c) => [c.textContent, !!c.querySelector('.gap')]));
 ok('帳戶利息儲存格格式', gapCells.length > 0 && gapCells.every(([t, gap]) => t === '—' || (/^NT\$[\d,]+約 [\d.]+%/.test(t) && gap === t.includes('未計入'))), gapCells.filter(([, g]) => g).length + ' 個帳戶標示未收錄期間');
 // 頁內錨點不觸發路由
@@ -69,9 +70,76 @@ ok('頁內錨點不換頁', (await page.locator('h1').innerText()).includes('關
 await page.evaluate(() => { location.hash = '#home'; });
 await page.waitForFunction(() => document.querySelector('h1')?.textContent.includes('消費前先查'));
 ok('回首頁', (await page.locator('#finder').count()) === 1);
+ok('回首頁後不顯示「需要 JavaScript」的說明', !(await page.locator('#results').innerText()).includes('需要 JavaScript') && (await page.locator('#results').innerText()).includes('先選一個通路'));
 ok('未知路由顯示找不到', await (async () => { await page.evaluate(() => { location.hash = '#cards--no-such-card'; }); await page.waitForFunction(() => document.querySelector('h1')?.textContent.includes('找不到')); return true; })());
 ok('無橫向捲動', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
-ok('無 JS 錯誤', errs.filter((e) => !/not found/.test(e)).length === 0, errs.slice(0, 3).join(' | '));
+ok('未知路由的頁面標題', (await page.title()) === '找不到這個頁面｜省錢羅盤', await page.title());
+ok('無 JS 錯誤', errs.length === 0, errs.slice(0, 3).join(' | '));
+
+// 沒有 hash 的首頁 → 點主選單 → 上一頁：內容、標題與主選單標示都要回到首頁
+{
+  const p = await ctx.newPage();
+  await p.goto(base + '/', { waitUntil: 'networkidle' });
+  await p.click('.nav-toggle');
+  await p.click('#site-nav a[href="#channels"]');
+  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('依通路'));
+  ok('點連結後主選單收合', !(await p.locator('#site-nav a').first().isVisible()));
+  await p.goBack();
+  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('消費前先查'), null, { timeout: 3000 }).catch(() => {});
+  const st = await p.evaluate(() => ({ hash: location.hash, h1: document.querySelector('h1').textContent, title: document.title, cur: document.querySelector('#site-nav a[aria-current="page"]')?.getAttribute('href') }));
+  ok('從無 hash 的首頁出發，上一頁回到首頁', st.hash === '' && st.h1.includes('消費前先查') && st.title.startsWith('省錢羅盤') && st.cur === '#home', JSON.stringify(st));
+  await p.selectOption('#f-channel', 'pxmart');
+  await p.waitForSelector('#results .result', { timeout: 3000 }).catch(() => {});
+  ok('回到首頁後查詢器可用', (await p.locator('#results .result').count()) > 0);
+  await p.goForward();
+  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('依通路'), null, { timeout: 3000 }).catch(() => {});
+  ok('下一頁可前進', (await p.locator('h1').innerText()).includes('依通路'));
+  await p.close();
+}
+// 以不是路由的 hash 載入（頁內錨點或不認得的名稱）：顯示首頁，而且互動要有初始化
+for (const h of ['#main', '#nope']) {
+  const p = await ctx.newPage();
+  await p.goto(base + '/' + h, { waitUntil: 'networkidle' });
+  await p.fill('#f-q', '全聯');
+  await p.waitForSelector('#f-suggest [role="option"]', { timeout: 3000 }).catch(() => {});
+  const sug = await p.locator('#f-suggest [role="option"]').count();
+  await p.selectOption('#f-channel', 'pxmart');
+  await p.waitForSelector('#results .result', { timeout: 3000 }).catch(() => {});
+  ok(`以 ${h} 載入時查詢器可用`, sug > 0 && (await p.locator('#results .result').count()) > 0 && (await p.locator('h1').innerText()).includes('消費前先查'));
+  await p.close();
+}
+// 頁內連結不改 hash（hash 是路由）：跳到主要內容、通路頁的「看排行與條件」
+{
+  const p = await ctx.newPage();
+  await p.goto(base + '/#cards', { waitUntil: 'networkidle' });
+  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('資料庫'));
+  await p.focus('a.skip'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+  const sk = await p.evaluate(() => ({ hash: location.hash, focus: document.activeElement.id }));
+  await p.reload({ waitUntil: 'networkidle' });
+  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('資料庫'), null, { timeout: 3000 }).catch(() => {});
+  ok('跳到主要內容：焦點到 main、網址不變，重新整理仍在原頁', sk.hash === '#cards' && sk.focus === 'main' && (await p.locator('h1').innerText()).includes('資料庫'), JSON.stringify(sk));
+  await p.goto(base + '/#channels--pxmart', { waitUntil: 'networkidle' });
+  await p.waitForSelector('#r-card-list .result');
+  const ans = (await p.locator('#r-answer').innerText()).replace(/\s+/g, ' ');
+  ok('通路頁第一屏有一行答案', ans.includes('估算最高') && ans.includes('約回饋 NT$') && (await p.evaluate(() => document.querySelector('#r-answer').getBoundingClientRect().bottom < innerHeight)), ans);
+  await p.click('#r-answer a'); await p.waitForTimeout(900);
+  const jump = await p.evaluate(() => ({ hash: location.hash, top: Math.round(document.querySelector('#r-cards').getBoundingClientRect().top), hb: Math.round(document.querySelector('.site-header').getBoundingClientRect().bottom), focus: document.activeElement.id }));
+  ok('「看排行與條件」捲到排行、網址不變', jump.hash === '#channels--pxmart' && jump.top >= jump.hb && jump.top < 200 && jump.focus === 'r-cards', JSON.stringify(jump));
+  ok('通路頁估算最高只標一張、支付區塊有標題', (await p.locator('#r-card-list .pick').count()) === 1 && (await p.evaluate(() => { const s = document.querySelector('#r-pay'); return !!s.querySelector('h2') && !!s.offsetParent === s.querySelectorAll('.result').length > 0; })));
+  await p.close();
+}
+// 資料檔載入失敗：單頁版的通路頁沒有靜態排行，要顯示錯誤而不是停在「排行計算中」
+{
+  const p = await ctx.newPage();
+  const quiet = [];
+  p.on('console', (m) => quiet.push(m.text()));
+  await p.route('**/data/site-data.json', (r) => r.abort());
+  await p.goto(base + '/#channels--pxmart', { waitUntil: 'networkidle' });
+  await p.waitForFunction(() => !document.querySelector('#r-card-list')?.textContent.includes('排行計算中'), null, { timeout: 3000 }).catch(() => {});
+  const f = await p.evaluate(() => ({ list: document.querySelector('#r-card-list').textContent, note: document.querySelector('#r-note').textContent, disabled: document.querySelector('#f-amount').disabled }));
+  ok('資料載入失敗時通路頁顯示錯誤', f.list.includes('資料載入失敗') && f.note.includes('資料載入失敗') && !f.note.includes('張卡有資料') && f.disabled, f.note);
+  await p.close();
+}
 await browser.close();
 const fail = results.filter((r) => !r.pass);
 for (const r of results) console.log(`${r.pass ? '✓' : '✗'} ${r.name}${r.extra ? '　' + r.extra : ''}`);

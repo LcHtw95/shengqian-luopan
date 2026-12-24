@@ -5,6 +5,10 @@ export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+/** 靜態頁先列出的名次數、查詢器接受的金額上限（建置與瀏覽器共用同一個數字）。 */
+export const TOP_N = 12;
+export const MAX_AMOUNT = 10000000;
+
 const PERIOD = { month: '每月', quarter: '每季', half: '每半年', year: '每年', campaign: '活動期間', statement: '每期帳單', transaction: '每筆' };
 
 export function capText(cap) {
@@ -45,14 +49,19 @@ export function validityBadge(rec, today) {
   return `<span class="badge active" ${attrs}>有效</span>`;
 }
 
+/** 有效期間的文字（未跳脫）。 */
+export function periodText(rec) {
+  return rec.validFrom && rec.validUntil ? `期間 ${fmtDate(rec.validFrom)}–${fmtDate(rec.validUntil)}`
+    : rec.validUntil ? `至 ${fmtDate(rec.validUntil)} 止`
+    : rec.validFrom ? `${fmtDate(rec.validFrom)} 起，官方未載明結束日`
+    : '官方未載明期限';
+}
+
 export function sourceLine(rec) {
   const s = rec.source;
   if (!s) return '';
   const c = confidenceLabel(s);
-  const period = rec.validFrom && rec.validUntil ? `期間 ${esc(fmtDate(rec.validFrom))}–${esc(fmtDate(rec.validUntil))}`
-    : rec.validUntil ? `至 ${esc(fmtDate(rec.validUntil))} 止`
-    : rec.validFrom ? `${esc(fmtDate(rec.validFrom))} 起，官方未載明結束日`
-    : '官方未載明期限';
+  const period = esc(periodText(rec));
   return `<p class="src"><span class="conf ${c.cls}">${esc(c.text)}</span>` +
     `<span>${period}</span><span>查核 ${esc(fmtDate(s.verifiedAt))}</span>` +
     (s.changedSince ? `<span class="conf low">官方頁面 ${esc(fmtDate(s.changedSince))} 有更新，待複查</span>` : '') +
@@ -67,49 +76,103 @@ export function reqChips(r) {
   return chips.join('');
 }
 
-export function rewardDetail(r) {
+/** 條件清單。cap: false 時不列上限（結果卡已把上限放在摺疊外的重點列）。沒有任何項目時回傳空字串。 */
+export function rewardDetail(r, { cap = true } = {}) {
   const li = [];
-  li.push(`<li>${esc(capText(r.cap))}</li>`);
+  if (cap) li.push(`<li>${esc(capText(r.cap))}</li>`);
   if (r.minSpend) li.push(`<li>單筆或累積需滿 ${esc(fmtMoney(r.minSpend))}</li>`);
   for (const q of r.requirements || []) li.push(`<li>${esc(q)}</li>`);
   if (r.paymentNote) li.push(`<li>付款方式：${esc(r.paymentNote)}</li>`);
   if (r.exclusions) li.push(`<li>不適用：${esc(r.exclusions)}</li>`);
-  return `<ul class="detail">${li.join('')}</ul>`;
+  return li.length ? `<ul class="detail">${li.join('')}</ul>` : '';
 }
 
-const LEVEL = ['指名此通路', '同類別通路適用', '一般消費回饋', '一般消費回饋', '一般消費回饋'];
+const GENERAL = 'cat-general';
 
-/** 排行結果清單。ctx：{ today, amount, ownerHref(id), kind: 'card'|'payment' } */
-export function resultsList(list, ctx) {
+/**
+ * 比對層級的說明文字：依「實際命中的是哪個 id」決定，而不是它在回退鏈的第幾個。
+ * e：rank() 的結果項；ctx：{ target, channelName(id) }。
+ */
+export function matchLabel(e, ctx) {
+  const id = e.matchedId ?? ctx.target?.chain?.[e.level];
+  if (id === GENERAL) return '一般消費回饋';
+  if (ctx.target && id === ctx.target.id && !ctx.target.isCategory) return '指名此通路';
+  const name = (ctx.channelName && id && ctx.channelName(id)) || '';
+  return name ? `${name}類別適用` : '同類別適用';
+}
+
+const ownerName = (o, kind) => (kind === 'payment' ? o.name : `${o.issuer} ${o.name}`);
+/** 這筆排行項目能不能當首選：資料不是待確認、而且估得出回饋。 */
+export const isPick = (e) => !!e && e.reward.source?.confidence !== 'low' && e.est.value > 0;
+
+/** 排行結果清單。ctx：{ today, amount, ownerHref(id), kind: 'card'|'payment', target, channelName(id) }；offset：這一段在整份排行的起始名次。 */
+export function resultsList(list, ctx, offset = 0) {
   if (!list.length) {
     return '<p class="empty">目前沒有查到適用此通路的現行回饋資料。這不代表沒有優惠，請以各發卡機構官方公告為準。</p>';
   }
-  return `<ol class="results">${list.map((e, i) => resultItem(e, i, ctx)).join('')}</ol>`;
+  return `<ol class="results"${offset ? ` start="${offset + 1}"` : ''}>${list.map((e, i) => resultItem(e, i + offset, ctx)).join('')}</ol>`;
+}
+
+/** 通路頁最上方的一行答案（排行第一名的摘要）。沒有可當首選的資料時回傳空字串。 */
+export function answerLine(list, ctx) {
+  const e = list[0];
+  if (!isPick(e)) return '';
+  const r = e.reward;
+  return `<span class="answer-k">估算最高</span><strong>${esc(ownerName(e.owner, ctx.kind))}</strong> ${esc(fmtRate(r.rate))}　` +
+    `消費 ${esc(fmtMoney(ctx.amount))} 約回饋 <strong>${esc(fmtMoney(e.est.value))}</strong>${e.est.capped ? '（已達上限）' : ''} ${reqChips(r)}` +
+    `<a href="#r-cards">看排行與條件</a>`;
 }
 
 function resultItem(e, i, ctx) {
   const r = e.reward;
   const o = e.owner;
-  const top = i === 0 && r.source?.confidence !== 'low' && e.est.value > 0;
-  const name = ctx.kind === 'payment' ? esc(o.name) : `${esc(o.issuer)} ${esc(o.name)}`;
+  const top = i === 0 && isPick(e);
+  const name = esc(ownerName(o, ctx.kind));
   const href = ctx.ownerHref ? ctx.ownerHref(o.id) : null;
   const est = e.est.belowMin
     ? `<span class="est muted">未達最低消費 ${esc(fmtMoney(r.minSpend))}</span>`
-    : `<span class="est">約回饋 <strong>${esc(fmtMoney(e.est.value))}</strong>${e.est.capped ? '（已達上限）' : ''}</span>`;
+    : `<span class="est">約回饋 <strong>${esc(fmtMoney(e.est.value))}</strong>${e.est.capped ? '（已達上限）' : ''}</span>` +
+      (e.est.effective !== r.rate ? `<span class="muted">　實際回饋率 ${esc(fmtRate(e.est.effective))}</span>` : '');
+  // 摺疊外的重點列：上限、到期日，以及需要特別留意的資料狀態
+  const flags = (r.source?.confidence === 'low' ? ' <span class="conf low">待確認</span>' : '') +
+    (r.source?.changedSince ? ' <span class="conf low">官方頁面有更新，待複查</span>' : '');
+  const key = `<p class="key"><span>${esc(capText(r.cap))}</span><span>${esc(r.validUntil ? `至 ${fmtDate(r.validUntil)} 止` : '官方未載明期限')}</span>${flags}</p>`;
+  const conds = (r.minSpend ? 1 : 0) + (r.requirements || []).length + (r.paymentNote ? 1 : 0) + (r.exclusions ? 1 : 0);
   const alts = (e.alternatives || []).slice(0, 2).map((a) => `<li>${esc(a.reward.title)}：${esc(fmtRate(a.reward.rate))}</li>`).join('');
-  return `<li class="result${top ? ' top' : ''}">
+  return `<li class="result${top ? ' top' : ''}" data-owner="${esc(o.id)}">
   <div class="result-head">
-    <div class="rate"><b>${esc(fmtRate(r.rate))}</b><small>${esc(LEVEL[e.level] || '')}</small></div>
+    <div class="rate"><b>${esc(fmtRate(r.rate))}</b><small>${esc(matchLabel(e, ctx))}</small></div>
     <div class="who">
       <h3>${href ? `<a href="${esc(href)}">${name}</a>` : name}${top ? '<span class="pick">估算最高</span>' : ''}</h3>
       <p class="title">${esc(r.title)} ${reqChips(r)} ${validityBadge(r, ctx.today)}</p>
-      <p>${est}<span class="muted">　以消費 ${esc(fmtMoney(ctx.amount))} 估算，實際有效回饋率 ${esc(fmtRate(e.est.effective))}</span></p>
+      <p>${est}</p>
     </div>
   </div>
-  ${rewardDetail(r)}
-  ${alts ? `<details class="alts"><summary>這張卡在此通路的其他方案</summary><ul>${alts}</ul></details>` : ''}
-  ${sourceLine(r)}
+  ${key}
+  <details class="cond">
+    <summary>${conds ? `條件 ${conds} 項、` : ''}官方來源與查核日</summary>
+    ${rewardDetail(r, { cap: false })}
+    ${alts ? `<p class="alts-h">${ctx.kind === 'payment' ? '這個支付工具' : '這張卡'}在此通路的其他方案</p><ul class="detail alts">${alts}</ul>` : ''}
+    ${sourceLine(r)}
+  </details>
 </li>`;
+}
+
+// ----- 數位帳戶 -----
+export function tierRange(t) {
+  if (t.upTo == null) return t.from > 0 ? `${fmtMoney(t.from)} 以上` : '不限金額';
+  return t.from > 0 ? `${fmtMoney(t.from)}–${fmtMoney(t.upTo)}` : `${fmtMoney(t.upTo)} 以內`;
+}
+
+/** 帳戶「最高年利率」儲存格：利率之外，把這個利率的適用金額、對象與期限寫在下面，級距收合時也看得到。t 是 headlineTier 的結果。 */
+export function rateCell(t) {
+  if (!t) return '—';
+  const bits = [tierRange(t)];
+  if (t.audience === 'new') bits.push('限新戶');
+  if (t.audience === 'condition') bits.push('需達成條件');
+  if (t.durationMonths) bits.push(`限前 ${t.durationMonths} 個月`);
+  bits.push(!t.validUntil ? '官方未載明期限' : t.durationMonths ? `${fmtDate(t.validUntil)} 前申請` : `至 ${fmtDate(t.validUntil)} 止`);
+  return `${esc(fmtRate(t.rate))}<small class="cond-sum">${bits.map((x) => `<span>${esc(x)}</span>`).join('・')}</small>`;
 }
 
 /** 單筆回饋列（卡片詳情頁、支付頁使用）。 */

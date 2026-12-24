@@ -4,8 +4,8 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildIndex, rank, upcoming, validity, isLive, todayTaipei, fmtDate, fmtRate, fmtMoney, headlineRate, daysBetween, accountInterest } from './src/assets/engine.js';
-import { esc, resultsList, rewardRow, sourceLine, validityBadge, confidenceLabel, interestCell } from './src/assets/render.js';
+import { buildIndex, rank, upcoming, validity, isLive, todayTaipei, fmtDate, fmtRate, fmtMoney, headlineTier, daysBetween, accountInterest } from './src/assets/engine.js';
+import { esc, resultsList, rewardRow, sourceLine, validityBadge, confidenceLabel, interestCell, answerLine, tierRange, rateCell, TOP_N, MAX_AMOUNT } from './src/assets/render.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, process.env.OUT_DIR || 'dist');
@@ -92,7 +92,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : ''}
 <meta name="theme-color" content="#0f766e">
 <link rel="icon" href="${base}assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${base}assets/style.css">
-<script>try{var t=localStorage.getItem('luopan.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('luopan.theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body data-base="${base}" data-built="${TODAY}" data-explicit="${EXPLICIT ? '1' : ''}" data-spa="${SPA ? '1' : ''}">
@@ -139,8 +139,9 @@ function finderBox(ctx, target) {
   return `<form class="finder" id="finder" data-channel="${target ? target.id : ''}" novalidate>
   <div class="field grow">
     <label for="f-q">要去哪裡消費？</label>
-    <input id="f-q" type="search" placeholder="輸入通路名稱，例如：全聯、蝦皮、高鐵、日本" autocomplete="off" aria-controls="f-suggest">
-    <ul id="f-suggest" class="suggest" hidden></ul>
+    <input id="f-q" type="text" inputmode="search" enterkeyhint="search" placeholder="例如：全聯、蝦皮、高鐵" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="f-suggest">
+    <ul id="f-suggest" class="suggest" role="listbox" aria-label="通路建議" hidden></ul>
+    <p id="f-none" class="suggest none" hidden>找不到這個通路，可以改選相近的類別（例如「網購」「餐飲」）。</p>
   </div>
   <div class="field">
     <label for="f-channel">或從清單選</label>
@@ -148,29 +149,32 @@ function finderBox(ctx, target) {
   </div>
   <div class="field narrow">
     <label for="f-amount">消費金額（元）</label>
-    <input id="f-amount" type="number" inputmode="numeric" min="1" step="1" value="${REF_AMOUNT}">
+    <input id="f-amount" type="number" inputmode="numeric" min="1" max="${MAX_AMOUNT}" step="1" value="${REF_AMOUNT}" aria-describedby="f-amount-err">
   </div>
+  <p id="f-amount-err" class="field-err" hidden>請輸入 1 到 ${MAX_AMOUNT.toLocaleString('en-US')} 元之間的金額，排行才會重新估算。</p>
   <fieldset class="opts">
     <legend class="sr">篩選條件</legend>
     <label><input id="f-owned" type="checkbox"> 只看我有的卡</label>
     <label><input id="f-new" type="checkbox"> 包含新戶限定優惠</label>
     <label><input id="f-nocond" type="checkbox"> 不看需達成資格或任務的優惠</label>
   </fieldset>
+  <p id="r-status" class="sr" role="status"></p>
 </form>`;
 }
 
-function channelResults(ctx, target) {
-  const cardList = rank(cards, target, { today: TODAY, amount: REF_AMOUNT });
+function channelResults(ctx, target, cardList) {
   const payList = rank(payments, target, { today: TODAY, amount: REF_AMOUNT });
   const soon = [...upcoming(cards, target, TODAY), ...upcoming(payments, target, TODAY)];
   const m = merchantBy.get(target.id);
-  const rctx = { today: TODAY, amount: REF_AMOUNT, ownerHref: (id) => ctx.href(`cards/${id}/`), kind: 'card' };
-  const pctx = { today: TODAY, amount: REF_AMOUNT, ownerHref: () => ctx.href('payments/'), kind: 'payment' };
-  return `<section id="results" aria-live="polite">
-  <h2 id="r-cards">信用卡回饋排行</h2>
+  const rctx = { today: TODAY, amount: REF_AMOUNT, ownerHref: (id) => ctx.href(`cards/${id}/`), kind: 'card', target, channelName };
+  const pctx = { today: TODAY, amount: REF_AMOUNT, ownerHref: () => ctx.href('payments/'), kind: 'payment', target, channelName };
+  // 靜態頁先列前 12 名，瀏覽器端接手後換成完整排行；沒有 JavaScript 時這段說明就是最後的狀態，所以不寫「載入完成後會顯示」
+  const rest = cardList.length > TOP_N ? `<p class="muted" id="r-rest">以上是估算回饋最高的 ${TOP_N} 張，另有 ${cardList.length - TOP_N} 張卡有資料；完整排行需要瀏覽器執行 JavaScript 才會顯示。</p>` : '';
+  return `<section id="results">
+  <h2 id="r-cards" tabindex="-1">信用卡回饋排行</h2>
   <p class="muted" id="r-note">依消費 ${fmtMoney(REF_AMOUNT)} 估算，共 ${cardList.length} 張卡有資料。排序只看估算回饋金額，標示「待確認」的資料不列為首選。</p>
-  <div id="r-card-list">${SPA ? '<p class="hint">排行計算中…</p>' : resultsList(cardList.slice(0, 12), rctx) + (cardList.length > 12 ? `<p class="muted">另有 ${cardList.length - 12} 張卡的資料，頁面載入完成後會顯示完整排行。</p>` : '')}</div>
-  ${payList.length ? `<h2>支付工具本身的回饋</h2><p class="muted">行動支付的回饋通常可以和信用卡回饋疊加，但部分卡片綁定行動支付後回饋會變動，請看各卡的付款方式說明。</p><div id="r-pay-list">${SPA ? '' : resultsList(payList, pctx)}</div>` : '<div id="r-pay-list"></div>'}
+  <div id="r-card-list">${SPA ? '<p class="hint">排行計算中…</p>' : resultsList(cardList.slice(0, TOP_N), rctx) + rest}</div>
+  <section id="r-pay"${payList.length ? '' : ' hidden'}><h2>支付工具本身的回饋</h2><p class="muted">行動支付的回饋通常可以和信用卡回饋疊加，但部分卡片綁定行動支付後回饋會變動，請看各卡的付款方式說明。</p><div id="r-pay-list">${SPA ? '' : resultsList(payList, pctx)}</div></section>
   ${soon.length ? `<h2>已公告、尚未生效</h2><ul class="plain">${soon.slice(0, 8).map((e) => `<li><strong>${esc(e.owner.issuer ? e.owner.issuer + ' ' : '')}${esc(e.owner.name)}</strong>：${esc(e.reward.title)}（${esc(fmtRate(e.reward.rate))}）${validityBadge(e.reward, TODAY)}</li>`).join('')}</ul>` : ''}
   ${m ? merchantBlock(m) : ''}
 </section>`;
@@ -219,7 +223,7 @@ function collectDeadlines() {
   <h1>消費前先查：刷哪張、怎麼付最省</h1>
   <p class="lead">選通路、填金額，比較各信用卡與行動支付的估算回饋、上限、條件與到期日。每筆資料都附官方來源與查核日，過期自動標示。</p>
   ${finderBox(ctx, null)}
-  <div id="results" aria-live="polite"><p class="hint">先選一個通路，結果會顯示在這裡。也可以直接點下方的常用通路。</p></div>
+  <div id="results"><p class="hint js-only">先選一個通路，結果會顯示在這裡。也可以直接點下方的常用通路。</p><noscript><p class="hint">查詢器需要 JavaScript 才能使用。請從下方的「常用通路」或「看全部通路」進入，各通路頁都有信用卡回饋排行。</p></noscript></div>
 </section>
 <section>
   <h2>常用通路</h2>
@@ -262,6 +266,7 @@ function collectDeadlines() {
 <h1>依通路查最省付款方式</h1>
 <p class="lead">共 ${channelsDoc.channels.length} 個通路。點進去可以看該通路的信用卡回饋排行、支付工具回饋與會員疊加攻略。</p>
 <input id="chan-filter" class="filter" type="search" placeholder="篩選通路名稱" aria-label="篩選通路名稱">
+<p id="filter-status" class="filter-status" role="status"></p>
 ${channelsDoc.categories.map((cat) => {
     const list = channelsDoc.channels.filter((c) => c.category === cat.id);
     return `<section class="cat" data-filter-group><h2><a href="${ctx.href(`channels/${cat.id}/`)}">${esc(cat.name)}</a></h2>
@@ -273,13 +278,16 @@ ${channelsDoc.categories.map((cat) => {
   for (const target of index.values()) {
     const c = mk(`channels/${target.id}/`);
     const catName = target.isCategory ? null : channelName(target.category);
-    const top = rank(cards, target, { today: TODAY, amount: REF_AMOUNT })[0];
+    const cardList = rank(cards, target, { today: TODAY, amount: REF_AMOUNT });
+    const top = cardList[0];
+    const answer = answerLine(cardList, { amount: REF_AMOUNT, kind: 'card' });
     const desc = `${target.name}刷哪張卡、用什麼支付最省？比較各信用卡的回饋率、上限、條件與到期日${top ? `，目前估算最高為 ${top.owner.issuer} ${top.owner.name} ${fmtRate(top.reward.rate)}` : ''}。資料附官方來源。`;
     const body = `${crumbs(c, [['', '首頁'], ['channels/', '通路'], ...(catName ? [[`channels/${target.category}/`, catName]] : []), [null, target.name]])}
 <h1>${esc(target.name)}：刷哪張、怎麼付最省</h1>
 ${target.aliases?.length ? `<p class="muted">也稱：${target.aliases.map(esc).join('、')}</p>` : ''}
+<p class="answer" id="r-answer"${answer ? '' : ' hidden'}>${answer}</p>
 ${finderBox(c, target)}
-${channelResults(c, target)}
+${channelResults(c, target, cardList)}
 ${target.isCategory ? `<section><h2>這個類別的通路</h2><ul class="grid chips-grid">${channelsDoc.channels.filter((x) => x.category === target.id).map((x) => `<li><a class="tile" href="${c.href(`channels/${x.id}/`)}"><span>${esc(x.name)}</span></a></li>`).join('')}</ul></section>` : ''}`;
     page(`channels/${target.id}/`, { title: `${target.name}刷哪張卡最省`, description: desc, body });
   }
@@ -293,6 +301,7 @@ ${target.isCategory ? `<section><h2>這個類別的通路</h2><ul class="grid ch
 <h1>信用卡與簽帳卡資料庫</h1>
 <p class="lead">收錄 ${cards.length} 張現行卡片。勾選「我有這張」後，查詢器可以只比較你手上的卡（紀錄只存在你的瀏覽器）。</p>
 <input id="card-filter" class="filter" type="search" placeholder="篩選銀行或卡名" aria-label="篩選銀行或卡名">
+<p id="filter-status" class="filter-status" role="status"></p>
 ${issuers.map((iss) => `<section data-filter-group><h2>${esc(iss)}</h2><ul class="card-list">${cards.filter((c) => c.issuer === iss).map((c) => {
     const best = [...c.rewards].filter((r) => isLive(r, TODAY) && r.audience !== 'new').sort((a, b) => b.rate - a.rate)[0];
     return `<li class="card" data-filter-item="${esc((c.issuer + ' ' + c.name).toLowerCase())}">
@@ -339,16 +348,19 @@ ${c.notes?.length ? `<h2>注意事項</h2><ul class="plain">${c.notes.map((n) =>
   <div class="field"><label for="a-balance">預計存入金額（元）</label><input id="a-balance" type="number" inputmode="numeric" min="0" step="1000" value="100000"></div>
   <label><input id="a-new" type="checkbox" checked> 包含新戶限定利率</label>
 </form>
-<p class="muted" id="acct-note">依存入 ${fmtMoney(100000)} 放一年估算稅前利息。</p>
-<p class="muted small">估算方式：假設今天存入並放滿一年，逐月計算。每個利率只在自己的有效期間內計入，到期後改用已收錄的下一期利率或牌告利率；標示「限前 N 個月」的短期優惠只計入那幾個月。到期後如果沒有收錄後續利率，那段期間不計息，金額下方會註明從哪一天起未計入。假設任務條件都有達成；實際利息以銀行計算為準。</p>
+<p class="muted" id="acct-note" role="status">依存入 ${fmtMoney(100000)} 放一年估算稅前利息，假設各級距的條件都有達成。</p>
+<details class="more calc-how"><summary>估算方式與假設</summary>
+<p class="muted small">假設今天存入並放滿一年，逐月計算。每個利率只在自己的有效期間內計入，到期後改用已收錄的下一期利率或牌告利率；標示「限前 N 個月」的短期優惠只計入那幾個月。到期後如果沒有收錄後續利率，那段期間不計息，金額下方會註明從哪一天起未計入。假設任務條件都有達成；實際利息以銀行計算為準。</p>
+</details>
+<p class="js-only"><button type="button" class="btn-ghost" id="tiers-toggle">展開全部級距與條件</button></p>
 <div class="table-wrap"><table class="accounts" id="acct-table">
 <thead><tr><th scope="col">帳戶</th><th scope="col">最高年利率</th><th scope="col">估算一年利息</th><th scope="col">利率級距與條件</th></tr></thead>
 <tbody>${sorted.map((a) => `<tr data-account="${a.id}">
   <th scope="row"><strong>${esc(a.bank)}</strong><br>${esc(a.name)}<br><a href="${esc(a.officialUrl)}" target="_blank" rel="noopener nofollow">官方頁 ↗</a></th>
-  <td class="num" data-cell="rate">${esc(fmtRate(headlineRate(a, TODAY)))}</td>
+  <td class="num" data-cell="rate">${rateCell(headlineTier(a, TODAY))}</td>
   <td class="num" data-cell="interest">${interestCell(accountInterest(a, 100000, TODAY))}</td>
-  <td><ul class="tiers">${a.tiers.map((t) => `<li data-reward><b>${esc(fmtRate(t.rate))}</b>　${esc(tierRange(t))}${t.audience === 'new' ? ' <span class="chip warn">限新戶</span>' : ''}${t.audience === 'condition' ? ' <span class="chip">需達成條件</span>' : ''}${t.durationMonths ? ` <span class="chip warn">限前 ${t.durationMonths} 個月</span>` : ''} ${validityBadge(t, TODAY)}${t.condition ? `<br><span class="muted">${esc(t.condition)}</span>` : ''}${sourceLine(t)}</li>`).join('')}</ul>
-  ${perks(a)}</td>
+  <td><details class="more tiers-wrap"><summary>看 ${a.tiers.length} 個利率級距、條件與官方來源</summary><ul class="tiers">${a.tiers.map((t) => `<li data-reward><b>${esc(fmtRate(t.rate))}</b>　${esc(tierRange(t))}${t.audience === 'new' ? ' <span class="chip warn">限新戶</span>' : ''}${t.audience === 'condition' ? ' <span class="chip">需達成條件</span>' : ''}${t.durationMonths ? ` <span class="chip warn">限前 ${t.durationMonths} 個月</span>` : ''} ${validityBadge(t, TODAY)}${t.condition ? `<br><span class="muted">${esc(t.condition)}</span>` : ''}${sourceLine(t)}</li>`).join('')}</ul>
+  ${perks(a)}</details></td>
 </tr>`).join('')}</tbody></table></div>
 <h2>看利率之前先知道</h2>
 <ul class="plain">
@@ -357,10 +369,6 @@ ${c.notes?.length ? `<h2>注意事項</h2><ul class="plain">${c.notes.map((n) =>
   <li>存款保險對每一存款人在同一家要保機構有最高保額，細節見<a href="${ctx.href('invest/')}">理財頁</a>。</li>
 </ul>`;
   page('accounts/', { title: '數位帳戶與高利活存比較', description: `比較 ${accounts.length} 個數位帳戶的活存年利率、適用金額上限、新戶與任務條件、活動期限與跨行免手續費次數，附官方來源。`, body });
-}
-function tierRange(t) {
-  if (t.upTo == null) return t.from > 0 ? `${fmtMoney(t.from)} 以上` : '不限金額';
-  return t.from > 0 ? `${fmtMoney(t.from)}–${fmtMoney(t.upTo)}` : `${fmtMoney(t.upTo)} 以內`;
 }
 function perks(a) {
   const p = a.perks || {};

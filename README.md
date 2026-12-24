@@ -18,6 +18,7 @@ npm run build      # 產生 dist/
 npm run check      # 檢查 dist/ 的連結、必要標記、無外部資源與追蹤碼
 node scripts/serve.mjs dist 4173        # 本機預覽
 node tests/e2e.mjs http://localhost:4173 # 桌機與手機的實機驗收（需 Playwright）
+SPA=1 OUT_DIR=dist-spa node build.mjs && node tests/e2e-spa.mjs http://localhost:4174 # 單頁版（只用 #hash 路由）的實機驗收，需先用 serve.mjs 服務 dist-spa
 ```
 
 建置時可用的環境變數：`SITE_URL`（正式網址，用於 canonical 與 sitemap）、`BUILD_DATE`、`LINK_STYLE=explicit`（連結補上 `index.html`，供不支援目錄索引的代管環境）。
@@ -40,6 +41,13 @@ node tests/e2e.mjs http://localhost:4173 # 桌機與手機的實機驗收（需 
 | `build.mjs` | 靜態網站產生器 |
 | `scripts/` | 驗證、合併、檢查、讀取官方動態頁面的工具 |
 | `tests/` | 單元測試與實機驗收 |
+
+## 版面與無障礙的慣例
+
+- **沒有 JavaScript 也能用**：`<head>` 的行內指令會替 `<html>` 加上 `js`。樣式只在有 `js` 時才收合手機選單；查詢器、篩選框、「我有這張」等只靠指令運作的元件，在沒有 `js` 時不顯示（`.js-only` 同理）。各通路頁的排行前 12 名、帳戶利息估算都是建置時就寫進 HTML。
+- **收合不刪除**：結果卡與帳戶列預設只顯示回饋率／利率、估算金額、上限或適用金額、到期日與提醒標籤；條件、排除項目、官方來源與查核日收在 `<details>` 裡，列印時自動展開。
+- **播報只講重點**：整份排行不放進 live region。查詢器用 `#r-status`（`role="status"`）播報一句摘要；通路搜尋是 combobox＋listbox，焦點留在輸入框。
+- **單頁版的 hash 就是路由**：頁內連結（跳到主要內容、看排行）由 `app.js` 接手捲動與移動焦點，不改 hash。
 
 ## 更新資料
 

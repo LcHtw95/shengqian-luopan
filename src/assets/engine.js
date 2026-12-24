@@ -105,7 +105,7 @@ const CONF = { high: 0, medium: 1, low: 2 };
 /**
  * 依通路與金額排出各卡（或各支付工具）的最佳回饋。
  * opts：{ today, amount, includeNew, owned(Set|null), includeUpcoming }
- * 回傳陣列：{ owner, reward, level, est, status, alternatives[] }，由高到低。
+ * 回傳陣列：{ owner, reward, level, matchedId, est, status, alternatives[] }，由高到低。
  */
 export function rank(owners, target, opts) {
   const { today, amount = 1000, includeNew = false, owned = null, noCondition = false } = opts;
@@ -120,7 +120,8 @@ export function rank(owners, target, opts) {
       if (!includeNew && reward.audience === 'new') continue;
       if (noCondition && reward.audience === 'condition') continue;
       const est = estimate(reward, amount);
-      cands.push({ owner, reward, level, est, status: validity(reward, today) });
+      // matchedId：實際命中的通路或類別 id（顯示「指名此通路／某類別適用／一般消費回饋」用，不能只看回退鏈的位置）
+      cands.push({ owner, reward, level, matchedId: target.chain[level], est, status: validity(reward, today) });
     }
     if (!cands.length) continue;
     cands.sort(compare);
@@ -212,15 +213,20 @@ function annualByTiers(tiers, balance) {
   return interest;
 }
 
-/** 帳戶的最高現行年利率（供排序）。 */
-export function headlineRate(account, today, { includeNew = true } = {}) {
-  let best = 0;
+/** 帳戶現行利率最高的那一個級距（同利率取排在前面的）；沒有現行級距時回傳 null。 */
+export function headlineTier(account, today, { includeNew = true } = {}) {
+  let best = null;
   for (const t of account.tiers || []) {
     if (!isLive(t, today)) continue;
     if (!includeNew && t.audience === 'new') continue;
-    if (t.rate > best) best = t.rate;
+    if (!best || t.rate > best.rate) best = t;
   }
   return best;
+}
+
+/** 帳戶的最高現行年利率（供排序）。 */
+export function headlineRate(account, today, opts = {}) {
+  return headlineTier(account, today, opts)?.rate ?? 0;
 }
 
 export function fmtMoney(n) {
