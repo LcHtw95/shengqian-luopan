@@ -22,7 +22,12 @@ export function nextData(html) {
   try { return JSON.parse(m[1]); } catch { return null; }
 }
 const props = (html) => nextData(html)?.props?.pageProps || null;
-const mediaUrl = (node) => { const u = node?.data?.attributes?.url; return typeof u === 'string' && abs(u, EDM_URL) && onHost(u, HOST) ? u : null; };
+/** 內嵌資料裡的檔案網址。回傳的是正規化後的網址（和其他轉接器一樣經過 abs），不把資料裡的原始字串原樣往下傳。 */
+const mediaUrl = (node) => {
+  const raw = node?.data?.attributes?.url;
+  const u = typeof raw === 'string' && raw.trim() ? abs(raw, EDM_URL) : null;
+  return u && onHost(u, HOST) ? u : null;
+};
 
 /** 檔期頁（edm）：一項。 */
 export function parseEdm(html) {

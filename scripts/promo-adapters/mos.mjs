@@ -3,8 +3,10 @@
 // - 只從 index.aspx 進入，不讀根網址（根網址回的是防護的驗證頁）。
 // - 兩層：首頁找出「最新活動」總覽頁的連結（每次從首頁取，不寫死編號）→ 總覽頁上每個連到內頁的橫幅各列成一項。
 // - 每一項的 assets 不得是空的：同一個內頁編號換了圖，要靠圖檔網址發現。總覽頁上看不到圖的項目，多讀那個內頁一次。
+//   要多讀的超過上限、或讀了內頁還是找不到圖：不把那一項默默拿掉（摩斯不在清單上就算下架，拿掉等於誤下架），
+//   而是整個品牌今天記成「頁面結構變了」（StructureError），不產生 gone、不算對照成功，看門狗當天會報。
 // - 清單上沒有日期，期間只印在海報上。
-import { abs, countSections, decode, getList, onHost, textOf, uniq } from './_util.mjs';
+import { StructureError, abs, countSections, decode, getList, onHost, textOf, uniq } from './_util.mjs';
 
 export const id = 'mos';
 const HOST = 'www.mos.com.tw';
@@ -63,16 +65,19 @@ export async function list(request, { today } = {}) {
   if (!overviewUrl) return { items: [], sections: { overview: 0 }, notices: [] };
   const overview = await getList(request, overviewUrl);
   const items = parseOverview(overview.text(), overview.finalUrl || overviewUrl);
-  let extra = 0;
-  for (const it of items) {
-    if (it.assets.length || extra >= MAX_EXTRA) continue;
-    extra++;
+  const keysOf = (list) => list.map((it) => it.key).join('、');
+  const bare = items.filter((it) => !it.assets.length);
+  // 太多項目在總覽頁上看不到圖：多半是總覽頁改版了（例如圖改成延遲載入）。不再多發請求，直接回報結構變了
+  if (bare.length > MAX_EXTRA) throw new StructureError(`摩斯的總覽頁有 ${bare.length} 項看不到活動圖（${keysOf(bare)}），超過可以多讀內頁的上限 ${MAX_EXTRA} 項`);
+  for (const it of bare) {
     const res = await getList(request, it.url);
     it.assets = detailAssets(res.text(), res.finalUrl || it.url);
     if (!it.title && it.assets[0]) it.title = nameOf(it.assets[0]);
   }
-  // 還是沒有圖的項目不回報（沒有辦法發現它換了內容）；標題一定要有
-  const kept = items.filter((it) => it.assets.length).map((it) => ({ ...it, title: it.title || it.key }));
+  const still = items.filter((it) => !it.assets.length);
+  if (still.length) throw new StructureError(`摩斯有 ${still.length} 項在總覽頁與內頁都找不到活動圖（${keysOf(still)}）`);
+  // 標題一定要有
+  const kept = items.map((it) => ({ ...it, title: it.title || it.key }));
   return { items: kept, sections: countSections(kept, ['overview']), notices: [] };
 }
 

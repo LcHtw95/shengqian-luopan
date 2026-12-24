@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   NOTICE_WORDS, WHY_EXPIRED, WHY_GAVE_UP, createRequester, curlArgs, fingerprint, imagesLeft, loadLedger, pageText, parseRobots,
-  readMatches, robotsAllows, runApply, runFetch, runProbe, squash, tilePlan, todayStatus,
+  netContext, readMatches, robotsAllows, runApply, runFetch, runProbe, safeHref, squash, tilePlan, todayStatus,
 } from '../scripts/promo-probe.mjs';
 import { emptyPromoState, promoAttestHash, validatePromoState } from '../scripts/promo-config.mjs';
 import * as starbucks from '../scripts/promo-adapters/starbucks.mjs';
@@ -768,7 +768,7 @@ test('P48 筆數檢查：比上次少一半以上 → shrunk，不產生 gone，
   // 上次 21 項、這次 9 項，而且有紀錄的 n5542 不在清單上
   const shrunk = await run(sbList(...nine()));
   assert.deepEqual([shrunk.b.status, shrunk.b.listed, shrunk.b.diff.gone, shrunk.b.diff.missing], ['shrunk', 9, [], []]);
-  assert.deepEqual([shrunk.after.status, shrunk.after.reconciledAt, shrunk.after.failStreak, shrunk.after.recent, shrunk.after.listed], ['shrunk', '2026-12-23', 1, '11110', 9]);
+  assert.deepEqual([shrunk.after.status, shrunk.after.reconciledAt, shrunk.after.failStreak, shrunk.after.recent, shrunk.after.listed], ['shrunk', '2026-12-23', 1, '11110', 21], '清單不正常的日子不更新 listed：下一次比的仍然是上一次正常時的筆數');
   assert.equal(docOf(shrunk.dir, 'starbucks')[0].withdrawnAt, null);
   assert.deepEqual(stateOf(shrunk.dir).seen.starbucks ?? {}, {}, '清單不可信的日子不記任何指紋');
   // 上次就是 9 項：筆數正常，n5542 不在清單上 → gone（星巴克的清單保證列出全部）
@@ -1075,4 +1075,325 @@ test('P51 手冊與設定：流程文件存在、指示全文附在手冊裡、�
     const src = readFileSync(join(root, 'scripts/promo-adapters', `${id}.mjs`), 'utf8');
     assert.ok(!/node:(http|https|net|child_process)|\bfetch\(/.test(src), `${id} 不自己連線`);
   }
+});
+
+// =====================================================================================
+// 查核發現的回歸測試
+// =====================================================================================
+
+test('P47 網址解析落差：帶反斜線、空白、帳號密碼的網址不發請求；交給執行器的一律是正規化後的網址；curl 不展開 [] 與 {}', async () => {
+  const HOST = 'www.starbucks.com.tw';
+  const { rq, a } = requester('starbucks', { [sbUrl(1)]: reply(302, '', { location: `https://${HOST}\\@other.invalid/x` }) });
+  // 判斷主機的解析器把反斜線當成斜線（主機是白名單主機），curl 卻會去連 @ 後面那個主機：這種字串一律不收
+  const denied = [`https://${HOST}\\@other.invalid/x`, `https://${HOST}\\.other.invalid/x`, `https:\\\\${HOST}/x`, `https://:pw@${HOST}/x`, `https://user:pw@${HOST}/x`,
+    ` https://${HOST}/x`, `https://${HOST}/a\tb`, `https://${HOST}/a b`, `https://${HOST}/a\nb`, `https://${HOST}/a\u0000b`];
+  for (const url of denied) {
+    assert.equal((await rq.request(url)).fail, 'host-denied', JSON.stringify(url));
+    assert.equal(safeHref(url, [HOST]), null, JSON.stringify(url));
+  }
+  assert.equal(a.calls.length, 0, '一個請求都沒有發出去');
+  assert.equal(rq.failure(), null);
+  // 通過檢查的：執行器收到的是做判斷的那個解析器正規化後的字串，不是原始字串
+  const res = await rq.request('https://WWW.STARBUCKS.COM.TW:443/stores/allevent.jspx');
+  assert.deepEqual([res.status, res.finalUrl, a.calls.at(-1).url], [200, SB_LIST, SB_LIST]);
+  // 轉址的 Location 帶反斜線：照解析器的解讀留在白名單主機上，送出去的字串裡沒有反斜線
+  const hop = await rq.request(sbUrl(1));
+  assert.equal(a.calls.at(-1).url, `https://${HOST}/@other.invalid/x`);
+  assert.equal(hop.finalUrl, `https://${HOST}/@other.invalid/x`);
+  for (const c of a.calls) {
+    assert.ok(!/[\\\s]/.test(c.url) && new URL(c.url).hostname === HOST && new URL(c.url).href === c.url, c.url);
+    assert.ok(!c.url.slice('https://'.length).split('/')[0].includes('@'), '主機那一段沒有 @');
+  }
+  assert.equal(safeHref(`https://${HOST}/x[1-3].jpg?q={a,b}`, new Set([HOST])), `https://${HOST}/x[1-3].jpg?q={a,b}`);
+  assert.equal(safeHref(`https://${HOST}.other.invalid/x`, [HOST]), null);
+  assert.equal(safeHref(null, [HOST]), null);
+  const args = curlArgs({ url: SB_LIST, userAgent: CFG.userAgent, cookieFile: '/tmp/c', maxBytes: 1, headFile: '/tmp/h', bodyFile: '/tmp/b' });
+  assert.ok(args.includes('--globoff'), '網址裡的 [] 與 {} 不讓 curl 展開成多個請求');
+  assert.deepEqual(args.slice(-2), ['--', SB_LIST]);
+});
+
+test('P47 內嵌資料與紀錄裡的網址：全聯回報的是正規化後的網址；不合格的網址進不了 list.json，也不會被 --fetch 交給執行器', async () => {
+  const EDM = 'https://www.pxmart.com.tw/campaign/life-will/edm';
+  const evil = 'https://www.pxmart.com.tw\\@other.invalid/dm.pdf';
+  const withFile = (url) => raw('pxmart/life-will-edm.html').replace(/(<script id="__NEXT_DATA__"[^>]*>)([\s\S]*?)(<\/script>)/, (m, open, json, close) => {
+    const d = JSON.parse(json);
+    d.props.pageProps.model.attributes.file = { data: { attributes: { url } } };
+    return open + JSON.stringify(d) + close;
+  });
+  const normal = 'https://www.pxmart.com.tw/@other.invalid/dm.pdf';
+  assert.deepEqual(pxmart.parseEdm(withFile(evil))[0].assets, [normal], '和其他轉接器一樣經過正規化，不把資料裡的原始字串原樣回報');
+  assert.deepEqual(pxmart.detailAssets(withFile(evil), EDM), [normal]);
+  assert.deepEqual(pxmart.parseEdm(withFile('https://other.invalid/dm.pdf'))[0].assets, []);
+  assert.deepEqual(pxmart.parseEdm(withFile(''))[0].assets, [], '空字串不會變成檔期頁自己的網址');
+  const safe = (calls) => { for (const c of calls) assert.ok(!/[\\\s]/.test(c.url) && !new URL(c.url).hostname.endsWith('.invalid') && new URL(c.url).href === c.url, c.url); };
+
+  // 全聯：走過 --out 與 --fetch，執行器收到的每一個網址都合格
+  const dir = makeRoot();
+  const d = await probeDay(dir, { only: ['pxmart'], extra: { [EDM]: html(withFile(evil)) } });
+  assert.equal(d.probe.brands.pxmart.status, 'ok');
+  const edm = readJson(join(d.out, 'pxmart/list.json')).items.find((it) => it.section === 'edm');
+  assert.deepEqual(edm.assets, [normal]);
+  await d.fetch('pxmart', [edm.key]);
+  safe(d.a.calls);
+
+  // 就算轉接器把原始字串交出來（用注入的轉接器模擬）：圖檔網址不合格的不收；項目自己的網址不合格，整個品牌當成結構變了
+  const rawAsset = async (bad) => ({ ...starbucks, list: async (request, ctx) => {
+    const r = await starbucks.list(request, ctx);
+    r.items[0] = { ...r.items[0], ...bad };
+    return r;
+  } });
+  const out2 = tmp('luopan-promo-out-');
+  const a2 = archive();
+  const sbEvil = 'https://www.starbucks.com.tw\\@other.invalid/a.jpg';
+  const p2 = await runProbe({ root: makeRoot(), env: envOf(), outDir: out2, only: ['starbucks'], deps: { ...depsOf(a2), loadAdapter: () => rawAsset({ assets: [sbEvil, 'https://www.starbucks.com.tw/a.jpg', 'https://www.starbucks.com.tw/a.jpg'] }) } });
+  assert.equal(p2.brands.starbucks.status, 'ok');
+  assert.deepEqual(readJson(join(out2, 'starbucks/list.json')).items[0].assets, ['https://www.starbucks.com.tw/a.jpg']);
+  const p3 = await runProbe({ root: makeRoot(), env: envOf(), outDir: tmp('luopan-promo-out-'), only: ['starbucks'], deps: { ...depsOf(archive()), loadAdapter: () => rawAsset({ url: 'https://www.starbucks.com.tw\\@other.invalid/show.jspx?n=1' }) } });
+  assert.deepEqual([p3.brands.starbucks.status, /白名單/.test(p3.brands.starbucks.note)], ['structure', true]);
+
+  // 品牌檔裡代理寫的 source.url、source.image 帶反斜線：--fetch 不會把它交給執行器
+  const dir4 = makeRoot();
+  const d4 = await probeDay(dir4, { only: ['mos'], extra: MOS_EXTRA });
+  setDoc(dir4, 'mos', [
+    mosRec({ source: { image: 'https://www.mos.com.tw\\@other.invalid/a.jpg' } }),
+    rec('mos-20261201-idx9', 'idx9', { source: { url: 'https://www.mos.com.tw\\@other.invalid/news/news.aspx?id=9', method: 'image', image: 'https://www.mos.com.tw\\@other.invalid/b.jpg' } }),
+  ]);
+  const before = d4.a.calls.length;
+  const r4 = await d4.fetch('mos', ['id1091', 'idx9']);
+  safe(d4.a.calls);
+  assert.deepEqual(d4.a.calls.slice(before).map((c) => c.url), ['https://www.mos.com.tw/news/news.aspx?id=1091', POSTER]);
+  assert.deepEqual([r4.items.mos.idx9.status, r4.items.mos.idx9.url], ['failed', null], '清單上沒有、紀錄的網址又不合格：不發請求');
+  assert.ok(r4.items.mos.id1091.files.every((f) => !f.url.includes('other.invalid')));
+});
+
+test('P48 清單縮水：同一天補跑仍然是 shrunk、沒有 gone；持續到另一個日曆天才接受新的筆數；中間不正常的日子不動基準', async () => {
+  const Y = '2026-12-23';
+  const live = rec('starbucks-20261202-n5542', 'n5542', { firstSeenAt: '2026-12-20', source: { verifiedAt: '2026-12-20' } });
+  const start = (over = {}) => makeRoot({ docs: { starbucks: [live] }, state: { ...emptyPromoState(), brands: { starbucks: brandState({ checkedAt: Y, reconciledAt: Y, recent: '1111', listed: 21, ...over }) } } });
+  const extra = { [SB_LIST]: sbList(...nine()) }; // 9 項，而且有紀錄的 n5542 不在上面
+  const brand = (dir) => stateOf(dir).brands.starbucks;
+  const pick = (b) => [b.status, b.reconciledAt, b.failStreak, b.recent, b.listed];
+  const dir = start();
+  // 上午：21 → 9
+  const am = await probeDay(dir, { extra });
+  assert.deepEqual([am.probe.brands.starbucks.status, am.probe.brands.starbucks.diff.gone], ['shrunk', []]);
+  am.apply();
+  assert.deepEqual(pick(brand(dir)), ['shrunk', Y, 1, '11110', 21]);
+  // 同一天補跑（新的暫存資料夾、新的快照，主線已經是上午合併後的狀態）：基準還是 21，照樣擋下
+  const pm = await probeDay(dir, { extra });
+  assert.deepEqual([pm.probe.brands.starbucks.status, pm.probe.brands.starbucks.diff.gone, pm.probe.brands.starbucks.diff.missing], ['shrunk', [], []]);
+  pm.apply();
+  assert.deepEqual(pick(brand(dir)), ['shrunk', Y, 1, '11110', 21], '同一天第二次不重複算：failStreak 還是 1、recent 還是同一格');
+  assert.equal(docOf(dir, 'starbucks')[0].withdrawnAt, null);
+  // 隔天還是 9 項：前一天已經因為這件事停過、看門狗報過，今天起以新的筆數為準，這時才產生 gone
+  const next = '2026-12-25';
+  const d2 = await probeDay(dir, { today: next, extra });
+  assert.deepEqual([d2.probe.brands.starbucks.status, d2.probe.brands.starbucks.diff.gone], ['ok', ['n5542']]);
+  assert.match(d2.probe.brands.starbucks.note, /從 21 項變成 9 項；2026-12-24 已經因為這件事停過一天/);
+  setDoc(dir, 'starbucks', [{ ...live, withdrawnAt: next }]);
+  d2.apply();
+  assert.deepEqual(pick(brand(dir)), ['ok', next, 0, '111101', 9]);
+
+  // 前一次記的不是 shrunk（例如縮水隔天官網回 503）：不放行，重新算一天
+  const dir2 = start({ checkedAt: TODAY, status: 'http-5xx', failStreak: 2, recent: '111100' });
+  const d3 = await probeDay(dir2, { today: next, extra });
+  assert.deepEqual([d3.probe.brands.starbucks.status, d3.probe.brands.starbucks.diff.gone], ['shrunk', []]);
+  d3.apply();
+  assert.deepEqual(pick(brand(dir2)), ['shrunk', Y, 3, '1111000', 21]);
+
+  // 解析出 0 項（structure）的日子也不把基準寫成 0：隔天少一半仍然擋得住
+  const dir3 = start();
+  const zero = await probeDay(dir3, { extra: { [SB_LIST]: sbList([], []) } });
+  assert.deepEqual([zero.probe.brands.starbucks.status, zero.probe.brands.starbucks.listed], ['structure', 0]);
+  zero.apply();
+  assert.deepEqual(pick(brand(dir3)), ['structure', Y, 1, '11110', 21]);
+  const d4 = await probeDay(dir3, { today: next, extra });
+  assert.deepEqual([d4.probe.brands.starbucks.status, d4.probe.brands.starbucks.diff.gone], ['shrunk', []]);
+});
+
+test('P48 failStreak 與 recent 算的是天：同一天的補跑（新的快照）不重複加；今天任何一次對照成功，那一格就是 1', async () => {
+  const Y = '2026-12-23';
+  const LOUISA = 'https://www.louisacoffee.co/news';
+  const down = { [LOUISA]: reply(503, 'busy') };
+  const start = () => makeRoot({ state: { ...emptyPromoState(), brands: { louisa: brandState({ checkedAt: Y, reconciledAt: Y, recent: '1111111', listed: 5 }) } } });
+  const brand = (dir) => stateOf(dir).brands.louisa;
+  const pick = (b) => [b.status, b.reconciledAt, b.failStreak, b.recent];
+  const day = async (dir, today, extra) => { const d = await probeDay(dir, { today, only: ['louisa'], extra }); d.apply(); return d; };
+
+  // 上午與補跑都回 503：是「一天」失敗，不是兩次
+  const dir = start();
+  await day(dir, TODAY, down);
+  assert.deepEqual(pick(brand(dir)), ['http-5xx', Y, 1, '1111110']);
+  await day(dir, TODAY, down);
+  assert.deepEqual(pick(brand(dir)), ['http-5xx', Y, 1, '1111110']);
+  assert.equal(stateOf(dir).run.runs, 2);
+  // 隔天再失敗才是連續 2 天
+  await day(dir, '2026-12-25', down);
+  assert.deepEqual(pick(brand(dir)), ['http-5xx', Y, 2, '1111100']);
+
+  // 上午失敗、補跑成功：failStreak 歸零，今天那一格改寫成 1（不是 01 兩格）
+  const dir2 = start();
+  await day(dir2, TODAY, down);
+  await day(dir2, TODAY, {});
+  assert.deepEqual(pick(brand(dir2)), ['ok', TODAY, 0, '1111111']);
+  // 連續七天都是「上午失敗、補跑成功」：recent 仍然全是 1，看門狗不會建議把它改成 off
+  let date = TODAY;
+  for (let i = 0; i < 7; i++) {
+    date = new Date(Date.parse(`${date}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+    await day(dir2, date, down);
+    assert.equal(brand(dir2).recent, '1111110');
+    await day(dir2, date, {});
+  }
+  assert.deepEqual(pick(brand(dir2)), ['ok', date, 0, '1111111']);
+
+  // 上午成功、補跑失敗：今天已經對照過，那一格仍是 1；狀態記最後一次，failStreak 是 1
+  const dir3 = start();
+  await day(dir3, TODAY, {});
+  assert.deepEqual(pick(brand(dir3)), ['ok', TODAY, 0, '1111111']);
+  await day(dir3, TODAY, down);
+  assert.deepEqual(pick(brand(dir3)), ['http-5xx', TODAY, 1, '1111111']);
+  assert.deepEqual(validatePromoState(stateOf(dir3)), []);
+});
+
+test('P46 摩斯：有項目找不到活動圖就當成結構變了，不默默拿掉（不產生 gone、基準不變）；少數幾項看不到圖時多讀內頁補上', async () => {
+  const Y = '2026-12-23';
+  const OV = 'https://www.mos.com.tw/news/news.aspx?id=1034';
+  const items = all.lists.mos;
+  assert.equal(items.length, 10);
+  // 把指定內頁編號的橫幅改成延遲載入（<img data-src>）：總覽頁上就看不到那幾項的圖
+  const lazy = (ids) => html(raw('mos/news-1034.html').replace(/<a\s+[^>]*href="[^"]*news\.aspx\?id=(\d+)"[^>]*>[\s\S]*?<\/a>/gi,
+    (m, n) => (!ids || ids.includes(n) ? m.replace(/<img([^>]*?)\ssrc=/gi, '<img$1 data-src=') : m)));
+  const inner = (key) => html(`<html><body><div class="wrap"><p><img src="/Upload/images/202612/${key}.jpg" alt=""></p></div><footer></footer></body></html>`);
+  const start = () => makeRoot({
+    docs: { mos: items.map((it) => rec(`mos-20261201-${it.key}`, it.key, { firstSeenAt: Y, source: { url: it.url, method: 'image', image: it.assets[0], verifiedAt: Y } })) },
+    state: { ...emptyPromoState(), brands: { mos: brandState({ checkedAt: Y, reconciledAt: Y, recent: '1', listed: items.length }) },
+      seen: { mos: Object.fromEntries(items.map((it) => [it.key, { fp: it.fp, dh: null, first: Y, last: Y, cls: 'promo' }])) } },
+  });
+  const mosCalls = (d) => d.a.calls.map((c) => c.url).filter((u) => u.includes('mos.com.tw'));
+
+  // 整個總覽頁都改成延遲載入，每個內頁都正常、也有圖：原本會變成「6 項正常、4 項 gone」
+  const dir = start();
+  const all10 = await probeDay(dir, { only: ['mos'], extra: { [OV]: lazy(null), ...Object.fromEntries(items.map((it) => [it.url, inner(it.key)])) } });
+  const b = all10.probe.brands.mos;
+  assert.deepEqual([b.status, b.diff.gone, b.diff.changed, b.todo], ['structure', [], [], []]);
+  assert.match(b.note, /總覽頁有 10 項看不到活動圖.*超過可以多讀內頁的上限 6 項/);
+  assert.deepEqual(mosCalls(all10), ['https://www.mos.com.tw/robots.txt', 'https://www.mos.com.tw/index.aspx', OV], '已經知道超過上限，就不再多讀內頁');
+  all10.apply();
+  const after = stateOf(dir).brands.mos;
+  assert.deepEqual([after.status, after.reconciledAt, after.listed, after.failStreak], ['structure', Y, 10, 1]);
+  assert.ok(docOf(dir, 'mos').every((r) => r.withdrawnAt === null));
+
+  // 只有兩項看不到圖：各多讀一次內頁補上，清單照常是 10 項
+  const two = await probeDay(start(), { only: ['mos'], extra: { [OV]: lazy(['1094', '1069']) } });
+  assert.deepEqual([two.probe.brands.mos.status, two.probe.brands.mos.listed, two.probe.brands.mos.diff.gone], ['ok', 10, []]);
+  assert.deepEqual(mosCalls(two).slice(3), ['https://www.mos.com.tw/news/news.aspx?id=1094', 'https://www.mos.com.tw/news/news.aspx?id=1069']);
+  const list2 = readJson(join(two.out, 'mos/list.json')).items;
+  assert.ok(list2.every((it) => it.assets.length > 0));
+  assert.deepEqual(two.probe.brands.mos.diff.changed.sort(), ['id1069', 'id1094'], '圖檔網址換了，照規則報 changed');
+
+  // 其中一項連內頁也找不到圖：不拿掉那一項，整個品牌今天記成 structure
+  const noImg = html('<html><body><div class="wrap"><p>這一頁只有文字，沒有活動圖（測試樣本）。</p></div><footer></footer></body></html>');
+  const one = await probeDay(start(), { only: ['mos'], extra: { [OV]: lazy(['1094', '1069']), 'https://www.mos.com.tw/news/news.aspx?id=1069': noImg } });
+  assert.deepEqual([one.probe.brands.mos.status, one.probe.brands.mos.diff.gone], ['structure', []]);
+  assert.match(one.probe.brands.mos.note, /有 1 項在總覽頁與內頁都找不到活動圖（id1069）/);
+  await assert.rejects(mos.list(async (url) => ({ status: 200, finalUrl: url, text: () => (url === OV ? lazy(null).body.toString() : raw('mos/index.html')) }), { today: TODAY }), { name: 'StructureError' });
+});
+
+test('P48 圖片來源要有今天取回並切出段的圖：只寫讀圖表不算數，第一次收錄與隔日複核都一樣；圖片額度用完也不算', async () => {
+  const id = 'mos-20261201-id1091-hotdog';
+  const dir = makeRoot();
+  // 第一次收錄：兩份讀圖表都和紀錄一致，但整次執行沒有 --fetch
+  const d = await probeDay(dir, { only: ['mos'], extra: MOS_EXTRA });
+  const kdir = join(d.out, 'mos/id1091');
+  setDoc(dir, 'mos', [mosRec()]);
+  writeJson(join(kdir, 'read-a.json'), readTable(TODAY));
+  writeJson(join(kdir, 'read-b.json'), readTable(TODAY));
+  assert.ok(!existsSync(join(d.out, 'fetch.json')));
+  const r1 = d.apply();
+  assert.deepEqual(codes(r1), [`no-content:${id}`]);
+  assert.match(r1.problems[0].text, /還沒執行 --fetch/);
+  assert.equal(stateOf(dir).attest[id], undefined, '沒有憑據，護欄會擋下這筆');
+  // 取回了別的圖、紀錄指的那一張（source.image）沒有取回：一樣不算
+  await d.fetch('mos', ['id1091']);
+  writeJson(join(kdir, 'read-a.json'), readTable(TODAY));
+  writeJson(join(kdir, 'read-b.json'), readTable(TODAY));
+  setDoc(dir, 'mos', [mosRec({ source: { image: 'https://www.mos.com.tw/Upload/images/202612/another.jpg' } })]);
+  assert.deepEqual(codes(d.apply()), [`no-content:${id}`]);
+  setDoc(dir, 'mos', [mosRec()]);
+  assert.deepEqual(codes(d.apply()), []);
+  assert.equal(stateOf(dir).attest[id].reads, 1);
+
+  // 隔日複核：只寫 read-c、今天沒有 --fetch → 不加 reads、不改查核日
+  const next = '2026-12-25';
+  const d2 = await probeDay(dir, { today: next, only: ['mos'], extra: MOS_EXTRA });
+  assert.deepEqual(d2.probe.brands.mos.confirm, ['id1091']);
+  writeJson(join(d2.out, 'mos/id1091/read-c.json'), readTable(next));
+  const r2 = d2.apply();
+  assert.deepEqual(codes(r2), [`no-content:${id}`]);
+  assert.match(r2.problems[0].text, /複核的讀圖表（read-c\.json）/);
+  assert.deepEqual([stateOf(dir).attest[id].reads, stateOf(dir).attest[id].at, docOf(dir, 'mos')[0].source.verifiedAt], [1, TODAY, TODAY]);
+  await d2.fetch('mos', ['id1091']);
+  writeJson(join(d2.out, 'mos/id1091/read-c.json'), readTable(next));
+  assert.deepEqual(codes(d2.apply()), []);
+  assert.deepEqual([stateOf(dir).attest[id].reads, docOf(dir, 'mos')[0].source.verifiedAt], [2, next]);
+
+  // 圖片額度用完：圖下載了但沒有切段，今天不能讀；--fetch 的說明照實寫，--apply 不發憑據
+  const used = { ...emptyPromoState(), run: { date: TODAY, runs: 1, requests: 10, images: 38, minutes: 5, brandsOk: 6, brandsFailed: 0, backlog: 0, pruned: 0 } };
+  const dir3 = makeRoot({ state: used });
+  const d3 = await probeDay(dir3, { only: ['mos'], extra: MOS_EXTRA, tools: fakeTools(4644 * 2) });
+  const f3 = (await d3.fetch('mos', ['id1091'])).items.mos.id1091;
+  assert.deepEqual([f3.status, f3.images, f3.dh], ['ok', 0, null]);
+  assert.match(f3.note, /圖片額度用完/);
+  setDoc(dir3, 'mos', [mosRec()]);
+  writeJson(join(d3.out, 'mos/id1091/read-a.json'), readTable(TODAY));
+  writeJson(join(d3.out, 'mos/id1091/read-b.json'), readTable(TODAY));
+  const r3 = d3.apply();
+  assert.deepEqual(codes(r3), [`no-content:${id}`]);
+  assert.match(r3.problems[0].text, /沒有切出任何一段：圖片額度用完/);
+  assert.equal(stateOf(dir3).attest[id], undefined);
+});
+
+test('P48 讀圖表的數字只認 numbers 欄：期間原文與標示裡的數字不算', () => {
+  const r = mosRec({ title: '套餐 12 元加購', summary: '加 12 元多 1 份，限 31 份。', validFrom: '2026-12-01', validUntil: '2026-12-31', period: { text: '2026/12/1–12/31' } });
+  const entry = (over) => ({ label: '加購 12 元', periodText: '2026/12/1–12/31', validFrom: '2026-12-01', validUntil: '2026-12-31', onDates: null, weekdays: null, numbers: [], ...over });
+  assert.equal(readMatches(entry({}), r), false, '價格剛好和日期的數字相同，也要寫在 numbers 裡才算');
+  assert.equal(readMatches(entry({ numbers: ['12', '1'] }), r), false);
+  assert.equal(readMatches(entry({ numbers: [12, 1, 31] }), r), true);
+  assert.equal(readMatches(entry({ numbers: ['12 元', '1 份', '限 31 份'] }), r), true);
+  assert.equal(readMatches(entry({ numbers: undefined }), r), false);
+});
+
+test('P47 指令列的連網動作不能換設定檔：--out 與 --fetch 不接受 --root，也不理會 PROMO_CONFIG', () => {
+  const net = netContext({ out: '/tmp/x' }, { PROMO_CONFIG: '/tmp/elsewhere/promos.config.json', PROMO_STATE: 'x', BUILD_DATE: TODAY });
+  assert.equal(net.root, root, '一律是這支程式所在的專案');
+  assert.deepEqual(net.env, { PROMO_STATE: 'x', BUILD_DATE: TODAY });
+  assert.throws(() => netContext({ out: '/tmp/x', root: '/tmp/elsewhere' }), /--root 只能搭配 --today 或 --apply/);
+  // 指到放了自製設定檔（白名單換成別的主機）的資料夾：在讀設定、發任何請求之前就結束
+  const other = JSON.parse(JSON.stringify(CFG));
+  other.brands = other.brands.map((b) => (b.channel === 'starbucks' ? { ...b, hosts: ['other.invalid'], promoUrl: 'https://other.invalid/a', listUrls: ['https://other.invalid/a'] } : b));
+  const dir = makeRoot({ cfg: other });
+  const cli = (args) => spawnSync(process.execPath, [join(root, 'scripts/promo-probe.mjs'), ...args], { env: { ...process.env, BUILD_DATE: TODAY, PROMO_CONFIG: '', PROMO_STATE: '' }, encoding: 'utf8' });
+  for (const args of [[`--root=${dir}`, '--only=starbucks'], [`--root=${dir}`, '--fetch=starbucks', '--keys=n1'], ['--root', '--only=starbucks']]) {
+    const out = tmp('luopan-promo-out-');
+    const r = cli([...args, `--out=${out}`]);
+    assert.equal(r.status, 1, args.join(' '));
+    assert.match(r.stderr, /--root 只能搭配 --today 或 --apply/);
+    assert.ok(!existsSync(join(out, 'ledger.json')) && !existsSync(join(out, 'probe.json')) && !existsSync(join(out, 'snapshot')), '什麼都還沒做');
+  }
+  // 不連網的 --today 照樣可以用 --root（測試用）
+  assert.equal(cli(['--today', `--root=${dir}`]).status, 0);
+});
+
+test('P51 data-pr.yml 的 check 呼叫的腳本要存在：ci.yml 有一步專門擋「少一支腳本就讓所有資料合併請求過不了」', () => {
+  const pr = readFileSync(join(root, '.github/workflows/data-pr.yml'), 'utf8');
+  const ci = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
+  const used = [...new Set(pr.match(/scripts\/[A-Za-z0-9_-]+\.mjs/g))];
+  assert.ok(used.includes('scripts/promo-guard.mjs') && used.includes('scripts/promo-render-check.mjs'));
+  // promo-render-check.mjs 由畫面那條線交付，這個分支上還沒有；其餘每一支現在就要在。整合後由 ci.yml 的那一步把關（少任何一支都失敗）
+  const pending = ['scripts/promo-render-check.mjs'];
+  for (const f of used) if (!pending.includes(f)) assert.ok(existsSync(join(root, f)), `data-pr.yml 用到的 ${f} 不存在`);
+  assert.match(ci, /- name: data-pr\.yml 用到的腳本都存在\n\s+run: \|\n/);
+  assert.match(ci, /grep -oE 'scripts\/\[A-Za-z0-9_-\]\+\\\.mjs' \.github\/workflows\/data-pr\.yml \| sort -u/);
+  assert.match(ci, /\[ -f "\$f" \] \|\|/);
+  assert.match(ci, /\[ -z "\$missing" \]/);
 });

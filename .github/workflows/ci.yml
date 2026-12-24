@@ -16,6 +16,15 @@ jobs:
       - run: PROMOS_STRICT=1 node scripts/validate-research.mjs data/catalog/*.json
       - run: node scripts/merge-research.mjs
       - run: node --test tests/*.test.mjs
+      # data-pr.yml 的 check 是每一個資料合併請求（每週、每月、每日店家活動）都要過的關卡：
+      # 它呼叫的腳本少了任何一支，所有資料更新都會卡住不再自動合併，所以在進主線之前先確認每一支都在
+      - name: data-pr.yml 用到的腳本都存在
+        run: |
+          missing=""
+          for f in $(grep -oE 'scripts/[A-Za-z0-9_-]+\.mjs' .github/workflows/data-pr.yml | sort -u); do
+            [ -f "$f" ] || { echo "data-pr.yml 的檢查會呼叫 $f，但這個檔不存在：先補上它，再讓這份流程進主線"; missing="$missing $f"; }
+          done
+          [ -z "$missing" ]
       # GEO_STRICT=1：店點快照或地圖用的設定有問題時直接失敗（平常的建置只會印警告並拿掉地圖）
       - run: GEO_STRICT=1 PROMOS_STRICT=1 node scripts/validate-site-data.mjs
       - run: GEO_STRICT=1 node build.mjs

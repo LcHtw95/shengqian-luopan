@@ -9,10 +9,13 @@
 //       把這幾項的內頁、活動圖、PDF 下載到 <dir>/<品牌>/<key>/，長圖切段，寫出 <dir>/fetch.json。
 //   node scripts/promo-probe.mjs --apply --out=<dir> [--review=<品牌>]
 //       核對今天寫的紀錄、更新狀態檔、做規則裡列出的機械修改。有問題要處理時結束碼是 2。
-//   每個動作都可以加 --root=<專案資料夾>（測試用，預設是這支程式所在的專案）。「今天」是台灣日期；設了 BUILD_DATE 就用它（測試用）。
+//   --today 與 --apply 可以加 --root=<專案資料夾>（測試用，預設是這支程式所在的專案）。會連網的 --out 與 --fetch 不接受 --root，
+//   也不理會環境變數 PROMO_CONFIG：白名單與上限一律讀這支程式所在專案的 promos.config.json。
+//   「今天」是台灣日期；設了 BUILD_DATE 就用它（測試用）。
 //
 // 讀官網的規矩寫死在這個檔（A1 到 A14），執行的人改不了：
-//   只連設定檔裡 auto 品牌的 hosts；用戶端名稱固定用設定檔的 userAgent，被擋也不換；循序、同一主機間隔 delayMs；
+//   只連設定檔裡 auto 品牌的 hosts（判斷主機用的是哪個字串，交給 curl 的就是那個字串，見 safeHref）；
+//   用戶端名稱固定用設定檔的 userAgent，被擋也不換；循序、同一主機間隔 delayMs；
 //   每個品牌先讀 robots.txt；403、429 當天就停；逾時與 5xx 等 60 秒重試一次；轉址逐跳檢查主機；
 //   請求數、圖片數、時間都有上限，用量記在 <dir>/ledger.json，跨多次指令呼叫累計。
 // 傳輸一律用 execFile 呼叫 curl（排程環境對外連線走代理，Node 內建的 fetch 預設不讀代理設定）。
@@ -36,6 +39,8 @@ export const NOTICE_WORDS = ['提前結束', '已額滿', '兌換完畢', '送�
 export const WHY_EXPIRED = '清單上的期間已經結束';
 /** 保留太久補不齊而被移除的紀錄，記在 seen 的原因。 */
 export const WHY_GAVE_UP = '讀不準，逾期放棄';
+/** 圖片額度不夠、這張圖沒有切段時，記在那個檔上的說明。 */
+const NOTE_NO_QUOTA = '圖片額度用完';
 /** 一個 key 最多下載幾個圖檔或文件。 */
 const MAX_ASSETS_PER_KEY = 12;
 /** 逾時、5xx、連線被重置：等這麼久再試一次。 */
@@ -50,6 +55,21 @@ const writeJson = (file, data) => { mkdirSync(dirname(file), { recursive: true }
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const hostOf = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
+
+/**
+ * 一個網址能不能交給 curl（A1）。能就回傳「正規化之後」的字串，不能回 null。
+ * 判斷主機的解析器（new URL）和 curl 對同一個字串的解讀不一定一樣（例如反斜線：前者當成斜線，後者把 @ 前面當成帳號），
+ * 所以兩件事一起做：原始字串含反斜線、空白或控制字元的一律不收；通過的只把正規化後的字串往下傳，不傳原始字串。
+ * 只收 https、主機在白名單內、沒有帳號密碼、沒有指定埠的網址。
+ */
+export function safeHref(raw, hosts) {
+  if (typeof raw !== 'string' || !raw || /[\\\s\u0000-\u001f\u007f]/.test(raw)) return null;
+  let u;
+  try { u = new URL(raw); } catch { return null; }
+  const allowed = hosts instanceof Set ? hosts : new Set(hosts || []);
+  if (u.protocol !== 'https:' || !allowed.has(u.hostname) || u.username || u.password || u.port) return null;
+  return u.href;
+}
 
 // ---------- 文字正規化 ----------
 
@@ -147,9 +167,12 @@ export function imagesLeft(ledger, cfg, brandId) {
 // ---------- 傳輸（A11）：execFile 呼叫 curl ----------
 
 let tmpSeq = 0;
-/** curl 的固定參數：只准 https、有時間與大小上限、不自動跟隨轉址（沒有 -L）、cookie 以品牌為單位。 */
+/**
+ * curl 的固定參數：只准 https、有時間與大小上限、不自動跟隨轉址（沒有 -L）、cookie 以品牌為單位。
+ * --globoff：網址裡的 [] 與 {} 照字面送出，不讓 curl 展開成好幾個請求（那樣會繞過請求數的計算）。
+ */
 export function curlArgs({ url, method = 'GET', headers = {}, body = null, userAgent, cookieFile, maxBytes, maxTime = REQUEST_SECONDS, headFile, bodyFile }) {
-  const args = ['-sS', '--proto', '=https', '--max-time', String(maxTime), '--max-filesize', String(maxBytes), '--compressed',
+  const args = ['-sS', '--globoff', '--proto', '=https', '--max-time', String(maxTime), '--max-filesize', String(maxBytes), '--compressed',
     '-A', userAgent, '-H', 'Accept-Language: zh-TW,zh;q=0.9', '-b', cookieFile, '-c', cookieFile,
     '-D', headFile, '-o', bodyFile, '-w', '%{http_connect} %{http_code}'];
   for (const [k, v] of Object.entries(headers)) args.push('-H', `${k}: ${v}`);
@@ -239,14 +262,15 @@ export function createRequester({ cfg, brand, ledger, deps, outDir, robotsRules 
     let payload = body;
     for (let hop = 0; ; hop++) {
       if (mine.stopped) return failed(current, mine.stopped);
-      // A1：只連這個品牌白名單裡的主機，而且只走 https
-      let u;
-      try { u = new URL(current); } catch { return failed(current, 'host-denied'); }
-      if (u.protocol !== 'https:' || !hosts.has(u.hostname) || u.username || u.port) {
+      // A1：只連這個品牌白名單裡的主機，而且只走 https。通過之後往下用的一律是正規化後的字串（safeHref）
+      const href = safeHref(current, hosts);
+      if (!href) {
         // 轉址轉到白名單外：不發出下一個請求，品牌今天到此為止（A12）
         if (hop > 0) return failed(current, stop('redirect-out'));
         return failed(current, 'host-denied');
       }
+      current = href;
+      const u = new URL(href);
       // A8：不讀網站的根網址
       if (u.pathname === '/' && !u.search) return failed(current, 'root-denied');
       // A4：robots.txt 禁止的路徑不讀
@@ -412,20 +436,22 @@ function checkList(result, brand) {
     if (!it || typeof it.key !== 'string' || !KEY.test(it.key)) return { error: `清單鍵不合格式：${JSON.stringify(it?.key)}` };
     if (keys.has(it.key)) return { error: `清單鍵重複：${it.key}` };
     if (typeof it.title !== 'string' || !it.title.trim()) return { error: `${it.key} 沒有標題` };
-    if (typeof it.url !== 'string' || !it.url.startsWith('https://') || !hosts.has(hostOf(it.url))) return { error: `${it.key} 的網址不在白名單內` };
+    const url = safeHref(it.url, hosts);
+    if (!url) return { error: `${it.key} 的網址不在白名單內` };
     keys.add(it.key);
-    const assets = (Array.isArray(it.assets) ? it.assets : []).filter((u) => typeof u === 'string' && u.startsWith('https://') && hosts.has(hostOf(u)));
+    // 寫進 list.json 的網址都是正規化後的字串；不合格的圖檔網址不收
+    const assets = [...new Set((Array.isArray(it.assets) ? it.assets : []).map((u) => safeHref(u, hosts)).filter(Boolean))];
     const item = {
       key: it.key, title: it.title.trim(), dateText: typeof it.dateText === 'string' && it.dateText.trim() ? it.dateText.trim() : null,
-      listedAt: isDate(it.listedAt) ? it.listedAt : null, url: it.url, assets, section: String(it.section ?? ''),
+      listedAt: isDate(it.listedAt) ? it.listedAt : null, url, assets, section: String(it.section ?? ''),
     };
     item.fp = fingerprint(item);
     if (typeof it.content === 'string' && it.content.trim()) item.content = it.content;
     items.push(item);
   }
   const notices = (Array.isArray(result.notices) ? result.notices : [])
-    .filter((n) => n && typeof n.title === 'string' && typeof n.url === 'string' && hosts.has(hostOf(n.url)))
-    .map((n) => ({ title: n.title.trim(), url: n.url }));
+    .filter((n) => n && typeof n.title === 'string' && safeHref(n.url, hosts))
+    .map((n) => ({ title: n.title.trim(), url: safeHref(n.url, hosts) }));
   return { items, sections: { ...result.sections }, notices, paged: result.paged === true };
 }
 
@@ -475,7 +501,8 @@ export async function runProbe({ root = ROOT, env = process.env, outDir, only = 
     } catch (err) {
       // 清單的某一頁沒有成功：請求層有記原因就用它，否則（例如 404）當成頁面結構變了。
       // 轉接器解析時出錯也一樣（官網改版最常見的樣子），只影響這個品牌，其他品牌照常
-      parsed = { error: err?.name === 'ListError' ? err.message : `解析清單時出錯：${String(err?.message || err).split('\n')[0]}` };
+      // StructureError：轉接器自己判定「頁面結構變了」（例如摩斯有項目找不到活動圖），訊息原樣當成說明
+      parsed = { error: ['ListError', 'StructureError'].includes(err?.name) ? err.message : `解析清單時出錯：${String(err?.message || err).split('\n')[0]}` };
     }
     if (rq.failure()) { entry.status = rq.failure(); entry.note = '讀不到清單'; writeJson(join(outDir, id, 'list.json'), { today, status: entry.status, parsed: false, items: [] }); continue; }
     if (!parsed || parsed.error) { entry.status = 'structure'; entry.note = parsed?.error || '讀不到清單'; writeJson(join(outDir, id, 'list.json'), { today, status: 'structure', parsed: false, items: [] }); continue; }
@@ -487,7 +514,13 @@ export async function runProbe({ root = ROOT, env = process.env, outDir, only = 
     // 三道筆數檢查：任何一道不過，當天不產生 gone，品牌不算對照成功
     if (items.length < brand.minItems) { entry.status = 'structure'; entry.note = `清單只解析出 ${items.length} 項，少於下限 ${brand.minItems}`; }
     else if (Object.entries(sections).some(([, n]) => n === 0)) { entry.status = 'structure'; entry.note = `分區 ${Object.entries(sections).filter(([, n]) => n === 0).map(([k]) => k).join('、')} 是 0 筆`; }
-    else if (!parsed.paged && prev && prev.listed > 0 && items.length * 2 <= prev.listed && prev.listed - items.length > 3) { entry.status = 'shrunk'; entry.note = `清單從 ${prev.listed} 項變成 ${items.length} 項`; }
+    else if (!parsed.paged && prev && prev.listed > 0 && items.length * 2 <= prev.listed && prev.listed - items.length > 3) {
+      // 比的是「上一次正常時」的筆數（不正常的日子 --apply 不更新 listed），所以同一天補跑仍然是 shrunk。
+      // 放行的條件只有一個：主線記的上一次狀態就是 shrunk，而且是今天以前記的。
+      // 也就是縮水已經持續到另一個日曆天、看門狗在那一天報過（shrunk 當天就報），今天起才用新的筆數當基準。
+      if (prev.status === 'shrunk' && isDate(prev.checkedAt) && prev.checkedAt < today) entry.note = `清單從 ${prev.listed} 項變成 ${items.length} 項；${prev.checkedAt} 已經因為這件事停過一天，今天起以新的筆數為準`;
+      else { entry.status = 'shrunk'; entry.note = `清單從 ${prev.listed} 項變成 ${items.length} 項`; }
+    }
     writeJson(join(outDir, id, 'list.json'), { today, status: entry.status, parsed: true, paged: parsed.paged, items });
 
     const byKey = new Map(items.map((it) => [it.key, it]));
@@ -595,7 +628,8 @@ export async function runFetch({ root = ROOT, env = process.env, outDir, brandId
     mkdirSync(dir, { recursive: true });
     const item = listFile.items.find((it) => it.key === key) || null;
     const recs = doc.promos.filter((r) => r.sourceKey === key);
-    const url = item?.url || recs.map((r) => r.source?.url).find((u) => typeof u === 'string' && hosts.has(hostOf(u))) || null;
+    // 清單上的網址在 --out 時已經正規化；紀錄裡的網址是人或代理寫的，一樣先過 safeHref，往下只用正規化後的字串
+    const url = safeHref(item?.url, hosts) || recs.map((r) => safeHref(r.source?.url, hosts)).find(Boolean) || null;
     const entry = { url, finalUrl: null, status: 'ok', files: [], images: 0, dh: null, vs: null, note: '' };
     report.items[brandId][key] = entry;
     if (!url) { entry.status = 'failed'; entry.note = '清單上沒有這一項，也沒有對應的紀錄'; continue; }
@@ -633,8 +667,9 @@ export async function runFetch({ root = ROOT, env = process.env, outDir, brandId
       }
     }
     if (!assetUrls.length && item) assetUrls = item.assets.map((u) => ({ url: u }));
-    for (const r of recs) if (r.source?.image && !assetUrls.some((a) => a.url === r.source.image)) assetUrls.push({ url: r.source.image });
-    assetUrls = assetUrls.filter((a) => hosts.has(hostOf(a.url)) && !tried.has(a.url)).slice(0, MAX_ASSETS_PER_KEY);
+    assetUrls = assetUrls.map((a) => ({ ...a, url: safeHref(a.url, hosts) })).filter((a) => a.url);
+    for (const r of recs) { const img = safeHref(r.source?.image, hosts); if (img && !assetUrls.some((a) => a.url === img)) assetUrls.push({ url: img }); }
+    assetUrls = assetUrls.filter((a, i) => !tried.has(a.url) && assetUrls.findIndex((x) => x.url === a.url) === i).slice(0, MAX_ASSETS_PER_KEY);
 
     let n = 0;
     let tile = 0;
@@ -658,7 +693,7 @@ export async function runFetch({ root = ROOT, env = process.env, outDir, brandId
       const cut = async (src, fmt) => {
         const { w, h } = await d.tools.size(src, fmt);
         const plan = tilePlan(h, cfg.limits.tileHeight);
-        if (imagesLeft(ledger, cfg, brandId) < plan.length) { file.note = '圖片額度用完'; complete = false; return; }
+        if (imagesLeft(ledger, cfg, brandId) < plan.length) { file.note = NOTE_NO_QUOTA; complete = false; return; }
         for (const part of plan) {
           const name = `tile-${pad2(++tile)}.png`;
           await d.tools.crop(src, fmt, { w, ...part }, join(dir, name));
@@ -685,7 +720,7 @@ export async function runFetch({ root = ROOT, env = process.env, outDir, brandId
       const before = state.seen[brandId]?.[key]?.dh || null;
       entry.vs = !before ? 'first' : before === entry.dh ? 'same' : 'changed';
       entry.note = entry.note || { first: '第一次取回', same: '沒變', changed: '變了' }[entry.vs];
-    } else entry.note = entry.note || '有檔案沒有取回，內容不完整';
+    } else entry.note = entry.note || (entry.files.some((f) => f.note === NOTE_NO_QUOTA) ? '圖片額度用完，有圖沒有切段：這些圖今天不能讀' : '有檔案沒有取回，內容不完整');
     writeJson(join(dir, 'fetch.json'), entry);
   }
   writeJson(fetchFile, report);
@@ -702,7 +737,8 @@ const sortedOrNull = (v) => (Array.isArray(v) && v.length ? [...v].sort() : null
 
 /**
  * 讀圖表的一筆和紀錄是否一致（規則 3）：期間原文相同；起訖日與指定日等於紀錄的，
- * 或等於 period.text／period.alt.text 各自解析的結果之一；紀錄的標題、摘要、品名裡的每個數字都在讀圖表的數字裡。
+ * 或等於 period.text／period.alt.text 各自解析的結果之一；紀錄的標題、摘要、品名裡的每個數字都在讀圖表的 numbers 欄裡。
+ * 只認 numbers 欄：期間原文與標示裡的數字不算（不然價格剛好和日期的數字相同時，等於沒有檢查）。
  */
 export function readMatches(entry, r) {
   if (!entry || typeof entry !== 'object') return false;
@@ -712,8 +748,7 @@ export function readMatches(entry, r) {
   for (const t of texts) { const p = resolvePeriod(t, r.firstSeenAt); if (p && !p.ambiguous) ranges.push([p.from ?? null, p.until ?? null]); }
   if (!ranges.some(([f, u]) => (entry.validFrom ?? null) === f && (entry.validUntil ?? null) === u)) return false;
   if (!same(sortedOrNull(entry.onDates), sortedOrNull(r.onDates)) || !same(sortedOrNull(entry.weekdays), sortedOrNull(r.weekdays))) return false;
-  // 讀圖表上看到的數字：numbers 欄，加上期間原文與標示裡的數字（它們也是從圖上讀來的）
-  const seenNumbers = new Set([...(Array.isArray(entry.numbers) ? entry.numbers : []), entry.periodText, entry.label].flatMap(digitsIn));
+  const seenNumbers = new Set((Array.isArray(entry.numbers) ? entry.numbers : []).flatMap(digitsIn));
   return numbersOf(r).every((n) => seenNumbers.has(n));
 }
 
@@ -765,6 +800,18 @@ export function runApply({ root = ROOT, env = process.env, outDir, review = null
     const seen = (state.seen[id] ||= {});
     const skip = classify[id] && typeof classify[id] === 'object' ? classify[id] : {};
     const dirOf = (key) => join(outDir, id, key);
+    const hosts = new Set(brand.hosts || []);
+    // 圖片來源：今天 --fetch 有沒有真的取回這筆讀的那張圖（或那份 PDF）、而且切出了段。只有讀圖表不算數
+    const tilesToday = (r) => {
+      const f = got[r.sourceKey];
+      const want = safeHref(r.source?.image, hosts);
+      return !!f && f.status === 'ok' && !!want && (f.files || []).some((x) => Array.isArray(x.tiles) && x.tiles.length > 0 && (x.url === want || x.finalUrl === want));
+    };
+    const noTiles = (r, what) => {
+      const f = got[r.sourceKey];
+      const why = !f ? '還沒執行 --fetch' : f.status !== 'ok' ? f.note || f.status : `source.image 那張圖今天沒有取回，或沒有切出任何一段${f.note ? `：${f.note}` : ''}`;
+      problem(id, r.id, 'no-content', `${r.id}：${what}要照今天取回的圖來讀，但今天沒有 ${r.sourceKey} 的圖可以讀（${why}）。請先執行 --fetch=${id} --keys=${r.sourceKey}，照切出來的段重新讀、重寫讀圖表；取不回來就不要把查核日改成今天（新紀錄設成 hold，reason 填 image-unclear）。`);
+    };
 
     // 規則 6（清理）：以快照與現況兩邊都看，重複執行時移除數才會一樣
     const gone = new Map();
@@ -801,6 +848,7 @@ export function runApply({ root = ROOT, env = process.env, outDir, review = null
       if (a.h !== promoAttestHash(r)) continue; // 期間或數字改過：視同第一次收錄，走下面的 read-a／read-b
       const c = readTable(join(dirOf(r.sourceKey), 'read-c.json'), today);
       if (!c) continue;
+      if (!tilesToday(r)) { noTiles(r, '複核的讀圖表（read-c.json）'); continue; }
       if (c.entries.some((e) => readMatches(e, r))) {
         r.source.verifiedAt = today;
         state.attest[r.id] = { ...a, at: today, reads: a.reads + 1 };
@@ -822,10 +870,11 @@ export function runApply({ root = ROOT, env = process.env, outDir, review = null
       if (old && same(old, r) && a && a.at === today && a.h === h) continue; // 今天稍早的執行已經核對過，紀錄之後沒有再動
       const key = r.sourceKey;
       if (r.source.method === 'image') {
+        if (!tilesToday(r)) { noTiles(r, '圖片來源的兩份讀圖表'); continue; }
         const ra = readTable(join(dirOf(key), 'read-a.json'), today);
         const rb = readTable(join(dirOf(key), 'read-b.json'), today);
         if (!ra || !rb) { problem(id, r.id, 'read-missing', `${r.id}：圖片來源要有今天的兩份讀圖表（${dirOf(key)}/read-a.json 與 read-b.json）。讀不準就設成 hold（reason 填 image-unclear）。`); continue; }
-        if (!ra.entries.some((e) => readMatches(e, r)) || !rb.entries.some((e) => readMatches(e, r))) { problem(id, r.id, 'read-mismatch', `${r.id}：兩份讀圖表沒有都和紀錄一致（期間原文、起訖日、指定日期或星期、數字）。請設成 hold（reason 填 image-unclear），不要改日期去湊。`); continue; }
+        if (!ra.entries.some((e) => readMatches(e, r)) || !rb.entries.some((e) => readMatches(e, r))) { problem(id, r.id, 'read-mismatch', `${r.id}：兩份讀圖表沒有都和紀錄一致（期間原文、起訖日、指定日期或星期；紀錄的標題、摘要、品名裡的每個數字都要在讀圖表的 numbers 欄裡，期間原文與標示裡的數字不算）。請設成 hold（reason 填 image-unclear），不要改日期去湊。`); continue; }
         state.attest[r.id] = { at: today, kind: 'image', h, reads: a && a.kind === 'image' && a.h === h && a.at !== today ? a.reads + 1 : a && a.kind === 'image' && a.h === h ? a.reads : 1 };
       } else {
         const f = got[key];
@@ -904,15 +953,20 @@ export function runApply({ root = ROOT, env = process.env, outDir, review = null
     const used = new Set(doc.promos.map((r) => r.sourceKey));
     for (const [key, s] of Object.entries(seen)) if (!used.has(key) && daysBetween(s.last, today) > limits.pruneAfterDays) delete seen[key];
 
-    // 規則 8：品牌的執行紀錄（以快照為基準，同一天重跑不重複加）
+    // 規則 8：品牌的執行紀錄。以快照為基準，所以同一個資料夾重跑不會加兩次；
+    // failStreak 與 recent 算的是「天」：快照的 checkedAt 已經是今天（今天稍早的執行合併進主線了，這次是補跑）時，
+    // failStreak 不再加、recent 改寫今天那一格（今天任何一次對照成功就記 1），不是再接一格。
     const prev = snap.brands[id] || { checkedAt: null, reconciledAt: null, status: 'ok', failStreak: 0, recent: '', listed: 0, backlog: 0, review: false, paused: false };
+    const sameDay = prev.checkedAt === today;
+    const todayMark = reconciled || (sameDay && prev.recent.endsWith('1')) ? '1' : '0';
     state.brands[id] = {
       checkedAt: today,
       reconciledAt: reconciled ? today : prev.reconciledAt,
       status: PROMO_BRAND_STATUS.includes(pb.status) ? pb.status : 'structure',
-      failStreak: pb.status === 'ok' ? 0 : prev.failStreak + 1, // 以快照為基準，所以同一個資料夾重跑不會加兩次
-      recent: (prev.recent + (reconciled ? '1' : '0')).slice(-7),
-      listed: list.parsed ? items.length : prev.listed,
+      failStreak: pb.status === 'ok' ? 0 : sameDay ? Math.max(prev.failStreak, 1) : prev.failStreak + 1,
+      recent: ((sameDay ? prev.recent.slice(0, -1) : prev.recent) + todayMark).slice(-7),
+      // 清單不正常的日子（shrunk、structure、讀不到）不更新筆數：下一次比的仍然是上一次正常時的基準
+      listed: pb.status === 'ok' && list.parsed ? items.length : prev.listed,
       backlog,
       review: prev.review === true || review === id, // 規則 7：程式沒有把它改回 false 的路
       paused: prev.paused === true,
@@ -965,10 +1019,24 @@ function parseArgs(argv) {
 }
 const csv = (v) => String(v).split(',').map((s) => s.trim()).filter(Boolean);
 
+/**
+ * 指令列的連網動作（--out、--fetch）用哪個專案、哪些環境變數：
+ * 一律是這支程式所在的專案；不接受 --root，也把 PROMO_CONFIG 拿掉（白名單與上限不能從指令列換掉）。
+ */
+export function netContext(args, env = process.env) {
+  if (args.root !== undefined) throw new Error('--root 只能搭配 --today 或 --apply；--out 與 --fetch 一律用這個專案自己的 promos.config.json');
+  const { PROMO_CONFIG: _ignored, ...rest } = env;
+  return { root: ROOT, env: rest };
+}
+
 async function main(argv) {
   const args = parseArgs(argv);
   for (const k of Object.keys(args)) if (!['today', 'out', 'only', 'fetch', 'keys', 'pages', 'apply', 'review', 'root'].includes(k)) throw new Error(`看不懂的參數：--${k}`);
-  // --root=<專案資料夾>：測試用，預設是這支程式所在的專案
+  // --root=<專案資料夾>：測試用，預設是這支程式所在的專案。只給不連網的 --today 與 --apply 用：
+  // 會連網的 --out 與 --fetch 一律讀這支程式所在專案的設定檔（白名單、上限），也不理會 PROMO_CONFIG，
+  // 不然從指令列換一份設定檔就能連到白名單以外的主機。測試要換設定時直接呼叫 runProbe／runFetch 並注入假的執行器。
+  const offline = !!args.today || !!args.apply;
+  const net = offline ? null : netContext(args);
   const root = typeof args.root === 'string' && args.root ? resolve(args.root) : ROOT;
   if (args.today) {
     const s = todayStatus({ root });
@@ -993,14 +1061,15 @@ async function main(argv) {
     if (typeof args.fetch !== 'string' || !BRAND_ID.test(args.fetch) || typeof args.keys !== 'string') throw new Error('用法：--fetch=<品牌> --keys=<k1,k2> --out=<資料夾>');
     const pages = args.pages ? csv(args.pages).map(Number) : [1];
     if (pages.some((n) => !Number.isInteger(n) || n < 1 || n > 500) || pages.length > 10) throw new Error('--pages 要是 1 到 10 個頁碼');
-    const report = await runFetch({ root, outDir, brandId: args.fetch, keys: csv(args.keys), pages });
+    const report = await runFetch({ ...net, outDir, brandId: args.fetch, keys: csv(args.keys), pages });
     for (const key of csv(args.keys)) {
       const e = report.items[args.fetch][key];
-      console.log(`${args.fetch}/${key}：${e.status === 'ok' ? '取回了' : e.status === 'gone' ? '已經不在（照 gone 處理）' : '沒有取回'}${e.note ? `（${e.note}）` : ''}${e.images ? `，圖 ${e.images} 段` : ''} → ${join(outDir, args.fetch, key)}`);
+      // 有檔案沒抓到或圖沒有切段（dh 是 null）就不說「取回了」
+      console.log(`${args.fetch}/${key}：${e.status === 'ok' ? (e.dh ? '取回了' : '只取回一部分') : e.status === 'gone' ? '已經不在（照 gone 處理）' : '沒有取回'}${e.note ? `（${e.note}）` : ''}${e.images ? `，圖 ${e.images} 段` : ''} → ${join(outDir, args.fetch, key)}`);
     }
     return 0;
   }
-  const probe = await runProbe({ root, outDir, only: args.only ? csv(args.only) : null });
+  const probe = await runProbe({ ...net, outDir, only: args.only ? csv(args.only) : null });
   console.log(`今天的台灣日期：${probe.today}`);
   for (const [id, b] of Object.entries(probe.brands)) {
     console.log(`${id}：${b.status}${b.note ? `（${b.note}）` : ''}；清單 ${b.listed} 項，新 ${b.diff.new.length}、變了 ${b.diff.changed.length}、不在清單上 ${b.diff.gone.length + b.diff.missing.length}、過期略過 ${b.diff.expired.length}；這次要處理的新項目 ${b.todo.length} 個`);

@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PR_TITLE_PREFIX, URGENT_STATUS, auditSample, checkHealth, runHealth, siteTarget, stateOn } from '../scripts/promo-health.mjs';
+import { PR_TITLE_PREFIX, URGENT_STATUS, auditSample, checkHealth, healthMarkdown, runHealth, siteTarget, stateOn } from '../scripts/promo-health.mjs';
 import { emptyPromoState, validatePromoState } from '../scripts/promo-config.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -70,7 +70,7 @@ test('P50 H1 到 H10 各一個觸發案例，都只讓對應的那一項不成�
     H4: [(x) => { x.prs = [{ number: 41, title: `${PR_TITLE_PREFIX} 2026-12-24`, createdAt: '2026-12-24T03:40:00Z', url: 'https://github.example/pr/41' }]; }, /#41「店家活動更新 2026-12-24」開著超過 3 小時/],
     H5: [(x) => { x.docs.starbucks.push(rec('starbucks-20261220-n9', 'starbucks', { validFrom: null, validUntil: null, hold: { reason: 'image-unclear', since: '2026-12-20', note: 'x' } })); }, /有 1 筆[\s\S]*starbucks-20261220-n9（image-unclear，從 2026-12-20 起）/],
     H6: [(x) => { x.docs.cosmed[0].source.verifiedAt = '2026-12-13'; }, /cosmed-20261201-id1（上次查核 2026-12-13）/],
-    H7: [(x) => { x.state.brands.mos.recent = '1010011'; }, /mos：最近 7 次只有 4 次對照成功（1010011）。建議把它在 promos\.config\.json 改成 off/],
+    H7: [(x) => { x.state.brands.mos.recent = '1010011'; }, /mos：最近 7 個有執行的日子只有 4 天對照成功（1010011）。建議把它在 promos\.config\.json 改成 off/],
     H8: [(x) => { x.site.body = x.site.body.replace(`"builtFor":"${TODAY}"`, '"builtFor":"2026-12-23"'); }, /正式站是 2026-12-23 建置的，不是今天/],
     H9: [(x) => { x.state.brands.cosmed.review = true; }, /cosmed：review 是 true/],
     H10: [(x) => { for (const s of [x.state, ...x.history]) s.brands['seven-eleven'].backlog = 5; }, /seven-eleven：連續 3 天都有沒整理的新公告/],
@@ -94,7 +94,7 @@ test('P50 各項的邊界：當天就報與隔天才報、還沒結束的保留�
   for (const s of URGENT_STATUS) assert.deepEqual(failing(check((x) => { x.state.brands.mos.status = s; })), ['H3'], s);
   assert.deepEqual(failing(check((x) => { Object.assign(x.state.brands.mos, { status: 'http-403', failStreak: 1 }); })), []);
   const twice = check((x) => { Object.assign(x.state.brands.mos, { status: 'timeout', failStreak: 2 }); });
-  assert.match(linesOf(twice, 'H3'), /mos：連續 2 次讀不到清單，最近一次是 timeout/);
+  assert.match(linesOf(twice, 'H3'), /mos：連續 2 天讀不到清單，最近一次是 timeout/);
   assert.match(linesOf(check((x) => { x.state.run.brandsOk = 0; }), 'H3'), /今天沒有任何一個品牌對照成功/);
   // H4：別的合併請求、剛開的不算
   const pr = (title, createdAt) => ({ number: 7, title, createdAt, url: '' });
@@ -106,6 +106,19 @@ test('P50 各項的邊界：當天就報與隔天才報、還沒結束的保留�
   assert.deepEqual(failing(check((x) => { x.docs.starbucks.push(held({ validUntil: '2026-12-22' })); })), []);
   assert.deepEqual(failing(check((x) => { x.docs.starbucks.push(held({ withdrawnAt: '2026-12-22' })); })), []);
   assert.deepEqual(failing(check((x) => { x.docs.starbucks.push(held({})); })), ['H5']);
+  // H5：人工保留是站主自己的決定，不算不成立（不然議題永遠關不掉），只列成提醒；同時有別的保留時照樣報、提醒也在
+  const manual = held({ id: 'starbucks-20261101-n8', hold: { reason: 'manual', since: '2026-11-20', note: '站主先收起來' } });
+  const onlyManual = check((x) => { x.docs.starbucks.push(manual); });
+  assert.equal(onlyManual.ok, true, '只有人工保留：全部正常，議題可以關');
+  const h5 = (r) => r.checks.find((c) => c.id === 'H5');
+  assert.deepEqual(h5(onlyManual).lines, []);
+  assert.match(h5(onlyManual).notes.join('\n'), /另有 1 筆人工保留[\s\S]*starbucks-20261101-n8（manual，從 2026-11-20 起）/);
+  const both = check((x) => { x.docs.starbucks.push(manual, held({})); });
+  assert.deepEqual(failing(both), ['H5']);
+  assert.match(linesOf(both, 'H5'), /有 1 筆：\n　starbucks-20261201-n9（date-ambiguous/);
+  assert.ok(!/manual/.test(linesOf(both, 'H5')) && /manual/.test(h5(both).notes.join('\n')));
+  assert.ok(check(() => {}).checks.every((c) => Array.isArray(c.notes) && c.notes.length === 0));
+  assert.match(healthMarkdown(both, { today: TODAY, enabled: true, siteUrl: SITE }), /### H5　不成立：[^\n]*\n- 保留超過 3 天[\s\S]*\n- （提醒）另有 1 筆人工保留/);
   // H6：剛好 10 天不算；已經結束、保留中的不算
   assert.deepEqual(failing(check((x) => { x.docs.cosmed[0].source.verifiedAt = '2026-12-14'; })), []);
   assert.deepEqual(failing(check((x) => { x.docs.cosmed[2].source.verifiedAt = '2026-11-01'; })), []);

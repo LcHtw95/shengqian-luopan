@@ -45,6 +45,17 @@ export class ListError extends Error {
   }
 }
 
+/**
+ * 轉接器自己判定「頁面結構變了」時丟出的錯誤（例如全靠活動圖的品牌有項目找不到圖）。
+ * 呼叫端把這個品牌當天記成 structure：不產生 gone、不算對照成功，訊息原樣寫進說明。
+ */
+export class StructureError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'StructureError';
+  }
+}
+
 /** 發一個清單請求；不是 200 就丟 ListError（清單的任何一頁讀不到，今天就不算對照成功）。 */
 export async function getList(request, url, opts) {
   const res = await request(url, opts);

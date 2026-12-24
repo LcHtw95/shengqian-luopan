@@ -29,7 +29,7 @@ const STATUS_TEXT = {
   'robots-denied': '官網的 robots.txt 不允許讀取，或 robots.txt 讀不到',
   'redirect-out': '官網把請求轉到白名單以外的主機',
   structure: '清單解析出來的筆數不對（太少，或某個分區是 0），多半是官網改版',
-  shrunk: '清單比上次少了一半以上',
+  shrunk: '清單比上一次正常時少了一半以上；明天還是這樣的話，程式會接受新的筆數並把不在清單上的活動下架，不該接受請在明天上午之前把這個品牌改成不自動讀取',
   'http-403': '官網拒絕讀取（403）', 'http-429': '官網回應請求太頻繁（429）', 'http-5xx': '官網伺服器錯誤', timeout: '連線逾時',
   quota: '當天的請求或圖片額度用完', ok: '正常',
 };
@@ -50,13 +50,14 @@ const periodOf = (r) => (r.ongoing ? `${r.validFrom || '即日'} 起（官方沒
  *   prs：開著的合併請求 [{ number, title, createdAt, url }]；nowMs：現在時間（毫秒）
  *   site：讀正式站的結果 { url, status, body, error }（H8）
  *   history：[昨天的狀態檔, 前天的狀態檔]（主線在那一天結束時的內容；讀不到給 null）
- * 回傳 { ok, checks: [{ id, ok, title, lines }] }。
+ * 回傳 { ok, checks: [{ id, ok, title, lines, notes }] }。lines 不是空的就是這一項不成立；
+ * notes 是不影響開關議題的提醒（例如站主自己設的人工保留），議題開著的時候一併列出。
  */
 export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Date.now(), site = null, history = [] }) {
   const autos = cfg.brands.filter((b) => b.tier === 'auto').map((b) => b.channel);
   const brand = (id) => state.brands?.[id] || null;
   const checks = [];
-  const add = (id, title, lines) => checks.push({ id, ok: lines.length === 0, title, lines });
+  const add = (id, title, lines, notes = []) => checks.push({ id, ok: lines.length === 0, title, lines, notes });
 
   // H1
   add('H1', '今天有寫回', state.run?.date === today ? [] : [`狀態檔的 run.date 是 ${state.run?.date || '（沒有）'}，不是今天（${today}）：今天的兩次排程都沒有把結果合併進主線。`]);
@@ -76,7 +77,7 @@ export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Da
     const b = brand(id);
     if (!b) continue;
     if (URGENT_STATUS.includes(b.status)) h3.push(`${id}：${b.status}（${STATUS_TEXT[b.status]}）。`);
-    else if (b.failStreak >= 2) h3.push(`${id}：連續 ${b.failStreak} 次讀不到清單，最近一次是 ${b.status}（${STATUS_TEXT[b.status] || b.status}）。`);
+    else if (b.failStreak >= 2) h3.push(`${id}：連續 ${b.failStreak} 天讀不到清單，最近一次是 ${b.status}（${STATUS_TEXT[b.status] || b.status}）。`);
   }
   add('H3', '清單讀得到、結構正常', h3);
 
@@ -85,23 +86,26 @@ export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Da
     .filter((p) => typeof p?.title === 'string' && p.title.startsWith(PR_TITLE_PREFIX) && Number.isFinite(Date.parse(p.createdAt)) && nowMs - Date.parse(p.createdAt) > PR_MAX_HOURS * 3600000)
     .map((p) => `#${p.number}「${p.title}」開著超過 ${PR_MAX_HOURS} 小時沒有合併（檢查沒過或有衝突）${p.url ? `：${p.url}` : ''}`));
 
-  // H5、H6
+  // H5、H6。人工保留（hold.reason 是 manual）是站主自己的決定，程式不清理、也不要求補齊：
+  // 不算進 H5（不然議題永遠關不掉，真正的狀況會被淹沒），只另外列成一行提醒
   const held = [];
+  const manual = [];
   const old = [];
   for (const id of autos) {
     for (const r of docs[id] || []) {
-      if (r.hold && !r.withdrawnAt && notEnded(r, today) && isDate(r.hold.since) && daysBetween(r.hold.since, today) > HELD_MAX_DAYS) held.push(`${r.id}（${r.hold.reason}，從 ${r.hold.since} 起）`);
+      if (r.hold && !r.withdrawnAt && notEnded(r, today) && isDate(r.hold.since) && daysBetween(r.hold.since, today) > HELD_MAX_DAYS) (r.hold.reason === 'manual' ? manual : held).push(`${r.id}（${r.hold.reason}，從 ${r.hold.since} 起）`);
       if (isLive(r, today) && daysBetween(r.source.verifiedAt, today) > VERIFIED_MAX_DAYS) old.push(`${r.id}（上次查核 ${r.source.verifiedAt}）`);
     }
   }
-  add('H5', `沒有保留超過 ${HELD_MAX_DAYS} 天的紀錄`, held.length ? [`保留超過 ${HELD_MAX_DAYS} 天、還沒補齊的紀錄有 ${held.length} 筆：`, ...held.map((x) => `　${x}`)] : []);
+  add('H5', `沒有保留超過 ${HELD_MAX_DAYS} 天的紀錄`, held.length ? [`保留超過 ${HELD_MAX_DAYS} 天、還沒補齊的紀錄有 ${held.length} 筆：`, ...held.map((x) => `　${x}`)] : [],
+    manual.length ? [`另有 ${manual.length} 筆人工保留（站主自己設的，不算在這一項裡；要解除請改品牌檔）：${manual.join('、')}`] : []);
   add('H6', `已上架的紀錄都在 ${VERIFIED_MAX_DAYS} 天內查核過`, old.length ? [`已上架而超過 ${VERIFIED_MAX_DAYS} 天沒有重新查核的紀錄有 ${old.length} 筆（重讀排不到，或內頁一直讀不到）：`, ...old.map((x) => `　${x}`)] : []);
 
   // H7
   add('H7', '沒有時好時壞的品牌', autos.flatMap((id) => {
     const recent = brand(id)?.recent || '';
     const okCount = [...recent].filter((c) => c === '1').length;
-    return recent.length >= 7 && okCount < 5 ? [`${id}：最近 7 次只有 ${okCount} 次對照成功（${recent}）。建議把它在 promos.config.json 改成 off（要人改設定檔，不會自動合併）。`] : [];
+    return recent.length >= 7 && okCount < 5 ? [`${id}：最近 7 個有執行的日子只有 ${okCount} 天對照成功（${recent}）。建議把它在 promos.config.json 改成 off（要人改設定檔，不會自動合併）。`] : [];
   }));
 
   // H8
@@ -151,6 +155,7 @@ export function healthMarkdown(result, { today, enabled, siteUrl }) {
   for (const c of result.checks) {
     lines.push(`### ${c.id}　${c.ok ? '正常' : '不成立'}：${c.title}`);
     for (const l of c.lines) lines.push(`- ${l}`);
+    for (const l of c.notes || []) lines.push(`- （提醒）${l}`);
     lines.push('');
   }
   lines.push(`這張議題由 promos-daily.yml 的 health 工作每天覆蓋；全部正常時自動關閉。檢查的正式站：${siteUrl || '（沒有）'}。這個工作不讀任何品牌官網。`);
@@ -263,6 +268,7 @@ export async function runHealth({ root = ROOT, env = process.env, prs = [], deps
   for (const c of result.checks) {
     output.push(`${c.id} ${c.ok ? '正常' : '不成立'}：${c.title}`);
     for (const l of c.lines) output.push(`  ${l}`);
+    for (const l of c.notes || []) output.push(`  （提醒）${l}`);
   }
   if (sample) output.push(`今天是週一：抽查樣本 ${sample.length} 筆（圖片來源 ${sample.filter((x) => x.source.method === 'image').length} 筆）`);
   return {
