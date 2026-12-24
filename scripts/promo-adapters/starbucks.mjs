@@ -2,7 +2,7 @@
 // 入口是一份 HTML，裡面有五個分頁。收 #tabs-1（全店活動）與 #tabs-3（星禮程活動）；
 // 不收 #tabs-2（單店活動）與 #tabs-4（外部合作活動）；#tabs-5（重要公告）只回報標題。
 // 清單上的日期是活動期間。官方會沿用同一個內頁編號換新日期，所以日期字串算進指紋。
-import { abs, countSections, decode, getList, onHost, textOf, uniq } from './_util.mjs';
+import { abs, countSections, decode, getList, linksOf, onHost, skipBy, textOf, uniq } from './_util.mjs';
 
 export const id = 'starbucks';
 const HOST = 'www.starbucks.com.tw';
@@ -10,6 +10,16 @@ const LIST_URL = `https://${HOST}/stores/allevent.jspx`;
 const KEEP = ['tabs-1', 'tabs-3'];
 const NOTICE_TAB = 'tabs-5';
 const ITEM = /<li>\s*<a\s+href\s*=\s*"([^"]*show\.jspx\?n=(\d+))"[^>]*>\s*<h3>([\s\S]*?)<\/h3>\s*(?:<p>([\s\S]*?)<\/p>)?/gi;
+
+// 星禮程分區（tabs-3）裡純粹用星星或點數兌換、或滿額多贈幾顆星的項目一定不收。
+// 標題提到價格、折扣、買一送一這類字的，或寫的是「幾倍」（指定日期的倍數可能算會員日），一律留給讀的人判斷。
+const MAYBE_OFFER = /折|半價|特價|優惠價|\d\s*元(?!件)|買[^，。\s]{0,4}送|第[二2]|倍/;
+const SKIP = [
+  { code: 'star-redeem', why: '用星星或點數兌換，不是門市優惠', test: (it) => it.section === 'tabs-3' && /兌換/.test(it.title) && !MAYBE_OFFER.test(it.title) },
+  { code: 'star-bonus', why: '滿額或加碼贈星，不是門市優惠', test: (it) => it.section === 'tabs-3' && /(?:多|加|滿\s*\d+\s*)贈\s*\d+\s*[星顆]/.test(it.title) && !MAYBE_OFFER.test(it.title) },
+];
+/** 全店活動（tabs-1）排在星禮程（tabs-3）前面。 */
+const RANK = { 'tabs-1': 2, 'tabs-3': 6 };
 
 /** 把清單頁切成各個分頁的 HTML。 */
 function tabs(html) {
@@ -31,7 +41,8 @@ export function parseList(html, baseUrl = LIST_URL) {
       if (seen.has(key) || !url || !onHost(url, HOST)) continue;
       seen.add(key);
       const dateText = textOf(m[4] || '');
-      items.push({ key, title: textOf(m[3]), dateText: dateText || null, listedAt: null, url, assets: [], section: tab });
+      const it = { key, title: textOf(m[3]), dateText: dateText || null, listedAt: null, url, assets: [], section: tab, rank: RANK[tab] };
+      items.push({ ...it, skip: skipBy(SKIP, it) });
     }
   }
   const notices = [...(byTab[NOTICE_TAB] || '').matchAll(ITEM)]
@@ -52,13 +63,21 @@ export function isDetail(res) {
   return /<h3[^>]*class="[^"]*\bpage_title\b[^"]*"/i.test(res.text());
 }
 
-/** 內頁的活動圖與文件（只看活動內容那一塊，不含頁首頁尾的圖）。 */
-export function detailAssets(html, baseUrl) {
+/** 內頁的活動內容區塊；找不到回 ''。 */
+function eventBlock(html) {
   const s = String(html);
   const start = s.search(/<div\s+class="event_content"/i);
-  if (start < 0) return [];
+  if (start < 0) return '';
   const end = s.indexOf('class="fields"', start);
-  const block = s.slice(start, end < 0 ? s.length : end);
+  return s.slice(start, end < 0 ? s.length : end);
+}
+
+/** 活動內容裡連到的頁面（例如「不參與門市名單」）。只給程式列出來選，不會自動去讀。 */
+export const detailLinks = (html, baseUrl) => linksOf(eventBlock(html), baseUrl, HOST);
+
+/** 內頁的活動圖與文件（只看活動內容那一塊，不含頁首頁尾的圖）。 */
+export function detailAssets(html, baseUrl) {
+  const block = eventBlock(html);
   const found = [
     ...[...block.matchAll(/<img[^>]*\ssrc\s*=\s*['"]([^'"]+)['"]/gi)].map((m) => m[1]),
     ...[...block.matchAll(/<a[^>]*\shref\s*=\s*['"]([^'"]+\.pdf(?:\?[^'"]*)?)['"]/gi)].map((m) => m[1]),

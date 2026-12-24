@@ -84,3 +84,37 @@ export const twDate = (v) => {
 
 /** 兩個 'YYYY-MM-DD' 排成期間解析認得的寫法（'2026/12/18-2026/12/24'）；缺一邊就回 null。 */
 export const slashRange = (from, until) => (from && until ? `${from.replace(/-/g, '/')}-${until.replace(/-/g, '/')}` : null);
+
+/**
+ * 一段 HTML 裡的連結，整理成 [{ text, url, outside }]：同一個品牌主機的給正規化後的 url；
+ * 連到別的主機的只記主機名稱（outside）、不給網址，讀者知道那裡有東西、但程式不會去讀。
+ * 圖檔、頁內錨點、腳本連結與網站首頁不列；同一個目標只列一次，最多 max 個。
+ */
+export function linksOf(html, baseUrl, host, max = 20) {
+  const out = [];
+  const seen = new Set();
+  for (const m of String(html ?? '').matchAll(/<a\b[^>]*?\shref\s*=\s*(["'])([^"']*)\1[^>]*>([\s\S]*?)<\/a>/gi)) {
+    const raw = decode(m[2]).trim();
+    if (!raw || raw.startsWith('#') || /^(?:javascript|mailto|tel):/i.test(raw)) continue;
+    let u;
+    try { u = new URL(raw, baseUrl); } catch { continue; }
+    if (!/^https?:$/.test(u.protocol) || /\.(?:jpe?g|png|gif|webp|svg)$/i.test(u.pathname)) continue;
+    const inside = u.protocol === 'https:' && u.hostname === host;
+    if (inside && u.pathname === '/' && !u.search) continue;
+    const tag = inside ? u.href : u.hostname;
+    if (seen.has(tag)) continue;
+    seen.add(tag);
+    out.push({ text: textOf(m[3]).slice(0, 60), url: inside ? u.href : null, outside: inside ? null : u.hostname });
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/**
+ * 一定不收的類別：rules 是 [{ code, why, test(item) }]，第一條成立的當成略過的理由（{ code, why }），都不成立回 undefined。
+ * 只寫「看分區、編號前綴、固定類別字就能確定」的規則；拿不準的不寫，留給讀的人判斷。
+ */
+export const skipBy = (rules, item) => {
+  const r = rules.find((x) => x.test(item));
+  return r ? { code: r.code, why: r.why } : undefined;
+};

@@ -20,6 +20,10 @@ function postedAt(text) {
   return Number.isNaN(Date.parse(d)) || new Date(Date.parse(d)).getUTCDate() !== Number(m[2]) ? null : d;
 }
 
+// 清單頁的圖是縮圖（檔名結尾「(750x_)」），內頁是同一張的原圖（「()」）。清單上回報的改成內頁的寫法，
+// list.json 與 fetch.json 才對得起來；指紋仍照清單頁原本的網址算（fpSeed），不會因為這個改動讓每一則都變成「變了」。
+const fullSize = (u) => u.replace(/\((?:\d*x\d*_?)\)(\.[a-z]+)$/i, '()$1');
+
 // 整段只有日期、星期與分隔符號的段落才當成活動日期字串（「兌換至某日」這種句子不算）
 const ONLY_DATES = /^[\d\s./\-~～–—－年月日()（）一二三四五六:：至到起即]+$/;
 const periodLike = (t) => { const r = parsePeriod(t); return !r.ambiguous || r.ambiguous === NO_YEAR; };
@@ -42,7 +46,7 @@ export function parsePage(html, baseUrl = LIST_URL) {
     items.push({
       key: `id${m[1]}`, title, dateText,
       listedAt: postedAt(textOf((block.match(/<h6[^>]*>([\s\S]*?)<\/h6>/i) || [])[1] || '')),
-      url: `https://${HOST}/newsDetail/${m[1]}`, assets, section: 'news',
+      url: `https://${HOST}/newsDetail/${m[1]}`, assets: uniq(assets.map(fullSize)), fpSeed: { assets }, section: 'news',
       content: [title, ...paragraphs].join('\n'),
     });
   });

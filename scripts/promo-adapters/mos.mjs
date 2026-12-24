@@ -51,11 +51,28 @@ export function parseOverview(html, baseUrl) {
     const key = `id${n}`;
     const it = byKey.get(key) || { key, title: '', dateText: null, listedAt: null, url: `https://${HOST}/news/news.aspx?id=${n}`, assets: [], section: 'overview' };
     it.assets = uniq([...it.assets, ...imgs(m[2], baseUrl)]);
-    const label = textOf(m[2]);
-    if (!it.title) it.title = label || (it.assets[0] ? nameOf(it.assets[0]) : '');
+    // 標題只用看得出活動的文字（連結文字、圖的 alt）。圖檔檔名（「官網大看板1980x693 (2)」）看不出是什麼活動，不當標題
+    const alt = (m[2].match(/<img[^>]*\salt\s*=\s*['"]([^'"]*)['"]/i) || [])[1];
+    const label = textOf(m[2]) || textOf(alt || '');
+    if (!it.title) it.title = label;
+    // 指紋沿用原本的算法（標題空著時用第一張圖的檔名），才不會因為改了標題的寫法讓每一項都變成「變了」
+    if (!it.fpSeed?.title) it.fpSeed = { title: label || (it.assets[0] ? nameOf(it.assets[0]) : '') };
     byKey.set(key, it);
   }
   return [...byKey.values()];
+}
+
+/** 清單上完全沒有標題文字的項目：寫成「摩斯活動 id1094」，並標記沒有標題（內頁的標題由 --fetch 讀出來）。 */
+const named = (it) => {
+  const fpSeed = it.fpSeed?.title ? it.fpSeed : { title: it.assets[0] ? nameOf(it.assets[0]) || it.key : it.key };
+  return it.title ? { ...it, fpSeed } : { ...it, fpSeed, title: `摩斯活動 ${it.key}`, untitled: true };
+};
+/** 圖檔放在 /Upload/images/YYYYMM/ 下：最近兩個月上傳的排前面，舊的排後面（只影響順序，不略過）。 */
+function rankOf(it, today) {
+  const months = it.assets.map((u) => (decodeURI(new URL(u).pathname).match(/\/images\/(20\d{2})(\d{2})\//) || []).slice(1).map(Number)).filter((x) => x.length === 2);
+  if (!months.length || !today) return 5;
+  const now = Number(today.slice(0, 4)) * 12 + Number(today.slice(5, 7));
+  return now - Math.max(...months.map(([y, m]) => y * 12 + m)) <= 1 ? 4 : 6;
 }
 
 export async function list(request, { today } = {}) {
@@ -72,12 +89,10 @@ export async function list(request, { today } = {}) {
   for (const it of bare) {
     const res = await getList(request, it.url);
     it.assets = detailAssets(res.text(), res.finalUrl || it.url);
-    if (!it.title && it.assets[0]) it.title = nameOf(it.assets[0]);
   }
   const still = items.filter((it) => !it.assets.length);
   if (still.length) throw new StructureError(`摩斯有 ${still.length} 項在總覽頁與內頁都找不到活動圖（${keysOf(still)}）`);
-  // 標題一定要有
-  const kept = items.map((it) => ({ ...it, title: it.title || it.key }));
+  const kept = items.map(named).map((it) => ({ ...it, rank: rankOf(it, today) }));
   return { items: kept, sections: countSections(kept, ['overview']), notices: [] };
 }
 
@@ -93,4 +108,14 @@ export function isDetail(res) {
 
 export function detailAssets(html, baseUrl) {
   return imgs(wrapOf(html), baseUrl);
+}
+
+/** 內容只在活動圖上：沒有讀到切好的圖，就等於沒有讀到這一項（--apply 用它判斷「待辦有沒有讀到」）。 */
+export const imageOnly = true;
+
+/** 內頁的活動標題：麵包屑最後一層（「首頁 / 2026聖誕歡聚」）。找不到回 ''。 */
+export function detailTitle(html) {
+  const crumb = (String(html).match(/<ul[^>]*class="[^"]*\bbreadcrumb\b[^"]*"[^>]*>([\s\S]*?)<\/ul>/i) || [])[1] || '';
+  const parts = [...crumb.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)].map((m) => textOf(m[1])).filter(Boolean);
+  return parts.length > 1 ? parts.at(-1) : '';
 }

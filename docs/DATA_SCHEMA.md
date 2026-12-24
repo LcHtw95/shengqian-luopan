@@ -268,26 +268,25 @@
     "verifiedAt": "2026-12-24",
     "confidence": "high | medium",
     "quote": "官方原文短句（≤80 字）",
-    "ack": [],
     "note": "查核備註（不顯示）"
   }
 }
 ```
 
-上面列的鍵除了 `source.image`、`source.ack`、`source.note` 以外**都必填**：沒有值就填 `null`，鍵一定要在。多出來的鍵會被擋下。
+上面列的鍵除了 `source.image`、`source.ack`、`source.note` 以外**都必填**：沒有值就填 `null`，鍵一定要在。多出來的鍵會被擋下。`source.ack` 只有要放行 V18 到 V21 的關鍵字時才寫，例如 `"ack": ["pay"]`；沒有就不要這個鍵，空陣列會被擋下。
 
 - `sourceKey`：官方清單上那一則公告的鍵（`^[a-z0-9][a-z0-9-]{1,39}$`），由讀清單的程式回報。一則公告拆成多筆時共用同一個。
 - `validFrom`／`validUntil`／`ongoing`：官方只寫「至某日」時 `validFrom` 是 `null`；官方寫了起始日、沒寫結束日時 `ongoing` 是 `true`、`validUntil` 是 `null`。沒有結束日的上架紀錄一個品牌最多 2 筆。
-- `period.text` 是官方寫的**活動**期間原文（不含兌換期、領取期），起訖日必須和它解析出來的結果一致（見下面「期間核對」）。`period.alt` 是 `{ "text", "where" }`（各 ≤40、≤20 字），官方另一個地方寫了不一樣的期間時用。
+- `period.text` 是官方寫的**活動**期間原文（不含兌換期、領取期），起訖日必須和它解析出來的結果一致（見下面「期間核對」）。`period.alt` 是 `{ "text", "where" }`（各 ≤40、≤20 字），官方另一個地方寫了不一樣的期間時用。`where` 含「內嵌資料」時，`text` 是程式由頁面內嵌資料換算的期間（全聯），`--apply` 拿它和當天換算的結果比對。
 - `weekdays`：只有某幾個星期適用時填 ISO 星期（1 是週一、7 是週日），不重複、由小到大。`onDates`：只有某幾天適用時填日期陣列，由小到大，都在起訖日之內。兩者不能同時有值；沒有這種限制就填 `null`，不要填空陣列。
 - `timeText`（≤30 字）：官方寫的時段，例「每天 19:00 之後」。只顯示、不計算；不得寫星期與日期。
 - `howLimit`（≤30 字）：「怎麼買才算」的限制，例「限自助點餐機」「要輸入優惠代碼」。不得寫星期、日期與時刻。
 - `needsMembership`：`true` 是官方寫明限會員（`memberNote` 必填，≤20 字，寫是哪一種會員）；`false` 是官方**寫明**不限會員（`source.note` 要寫出是哪一句）；官方沒寫就是 `null`，不可以因為看起來不需要就填 `false`。
-- `payLimit`（≤30 字）：限定付款方式時必填。
+- `payLimit`（≤30 字）：限定付款方式時必填，寫出是哪一種。唯一可以說「不知道是哪一種卡」的寫法是 V24 的固定句子。
 - `storeScope.type`：`all`（官方寫全門市）、`excludes`（官方寫了有門市不適用，不論有沒有給名單）、`listed`（官方列了適用門市）、`unstated`（官方沒寫）。`excludes`、`listed` 時 `note` 必填（≤60 字），其餘必須是 `null`。
 - `firstSeenAt`：本站第一次寫下這一期內容的日期，之後不改。官方沒寫年份時，年份以它為基準推算。
 - `withdrawnAt`：下架的那一天，有值就不上架。`supersedes`：這一筆取代了哪一個 id（延長或更正時用）。
-- `hold`：`{ "reason", "since", "note" }`，有值就不上架。`reason` 是 `date-ambiguous`（期間解析不出唯一答案）、`image-unclear`（圖上的數字看不清楚）、`source-conflict`（官方兩處寫的對不起來）、`text-mismatch`（抄的字在抓回的內容裡找不到）、`manual`（站主手動保留，自動流程不得設、不得解）。保留中的紀錄，`validUntil` 與 `period.text` 可以先填 `null`。
+- `hold`：`{ "reason", "since", "note" }`，有值就不上架。`note` ≤200 字，只寫最新狀況（每次整句換掉，不往後接）。`reason` 是 `date-ambiguous`（期間解析不出唯一答案）、`image-unclear`（圖上的數字看不清楚）、`source-conflict`（官方兩處寫的對不起來）、`text-mismatch`（抄的字在抓回的內容裡找不到）、`manual`（站主手動保留，自動流程不得設、不得解）。保留中的紀錄，`validUntil` 與 `period.text` 可以先填 `null`。
 - 只能用 App 的活動不在收錄範圍：紀錄有 `needsApp` 這個鍵時只能是 `false`（`true`、`"true"`、`1` 都擋下）。紀錄層沒有 `verified` 這個欄位，不論值是什麼都擋下。
 - 日期欄位（`validFrom`、`validUntil`、`onDates`、`firstSeenAt`、`withdrawnAt`、`hold.since`、`source.verifiedAt`）必須是真的存在的那一天，`2026-11-31`、`2027-02-30` 不算。
 
@@ -365,7 +364,8 @@
 | V20 | 星期與日期：上述欄位提到每週、週幾（週三、周末、週間）、星期、禮拜、平日、假日、每逢、逢幾、每月幾日、括號裡的星期（`(一)~(五)`；緊接在日期後面的 `12/24(四)` 是註記，不算）、「一至五」、英文縮寫（Mon 到 Sun）時，`weekdays` 或 `onDates` 要有值。**另外寫到的日期**也算：自己寫的欄位出現起訖日與期間字串以外的日期（`12/25 當天不適用`、`24 號不適用`）；官方引句裡的日期要後面緊接著「不適用、除外、不供應、限定」這類字才算（引句常帶著整則公告的期間）；官方頁面標題上的日期不查。`timeText`、`howLimit` 出現每週、週幾、星期、禮拜、平日、假日或 `M/D` 樣式的日期一律擋下，沒有 `ack` 可以放行 |
 | V21 | 時段：上述欄位（`timeText` 自己除外）提到時刻或時段時，`timeText` 必填：`19:00`、幾點（`7 點`、`七點起`；「集滿 5 點」「滿 10 點兌換」「1 點心」不算）、幾時（`17 時`）、`5pm`、點前、點後、時段、早餐／早午餐／午餐／晚餐／下午茶／宵夜加「時間、限定、供應」、打烊、閉店前、關店前。`howLimit` 不得寫時刻 |
 | V22 | `title`、`summary`、`conditions`、`howLimit`、`timeText`、`memberNote` 和官方原文（`source.quote`、`source.title`）連續 15 個字以上相同就擋下；也不得包含完整的引句，或 12 個字以上的完整標題。比對前先正規化（全形轉半形）、去掉空白與標點符號，並把 `items` 裡的品名從兩邊拿掉。算品名的 `items`：兩個字以上、不像一句話（沒有句讀，沒有「優惠、活動、即可、半價、折扣、買幾送幾、第二件、幾折」這類字）；不算品名的 `items` 和其他欄位一樣要比對。任何一項 `items` 都不得包含整句引句 |
-| V23 | 同一個 `sourceKey` 加短尾，未保留、未下架的紀錄期間不得重疊 |
+| V23 | 同一個 `sourceKey` 加短尾，未保留、未下架的紀錄期間不得重疊（同一頁有兩種品項期間時用不同的短尾拆成兩筆） |
+| V24 | 官網只寫「憑卡」「卡友」、沒有說是哪一種卡（目前只有全聯，`PROMO_CARD_UNSTATED`）：`payLimit` 只能是固定句子「需憑卡，官網未說明是哪一種卡」，而且官方原文（`source.title` 或 `source.quote`）真的有這兩個詞之一、沒有寫出卡名、`needsMembership` 是 `true`、`memberNote` 與 `conditions` 第一條是固定句子、信心最高 `medium`。其他「未說明、不明」的 `payLimit` 一律擋下。全聯的原文有這兩個詞而 `payLimit` 是空的也擋下，不能用 `source.ack` 放行（官方寫了是福利卡這類會員卡、而且標了限會員的除外） |
 
 V18 到 V21 掃哪些欄位：`title`、`summary`、`items`、`conditions`、`howLimit`、`storeScope.note`、`payLimit`、`memberNote`、`timeText`、`source.title`、`source.quote`，各類只排除本來就該寫那一類字的欄位（上表括號裡寫的）。比對前先正規化：全形字轉成半形（`１９：００`、`Ｐａｙ` 一樣抓得到）、去掉零寬字元。
 
@@ -402,6 +402,9 @@ V18 到 V21 是用關鍵字抓的，詞表寧可多抓，會有誤判（例如�
 - `brands[].tier`：`auto`（每天自動對照）或 `off`（不收錄，`offReason` 必填：`blocked`、`host-closed`、`terms`、`unreadable`）。
 - `brands[].hosts`：這個品牌允許請求與引用的主機名稱，完整比對，不接受萬用字元。
 - `brands[].promoUrl`：給使用者點的官方活動入口。`listUrls`：清單入口，紀錄的來源不能是它們。
+- `brands[].priority`（可以不寫，1 到 5，預設 1）：待辦名額怎麼分的權重。
+- `limits` 有三個可以不寫的：`imagesPerItem`（一項最多切幾段圖，預設 8）、`linksPerItem`（一項一天最多讀幾個內容裡的連結，預設 2）、`heldRetryDays`（同一筆保留隔幾天重讀，預設 3）。
+- `initialization`（可以不寫，或 `null`）：`{ "until", "newItemsPerBrand", "newItemsPerRun" }`，到 `until` 那天為止用它當每次處理新公告的上限（最多 30 與 60；`until` 超過今天 14 天不生效）。用法見 PROMOS_RUNBOOK 的「初始化」。
 - 環境變數 `PROMO_CONFIG` 可以指到別的檔（測試用）。格式不對時，店家活動整個當成關閉（`PROMOS_STRICT=1` 時失敗）。
 
 ### `data/promo-state.json`
@@ -418,8 +421,9 @@ V18 到 V21 是用關鍵字抓的，詞表寧可多抓，會有誤判（例如�
 ```
 
 - 這個檔只由 `scripts/promo-probe.mjs --apply` 寫入；人只改 `paused`（全站或單一品牌的緊急開關）與把 `review` 清掉。剛建立時是空的（`run` 是 `null`，其餘是空物件）。
-- `brands.<id>.reconciledAt`：這個品牌最後一次完成清單對照的日期，畫面上的「對照過」就是指它。`status` 是最近一次讀清單的結果；`review` 是「大量消失，等人確認」。
-- `seen`：清單上每一則公告的指紋與第一次、最後一次看到的日期。
+- `brands.<id>.reconciledAt`：這個品牌最後一次完成清單對照的日期，畫面上的「對照過」就是指它。`status` 是最近一次讀清單的結果（清單讀到了、但當天圖片或請求額度用完而有內容沒讀到時是 `quota`）；`review` 是「大量消失，等人確認」。
+- `run.brandImages`（可以沒有）：每個品牌今天用掉幾張圖，跨執行接續算。`brands.<id>.todoAsked`、`todoRead`（可以沒有）：最近一次排了幾個新項目、讀到幾個。
+- `seen`：清單上每一則公告的指紋與第一次、最後一次看到的日期；`read`（可以沒有）是最近一次取回內容的日期。
 - `attest.<id>`：**核對憑據**。`at` 那天程式確認過這筆的期間字串與引句都在抓回的官方內容裡（`kind` 是 `text`），或讀圖的結果和紀錄一致（`kind` 是 `image`，`reads` 是在不同日子通過的次數，2 以上才算複核過）。`h` 是紀錄的期間欄位與引句的雜湊（圖片來源另外含 `title`、`summary`、`items` 裡的數字），紀錄被手改而沒有重新核對時會對不上。`reads` 只由程式加：新的憑據是 1，另一天複核通過才加 1（護欄 G9 會擋下憑空變大的次數）；頁面文字的憑據固定是 1。
 - 環境變數 `PROMO_STATE` 可以指到別的檔（測試用）。
 

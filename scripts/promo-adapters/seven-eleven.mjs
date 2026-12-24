@@ -5,7 +5,7 @@
 // - 活動期間取自由文字欄 Period（回報成 dateText；民國年與西元年混用，也有只寫月日的）。
 // - key 由 IType、ID、PK 三個欄位組成（ID 會重複使用，PK 也不唯一）。
 // - 連到白名單外主機的項目不回報。首頁主視覺（num=1）不讀。
-import { abs, countSections, decode, getList, onHost, textOf, twDate, uniq } from './_util.mjs';
+import { abs, countSections, decode, getList, linksOf, onHost, skipBy, textOf, twDate, uniq } from './_util.mjs';
 
 export const id = 'seven-eleven';
 const HOST = 'www.7-11.com.tw';
@@ -14,6 +14,26 @@ const EPOINT_URL = `https://${HOST}/event/epointprima/index.aspx`;
 /** 官網顯示這份清單的活動總覽頁（項目自己沒有連結時用它當來源頁）。 */
 export const OVERVIEW_URL = `https://${HOST}/special/newsList.aspx`;
 const KEY = /^[a-z0-9][a-z0-9-]{1,39}$/;
+
+// 一定不收的類別：看分區、連結路徑與固定的頁面名稱
+const SKIP = [
+  { code: 'point-collect', why: '集點與點數加購頁的項目，要累積或用點數兌換', test: (it) => it.section === 'epointprima' },
+  { code: 'communication', why: '多國語言的購物溝通說明頁，不是活動', test: (it) => /^\/event\/\d{4}communication\//i.test(new URL(it.url).pathname) },
+  { code: 'store-lookup', why: '門市或主題店查詢頁，不是活動', test: (it) => /門市(?:主題店)?查詢$/.test(it.title) },
+  { code: 'character-zone', why: '卡通周邊商品的上市清單，不是活動', test: (it) => /^OPEN!卡通專區$/.test(it.title) },
+  { code: 'store-opening', why: '單一門市的開幕活動', test: (it) => it.key.startsWith('event-') && /開幕$/.test(it.title) && !it.dateText },
+];
+/** 精選美味（food）最前面，其次嚴選商品（product）、便利生活（news）；主題活動（event）多半是宣傳，排後面。有寫活動期間的再往前一級。 */
+const RANK = { food: 3, product: 5, news: 6, event: 6 };
+const rankOf = (it) => (RANK[it.key.split('-')[0]] ?? 7) - (it.dateText ? 1 : 0);
+
+// 項目有多新：上架日（SDate）與編號裡的日期取比較晚的。只看一邊都會看錯：
+// 「超值組合」一直沿用 2022 年的編號、上架日是新的；「2026年ibon票券優惠」的上架日是 2017 年、編號是新的。
+function newer(from, key) {
+  const m = key.match(/-(20\d{2})(\d{2})(\d{2})\d{3}$/);
+  const d = m && `${m[1]}-${m[2]}-${m[3]}`;
+  return d && !Number.isNaN(Date.parse(d)) && d > from ? d : from;
+}
 
 const field = (block, tag) => {
   const m = block.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`));
@@ -40,11 +60,13 @@ export function parseXml(xml, today) {
     const period = textOf(field(b, 'Period'));
     const remark = field(b, 'Remark').split(/\r?\n/).map(textOf).filter(Boolean).join('\n');
     const image = abs(field(b, 'Image'), XML_URL);
-    items.push({
-      key, title, dateText: period || null, listedAt: null, url,
+    const it = {
+      key, title, dateText: period || null, listedAt: null, shownFrom: newer(from, key), url,
       assets: image && onHost(image, HOST) ? [image] : [], section: 'readxml',
       content: [title, period && `活動期間：${period}`, textOf(field(b, 'Content')), remark].filter(Boolean).join('\n'),
-    });
+      links: linksOf(`${decode(field(b, 'Content'))}\n${decode(field(b, 'Remark'))}`, XML_URL, HOST),
+    };
+    items.push({ ...it, rank: rankOf(it), skip: skipBy(SKIP, it) });
   }
   return items;
 }
@@ -70,7 +92,8 @@ export function parseEpoint(html, baseUrl = EPOINT_URL) {
     const pic = (block.match(/class="box_pic"[\s\S]*?<img[^>]*\ssrc="([^"]+)"/i) || [])[1];
     const assets = uniq([pic && abs(pic, baseUrl), /\.pdf(?:\?|$)/i.test(url) ? url : null]).filter((u) => onHost(u, HOST));
     const text = block.split(/<\/(?:p|li|h1|h2|div)>/i).map(textOf).filter(Boolean).join('\n');
-    items.push({ key: `ep-${cid}`, title, dateText: flash ? textOf(flash[1]) || null : null, listedAt: null, url, assets, section: 'epointprima', content: text });
+    const it = { key: `ep-${cid}`, title, dateText: flash ? textOf(flash[1]) || null : null, listedAt: null, url, assets, section: 'epointprima', content: text, rank: 9 };
+    items.push({ ...it, skip: skipBy(SKIP, it) });
   });
   return items;
 }
@@ -98,4 +121,18 @@ export function detailAssets(html, baseUrl) {
     ...[...block.matchAll(/<a[^>]*\shref\s*=\s*['"]([^'"]+\.pdf(?:\?[^'"]*)?)['"]/gi)].map((m) => m[1]),
   ];
   return uniq(found.map((u) => abs(decode(u), baseUrl))).filter((u) => onHost(u, HOST)).slice(0, 12);
+}
+
+/**
+ * 選用的匯出：這一頁裡屬於這則活動的 HTML（不含站內選單、頁尾與「同期優惠」）。
+ * 文章頁（article_new.aspx）是空殼，活動文字由瀏覽器另外載入（就是清單回報的那一份），所以回空字串，不把選單當成活動內容。
+ */
+export function detailBody(html) {
+  const s = String(html).replace(/<!--[\s\S]*?-->/g, ' ');
+  if (/<section[^>]*class="[^"]*\bm-article-main\b/i.test(s)) return '';
+  const start = s.search(/<body\b/i);
+  return (start < 0 ? s : s.slice(start))
+    .replace(/<(script|style|header|footer|nav|aside|form)\b[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<section[^>]*class="[^"]*\bm-topbar\b[\s\S]*?<\/section>/gi, ' ')
+    .replace(/<ul[^>]*class="[^"]*\b(?:nav|menu)\b[^"]*"[\s\S]*?<\/ul>/gi, ' ');
 }
