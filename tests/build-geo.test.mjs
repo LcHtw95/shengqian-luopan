@@ -454,6 +454,39 @@ test('通路從通路表移除：整個通路略過並印警告，其他通路�
   }
 });
 
+test('通路從品牌對照表拿掉：快照裡還留著的列這次建置就不輸出（下架整個通路只改一個檔），其他通路照常；資料夾裡沒有對照表時不過濾', () => {
+  const before = json(fx.dir, 'data/geo/index.json');
+  assert.ok(before.channels.some((c) => c.id === 'costco'), '示範資料要有好市多');
+  const dir = tmp('luopan-geo-nobrand-');
+  for (const f of ['places.json', 'areas.json', 'meta.json']) cpSync(join(root, FIXTURE, f), join(dir, f));
+  const brands = JSON.parse(readFileSync(join(root, FIXTURE, 'brands.json'), 'utf8'));
+  const costco = JSON.parse(readFileSync(join(root, FIXTURE, 'places.json'), 'utf8')).places.filter((p) => p[0] === 'costco').length;
+  assert.ok(costco > 0);
+  writeFileSync(join(dir, 'brands.json'), JSON.stringify({ ...brands, brands: brands.brands.filter((b) => b.channel !== 'costco') }));
+  for (const strict of ['', '1']) {
+    const t = build({ GEO_DIR: dir, GEO_STRICT: strict });
+    assert.equal(t.status, 0, t.out);
+    assert.match(t.out, new RegExp(`通路 costco 不在品牌對照表（brands\\.json）裡，略過它的 ${costco} 筆店點`));
+    const idx = json(t.dir, 'data/geo/index.json');
+    assert.ok(!idx.channels.some((c) => c.id === 'costco'), '索引裡不該有被拿掉的通路');
+    assert.equal(idx.total, before.total - costco);
+    assert.deepEqual(idx.channels.map((c) => c.id), before.channels.map((c) => c.id).filter((id) => id !== 'costco'));
+    // 格子檔裡也沒有它：每一列的通路索引都落在索引的通路表內，筆數和索引一致
+    let n = 0;
+    for (const key of Object.keys(idx.cells)) { const cell = json(t.dir, `data/geo/c/${key}.json`); n += cell.p.length; }
+    assert.equal(n, idx.total);
+    assert.ok(block(read(fx.dir, 'index.html'), 'nearby-nojs', /<\/section>/).includes('channels/costco/'));
+    assert.ok(!block(read(t.dir, 'index.html'), 'nearby-nojs', /<\/section>/).includes('channels/costco/'), '沒有 JavaScript 的替代清單也不列它');
+    assert.equal(run('scripts/check-dist.mjs', [t.name]).status, 0);
+  }
+  // 資料夾裡沒有對照表：不過濾（簡稱退回 repo 的對照表或通路名稱前兩個字）
+  rmSync(join(dir, 'brands.json'));
+  const t = build({ GEO_DIR: dir });
+  assert.equal(t.status, 0, t.out);
+  assert.equal(json(t.dir, 'data/geo/index.json').total, before.total);
+  assert.ok(!t.out.includes('不在品牌對照表'));
+});
+
 test('validate-site-data：店點快照有完整性問題時預設只印警告、結束碼是 0；GEO_STRICT=1 時失敗', () => {
   const data = dataCopy((edit, dir) => { mkdirSync(join(dir, 'geo')); cpSync(join(root, 'tests/fixtures/geo-bad/places.json'), join(dir, 'geo/places.json')); });
   const soft = run('scripts/validate-site-data.mjs', [], { DATA_DIR: data });
@@ -594,6 +627,14 @@ test('關於頁：隱私的例外與限制、位置與地圖各段、圖磚提�
     // 當天的清單不是時間到就自己消失：要等使用者隔天以後再開啟本站才清（規格 3.9），文案要照實寫
     assert.ok(text(privacy).includes('只用來避免重複計算；隔天以後再開啟本站時才會清掉，在那之前會留在瀏覽器裡'));
     assert.ok(!text(privacy).includes('隔天清掉'));
+    // 會存的東西照實列全（和 game-ui.js 的詢問全文、「看看存了什麼」一致）；沒有店點資料的建置不提附近清單
+    for (const w of ['次數與有查詢的天數', '查過哪些通路類別', '開始記錄與取得徽章、完成任務的日期', '有沒有整理過自己的卡', '看過有上限的條件', '當天查過的通路、看過條件的卡與比較過的通路']) assert.ok(text(privacy).includes(w), w);
+    assert.equal(text(privacy).includes('用過附近清單'), t !== none);
+    if (t === none) assert.ok(!text(privacy).includes('附近清單'));
+    // 同意之前就會留下的分頁註記（sessionStorage）也要講：問過了、清除後這次瀏覽不記錄
+    assert.ok(text(privacy).includes('只留在這個分頁、關掉分頁就消失的註記（sessionStorage），都不含查詢內容'));
+    assert.ok(text(privacy).includes('這一個在你回答之前就會留下'));
+    assert.ok(text(privacy).includes('這次瀏覽不記錄、不詢問'));
     assert.ok(text(sectionOf(about, 'disclaimer')).includes('不以未成年人為對象'));
     assert.ok(text(sectionOf(about, 'disclaimer')).includes('沒有價值、不能兌換'));
   }

@@ -149,7 +149,19 @@ if (existsSync(join(geoDir, 'places.json'))) {
     geoWhy = '快照不可用';
   } else {
     if (v.badRows.length) console.warn(`店點資料：丟掉 ${v.badRows.length} 筆格式不合的店點（共 ${v.total} 筆，未超過 1% 的上限）。`);
-    if (!v.places.length) geoWhy = '快照裡沒有可用的店點';
+    // 品牌對照表（本站自編）：和快照放在同一個資料夾的那一份決定「哪些通路上地圖」。
+    // 通路從對照表拿掉之後，快照裡還留著的列這次建置就不輸出（下架整個通路只要改一個檔，不必等店點管線重跑）。
+    // 資料夾裡沒有對照表、或它不是預期的格式時不過濾（對照表本身的錯誤由 validate-site-data 擋）。
+    const ownBrands = readJsonIf(join(geoDir, 'brands.json'));
+    const listed = ownBrands && Array.isArray(ownBrands.brands) && ownBrands.brands.length
+      ? new Set(ownBrands.brands.filter((b) => b && typeof b.channel === 'string').map((b) => b.channel)) : null;
+    let places = v.places;
+    if (listed && listed.size) {
+      const gone = new Map();
+      places = v.places.filter((p) => listed.has(p[0]) || (gone.set(p[0], (gone.get(p[0]) || 0) + 1), false));
+      for (const [id, n] of gone) console.warn(`店點資料：通路 ${id} 不在品牌對照表（brands.json）裡，略過它的 ${n} 筆店點`);
+    }
+    if (!places.length) geoWhy = '快照裡沒有可用的店點';
     else if (!fixture && siteUrl.from !== 'default' && !CONTACT) {
       console.warn(['', '==================== 店點資料警告 ====================',
         '沒有設定聯絡管道，這次建置不輸出地圖。',
@@ -159,11 +171,11 @@ if (existsSync(join(geoDir, 'places.json'))) {
     } else {
       // 格子大小：一般版 0.1°；單頁版放在只認檔名的環境，用 0.5° 減少檔案數
       const cellE5 = SPA ? 50000 : 10000;
-      const sliced = sliceCells(v.places, cellE5);
+      const sliced = sliceCells(places, cellE5);
       // 寫出去之前自己再擋一次（validatePlaces 已經檢查過；這裡是最後一道）
-      for (const p of v.places) if (!inTaiwan(p[2] / 1e5, p[3] / 1e5) || (p[4] !== '' && !validBranch(p[4]))) throw new Error('店點資料沒有通過輸出前的檢查，已中止建置');
+      for (const p of places) if (!inTaiwan(p[2] / 1e5, p[3] / 1e5) || (p[4] !== '' && !validBranch(p[4]))) throw new Error('店點資料沒有通過輸出前的檢查，已中止建置');
       // 通路的簡稱與補充說明來自品牌對照表（本站自編）；沒有對照表時簡稱取通路名稱的前兩個字
-      const brandsDoc = readJsonIf(join(geoDir, 'brands.json')) ?? readJsonIf(join(dataDir, 'geo', 'brands.json'));
+      const brandsDoc = ownBrands ?? readJsonIf(join(dataDir, 'geo', 'brands.json'));
       const brandBy = new Map((brandsDoc && Array.isArray(brandsDoc.brands) ? brandsDoc.brands : []).filter((b) => b && typeof b.channel === 'string').map((b) => [b.channel, b]));
       const channels = sliced.channels.map((id) => {
         const b = brandBy.get(id) || {};
@@ -938,7 +950,8 @@ ${reg.length ? `<ul class="deadline-list">${reg.map((i) => row(i, true)).join(''
 ${geo ? `<p><strong>位置與地圖</strong>：首頁的「附近的實體通路」只有在你按下「用我的位置找附近」之後，才會向瀏覽器要求位置。本站的程式只在你的瀏覽器裡用座標計算距離與排序，不會把座標傳到任何伺服器，也不會寫進瀏覽器的儲存空間；重新整理或關掉頁面就不再保留。瀏覽器或裝置本身的定位服務如何運作，依其廠商的說明。你自己選的地區、範圍與要不要載入街道底圖，會記在瀏覽器裡方便下次帶入。</p>
 <p>你在附近區塊按下任何一個找附近的按鈕、選了地區、點了地圖上的數字或按「搜尋這個區域」之後，瀏覽器會向本站主機下載那個位置所在方格與相鄰方格的店點檔（每格約 ${geo.cellKm} 公里見方）。代管商因此可能從連線紀錄看出你查的是哪一個方格，但看不出你在方格裡的哪裡。</p>
 ${TILES ? `<p>街道底圖（圖磚）由 ${esc(TILES.provider)} 提供，只有在上述動作之後才可能載入：這次瀏覽用過定位找附近的話，第一次會先問你；沒用過定位時（選地區、示範、點地圖上的數字或搜尋這個區域）會直接載入。載入時，對方會收到你的 IP 位址、瀏覽器資訊、你是從本站連過去的，以及你正在看的地圖範圍（定位時是以你的位置為中心的範圍，可以推知你大約在哪裡），並適用${ext(TILES.privacyUrl, '對方的隱私政策 ↗')}。不想連到外部伺服器，取消勾選「載入街道底圖」即可。每間門市旁的「在 OpenStreetMap 查看或回報」連結也會連到 OpenStreetMap 網站。</p>` : ''}` : ''}
-<p><strong>進度與徽章</strong>：「我的羅盤」的等級、徽章與任務<strong>要你按「好，開始記錄」之後才會儲存</strong>，而且只存在你的瀏覽器裡，不會上傳。會記下次數、查過哪些通路類別，以及當天查過的通路與看過條件的卡（只用來避免重複計算；隔天以後再開啟本站時才會清掉，在那之前會留在瀏覽器裡）；不記金額，也不記位置。可以在「我的羅盤」暫停、關閉並清除，或看到實際存了什麼。使用共用電腦時，建議用完後清除。</p>
+<p><strong>進度與徽章</strong>：「我的羅盤」的等級、徽章與任務<strong>要你按「好，開始記錄」之後才會儲存</strong>，而且只存在你的瀏覽器裡，不會上傳。會記下次數與有查詢的天數、查過哪些通路類別、開始記錄與取得徽章、完成任務的日期、有沒有整理過自己的卡${geo ? '、看過有上限的條件、用過附近清單' : '與看過有上限的條件'}的註記，以及當天查過的通路、看過條件的卡與比較過的通路（只用來避免重複計算；隔天以後再開啟本站時才會清掉，在那之前會留在瀏覽器裡）；不記金額，也不記位置。可以在「我的羅盤」暫停、關閉並清除，或看到實際存了什麼。使用共用電腦時，建議用完後清除。</p>
+<p>另外有兩個只留在這個分頁、關掉分頁就消失的註記（sessionStorage），都不含查詢內容：通知區問過你要不要記錄、而你沒有回答時，記下「這個分頁問過了」，免得每換一頁就再問一次（這一個在你回答之前就會留下）；你按過「清除所有資料」之後，記下「這次瀏覽不記錄、不詢問」。兩者在「我的羅盤」的「看看存了什麼」都看得到。</p>
 ${REPO_URL ? `<h2 id="source">原始碼與資料</h2>
 <p>網站程式與資料檔公開在 <a href="${esc(REPO_URL)}" target="_blank" rel="noopener">GitHub ↗</a>，資料的每次修改都有版本紀錄。</p>` : ''}`;
   page('about/', { title: '關於、資料來源與聲明', description: '省錢羅盤的資料來源、查核方法、排行計算方式與比較範圍、免責聲明與隱私說明。', body, crumbs: [['', '首頁'], [null, '關於']] });
