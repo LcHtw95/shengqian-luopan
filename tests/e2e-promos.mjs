@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// 實機驗收：店家活動的瀏覽器端（規格 9.5 的 P37 到 P44）。
-//   node tests/e2e-promos.mjs [--only=P41,P42]
-// 這支程式自己建置四份產物（開、關、清單異常且首頁沒有可列的、單頁版），放在 dist-e2e-promos-*（結束時刪掉），
+// 實機驗收：店家活動的瀏覽器端（規格 9.5 的 P37 到 P44，以及查核後補的 R1 到 R7）。
+//   node tests/e2e-promos.mjs [--only=P41,P42,R3]
+// 這支程式自己建置五份產物（開、關、清單異常且首頁沒有可列的、一筆活動都沒有、單頁版），放在 dist-e2e-promos-*（結束時刪掉），
 // 各自用本機的連接埠（4950 起）預覽；資料是 tests/fixtures/promos/ 的固定資料加示範店點，建置日固定 2026-12-24，
 // 裝置日期用瀏覽器的假時鐘指定。不連任何外部網站：站外的請求一律在瀏覽器這一側擋下，圖磚回一張 1×1 的圖。
 // 和其他實機驗收一樣不放進 npm test。
@@ -78,6 +78,8 @@ const ALT = await serve(build('alt', { DATA_DIR: dataDir((doc) => {
   doc.brands.find((b) => b.channel === 'starbucks').state = 'suspect';
   for (const p of doc.promos) if (p.channelId !== 'starbucks') p.payLimit = '限某一張聯名卡';
 }) }));
+// 一筆活動都沒有（品牌照常對照過）：全站空狀態用
+const EMPTY = await serve(build('empty', { DATA_DIR: dataDir((doc) => { doc.promos = []; }) }));
 const SPA = await serve(build('spa', { DATA_DIR: onData, SPA: '1' }));
 
 const browser = await chromium.launch();
@@ -252,7 +254,8 @@ await scenario('P39', '12/28：收起；內容查核過久', async () => {
   const star = s.brands.starbucks;
   ok('P39 12/28（對照日距 4 天）：該品牌的卡片全部收起', star.total === 4 && star.shown.length === 0 && star.count === null && !star.none, star);
   ok('P39 12/28：出現收起的說明與 https 的官方入口連結', star.stale && star.staleText.includes('星巴克的活動自 2026/12/24 之後沒能對照官網，先收起來。') && star.staleLink === 'https://www.starbucks.com.tw/stores/allevent.jspx' && !star.aging, star);
-  ok('P39 12/28：所有品牌都收起時，清單顯示全站的空狀態', s.empty && Object.keys(s.status).length === 0);
+  // 卡片都還在期限內，只是太久沒對照官網而收起：不能說「目前沒有收錄到期限內的店家活動」，由各品牌收起的說明去講
+  ok('P39 12/28：所有品牌都因為太久沒對照而收起時，不顯示全站的空狀態（那不是沒有活動）', !s.empty && Object.keys(s.status).length === 0 && ['starbucks', 'mos', 'pxmart', 'cosmed'].every((ch) => s.brands[ch].stale), s.empty);
   await f.ctx.close();
 
   const g = await fresh(ON, DAY);
@@ -555,6 +558,299 @@ await scenario('P44', '失效情境', async () => {
   ok('P44 關閉狀態：沒有店家活動頁', (await o.page.textContent('body')).includes('not found') || (await o.page.title()).includes('找不到'));
   ok('P44 關閉狀態：沒有錯誤', o.errs.length === 0, o.errs);
   await o.ctx.close();
+});
+
+// =====================================================================================================
+// 查核後補的檢查（R1 到 R7）
+// =====================================================================================================
+const fireDay = (page, iso) => page.clock.setFixedTime(new Date(`${iso}T04:00:00Z`)).then(() => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))));
+const perBrand = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#p-list [data-p-brand]')].map((s) => [s.dataset.ch, {
+  cards: [...s.querySelectorAll('[data-promo]')].filter((c) => c.getClientRects().length).length,
+  count: s.querySelector('[data-p-listed]')?.getClientRects().length ? s.querySelector('[data-p-count]').textContent : null,
+  cov: document.querySelector(`[data-p-cov="${s.dataset.ch}"]`)?.textContent ?? null,
+}])));
+
+// R1：頁面開著跨過午夜
+await scenario('R1', '頁面開著換了日期', async () => {
+  const SINGLE = 'p-starbucks-20261224-n5601'; // 12/24 當天的單日活動
+  const f = await fresh(ON, DAY);
+  await go(f.page, `${ON}/promos/`);
+  await f.page.click('#p-f-today');
+  const before = await snap(f.page);
+  await fireDay(f.page, '2026-12-25');
+  const after = await snap(f.page);
+  const b = await perBrand(f.page);
+  ok('R1 換日（回到分頁）：前一天的單日活動收起，不再寫「今天在活動期間內」', before.status[SINGLE] === T.status.today && !(SINGLE in after.status) && after.brands.starbucks.shown.length === 2, after.brands.starbucks.shown);
+  ok('R1 換日：使用者選的篩選還在，狀態列、品牌項數與收錄範圍的項數跟著更新', (await f.page.getAttribute('#p-f-today', 'aria-pressed')) === 'true' && before.filterStatus === '顯示 15 項' && after.filterStatus === '顯示 14 項' && b.starbucks.count === '2' && b.starbucks.cov === '3' && Object.values(after.status).every((t) => t === T.status.today || t.startsWith('今天有時段限制：')), `${after.filterStatus}｜${JSON.stringify(b.starbucks)}`);
+  // 日期不會倒退：裝置時鐘調回前一天也不把收起的救回來
+  await fireDay(f.page, '2026-12-24');
+  ok('R1 換日之後時鐘調回前一天：收起的卡片不會回來', !((await snap(f.page)).brands.starbucks.shown.includes(SINGLE)));
+  ok('R1 換日：沒有錯誤', f.errs.length === 0, f.errs);
+  await f.ctx.close();
+
+  // 首頁區塊與附近清單
+  const h = await fresh(ON, DAY);
+  await openNearby(h.page, ON);
+  await expand(h.page, 'starbucks');
+  const home0 = await snapHome(h.page);
+  const line0 = await h.page.textContent('#n-p-starbucks');
+  await h.page.evaluate(() => document.querySelector('#n-pd-starbucks details.p-cond').setAttribute('open', ''));
+  await h.page.focus('#n-pd-starbucks .p-card:last-of-type .p-src a');
+  await h.page.waitForTimeout(900); // 捲動有動畫，等它停
+  await fireDay(h.page, '2026-12-25');
+  await h.page.waitForTimeout(900);
+  const home1 = await snapHome(h.page);
+  const near1 = await h.page.evaluate(() => ({
+    line: document.querySelector('#n-p-starbucks')?.textContent || '', ids: [...document.querySelectorAll('#n-pd-starbucks .p-card')].map((c) => c.id),
+    status: [...document.querySelectorAll('#n-pd-starbucks [data-p-status]')].map((x) => x.textContent),
+    focus: document.activeElement?.closest('.n-promos')?.id || '', inView: (() => { const r = document.activeElement.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })(),
+    open: document.querySelector('.n-row[data-ch="starbucks"] .n-row-btn').getAttribute('aria-expanded'),
+  }));
+  ok('R1 換日：首頁區塊重新挑過，沒有前一天的單日活動，留下的都是今天在期間內的', home0.cards.some((c) => c.id === `h${SINGLE}`) && home1.shown && !home1.cards.some((c) => c.id === `h${SINGLE}`) && home1.cards.every((c) => c.status === T.status.today || c.status.startsWith('今天有時段限制：')), home1.cards.map((c) => c.id));
+  ok('R1 換日：附近清單的件數與展開區依新的日期重算', line0 === '店家活動 4 項，其中 2 項今天在活動期間內。條件與期限展開看。' && near1.line === '店家活動 3 項，其中 1 項今天在活動期間內。條件與期限展開看。' && !near1.ids.includes(`n${SINGLE}`) && near1.status.every((t) => t) && near1.open === 'true', near1);
+  ok('R1 換日的重畫：焦點留在店家活動那一段裡、在畫面內', near1.focus === 'n-pd-starbucks' && near1.inView, near1);
+  ok('R1 換日：沒有錯誤', h.errs.length === 0, h.errs);
+  await h.ctx.close();
+
+  // 一直開在前景的分頁（沒有任何事件）：計時器每分鐘看一次
+  const ctx = await browser.newContext({ viewport: MOBILE, locale: 'zh-TW', timezoneId: 'Asia/Taipei' });
+  await ctx.route((url) => url.origin !== ON, (route) => route.abort());
+  const page = await ctx.newPage();
+  await page.clock.install({ time: new Date('2026-12-24T15:59:00Z') }); // 台灣 12/24 23:59
+  await page.goto(`${ON}/promos/`, { waitUntil: 'networkidle' });
+  const t0 = await page.evaluate((id) => document.querySelector(`#${id} [data-p-status]`).textContent, SINGLE);
+  await page.clock.fastForward('02:00:00'); // 台灣 12/25 01:59
+  const t1 = await page.evaluate((id) => ({ hidden: document.querySelector(`#${id}`).hidden, text: document.querySelector(`#${id} [data-p-status]`).textContent }), SINGLE);
+  ok('R1 分頁一直開著跨過午夜（沒有任何事件）：單日活動也會收起', t0 === T.status.today && t1.hidden && t1.text === '', t1);
+  await ctx.close();
+});
+
+// R2：列印
+await scenario('R2', '列印', async () => {
+  const f = await fresh(ON, DAY, { viewport: DESKTOP });
+  await go(f.page, `${ON}/`);
+  await f.page.waitForSelector('#home-promos:not([hidden])');
+  const seen = () => f.page.evaluate(() => ({ block: document.querySelector('#home-promos').getClientRects().length > 0, today: [...document.querySelectorAll('main h2, main p, main span')].filter((e) => e.getClientRects().length && e.closest('#home-promos, .p-card') && /今天/.test(e.textContent)).map((e) => e.textContent.slice(0, 20)) }));
+  const screen = await seen();
+  await f.page.emulateMedia({ media: 'print' });
+  const print = await seen();
+  ok('R2 列印首頁：「今天在活動期間內的店家活動」整段不印，紙上沒有只在當天成立的話', screen.block && screen.today.length > 0 && !print.block && print.today.length === 0, print);
+  await f.page.emulateMedia({ media: 'screen' });
+
+  await go(f.page, `${ON}/promos/`);
+  await f.page.click('#p-f-today');
+  const shown = () => f.page.evaluate(() => ({ cards: [...document.querySelectorAll('[data-promo]')].filter((c) => c.getClientRects().length).length, status: [...document.querySelectorAll('.p-status, #p-status, #p-filter, .p-nojs')].filter((e) => e.getClientRects().length).length, pressed: document.querySelector('#p-f-today').getAttribute('aria-pressed') }));
+  const filtered = await shown();
+  await f.page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  await f.page.emulateMedia({ media: 'print' });
+  const printed = await shown();
+  const counts = await perBrand(f.page);
+  await f.page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await f.page.emulateMedia({ media: 'screen' });
+  const back = await shown();
+  ok('R2 篩選「今天在期間內」之後列印：印的是全部（紙上看不出篩選過），狀態用語與篩選鈕不印', filtered.cards === 15 && printed.cards === 19 && printed.status === 0 && counts.starbucks.count === '4' && counts.starbucks.cards === 4, `${JSON.stringify(printed)}｜${JSON.stringify(counts.starbucks)}`);
+  ok('R2 印完回到原本選的篩選', back.cards === 15 && back.pressed === 'true', back);
+  ok('R2 列印：沒有錯誤', f.errs.length === 0, f.errs);
+  await f.ctx.close();
+});
+
+// R3：項數（篩選、收錄範圍表）與全站空狀態
+await scenario('R3', '項數與全站空狀態', async () => {
+  const f = await fresh(ON, DAY);
+  await go(f.page, `${ON}/promos/`);
+  const all = await perBrand(f.page);
+  await f.page.click('#p-f-today');
+  const today = await perBrand(f.page);
+  const agree = (v) => Object.values(v).every((b) => b.count === null || Number(b.count) === b.cards);
+  ok('R3 篩選「今天在期間內」：每個品牌標題下的「列出 n 項」等於底下看得見的張數', agree(all) && agree(today) && today.starbucks.count === '3' && today.pxmart.count === '7' && today.cosmed.count === '3' && all.starbucks.count === '4', today);
+  ok('R3 篩選不影響收錄範圍表的「目前項數」', today.starbucks.cov === '4' && today.pxmart.cov === '8' && today.cosmed.cov === '5', today);
+  await f.page.click('#p-f-all');
+  ok('R3 切回「全部」：項數回到原本的數字', JSON.stringify(await perBrand(f.page)) === JSON.stringify(all));
+  await f.ctx.close();
+
+  for (const [day, want] of [['2026-12-27', { starbucks: '3', pxmart: '7', mos: '2', cosmed: '5' }], ['2026-12-28', { starbucks: '0', pxmart: '0', mos: '0', cosmed: '0' }]]) {
+    const g = await fresh(ON, day);
+    await go(g.page, `${ON}/promos/`);
+    const v = await perBrand(g.page);
+    ok(`R3 ${day.slice(5).replace('-', '/')}：收錄範圍表的「目前項數」跟著品牌區塊（${day.endsWith('28') ? '整個品牌收起時是 0' : '卡片過期後減少'}）`, Object.entries(want).every(([ch, n]) => v[ch].cov === n && (v[ch].count === null ? v[ch].cards === 0 : v[ch].count === n)), v);
+    await g.ctx.close();
+  }
+
+  // 全站空狀態：真的一筆都沒有才顯示；有品牌只是收著沒列就不顯示
+  const e = await fresh(EMPTY, DAY);
+  await go(e.page, `${EMPTY}/promos/`);
+  const e0 = await snap(e.page);
+  ok('R3 一筆活動都沒有（品牌都對照過或從沒對照過）：顯示全站的空狀態', e0.empty && e0.brands.starbucks.none && !e0.brands.starbucks.stale, e0.brands.starbucks);
+  await e.ctx.close();
+  const e2 = await fresh(EMPTY, '2026-12-26');
+  await go(e2.page, `${EMPTY}/promos/`);
+  const e1 = await snap(e2.page);
+  ok('R3 同一份產物在 12/26（路易莎滿 4 天沒對照而收起）：不顯示全站的空狀態', !e1.empty && e1.brands.louisa.stale, e1.brands.louisa);
+  await e2.ctx.close();
+  const n = await fresh(EMPTY, DAY, { js: false });
+  await go(n.page, `${EMPTY}/promos/`);
+  ok('R3 沒有 JavaScript：一筆都沒有時靜態頁就顯示空狀態', await n.page.evaluate(() => document.querySelector('#p-empty').getClientRects().length > 0));
+  await n.ctx.close();
+});
+
+// R4：連結的名稱、觸控範圍、狀態標籤折行、強制色彩
+await scenario('R4', '無障礙', async () => {
+  const f = await fresh(ON, DAY);
+  await go(f.page, `${ON}/promos/`);
+  const names = (await f.page.locator('#p-list').ariaSnapshot()).split('\n').map((l) => (l.match(/- link "((?:[^"\\]|\\.)*)"/) || [])[1]).filter(Boolean);
+  const src = names.filter((x) => x.startsWith('官方來源：'));
+  const lists = names.filter((x) => x.startsWith('官方門市名單'));
+  ok('R4 官方來源連結的名稱以看得見的字開頭、後面帶活動標題，19 個都不一樣', src.length === 19 && new Set(src).size === 19 && src.every((x) => /^官方來源：.+官方(活動頁|文件（PDF）) ↗ .+/.test(x)), src.slice(0, 3));
+  ok('R4 官方門市名單連結的名稱也帶活動標題', lists.length > 0 && new Set(lists).size === lists.length && lists.every((x) => /^官方門市名單 ↗ .+/.test(x)), lists);
+  const visible = await f.page.evaluate(() => [...document.querySelectorAll('.p-card .p-src a')].every((a) => /^官方來源：/.test(a.textContent) && !a.hasAttribute('aria-label')));
+  ok('R4 看得見的連結文字沒有變', visible);
+
+  // 觸控範圍：獨立成行或接在句尾的連結至少 44 像素高，而且彼此不重疊。
+  // 接在句尾的連結用看不見的 ::after 把範圍往上下撐開（行距不變），所以量的是「元素加上 ::after」的範圍，
+  // 並且實際在範圍的上緣與下緣各點一下（elementFromPoint），確認點得到的真的是這個連結
+  const targets = async (page, scope) => page.evaluate((sel) => {
+    const els = [...document.querySelectorAll(sel)].flatMap((box) => [...box.querySelectorAll('a[href], button, summary')]).filter((e) => e.getClientRects().length);
+    const rect = (e) => {
+      const r = e.getBoundingClientRect();
+      const after = getComputedStyle(e, '::after');
+      const grow = after.content !== 'none' && after.position === 'absolute' ? { up: -parseFloat(after.top) || 0, down: -parseFloat(after.bottom) || 0 } : { up: 0, down: 0 };
+      return { el: e, top: r.top - grow.up + scrollY, bottom: r.bottom + grow.down + scrollY, left: r.left, right: r.right, h: Math.round((r.height + grow.up + grow.down) * 10) / 10, name: `${e.tagName}:${e.textContent.trim().slice(0, 14)}` };
+    };
+    const all = els.map(rect);
+    const overlap = [];
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j]; if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) overlap.push(`${a.name}×${b.name}`); }
+    // 實際點得到：捲到畫面中間（不要動畫），在範圍上緣與下緣往內 1 像素各取一點
+    const missed = [];
+    const html = document.documentElement;
+    const was = html.style.scrollBehavior;
+    html.style.scrollBehavior = 'auto';
+    for (const t of all) {
+      window.scrollTo(0, Math.max(0, (t.top + t.bottom) / 2 - innerHeight / 2));
+      const x = Math.min(t.right - 2, t.left + 6);
+      for (const y of [t.top - scrollY + 1, t.bottom - scrollY - 1]) { const hit = document.elementFromPoint(x, y); if (!hit || !(hit === t.el || t.el.contains(hit))) missed.push(`${t.name}@${Math.round(y)}→${hit ? hit.tagName + '.' + hit.className : 'null'}`); }
+    }
+    window.scrollTo(0, 0);
+    html.style.scrollBehavior = was;
+    return { small: all.filter((r) => r.h < 44).map((r) => `${r.name}=${r.h}`), n: all.length, overlap, missed };
+  }, scope);
+  const fine = (v, min) => v.n >= min && v.small.length === 0 && v.overlap.length === 0 && v.missed.length === 0;
+  const pg = await targets(f.page, '#p-list, #promo-coverage');
+  ok('R4 店家活動頁：官方來源、官方活動入口、門市名單、收錄範圍表的連結都至少 44 像素高（實際點得到），彼此不重疊', fine(pg, 19 + 9), pg);
+  await f.ctx.close();
+  const s = await fresh(ON, '2026-12-28');
+  await go(s.page, `${ON}/promos/`);
+  const st = await targets(s.page, '#p-list');
+  ok('R4 品牌收起時，說明裡的官方活動入口連結至少 44 像素高', fine(st, 6), st);
+  await s.ctx.close();
+  for (const [name, vp] of [['390', MOBILE], ['1280', DESKTOP]]) {
+    const h = await fresh(ON, DAY, { viewport: vp });
+    await openNearby(h.page, ON);
+    await expand(h.page, 'starbucks');
+    const hp = await targets(h.page, '#home-promos, #n-pd-starbucks');
+    ok(`R4 ${name} 像素寬：首頁區塊與附近展開區的店家活動連結（含「看全部」）至少 44 像素高，彼此不重疊`, fine(hp, 6 + 3 + 2), hp);
+    const c = await fresh(ON, DAY, { viewport: vp });
+    await go(c.page, `${ON}/channels/starbucks/`);
+    const cp = await targets(c.page, '#promos');
+    ok(`R4 ${name} 像素寬：通路頁那一段的連結至少 44 像素高，彼此不重疊`, fine(cp, 5), cp);
+    await c.ctx.close();
+    await h.ctx.close();
+  }
+
+  // 狀態標籤折成多行：圓角不能大到切到頭尾的字（320 像素寬、根字級 200%）
+  const z = await fresh(ON, DAY, { viewport: { width: 320, height: 568 } });
+  await go(z.page, `${ON}/channels/starbucks/`);
+  const pill = await z.page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+    const el = [...document.querySelectorAll('#promos [data-p-status]')].find((x) => x.textContent.startsWith('今天有時段限制'));
+    const cs = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    return { lines: Math.round(r.height / parseFloat(cs.lineHeight)), radius: parseFloat(cs.borderTopLeftRadius), font: parseFloat(cs.fontSize), pad: parseFloat(cs.paddingLeft), right: r.right, vw: innerWidth };
+  });
+  ok('R4 狀態標籤折成多行時：圓角不超過一個字高、左右留白不小於圓角的八成（弧線不切到字），不超出畫面', pill.lines >= 2 && pill.radius <= pill.font && pill.pad >= pill.radius * 0.8 && pill.right <= pill.vw, pill);
+  await z.ctx.close();
+
+  // 強制色彩（高對比）：選中的篩選鈕不能只剩字重的差別
+  const ctx = await browser.newContext({ viewport: MOBILE, forcedColors: 'active', locale: 'zh-TW', timezoneId: 'Asia/Taipei' });
+  await ctx.route((url) => url.origin !== ON, (route) => route.abort());
+  const page = await ctx.newPage();
+  await page.goto(`${ON}/promos/`, { waitUntil: 'networkidle' });
+  const border = () => page.evaluate(() => Object.fromEntries(['p-f-all', 'p-f-today'].map((id) => [id, { w: parseFloat(getComputedStyle(document.getElementById(id)).borderTopWidth), pressed: document.getElementById(id).getAttribute('aria-pressed') }])));
+  const b0 = await border();
+  await page.click('#p-f-today');
+  const b1 = await border();
+  ok('R4 強制色彩模式：選中的篩選鈕邊框比沒選中的粗，切換時跟著換', b0['p-f-all'].w >= 3 && b0['p-f-today'].w <= 1.5 && b1['p-f-today'].w >= 3 && b1['p-f-all'].w <= 1.5 && b1['p-f-today'].pressed === 'true', `${JSON.stringify(b0)}｜${JSON.stringify(b1)}`);
+  await ctx.close();
+});
+
+// R5：附近清單重畫時的焦點與展開狀態
+await scenario('R5', '附近清單重畫', async () => {
+  const f = await fresh(ON, DAY);
+  let release;
+  const held = new Promise((r) => { release = r; });
+  await f.page.route('**/data/promos.json', async (route) => { await held; await route.continue(); });
+  await openNearby(f.page, ON, { wait: 'load' });
+  await f.page.locator('#n-list .n-row[data-ch="starbucks"] .n-row-btn').focus();
+  if ((await row(f.page, 'starbucks').locator('.n-row-btn').getAttribute('aria-expanded')) !== 'true') await f.page.keyboard.press('Enter');
+  await row(f.page, 'starbucks').locator('.n-detail').waitFor({ state: 'visible' });
+  // 焦點放到展開區裡第二張回饋卡的 summary
+  await f.page.evaluate(() => { const el = document.querySelectorAll('#n-list .n-row[data-ch="starbucks"] .n-detail .result details.cond > summary')[1]; el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center', behavior: 'instant' }); });
+  const where = () => f.page.evaluate(() => { const a = document.activeElement; const r = a.getBoundingClientRect(); return { tag: a.tagName, owner: a.closest('.result')?.dataset.owner || '', row: a.closest('.n-row')?.dataset.ch || '', inView: r.top >= 0 && r.bottom <= innerHeight, btn: a.classList.contains('n-row-btn') }; });
+  const w0 = await where();
+  release();
+  await f.page.waitForSelector('#n-pd-starbucks .p-card');
+  await f.page.waitForTimeout(900); // 需要捲動時有動畫，等它停
+  const w1 = await where();
+  ok('R5 店家活動資料晚到：焦點留在展開區裡原本那張回饋卡的 summary（不跳回列按鈕），而且在畫面內', w0.tag === 'SUMMARY' && w0.owner !== '' && w1.tag === 'SUMMARY' && w1.owner === w0.owner && w1.row === 'starbucks' && !w1.btn && w1.inView, `${JSON.stringify(w0)}｜${JSON.stringify(w1)}`);
+
+  // 展開活動卡片的「其餘條件」與一張回饋卡的條件，再改消費金額（清單重畫）
+  await f.page.evaluate(() => {
+    document.querySelector('#n-pd-starbucks details.p-cond').open = true;
+    document.querySelector('#n-list .n-row[data-ch="starbucks"] .result details.cond').open = true;
+  });
+  const cardId = await f.page.evaluate(() => document.querySelector('#n-pd-starbucks details.p-cond').closest('.p-card').id);
+  await f.page.fill('#f-amount', '2000');
+  await f.page.dispatchEvent('#f-amount', 'change');
+  await f.page.waitForFunction(() => /2,000/.test(document.querySelector('#n-list .n-row[data-ch="starbucks"] .n-detail p.muted')?.textContent || ''));
+  const kept = await f.page.evaluate((id) => ({ promo: document.querySelector(`#${id} details.p-cond`)?.open, other: [...document.querySelectorAll('#n-pd-starbucks details.p-cond')].filter((d) => d.open).length, cond: document.querySelector('#n-list .n-row[data-ch="starbucks"] .result details.cond').open }), cardId);
+  ok('R5 清單重畫（改了消費金額）：活動卡片已展開的「其餘條件」維持展開，和既有的條件摺疊一樣', kept.promo === true && kept.other === 1 && kept.cond === true, kept);
+  ok('R5 沒有錯誤、沒有遊戲層以外的事件', f.errs.length === 0, f.errs);
+  await f.ctx.close();
+});
+
+// R6：主選單多一項之後，各種寬度的頁首高度
+await scenario('R6', '頁首高度', async () => {
+  const widths = [...new Set([...Array.from({ length: 43 }, (_, i) => 768 + i * 8), 899, 900, 910, 920, 929, 930, 991, 992, 993, 1280])].sort((a, b) => a - b);
+  const measure = async (origin) => {
+    const d = await fresh(origin, DAY, { viewport: { width: 900, height: 800 } });
+    await go(d.page, `${origin}/cards/`);
+    const out = {};
+    for (const w of widths) {
+      await d.page.setViewportSize({ width: w, height: 800 });
+      out[w] = await d.page.evaluate(() => ({ h: Math.round(document.querySelector('.site-header').getBoundingClientRect().height), rows: new Set([...document.querySelectorAll('#site-nav a')].filter((a) => a.getClientRects().length).map((a) => Math.round(a.getBoundingClientRect().top))).size, wide: document.documentElement.scrollWidth > innerWidth + 1 }));
+    }
+    await d.ctx.close();
+    return out;
+  };
+  const [on, off] = [await measure(ON), await measure(OFF)];
+  const worse = widths.filter((w) => on[w].h > off[w].h || on[w].rows > off[w].rows || on[w].wide);
+  ok('R6 768 到 1104 像素寬（含 900、910、920）：頁首的高度與主選單的列數都不超過關閉店家活動時', worse.length === 0 && on[900].rows === 1 && off[900].rows === 1 && on[1280].rows === 1, worse.map((w) => `${w}:${on[w].h}/${off[w].h}`));
+});
+
+// R7：合併結果混進保留中或已下架的紀錄（資料層的防線在 tests/promo-build.test.mjs；這裡確認畫面真的沒有）
+await scenario('R7', '保留中與已下架的紀錄', async () => {
+  const dir = dataDir((doc) => {
+    const base = doc.promos.find((p) => p.id === 'starbucks-20261202-n5542');
+    doc.promos.push({ ...structuredClone(base), id: 'starbucks-x-held', hold: { reason: 'date-ambiguous', since: '2026-12-20', note: 'x' } });
+    doc.promos.push({ ...structuredClone(base), id: 'starbucks-x-withdrawn', withdrawnAt: '2026-12-20' });
+  });
+  const BAD = await serve(build('held', { DATA_DIR: dir }));
+  const f = await fresh(BAD, DAY);
+  await openNearby(f.page, BAD);
+  const home = await f.page.evaluate(() => ({ promos: document.body.dataset.promos || '', cards: document.querySelectorAll('.p-card, .n-promo').length, html: /starbucks-x-(held|withdrawn)/.test(document.documentElement.innerHTML) }));
+  await go(f.page, `${BAD}/channels/starbucks/`);
+  const ch = await f.page.evaluate(() => ({ sec: !!document.querySelector('#promos'), html: /starbucks-x-(held|withdrawn)/.test(document.documentElement.innerHTML) }));
+  ok('R7 合併結果帶著保留中或已下架的紀錄：整份不採用，任何頁面都不會把它們當成上架的活動畫出來', home.promos === '' && home.cards === 0 && !home.html && !ch.sec && !ch.html && !f.reqs.some((r) => r.includes('promos.json')), { home, ch });
+  await f.ctx.close();
 });
 
 // =====================================================================================================

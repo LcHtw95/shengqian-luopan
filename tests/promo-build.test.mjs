@@ -86,22 +86,53 @@ test('卡片：四樣不拆，付款限制排最前面，data-* 屬性齊全，�
   const p = rec('starbucks-20260701-n5404-mon');
   const html = promoCard(p, CTX);
   assert.match(html, /^<article class="p-card" id="p-starbucks-20260701-n5404-mon" data-promo data-ch="starbucks" data-from="2026-07-01" data-until="2026-12-31" data-eff="2026-12-28" data-weekdays="1" data-dates="" data-timed="0" data-first="2026-12-24" data-checked="2026-12-24" data-method="page" data-confirmed="1" data-pay="1">/);
-  assert.match(html, /<h3 class="p-title"><span class="p-mech">買一送一<\/span>週一飲料買一送一（限 uniopen 聯名卡）<\/h3>/);
+  assert.match(html, /<h3 class="p-title" id="p-starbucks-20260701-n5404-mon_t"><span class="p-mech">買一送一<\/span>週一飲料買一送一（限 uniopen 聯名卡）<\/h3>/);
   assert.match(html, /<p class="p-when"><span class="p-status" data-p-status><\/span>2026\/7\/1（三）到 12\/31（四），期間內每週一。最後一個適用日是 12\/28（一）<\/p>/);
-  assert.match(html, /<ul class="p-facts"><li class="p-pay">限中國信託 uniopen 聯名卡<\/li><li class="p-how">[^<]+<\/li><li class="p-member">官方沒有寫是否限會員<\/li><li class="p-stores">[^<]+ <a href="https:\/\/www\.starbucks\.com\.tw\/stores\/allevent\/show\.jspx\?n=4982" target="_blank" rel="noopener nofollow">官方門市名單 ↗<\/a><\/li><\/ul>/);
+  assert.match(html, /<ul class="p-facts"><li class="p-pay">限中國信託 uniopen 聯名卡<\/li><li class="p-how">[^<]+<\/li><li class="p-member">官方沒有寫是否限會員<\/li><li class="p-stores">[^<]+ <a id="p-starbucks-20260701-n5404-mon_l" aria-labelledby="p-starbucks-20260701-n5404-mon_l p-starbucks-20260701-n5404-mon_t" href="https:\/\/www\.starbucks\.com\.tw\/stores\/allevent\/show\.jspx\?n=4982" target="_blank" rel="noopener nofollow">官方門市名單 ↗<\/a><\/li><\/ul>/);
   assert.equal((html.match(/<ul class="p-cond">([\s\S]*?)<\/ul>/)[1].match(/<li>/g) || []).length, p.conditions.length);
-  assert.match(html, /<p class="p-src"><a href="https:\/\/www\.starbucks\.com\.tw\/stores\/allevent\/show\.jspx\?n=5404" target="_blank" rel="noopener nofollow">官方來源：星巴克官方活動頁 ↗<\/a><span class="p-checked">內容查核 2026\/12\/24<\/span><\/p>/);
+  assert.match(html, /<p class="p-src"><a id="p-starbucks-20260701-n5404-mon_s" aria-labelledby="p-starbucks-20260701-n5404-mon_s p-starbucks-20260701-n5404-mon_t" href="https:\/\/www\.starbucks\.com\.tw\/stores\/allevent\/show\.jspx\?n=5404" target="_blank" rel="noopener nofollow">官方來源：星巴克官方活動頁 ↗<\/a><span class="p-checked">內容查核 2026\/12\/24<\/span><\/p>/);
   assert.ok(!html.includes('p-conf'), '信心高、不是圖片來源的不標');
   // 官方的原文一律不輸出
   for (const t of [p.source.quote, p.source.title, p.period.text]) assert.ok(!html.includes(t), t);
   assert.deepEqual(checkPromoCard(html, { hosts: ['www.starbucks.com.tw'] }), []);
 });
 
+test('卡片：官方來源與門市名單連結的名稱帶這張卡片的標題（看得見的字不變），用到的 id 在整頁不重複', () => {
+  // 同一個品牌的每張卡片，連結上的字都一樣；名稱由「連結自己＋卡片標題」組成，螢幕閱讀器的連結清單才分得出是哪一筆
+  for (const ctx of [CTX, { ...CTX, idPrefix: 'hp-', variant: 'compact' }, { ...CTX, idPrefix: 'np-', heading: 'h6', variant: 'compact' }]) {
+    for (const p of fixture().promos) {
+      const html = promoCard(p, { ...ctx, brandName: '某品牌' });
+      const uid = ctx.idPrefix + p.id;
+      assert.ok(html.includes(` class="p-title" id="${uid}_t">`), uid);
+      const links = [...html.matchAll(/<a ([^>]*)>([^<]*)<\/a>/g)];
+      assert.ok(links.length >= 1);
+      for (const [, attrs, label] of links) {
+        const id = attrs.match(/^id="([^"]+)"/)[1];
+        assert.match(id, new RegExp(`^${uid}_[sl]$`));
+        assert.ok(attrs.includes(` aria-labelledby="${id} ${uid}_t"`), `${uid}：名稱要以連結自己的文字開頭，再接標題`);
+        assert.ok(!/aria-label=|title=/.test(attrs) && label.trim() !== '');
+      }
+    }
+  }
+  // 三種前綴在同一頁（首頁：首頁區塊加附近清單）不會撞 id；底線不會出現在活動 id 裡
+  const ids = [...home.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(ids.some((id) => /^hp-.+_s$/.test(id)) && fixture().promos.every((p) => !p.id.includes('_')));
+  const page = [...promosPage.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(page).size, page.length);
+  // 每個 aria-labelledby 指到的 id 都在同一頁
+  for (const html of [home, promosPage, read(on.dir, 'channels/starbucks/index.html')]) {
+    const have = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+    const refs = [...html.matchAll(/<a id="[^"]+" aria-labelledby="([^"]+)"/g)].flatMap((m) => m[1].split(' '));
+    assert.ok(refs.length > 0 && refs.every((r) => have.has(r)));
+  }
+});
+
 test('卡片：精簡樣式只印第一條條件，其餘收進不帶 cond 類別的 <details>；標題元素與 id 前綴照 ctx', () => {
   const p = rec('starbucks-20260701-n5404-mon');
   const html = promoCard(p, { ...CTX, idPrefix: 'np-', heading: 'h6', variant: 'compact' });
   assert.match(html, /^<article class="p-card" id="np-starbucks-20260701-n5404-mon" /);
-  assert.match(html, /<h6 class="p-title">/);
+  assert.match(html, /<h6 class="p-title" id="np-starbucks-20260701-n5404-mon_t">/);
   assert.match(html, new RegExp(`<ul class="p-cond"><li>[^<]+</li></ul>\\s*<details class="p-cond"><summary>其餘條件 ${p.conditions.length - 1} 項</summary><ul>(<li>[^<]+</li>){${p.conditions.length - 1}}</ul></details>`));
   assert.ok(!/<details[^>]*class="[^"]*\bcond\b/.test(html.replace(/p-cond/g, '')));
   // 只有一條條件時不留空的 <details>；沒有條件時整段不輸出
@@ -206,7 +237,9 @@ test('checkPromoCard：少任何一樣就指出來', () => {
   const html = promoCard(rec('starbucks-20260701-n5404-mon'), CTX);
   const hosts = ['www.starbucks.com.tw'];
   const expect = (mutated, why, ctx = { hosts }) => assert.match(checkPromoCard(mutated, ctx).join('｜'), why);
-  expect(html.replace(/<h3 class="p-title">[\s\S]*?<\/h3>/, ''), /少了標題/);
+  expect(html.replace(/<h3 class="p-title"[^>]*>[\s\S]*?<\/h3>/, ''), /少了標題/);
+  expect(html.replace(/ aria-labelledby="[^"]+_s [^"]+"/, ''), /連結的名稱沒有帶這張卡片的標題/);
+  expect(html.replace(/(<h3 class="p-title") id="[^"]+"/, '$1'), /連結的名稱沒有帶這張卡片的標題/);
   expect(html.replace(/<p class="p-when">[\s\S]*?<\/p>/, ''), /少了期限/);
   expect(html.replace(/<li class="p-member">[^<]*<\/li>/, ''), /少了會員說明/);
   expect(html.replace(/<li class="p-stores">[\s\S]*?<\/li>/, ''), /少了門市說明/);
@@ -337,7 +370,7 @@ test('P30 通路頁：段落在支付工具回饋之後、會員制度之前（�
 
 test('P31 收錄範圍：一品牌一列、不收錄的寫原因與官方入口、兩句聲明、每個品牌最多列幾項跟著設定值', () => {
   const cov = section(promosPage, /<section id="promo-coverage">[\s\S]*?<\/section>/);
-  const rows = [...cov.matchAll(/<tr><th scope="row">([^<]*)<\/th><td>([^<]*)<\/td><td[^>]*>([^<]*)<\/td><td[^>]*>([^<]*)<\/td><td>(<a href="https:\/\/[^"]+"[^>]*>[^<]*<\/a>)<\/td><\/tr>/g)];
+  const rows = [...cov.matchAll(/<tr><th scope="row">([^<]*)<\/th><td>([^<]*)<\/td><td[^>]*>([^<]*)<\/td><td[^>]*>(?:<span data-p-cov="[a-z0-9-]+">)?([^<]*)(?:<\/span>)?<\/td><td>(<a href="https:\/\/[^"]+"[^>]*>[^<]*<\/a>)<\/td><\/tr>/g)];
   assert.equal(rows.length, config.brands.length);
   assert.deepEqual(rows.map((r) => `${r[1]}｜${r[3]}｜${r[4]}`).slice(0, 3), ['星巴克｜2026/12/24｜4', '路易莎｜2026/12/22｜0', '7-ELEVEN｜還沒有對照過｜0']);
   const offRows = rows.filter((r) => r[2].endsWith('本站沒有收錄'));
@@ -353,7 +386,13 @@ test('P31 收錄範圍：一品牌一列、不收錄的寫原因與官方入口�
   // 怎麼整理的：固定文案，數字由設定值帶入；有地圖時才寫地圖上有幾個通路
   const method = textOf(section(promosPage, /<section id="promo-method">[\s\S]*?<\/section>/));
   assert.ok(method.includes('大約每 7 天重新確認一次') && method.includes('滿 14 天沒有重新確認的會加註，滿 21 天的不列'));
-  assert.match(method, /地圖上的 \d+ 個通路裡，目前只有 6 個品牌能自動讀取/);
+  // 「能自動讀取」只算這次對照得到的品牌：設定成自動對照的有 6 個，其中 7-ELEVEN 從沒對照成功，不算
+  assert.equal(config.brands.filter((b) => b.tier === 'auto').length, 6);
+  assert.match(method, /地圖上的 \d+ 個通路裡，目前只有 5 個品牌能自動讀取/);
+  // 「目前項數」包在帶通路 id 的元素裡，瀏覽器端收起卡片或整個品牌之後跟著改；不收錄的品牌是破折號、沒有這個元素
+  assert.deepEqual([...cov.matchAll(/<td class="num" data-label="目前項數"><span data-p-cov="([a-z0-9-]+)">(\d+)<\/span><\/td>/g)].map((m) => `${m[1]}:${m[2]}`),
+    ['starbucks:4', 'louisa:0', 'seven-eleven:0', 'mos:2', 'pxmart:8', 'cosmed:5']);
+  assert.equal((cov.match(/<td class="num" data-label="目前項數">—<\/td>/g) || []).length, 3);
   // 把設定值改成 5：文案跟著變（每個品牌最多列幾項寫在合併結果裡）
   const five = build({ DATA_DIR: dataDir((doc) => { doc.perBrandPublished = 5; }) });
   const page5 = read(five.dir, 'promos/index.html');
@@ -374,7 +413,7 @@ test('首頁區塊：整段與每張卡片預設隱藏，候選沒有限定付�
   for (const c of cards) {
     assert.match(c, /^<article class="p-card" id="hp-[a-z0-9-]+" data-promo [^>]* data-confirmed="1" data-reconciled="2026-12-24" data-state="ok" hidden>/);
     assert.ok(!c.includes('data-pay='), idOf(c));
-    assert.match(c, /<h3 class="p-title">/);
+    assert.match(c, /<h3 class="p-title" id="hp-[a-z0-9-]+_t">/);
   }
   const ids = cards.map(idOf);
   // 今天與接下來兩天會用到的都在；限卡、還沒複核、內容查核過久、品牌已經兩天沒對照的不在
@@ -588,7 +627,8 @@ test('P35 建置日：同一份合併結果隔幾天才建置，用建置日重�
   const star = brandBlock(page29, 'starbucks');
   assert.match(star, /data-reconciled="2026-12-24" data-state="stale"/);
   assert.match(star, /<p class="p-stale">星巴克的活動自 2026\/12\/24 之後沒能對照官網，先收起來。<a href="https:\/\/www\.starbucks\.com\.tw\/stores\/allevent\.jspx"/);
-  assert.match(page29, /<p id="p-empty" class="muted">目前沒有收錄到期限內的店家活動。<\/p>/);
+  // 每個品牌都是「對照過、但太久沒再對照所以收起」：那不是沒有活動，全站的空狀態不顯示，由各品牌收起的說明去講
+  assert.match(page29, /<p id="p-empty" class="muted" hidden>目前沒有收錄到期限內的店家活動。<\/p>/);
   const pub29 = JSON.parse(read(d29.dir, 'data/promos.json'));
   assert.equal(pub29.promos.length, 0);
   assert.deepEqual([...new Set(pub29.brands.map((b) => b.state))].sort(), ['off', 'stale']);
@@ -600,6 +640,40 @@ test('P35 建置日：同一份合併結果隔幾天才建置，用建置日重�
   assert.equal(JSON.parse(read(old.dir, 'data/promos.json')).brands[0].count, 3);
   // 建置日早於合併日（測試用舊日期重建）：不會出錯，照建置日列
   build({ DATA_DIR: onData, BUILD_DATE: '2026-12-20' });
+});
+
+test('全站空狀態：真的一筆都沒有才說「沒有收錄到」；有品牌只是收著沒列（太久沒對照、等人確認、暫停）時不說', () => {
+  const emptyRe = /<p id="p-empty" class="muted"( hidden)?>目前沒有收錄到期限內的店家活動。<\/p>/;
+  const shown = (mutate, env = {}) => {
+    const b = build({ DATA_DIR: dataDir((doc) => { doc.promos = []; mutate?.(doc); }), ...env });
+    const m = read(b.dir, 'promos/index.html').match(emptyRe);
+    assert.ok(m, '頁面上要有 #p-empty');
+    return !m[1];
+  };
+  const brand = (doc, ch) => doc.brands.find((x) => x.channel === ch);
+  // 對照過、列出 0 項的品牌，加上從沒對照過與不收錄的品牌：真的沒有收錄到，顯示
+  assert.equal(shown(), true);
+  // 有一個品牌等人確認或暫停：收著沒列，不顯示
+  assert.equal(shown((doc) => { brand(doc, 'cosmed').state = 'review'; }), false);
+  assert.equal(shown((doc) => { brand(doc, 'mos').state = 'paused'; }), false);
+  // 有一個品牌對照過、但到建置日已經太久沒再對照（路易莎 12/22 對照，12/26 建置滿 4 天）：不顯示
+  assert.equal(shown((doc) => { for (const b of doc.brands) if (b.reconciledAt && b.channel !== 'louisa') b.reconciledAt = '2026-12-26'; }, { BUILD_DATE: '2026-12-26' }), false);
+  // 同一天建置、路易莎也在當天對照過：顯示
+  assert.equal(shown((doc) => { for (const b of doc.brands) if (b.reconciledAt) b.reconciledAt = '2026-12-26'; }, { BUILD_DATE: '2026-12-26' }), true);
+});
+
+test('已知限制的「能自動讀取」品牌數：等人確認、暫停、太久沒對照的品牌不算，清單異常的照算', () => {
+  const count = (mutate, env = {}) => {
+    const b = build({ DATA_DIR: dataDir(mutate), GEO_DIR: 'tests/fixtures/geo', ...env });
+    const m = textOf(section(read(b.dir, 'promos/index.html'), /<section id="promo-method">[\s\S]*?<\/section>/)).match(/目前只有 (\d+) 個品牌能自動讀取/);
+    assert.ok(m);
+    return Number(m[1]);
+  };
+  const drop = (doc, ch, state) => { doc.brands.find((x) => x.channel === ch).state = state; doc.promos = doc.promos.filter((p) => p.channelId !== ch); };
+  assert.equal(count((doc) => { drop(doc, 'pxmart', 'review'); drop(doc, 'cosmed', 'paused'); }), 3);
+  assert.equal(count((doc) => { doc.brands.find((x) => x.channel === 'starbucks').state = 'suspect'; }), 5);
+  // 12/26 建置：路易莎（12/22 對照）滿 4 天收起，不算
+  assert.equal(count(undefined, { BUILD_DATE: '2026-12-26' }), 4);
 });
 
 test('清單異常與等人確認、暫停的品牌：異常照列並在靜態頁就顯示說明；等人確認與暫停沒有卡片', () => {
@@ -636,6 +710,9 @@ test('P36 合併結果的形狀不對：預設印警告、產物等同關著；P
     '不收錄的品牌沒有原因': (doc) => { doc.brands.find((b) => b.state === 'off').offReason = null; },
     'id 重複': (doc) => { doc.promos.push({ ...doc.promos[0] }); },
     'confirmed 不是布林': (doc) => { delete doc.promos[0].confirmed; },
+    // 合併出錯把保留中或已下架的紀錄帶進來：不能當成上架的活動畫出來
+    '帶著保留中的紀錄（hold）': (doc) => { doc.promos.push({ ...structuredClone(doc.promos[0]), id: 'starbucks-x-held', hold: { reason: 'date-ambiguous', since: '2026-12-20', note: 'x' } }); },
+    '帶著已下架的紀錄（withdrawnAt）': (doc) => { doc.promos.push({ ...structuredClone(doc.promos[0]), id: 'starbucks-x-withdrawn', withdrawnAt: '2026-12-20' }); },
   };
   for (const [name, mutate] of Object.entries(cases)) {
     const dir = dataDir(mutate);
@@ -648,7 +725,15 @@ test('P36 合併結果的形狀不對：預設印警告、產物等同關著；P
     assert.notEqual(strict.status, 0, name);
     assert.match(strict.out, /店家活動的資料不可用，已中止建置（PROMOS_STRICT=1）/, name);
     assert.ok(!existsSync(strict.dir), `${name}：失敗時不留下半份產物`);
+    const m = name.match(/（(hold|withdrawnAt)）/);
+    if (m) {
+      assert.match(loose.out, new RegExp(`promos（starbucks-x-[a-z]+）：帶著 ${m[1]}`), name);
+      for (const f of htmlFiles(loose.dir)) assert.ok(!/starbucks-x-(held|withdrawn)/.test(readFileSync(f, 'utf8')), f);
+      assert.ok(!existsSync(join(loose.dir, 'data/promos.json')), name);
+    }
   }
+  // 值是 null 的 hold、withdrawnAt 不算（沒有保留、沒有下架）
+  assert.ok(existsSync(join(build({ DATA_DIR: dataDir((doc) => { doc.promos[0].hold = null; doc.promos[0].withdrawnAt = null; }) }).dir, 'promos/index.html')));
   // 設定檔讀不到也一樣（合併結果在，設定檔不見了）
   const noCfg = buildRaw({ DATA_DIR: onData, PROMO_CONFIG: 'tests/fixtures/promos/no-such-config.json' });
   assert.equal(noCfg.status, 0);
@@ -696,11 +781,20 @@ test('接線：app.js 靜態匯入並把 initPromos 包在自己的 try/catch；
   assert.match(app, /^import \{ initPromos, loadPromos \} from '\.\/promos\.js';$/m);
   assert.match(app, /deps\.loadPromos = \(\) => loadPromos\(deps\);/);
   assert.match(app, /try \{ initPromos\(document, deps\); \} catch \(e\) \{ console\.error\(e\); \}\n\}/);
+  // 頁面開著跨過午夜：只在有店家活動的建置才掛檢查；換日時重跑 initPromos 並讓附近清單重畫，其餘功能的 TODAY 不動
+  assert.match(app, /^const TODAY = todayTaipei\(\);$/m);
+  assert.match(app, /let promoDay = TODAY;\ndeps\.today = \(\) => promoDay;/);
+  assert.match(app, /if \(body\.dataset\.promos === '1'\) \{\n  const rollDay = \(\) => \{[\s\S]*?if \(!\(now > promoDay\)\) return;\n    promoDay = now;\n    try \{ initPromos\(document, deps\); \}[\s\S]*?nearbyMod\?\.promoDayChanged\?\.\(\);[\s\S]*?document\.addEventListener\('visibilitychange', rollDay\);\n  addEventListener\('pageshow', rollDay\);/);
   const nearby = readFileSync(join(root, 'src/assets/nearby.js'), 'utf8');
   assert.match(nearby, /<\/button><\/h4>\$\{nearbyPromoLine\(g\.ch, mem\.promos, pctx\(\)\)\}\n/);
   assert.match(nearby, /\$\{pays \? `<h5>支付工具本身的回饋<\/h5>\$\{pays\}` : ''\}\$\{nearbyPromoDetail\(g\.ch, mem\.promos, pctx\(\)\)\}\n<h5>範圍內的門市<\/h5>/);
   assert.equal((nearby.match(/loadPromos\(\)/g) || []).length, 1);
   assert.equal((nearby.match(/nearbyPromo(Line|Detail)\(/g) || []).length, 2);
+  // 店家活動觸發的重畫（資料晚到、換日）要把焦點放回展開區裡原本的位置；重畫時保留活動卡片展開的「其餘條件」
+  assert.match(nearby, /if \(my\.alive && !\(data && data\.off\)\) renderList\(\{ keepSpot: true \}\);/);
+  assert.match(nearby, /export function promoDayChanged\(\) \{\n  if \([^\n]*!mem\.promos\.off\) renderList\(\{ keepSpot: true \}\);\n\}/);
+  assert.match(nearby, /const openPromoConds = new Set\(\[\.\.\.list\.querySelectorAll\('\.p-card'\)\]/);
+  assert.match(nearby, /today: typeof ui\.deps\.today === 'function' \? ui\.deps\.today\(\) : ui\.deps\.TODAY,/);
   // 店家活動的程式不發遊戲層事件、不寫任何儲存空間
   for (const f of ['src/assets/promos.js', 'src/assets/promo-render.js']) {
     const src = readFileSync(join(root, f), 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -715,6 +809,13 @@ test('接線：app.js 靜態匯入並把 initPromos 包在自己的 try/catch；
   // 店家活動的類別只在自己這一段裡定義；列印時不印狀態用語與「程式沒有執行」的說明
   assert.ok(!/\.p-(card|facts|pay|status|nojs)\b/.test(css.slice(0, start) + css.slice(end)));
   assert.match(block, /@media print \{[\s\S]*\.p-status, \.p-nojs, #p-status, \.js #p-filter \{ display: none; \}/);
+  // 首頁「今天在活動期間內的店家活動」整段不印（標題與說明講的都是今天）
+  assert.match(block, /@media print \{[\s\S]*\n  #home-promos \{ display: none; \}/);
+  // 狀態標籤的圓角是固定大小（折成多行時弧線不切到字）；強制色彩模式下選中的篩選鈕用加粗的邊框分辨
+  assert.ok(/^\.p-status \{[^}]*border-radius: \.8em;/m.test(block) && !/\.p-status \{[^}]*999px/.test(block));
+  assert.match(block, /@media \(forced-colors: active\) \{ #p-filter \[aria-pressed="true"\] \{ border-width: 3px; \} \}/);
+  // 主選單多一項：原本 10 項剛好排成一列的那段寬度再縮一點
+  assert.match(block, /@media \(min-width: 48rem\) and \(max-width: 61\.99rem\) \{ body\[data-promos\] \.nav a \{ padding-inline: \.35rem; \} \}/);
   // 篩選鈕的排版規則寫成 .js #p-filter：沒有 JavaScript 時不能蓋過全站藏 .js-only 的規則
   assert.ok(/^\.js #p-filter \{ display: flex;/m.test(block) && !/^#p-filter \{[^}]*display/m.test(block));
   assert.match(block, /\.p-facts > \.p-pay \{ border: 2px solid var\(--warn\); background: var\(--warn-soft\); color: var\(--warn\); font-weight: 700; \}/);
@@ -771,7 +872,7 @@ test('P42 附近清單展開區：最多 3 張精簡卡片、連到通路頁的�
   assert.match(star, /^<div class="n-promos" id="n-pd-starbucks"><h5>星巴克自己的優惠活動<\/h5><p class="muted small">本站只知道品牌有這些活動，不知道這一家門市有沒有參加、還有沒有貨。<\/p><article class="p-card" id="np-/);
   assert.deepEqual(cardsOf(star).map(idOf), ['np-starbucks-20261202-n5542', 'np-starbucks-20261224-n5601', 'np-starbucks-ongoing-n2313']);
   for (const c of cardsOf(star)) {
-    assert.match(c, /<h6 class="p-title">/);
+    assert.match(c, /<h6 class="p-title" id="np-[a-z0-9-]+_t">/);
     assert.deepEqual(checkPromoCard(c, { hosts: ['www.starbucks.com.tw'], static: false }), []);
     assert.ok(!/<details[^>]*class="(?:[^"]*\s)?cond[\s"]/.test(c));
   }

@@ -443,6 +443,9 @@ let PROMOS = (() => {
     if (seen.has(p.id)) bad.push(`${at}：id 重複`);
     seen.add(p.id);
     if (typeof p.confirmed !== 'boolean') bad.push(`${at}：confirmed 必須是 true 或 false`);
+    // 合併結果不帶保留中與已下架的紀錄（規格 3.10）。帶著就表示合併出了錯：這種紀錄絕不能當成上架的活動畫出來
+    if (p.hold != null) bad.push(`${at}：帶著 hold（保留中的紀錄不該出現在合併結果）`);
+    if (p.withdrawnAt != null) bad.push(`${at}：帶著 withdrawnAt（已下架的紀錄不該出現在合併結果）`);
     const st = stateOf.get(p.channelId);
     if (st !== 'ok' && st !== 'suspect') bad.push(`${at}：所屬品牌的狀態不是 ok 或 suspect，不該有上架的紀錄`);
     // 連出去的網址只能在該品牌的主機白名單裡（官方來源與官方門市名單）
@@ -466,7 +469,9 @@ let PROMOS = (() => {
   });
   // 自動對照的品牌在前、不收錄的在後；各自維持設定檔的順序
   brands.sort((a, b) => (a.tier === 'auto' ? 0 : 1) - (b.tier === 'auto' ? 0 : 1));
-  return { fresh, perBrand: doc.perBrandPublished, rereadDays: cfg.limits.rereadAfterDays, brands, byChannel: new Map(brands.map((b) => [b.channel, b])), total: brands.reduce((n, b) => n + b.list.length, 0) };
+  // 有品牌是「收著沒列」（對照過但太久沒再對照、等人確認、暫停）：那不是沒有活動，全站的空狀態不能說「沒有收錄到」
+  const withheld = brands.some((b) => b.state === 'review' || b.state === 'paused' || (b.state === 'stale' && b.reconciledAt));
+  return { fresh, perBrand: doc.perBrandPublished, rereadDays: cfg.limits.rereadAfterDays, brands, byChannel: new Map(brands.map((b) => [b.channel, b])), total: brands.reduce((n, b) => n + b.list.length, 0), withheld };
 })();
 
 const pPlain = (d) => promoDay(d, { plain: true });
@@ -556,11 +561,14 @@ function promoHome(ctx) {
 /** 店家活動頁（promos/）。 */
 function promoPage() {
   const { brands, fresh, perBrand, rereadDays } = PROMOS;
-  const auto = brands.filter((b) => b.tier === 'auto').length;
-  // 兩個短欄位帶 data-label（欄名）：窄螢幕把一列疊成一塊時，樣式用它當小標
+  // 「目前只有幾個品牌能自動讀取」：只算這次建置時對照得到的（狀態正常或清單異常）。
+  // 設定成自動對照、卻從沒對照成功、太久沒對照、等人確認或暫停的品牌不算，不然會高估實際讀得到的品牌數
+  const auto = brands.filter((b) => b.state === 'ok' || b.state === 'suspect').length;
+  // 兩個短欄位帶 data-label（欄名）：窄螢幕把一列疊成一塊時，樣式用它當小標。
+  // 「目前項數」包在 data-p-cov 裡：瀏覽器端收起已結束的卡片或整個品牌之後，這一格跟著品牌區塊的項數一起改
   const rows = brands.map((b) => {
     const off = b.state === 'off';
-    return `<tr><th scope="row">${esc(b.name)}</th><td>${esc(off ? promoFill(PT.coverage.off, { reason: PT.offReason[b.offReason] }) : PT.coverage.auto)}</td><td data-label="${esc(PT.coverage.columns[2])}">${off ? '—' : esc(b.reconciledAt ? pPlain(b.reconciledAt) : PT.coverage.never)}</td><td class="num" data-label="${esc(PT.coverage.columns[3])}">${off ? '—' : b.list.length}</td><td>${pOfficial(b)}</td></tr>`;
+    return `<tr><th scope="row">${esc(b.name)}</th><td>${esc(off ? promoFill(PT.coverage.off, { reason: PT.offReason[b.offReason] }) : PT.coverage.auto)}</td><td data-label="${esc(PT.coverage.columns[2])}">${off ? '—' : esc(b.reconciledAt ? pPlain(b.reconciledAt) : PT.coverage.never)}</td><td class="num" data-label="${esc(PT.coverage.columns[3])}">${off ? '—' : `<span data-p-cov="${esc(b.channel)}">${b.list.length}</span>`}</td><td>${pOfficial(b)}</td></tr>`;
   }).join('\n');
   // 已知限制裡有一句要寫地圖上有幾個通路：這次建置沒有地圖時不印那一句
   const vars = { rereadDays, noteDays: fresh.contentNoteDays, hideDays: fresh.contentHideDays, auto, ...(geo ? { total: geo.channels.length } : {}) };
@@ -577,7 +585,7 @@ ${pNoJs()}
 </div>
 <p id="p-status" role="status" aria-live="polite"></p>
 <div id="p-list">
-<p id="p-empty" class="muted"${PROMOS.total ? ' hidden' : ''}>${esc(PT.page.allEmpty)}</p>
+<p id="p-empty" class="muted"${PROMOS.total || PROMOS.withheld ? ' hidden' : ''}>${esc(PT.page.allEmpty)}</p>
 ${brands.map((b) => `<section class="p-brand" id="p-b-${esc(b.channel)}" ${pBrandAttrs(b)}>
   <h2>${esc(b.name)}</h2>
   ${promoBrandBody(b)}

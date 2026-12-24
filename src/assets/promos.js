@@ -55,15 +55,16 @@ function refreshCard(card, today, fresh) {
   return { rec, status, content, gone };
 }
 
-// 品牌區塊目前的篩選狀態與各卡片的判斷結果（只在記憶體；換頁或重新整理就沒了，不存檔）
-const brandCards = new WeakMap();
-const bound = new WeakSet();
-
-/** 店家活動頁與通路頁的一個品牌區塊（規格 5.3 的 L1、L6 到 L8、L11、L12）。 */
+/** 店家活動頁與通路頁的一個品牌區塊（規格 5.3 的 L1、L6 到 L8、L11、L12）。回傳這個品牌目前的樣子，給篩選鈕、全站空狀態與收錄範圍表用。 */
 function refreshBrand(sec, today) {
   const state = sec.dataset.state;
-  // 建置時就沒有卡片的狀態（收起、等人確認、暫停、不收錄）：說明已經印在頁面上，這裡不動
-  if (state !== 'ok' && state !== 'suspect') return [];
+  const out = { sec, ch: sec.dataset.ch || '', open: false, cards: [], listed: 0, withheld: false };
+  // 建置時就沒有卡片的狀態（收起、等人確認、暫停、不收錄）：說明已經印在頁面上，這裡不動。
+  // 其中等人確認、暫停、對照過但太久沒再對照的品牌是「收著沒列」，不是沒有活動
+  if (state !== 'ok' && state !== 'suspect') {
+    out.withheld = state === 'review' || state === 'paused' || (state === 'stale' && isDate(sec.dataset.reconciled));
+    return out;
+  }
   const fresh = freshOf(sec);
   const freshness = brandFreshness(sec.dataset.reconciled, today, fresh);
   const stale = freshness === 'stale';
@@ -82,36 +83,81 @@ function refreshBrand(sec, today) {
   set('.p-aging', freshness === 'aging');
   set('.p-stale', stale);
   set('.p-suspect', !stale && state === 'suspect');
-  brandCards.set(sec, cards);
-  return cards;
+  return { ...out, open: true, cards, listed: shown, withheld: stale };
 }
 
-/** 店家活動頁的篩選鈕與全站空狀態。 */
-function initList(root, today, all) {
+// 篩選鈕的狀態（只在記憶體；換頁或重新整理就沒了，不存檔）。鍵是 #p-filter 這個元素：單頁版換頁回來時畫面是重新放進去的，
+// 會是新的元素、回到預設的「全部」；同一個畫面重跑（頁面開著換了日期）則沿用使用者選的那一顆
+const filters = new WeakMap();
+let shownFilter = null; // 目前畫面上那一組篩選鈕的狀態（列印前後要用）
+let printBound = false;
+
+/** 店家活動頁的篩選鈕、全站空狀態與收錄範圍表的項數。 */
+function initList(root, brands) {
   const empty = root.querySelector('#p-empty');
-  if (empty) empty.hidden = all.some((c) => !c.gone);
+  // 全站空狀態說的是「沒有收錄到」：有品牌只是收著沒列（太久沒對照、等人確認、暫停）時不能這樣說，讓各品牌自己的說明去講
+  if (empty) empty.hidden = brands.some((b) => b.withheld || b.cards.some((c) => !c.gone));
+  // 收錄範圍表的「目前項數」跟著品牌區塊的項數（不受篩選鈕影響）；整個品牌收起時是 0
+  const byCh = new Map(brands.map((b) => [b.ch, b]));
+  for (const el of root.querySelectorAll('[data-p-cov]')) {
+    const b = byCh.get(el.dataset.pCov);
+    if (b && b.open) el.textContent = String(b.listed);
+  }
   const box = root.querySelector('#p-filter');
   const btnAll = root.querySelector('#p-f-all');
   const btnToday = root.querySelector('#p-f-today');
   const status = root.querySelector('#p-status');
   if (!box || !btnAll || !btnToday) return;
-  const apply = (onlyToday, announce) => {
+  let st = filters.get(box);
+  const first = !st;
+  if (first) { st = { box, onlyToday: false, printing: false }; filters.set(box, st); }
+  st.brands = brands;
+  st.apply = (onlyToday, announce) => {
+    st.onlyToday = onlyToday;
     btnAll.setAttribute('aria-pressed', String(!onlyToday));
     btnToday.setAttribute('aria-pressed', String(onlyToday));
     let n = 0;
-    for (const c of all) {
-      const show = !c.gone && (!onlyToday || c.live);
-      c.card.hidden = !show;
-      if (show) n++;
+    for (const b of st.brands) {
+      let k = 0;
+      for (const c of b.cards) {
+        const show = !c.gone && (!onlyToday || c.live);
+        c.card.hidden = !show;
+        if (show) k++;
+      }
+      // 品牌標題下的「列出 n 項」跟著畫面上看得見的張數：篩選時不改的話，數字會和底下的卡片對不起來
+      if (b.open) for (const el of b.sec.querySelectorAll('[data-p-count]')) el.textContent = String(k);
+      n += k;
     }
     if (announce && status) status.textContent = fill(T.page.filterStatus, { n });
   };
-  // 單頁版換頁回來時畫面是重新放進去的（預設「全部」），所以只要對沒綁過的元素綁一次
-  if (bound.has(box)) return;
-  bound.add(box);
-  btnAll.addEventListener('click', () => apply(false, true));
-  btnToday.addEventListener('click', () => apply(true, true));
+  shownFilter = st;
+  if (!first) {
+    // 同一個畫面重跑：維持原本選的那一顆；狀態列已經報過數字的話跟著更新
+    if (st.onlyToday) st.apply(true, !!status?.textContent);
+    else if (status?.textContent) st.apply(false, true);
+    return;
+  }
+  btnAll.addEventListener('click', () => st.apply(false, true));
+  btnToday.addEventListener('click', () => st.apply(true, true));
+  // 列印：紙上沒有篩選鈕也沒有狀態列，看不出印的是篩選過的子集，所以列印時一律印「全部」，印完再換回來
+  if (printBound) return;
+  printBound = true;
+  addEventListener('beforeprint', () => {
+    const f = shownFilter;
+    if (!f || !f.box.isConnected || !f.onlyToday) return;
+    f.printing = true;
+    f.apply(false, false);
+  });
+  addEventListener('afterprint', () => {
+    const f = shownFilter;
+    if (!f || !f.printing) return;
+    f.printing = false;
+    if (f.box.isConnected) f.apply(true, false);
+  });
 }
+
+// 首頁區塊的卡片在建置時的順序（挑出來的卡片會被搬到最前面，重跑時還要用原本的順序排同一天收錄的）
+const homeOrder = new WeakMap();
 
 /** 首頁區塊（規格 6.4）：只顯示今天符合條件的卡片，每個品牌與總數都有上限；一張都沒有就整段不出現。 */
 function refreshHome(sec, today) {
@@ -119,11 +165,12 @@ function refreshHome(sec, today) {
   const box = sec.querySelector('#home-promos-list');
   const picked = [];
   const perBrand = new Map();
-  const cards = [...sec.querySelectorAll('[data-promo]')].map((card, i) => {
+  const cards = [...sec.querySelectorAll('[data-promo]')].map((card, at) => {
+    if (!homeOrder.has(card)) homeOrder.set(card, at);
     const r = refreshCard(card, today, fresh);
     card.hidden = true;
     const ok = !r.gone && homeEligible(r.rec, { state: card.dataset.state, reconciledAt: card.dataset.reconciled }, today, fresh);
-    return { card, i, ok, first: r.rec.firstSeenAt || '' };
+    return { card, i: homeOrder.get(card), ok, first: r.rec.firstSeenAt || '' };
   });
   // 第一次看到的日期新到舊；同一天的維持建置時的順序（設定檔的品牌順序、id）
   for (const c of cards.filter((x) => x.ok).sort((a, b) => (a.first > b.first ? -1 : a.first < b.first ? 1 : a.i - b.i))) {
@@ -139,16 +186,17 @@ function refreshHome(sec, today) {
 /**
  * 頁面載入（或單頁版換頁）後呼叫一次：依當下的「今天」收起已結束的卡片、填狀態文字、
  * 切換品牌的加註與收起說明、處理首頁區塊與篩選鈕；成功跑完才把 [data-p-nojs] 的說明藏起來。
- * root：document 或剛換上的頁面節點；deps：app.js 傳入的那一組（用得到 TODAY）。
+ * root：document 或剛換上的頁面節點；deps：app.js 傳入的那一組（用得到 TODAY；有 today() 時以它為準）。
+ * 頁面開著跨過午夜時，app.js 會用新的日期再呼叫一次：重跑只會依新的日期重新判斷，不會重複綁定，也不會動使用者選的篩選。
  * 沒有回傳值。
  */
 export function initPromos(root, deps) {
   if (noPage() || !root) return;
-  const today = liveToday(builtDay(), deps?.TODAY);
+  const device = typeof deps?.today === 'function' ? deps.today() : deps?.TODAY;
+  const today = liveToday(builtDay(), device);
   if (!isDate(today)) return;
-  const all = [];
-  for (const sec of root.querySelectorAll('[data-p-brand]')) all.push(...refreshBrand(sec, today));
-  if (root.querySelector('#p-list')) initList(root, today, all);
+  const brands = [...root.querySelectorAll('[data-p-brand]')].map((sec) => refreshBrand(sec, today));
+  if (root.querySelector('#p-list')) initList(root, brands);
   const home = root.querySelector('#home-promos');
   if (home) refreshHome(home, today);
   for (const el of root.querySelectorAll('[data-p-nojs]')) el.hidden = true;

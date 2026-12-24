@@ -113,6 +113,8 @@ export function promoStatusText(status, info = {}) {
  *   data-first、data-checked、data-method、data-confirmed，有付款限制時另加 data-pay="1"。
  * 類別：p-card p-title p-mech p-what p-when p-status p-time p-facts p-pay p-how p-member p-stores
  *       p-cond p-src p-checked p-conf p-note
+ * 卡片裡另有三個 id（卡片 id 加底線與一個字母）：標題 _t、官方來源連結 _s、官方門市名單連結 _l，
+ * 只給連結的 aria-labelledby 用（連結的名稱＝連結自己的文字＋這張卡片的標題）。
  */
 export function promoCard(p, ctx) {
   if (promoCardProblem(p)) return '';
@@ -146,12 +148,17 @@ export function promoCard(p, ctx) {
   const what = `<p class="p-what">${esc(text(p.summary))}${items.length ? `<br>${esc(fill(T.card.items, { items: items.join(T.date.join) }))}` : ''}</p>`;
   const whenHtml = `<p class="p-when"><span class="p-status" data-p-status>${esc(statusText)}</span>${esc(when)}${timeText ? `<br><span class="p-time">${esc(timeText)}</span>` : ''}</p>`;
 
+  // 每張卡片的連結文字都一樣（「官方來源：某品牌官方活動頁」），脫離卡片就分不出是哪一筆：
+  // 連結的名稱由「自己的文字＋這張卡片的標題」組成（aria-labelledby），看得見的字不變。
+  // 底線不會出現在活動 id 裡，所以這三個 id 不會和任何卡片的 id 撞在一起
+  const uid = esc(prefix + p.id);
+  const named = (k) => `id="${uid}_${k}" aria-labelledby="${uid}_${k} ${uid}_t"`;
   const member = p.needsMembership === true ? text(p.memberNote) : p.needsMembership === false ? T.card.memberOpen : T.card.memberUnstated;
   const s = p.storeScope;
   const listUrl = safeUrl(s.listUrl);
   const stores = s.type === 'all' ? esc(T.card.storesAll)
     : s.type === 'unstated' ? esc(T.card.storesUnstated)
-      : `${esc(text(s.note))}${listUrl ? ` <a href="${esc(listUrl)}" target="_blank" rel="noopener nofollow">${esc(T.card.storesList)} ↗</a>` : ''}`;
+      : `${esc(text(s.note))}${listUrl ? ` <a ${named('l')} href="${esc(listUrl)}" target="_blank" rel="noopener nofollow">${esc(T.card.storesList)} ↗</a>` : ''}`;
   const facts = `<ul class="p-facts">${pay ? `<li class="p-pay">${esc(pay)}</li>` : ''}${how ? `<li class="p-how">${esc(how)}</li>` : ''}<li class="p-member">${esc(member)}</li><li class="p-stores">${stores}</li></ul>`;
 
   const conds = list(p.conditions);
@@ -166,7 +173,7 @@ export function promoCard(p, ctx) {
 
   const url = safeUrl(p.source.url);
   const pdf = p.source.method === 'pdf' || /\.pdf$/i.test(url.split(/[?#]/)[0]);
-  const src = `<p class="p-src"><a href="${esc(url)}" target="_blank" rel="noopener nofollow">${esc(fill(pdf ? T.card.sourcePdf : T.card.sourcePage, { brand: brandName }))} ↗</a><span class="p-checked">${esc(fill(T.card.checked, { date: promoDay(p.source.verifiedAt, { plain: true }) }))}</span></p>`;
+  const src = `<p class="p-src"><a ${named('s')} href="${esc(url)}" target="_blank" rel="noopener nofollow">${esc(fill(pdf ? T.card.sourcePdf : T.card.sourcePage, { brand: brandName }))} ↗</a><span class="p-checked">${esc(fill(T.card.checked, { date: promoDay(p.source.verifiedAt, { plain: true }) }))}</span></p>`;
 
   // 圖片來源一定標明；還沒複核的再多一句。其餘只有信心不是「高」的才標（沿用全站的說法）
   const conf = [];
@@ -176,7 +183,7 @@ export function promoCard(p, ctx) {
   const confHtml = conf.length ? `\n  <p class="p-conf">${conf.map((x) => `<span>${esc(x)}</span>`).join('')}</p>` : '';
 
   return `<article class="p-card" ${attrs}>
-  <${h} class="p-title"><span class="p-mech">${esc(T.mechanic[p.mechanic])}</span>${esc(text(p.title))}</${h}>
+  <${h} class="p-title" id="${uid}_t"><span class="p-mech">${esc(T.mechanic[p.mechanic])}</span>${esc(text(p.title))}</${h}>
   ${what}
   ${whenHtml}
   ${facts}${cond}

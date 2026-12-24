@@ -88,6 +88,13 @@ export function checkPromoCard(html, ctx = {}) {
     if (!/^https:\/\//.test(m[1])) out.push(`連結不是 https：${m[1].slice(0, 80)}`);
     else if (Array.isArray(ctx.hosts) && !ctx.hosts.includes(hostOf(m[1]))) out.push(`連結的主機不在這個品牌的白名單裡：${hostOf(m[1]) || m[1].slice(0, 80)}`);
   }
+  // 同一個品牌每張卡片的連結文字都一樣：連結的名稱要由「自己的文字＋這張卡片的標題」組成，脫離卡片也分得出是哪一筆
+  const titleId = (html.match(/<h[1-6]\b[^>]*\sclass="p-title"[^>]*\sid="([^"]+)"/) || [])[1];
+  for (const m of html.matchAll(/<a\b([^>]*)>/g)) {
+    const id = (m[1].match(/\sid="([^"]+)"/) || [])[1];
+    const by = (m[1].match(/\saria-labelledby="([^"]+)"/) || [])[1];
+    if (!titleId || !id || by !== `${id} ${titleId}`) { out.push('連結的名稱沒有帶這張卡片的標題（aria-labelledby 要指向連結自己與 .p-title）'); break; }
+  }
   if (/<img\b/i.test(html)) out.push('卡片裡有圖片');
   if (/<[a-z][^>]*\sstyle\s*=/i.test(html)) out.push('卡片裡有行內樣式');
   if (/<[a-z][^>]*\son[a-z]+\s*=/i.test(html)) out.push('卡片裡有行內事件屬性');
