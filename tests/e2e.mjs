@@ -177,6 +177,9 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
   // 帳戶試算
   await page.goto(base + '/accounts/', { waitUntil: 'networkidle' });
   await page.waitForFunction(() => document.querySelector('[data-cell="interest"]')?.textContent.includes('NT$'));
+  await page.waitForTimeout(200);
+  const acctLoad = await live();
+  ok(`${vp.name} 帳戶頁載入時不播報（第一次計算不重寫相同的說明）`, acctLoad.length === 0 && (await page.locator('#acct-note').getAttribute('role')) === 'status', acctLoad.join(','));
   const i1 = await page.locator('[data-cell="interest"]').first().innerText();
   await page.fill('#a-balance', '1000000');
   await page.waitForFunction(() => document.querySelector('#acct-note').textContent.includes('NT$1,000,000'), null, { timeout: 3000 }).catch(() => {});
@@ -250,7 +253,42 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
   await page.fill('#f-amount', '2000');
   await page.waitForFunction(() => document.querySelector('#r-note').textContent.includes('NT$2,000'), null, { timeout: 3000 }).catch(() => {});
   ok(`${vp.name} 金額改回合理值後恢復估算`, await page.evaluate(() => !document.querySelector('#f-amount').hasAttribute('aria-invalid') && document.querySelector('#f-amount-err').hidden && document.querySelector('#r-note').textContent.includes('NT$2,000') && JSON.parse(localStorage.getItem('luopan.finder')).amount === 2000));
+  // 金額欄不合理時勾選篩選條件：仍然重畫（用最後一次合理的金額），錯誤訊息留著，不合理的值不寫進 localStorage
+  await page.fill('#f-amount', ''); await page.waitForTimeout(400);
+  const condBefore = await page.locator('#r-card-list .chip', { hasText: '需達成條件' }).count();
+  await page.check('#f-nocond'); await page.waitForTimeout(200);
+  const badCh = await page.evaluate(() => ({ cond: [...document.querySelectorAll('#r-card-list .chip')].filter((c) => c.textContent === '需達成條件').length, err: !document.querySelector('#f-amount-err').hidden, invalid: document.querySelector('#f-amount').getAttribute('aria-invalid'), note: document.querySelector('#r-note').textContent.slice(0, 16), saved: JSON.parse(localStorage.getItem('luopan.finder')), said: document.querySelector('#r-status').textContent }));
+  ok(`${vp.name} 金額清空後勾選篩選條件仍會重畫，並註明實際用來估算的金額`, condBefore > 0 && badCh.cond === 0 && badCh.err && badCh.invalid === 'true' && badCh.note.includes('NT$2,000') && badCh.saved.amount === 2000 && badCh.saved.noCondition === true && badCh.said.includes('請輸入 1 到') && badCh.said.includes('目前仍以 NT$2,000 估算'), JSON.stringify({ condBefore, ...badCh }).slice(0, 260));
+  await page.uncheck('#f-nocond');
   await page.fill('#f-amount', '1000'); await page.waitForTimeout(400);
+  // 首頁：金額欄不合理時換通路，結果區要跟著換成新通路，而且不捲走錯誤訊息
+  await page.evaluate(() => localStorage.removeItem('luopan.finder'));
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.fill('#f-amount', ''); await page.waitForTimeout(400);
+  await page.selectOption('#f-channel', 'pxmart'); await page.waitForTimeout(900);
+  const bad1 = await page.evaluate(() => { const e = document.querySelector('#f-amount-err').getBoundingClientRect(); return { h2: document.querySelector('#results h2')?.textContent || '', note: document.querySelector('#results .muted')?.textContent.slice(0, 16) || '', errIn: !document.querySelector('#f-amount-err').hidden && e.top >= 0 && e.bottom <= innerHeight, scrollY: Math.round(scrollY) }; });
+  ok(`${vp.name} 金額清空後選通路：結果區是新通路（以預設金額估算），錯誤訊息留在畫面上`, bad1.h2.includes('全聯') && bad1.note.includes('NT$1,000') && bad1.errIn, JSON.stringify(bad1));
+  await page.fill('#f-q', 'line'); await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('#results h2')?.textContent.includes('LINE Pay'), null, { timeout: 3000 }).catch(() => {});
+  await page.waitForTimeout(900);
+  const bad2 = await page.evaluate(() => { const e = document.querySelector('#f-amount-err').getBoundingClientRect(); return { h2: document.querySelector('#results h2')?.textContent || '', sel: document.querySelector('#f-channel').value, errIn: e.top >= 0 && e.bottom <= innerHeight, focus: document.activeElement.id, said: document.querySelector('#r-status').textContent }; });
+  ok(`${vp.name} 金額不合理時從搜尋框選通路：結果與清單一致，焦點移到金額欄、不捲到結果區`, bad2.h2.includes('LINE Pay') && bad2.sel === 'linepay' && bad2.errIn && bad2.focus === 'f-amount' && bad2.said.includes('請輸入 1 到') && bad2.said.includes('LINE Pay'), JSON.stringify(bad2).slice(0, 240));
+  const nBefore = await page.locator('#results .result').count();
+  await page.check('#f-nocond'); await page.waitForTimeout(200);
+  const nAfter = await page.locator('#results .result .chip', { hasText: '需達成條件' }).count();
+  ok(`${vp.name} 首頁金額不合理時勾選篩選條件仍會重畫`, nBefore > 0 && nAfter === 0, `${nBefore} 筆，需達成條件 ${nAfter}`);
+  await page.fill('#f-amount', '0'); await page.waitForTimeout(400);
+  ok(`${vp.name} 金額欄自己改成不合理的值時維持原本的排行`, (await page.locator('#results h2').first().innerText()).includes('LINE Pay') && (await status()).startsWith('請輸入 1 到') && !(await status()).includes('LINE Pay'));
+  await page.evaluate(() => localStorage.removeItem('luopan.finder'));
+  // 首頁搜尋類別名稱：相關程度相同時，查得到回饋的通路排前面，按 Enter 不會落在沒有資料的通路
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  for (const kw of ['繳稅', '稅']) {
+    await page.fill('#f-q', kw); await page.waitForSelector('#f-suggest [role="option"]');
+    const first = await page.locator('#f-suggest li').first().getAttribute('data-id');
+    await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+    const got = { first, sel: await page.inputValue('#f-channel'), n: await page.locator('#results .result').count(), empty: await page.locator('#results .empty').count() };
+    ok(`${vp.name} 搜尋「${kw}」按 Enter 選到有回饋資料的通路`, got.sel === first && got.n > 0 && got.empty === 0, JSON.stringify(got));
+  }
   // 黏頂頁首不蓋住錨點目標
   await page.goto(base + '/about/#disclaimer', { waitUntil: 'networkidle' }); await page.waitForTimeout(900);
   const anchor = await page.evaluate(() => ({ top: Math.round(document.querySelector('#disclaimer').getBoundingClientRect().top), hb: Math.round(document.querySelector('.site-header').getBoundingClientRect().bottom) }));
@@ -322,6 +360,9 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
   await snap('dark');
   await page.fill('#chan-filter', 'zzzz不存在'); await page.waitForTimeout(100);
   ok(`${vp.name} 通路篩選沒有符合時有訊息`, (await page.locator('[data-filter-group]:visible').count()) === 0 && (await page.locator('#filter-status').textContent()).includes('找不到符合'));
+  const byCat = {};
+  for (const kw of ['繳稅', '水電瓦斯', '水電', '保費', '超商']) { await page.fill('#chan-filter', kw); await page.waitForTimeout(80); byCat[kw] = await page.locator('[data-filter-item]:visible').count(); }
+  ok(`${vp.name} 通路篩選輸入類別名稱（含沒有「整個類別」磁磚的類別）找得到通路`, Object.values(byCat).every((n) => n > 0), JSON.stringify(byCat));
   await page.fill('#chan-filter', '');
   if (vp.name === 'mobile') {
     await page.click('.nav-toggle');
@@ -436,6 +477,28 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
   await page.goto(`${base}/cards/${gone.id}/`, { waitUntil: 'networkidle' });
   const card = await page.evaluate(() => { const g = document.querySelector('[data-live-group="count"]'); return { count: g?.querySelector('[data-live-count]')?.textContent, h2: g?.querySelector('h2')?.textContent }; });
   ok('換期日：卡片頁「現行回饋」的筆數依當天日期重算', card.count === '0' && /0 筆/.test(card.h2), JSON.stringify(card));
+  // 建置時列在「已公告、尚未生效」、到了這一天已經生效的回饋：算進現行回饋並移到現行清單，不留在「尚未生效」底下標「有效」
+  const startsBy = (r) => r.validFrom && r.validFrom > data.builtAt && r.validFrom <= day && (!r.validUntil || r.validUntil >= day);
+  const rolled = data.cards.find((c) => c.rewards.some(startsBy) && c.rewards.some((r) => (!r.validFrom || r.validFrom <= data.builtAt) && r.validUntil && r.validUntil < day));
+  if (rolled) {
+    await page.goto(`${base}/cards/${rolled.id}/`, { waitUntil: 'networkidle' });
+    const want = rolled.rewards.filter(alive).length;
+    const rc = await page.evaluate(() => {
+      const vis = (e) => !!e && e.offsetParent !== null;
+      const g = document.querySelector('[data-live-group="count"]'), up = document.querySelector('[data-live-group="upcoming"]');
+      const badges = [...document.querySelectorAll('#live-rewards > li')].map((li) => li.querySelector('[data-validity]').className.replace('badge', '').trim());
+      return { h2: g.querySelector('h2').textContent, live: badges.filter((b) => b === 'active' || b === 'ending').length, order: badges.join(',').replace(/ending/g, 'active'), upVisible: vis(up), upLive: up ? [...up.querySelectorAll('[data-validity]')].filter((b) => vis(b) && !b.classList.contains('upcoming')).length : 0, gone: vis(g.querySelector('[data-live-gone]')), moved: vis(g.querySelector('[data-live-moved]')), zeroWithLive: /（0 筆）/.test(g.querySelector('h2').textContent) && document.querySelectorAll('main .badge.active, main .badge.ending').length > 0 };
+    });
+    ok('換期日：卡片頁把已經生效的回饋算進「現行回饋」，不會同時寫 0 筆又列出「有效」', want > 0 && rc.h2 === `現行回饋（${want} 筆）` && rc.live === want && !rc.zeroWithLive && !rc.gone && rc.moved && rc.upLive === 0 && !/expired,active/.test(rc.order), `${rolled.id} ${JSON.stringify(rc)}`);
+    const upLeft = rolled.rewards.filter((r) => r.validFrom && r.validFrom > day).length;
+    ok('換期日：卡片頁的「已公告、尚未生效」只留還沒生效的，沒有就整段收起', rc.upVisible === (upLeft > 0), `剩 ${upLeft} 筆，顯示 ${rc.upVisible}`);
+  } else ok('換期日：卡片頁把已經生效的回饋算進「現行回饋」（目前的資料沒有跨期的卡，略過）', true);
+  const chanSoon = await page.request.get(base + '/channels/momo/').then((r) => r.text()).then((h) => h.includes('已公告、尚未生效'));
+  if (chanSoon) {
+    await page.goto(base + '/channels/momo/', { waitUntil: 'networkidle' });
+    const cs = await page.evaluate(() => { const up = document.querySelector('#results [data-live-group="upcoming"]'); const rows = [...up.querySelectorAll('[data-live-row]')].filter((r) => r.offsetParent !== null); return { vis: up.offsetParent !== null, rows: rows.length, notUpcoming: rows.filter((r) => !r.querySelector('.badge.upcoming')).length }; });
+    ok('換期日：通路頁的「已公告、尚未生效」不留已經生效的項目', cs.notUpcoming === 0 && cs.vis === (cs.rows > 0), JSON.stringify(cs));
+  }
   await page.goto(base + '/deadlines/', { waitUntil: 'networkidle' });
   const dl = await page.evaluate(() => [...document.querySelectorAll('[data-live-group]')].map((g) => { const rows = [...g.querySelectorAll('[data-live-row]')]; const vis = rows.filter((r) => !r.hidden); return { mode: g.dataset.liveGroup, vis: vis.length, bad: vis.filter((r) => r.querySelector(g.dataset.liveGroup === 'upcoming' ? '.badge:not(.upcoming)' : '.badge.expired')).length, shown: Number(g.querySelector('[data-live-count]')?.textContent) }; }));
   ok('換期日：到期清單各區只留還沒到期的項目，筆數跟著更新', dl.length >= 2 && dl.every((g) => g.bad === 0 && (Number.isNaN(g.shown) || g.shown === g.vis)), JSON.stringify(dl));
@@ -513,7 +576,7 @@ for (const [k, v] of [['luopan.owned', '5'], ['luopan.owned', '{"a":1}'], ['luop
   await page.goto(base + '/', { waitUntil: 'networkidle' });
   const vis = (sel) => page.locator(sel).first().isVisible();
   ok('無 JS：手機主選單直接展開', (await vis('#site-nav a')) && (await page.locator('#site-nav a:visible').count()) === 9 && !(await vis('.nav-toggle')) && !(await vis('.theme-toggle')));
-  ok('無 JS：首頁不顯示查詢器，改顯示說明', !(await vis('#finder')) && (await page.locator('#results noscript').count()) === 1 && (await page.locator('#results').innerText()).includes('查詢器需要 JavaScript') && !(await page.locator('#results').innerText()).includes('先選一個通路'));
+  ok('無 JS：首頁不顯示查詢器，改顯示說明', !(await vis('#finder')) && (await page.locator('#results .no-js-only').isVisible()) && (await page.locator('#results').innerText()).includes('查詢器需要 JavaScript') && !(await page.locator('#results').innerText()).includes('先選一個通路'));
   ok('無 JS：首頁無橫向捲動', await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'));
   await page.locator('#site-nav a', { hasText: '通路' }).click();
   await page.waitForURL(/channels\/$/);
@@ -528,6 +591,29 @@ for (const [k, v] of [['luopan.owned', '5'], ['luopan.owned', '{"a":1}'], ['luop
   ok('無 JS：帳戶頁有靜態估算，級距可展開，不顯示試算表單', !(await vis('#acct-calc')) && !(await vis('#tiers-toggle')) && (await page.locator('[data-cell="interest"]').first().innerText()).includes('NT$') && (await page.locator('.tiers li').first().isVisible()));
   await page.goto(base + '/cards/', { waitUntil: 'networkidle' });
   ok('無 JS：卡片頁不顯示無作用的勾選框與篩選框', !(await vis('.own')) && !(await vis('#card-filter')) && (await page.locator('.card').count()) > 10);
+  await ctx.close();
+}
+// 有 JavaScript、但主要的模組（或它匯入的模組）沒有載入成功：版面退回沒有 JavaScript 的樣子，不留下按了沒反應的元件
+for (const broken of ['app', 'engine', 'render']) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'zh-TW' });
+  const page = await ctx.newPage();
+  await page.route(new RegExp(`/assets/${broken}[^/]*\\.js`), (r) => r.abort());
+  const vis = (sel) => page.locator(sel).first().isVisible();
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  const home = { cls: await page.evaluate(() => document.documentElement.className), nav: await page.locator('#site-nav a:visible').count(), toggle: await vis('.nav-toggle'), theme: await vis('.theme-toggle'), finder: await vis('#finder'), text: await page.locator('#results').innerText() };
+  await page.goto(base + '/channels/pxmart/', { waitUntil: 'networkidle' });
+  const ch = { finder: await vis('#finder'), results: await page.locator('#r-card-list .result').count(), answer: await vis('#r-answer') };
+  await page.goto(base + '/accounts/', { waitUntil: 'networkidle' });
+  const ac = { calc: await vis('#acct-calc'), toggle: await vis('#tiers-toggle'), interest: (await page.locator('[data-cell="interest"]').first().innerText()).includes('NT$') };
+  ok(`${broken}.js 載入失敗：選單展開、不顯示無作用的查詢器與按鈕，改顯示說明與靜態內容`, !home.cls.includes('js') && home.nav === 9 && !home.toggle && !home.theme && !home.finder && home.text.includes('沒有載入成功') && !home.text.includes('先選一個通路') && !ch.finder && ch.results === 12 && ch.answer && !ac.calc && !ac.toggle && ac.interest, JSON.stringify({ home: { ...home, text: home.text.slice(0, 20) }, ch, ac }));
+  await ctx.close();
+}
+{
+  // 正常載入時 js 標記留著（不會被收回）
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'zh-TW' });
+  const page = await ctx.newPage();
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  ok('模組正常載入時保留 js 標記，說明文字不顯示', await page.evaluate(() => document.documentElement.classList.contains('js') && document.documentElement.dataset.app === '1' && document.querySelector('#results .no-js-only').offsetParent === null));
   await ctx.close();
 }
 // 深色主題下列印：改用淺色配色，收合的內容也印出來
@@ -546,6 +632,18 @@ for (const [k, v] of [['luopan.owned', '5'], ['luopan.owned', '{"a":1}'], ['luop
   }, CONTRAST);
   ok('深色主題列印：文字改為深色、背景為白色', screenText !== 'rgb(0, 0, 0)' && pr.body >= 7 && pr.link >= 4.5 && pr.muted >= 4.5 && pr.bg === 'rgb(255, 255, 255)' && pr.card === 'rgb(255, 255, 255)', JSON.stringify(pr));
   ok('列印：不印頁首與查詢器，資料建置日照印', pr.header === 'none' && pr.finder === 'none' && pr.built !== 'none');
+  // 瀏覽器預設不印背景色：靠底色襯托的標籤（估算最高、一行答案的標籤、按鈕）在列印時要是深色字、沒有底色
+  const tags = await page.evaluate((src) => {
+    const cr = eval(src);
+    return ['.pick', '.answer-k:not(.alt)'].map((sel) => { const el = document.querySelector(sel); if (!el) return null; const c = getComputedStyle(el); return { sel, contrast: Math.round(cr(c.color, 'rgb(255, 255, 255)') * 10) / 10, bg: c.backgroundColor }; }).filter(Boolean);
+  }, CONTRAST);
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.emulateMedia({ media: 'screen' });
+  await page.selectOption('#f-channel', 'momo'); await page.waitForSelector('#results .btn');
+  await page.emulateMedia({ media: 'print' });
+  const btn = await page.evaluate((src) => { const cr = eval(src); const c = getComputedStyle(document.querySelector('#results .btn')); return { sel: '.btn', contrast: Math.round(cr(c.color, 'rgb(255, 255, 255)') * 10) / 10, bg: c.backgroundColor }; }, CONTRAST);
+  ok('列印：白字標籤改成深色字、不靠底色', tags.length >= 1 && [...tags, btn].every((t) => t.contrast >= 7 && /rgba\(0, 0, 0, 0\)|transparent/.test(t.bg)), JSON.stringify([...tags, btn]));
+  await page.goto(base + '/channels/momo/', { waitUntil: 'networkidle' });
   await page.emulateMedia({ media: 'screen' });
   await page.evaluate(() => { window.__closed = document.querySelectorAll('details:not([open])').length; window.addEventListener('beforeprint', () => { window.__duringPrint = document.querySelectorAll('details:not([open])').length; }); });
   await page.pdf({ printBackground: false });
@@ -558,7 +656,14 @@ for (const width of [320, 195]) {
   const ctx = await browser.newContext({ viewport: { width, height: 640 }, locale: 'zh-TW' });
   const page = await ctx.newPage();
   const over = [];
-  for (const p of ['', 'cards/', 'cards/cathay-cube/', 'payments/', 'channels/pxmart/', 'accounts/']) {
+  // 通路頁另外挑答案分兩列（「不需資格或登錄，估算最高」這種長標籤）的頁面，以及標籤最長的幾種
+  const twoRows = [];
+  for (const id of ['agoda', 'airbnb', 'carrefour', 'telecom-bill', 'momo']) {
+    const r = await page.request.get(`${base}/channels/${id}/`);
+    if (r.ok() && (await r.text()).includes('class="answer-row"')) twoRows.push(`channels/${id}/`);
+  }
+  if (width === 195) ok('195px 的檢查涵蓋答案分兩列的通路頁', twoRows.length > 0, twoRows.join('、'));
+  for (const p of ['', 'cards/', 'cards/cathay-cube/', 'payments/', 'channels/pxmart/', 'accounts/', ...twoRows]) {
     await page.goto(base + '/' + p, { waitUntil: 'networkidle' });
     const w = await page.evaluate(() => document.documentElement.scrollWidth);
     if (w > width + 1) over.push(`${p || '首頁'} ${w}`);

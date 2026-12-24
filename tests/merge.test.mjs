@@ -81,7 +81,8 @@ test('合併：優惠月數以明填為準；沒填才由條件文字推得並�
   const m = runMerge({ accounts: { kind: 'accounts', verified: true, accounts: [account('acct', [
     tier({ rate: 5, audience: 'new', condition: '優惠只有開戶完成日起 3 個月', durationMonths: 1 }),
     tier({ rate: 4, audience: 'new', condition: '新戶享 6 個月優利', durationMonths: null }),
-    tier({ rate: 3, audience: 'new', condition: '新戶自開戶日起享 2 個月優惠利率' }),
+    // 條件文字沒有寫出月數（寫了就必須明填，見下一個測試）：這時才由文字推得
+    tier({ rate: 3, audience: 'new', condition: '新戶自開戶核准次日起至次月底適用' }),
     tier({ rate: 1, condition: '活儲牌告利率' }),
   ])] } });
   try {
@@ -91,6 +92,63 @@ test('合併：優惠月數以明填為準；沒填才由條件文字推得並�
     assert.equal(inferred.length, 1);
     assert.deepEqual({ account: inferred[0].account, rate: inferred[0].rate, months: inferred[0].months }, { account: 'acct', rate: 3, months: 2 });
     assert.match(m.res.stderr, /優惠月數是由條件文字推得/);
+  } finally { m.cleanup(); }
+});
+
+test('驗證：條件文字提到月數或天數的級距必須明填 durationMonths，不靠程式猜', () => {
+  const doc = (t) => ({ kind: 'accounts', accounts: [account('a', [tier(t)])] });
+  for (const condition of ['限新戶；開戶前 6 個月未持有任何本行帳戶者適用，優惠至 2027-06-30', '新戶自開戶日起 6 個月內，10 萬元以內享 4% 優惠利率', '優惠自開戶成功日起算 180 天', '開戶後前三個月享優利']) {
+    for (const audience of ['new', 'condition', 'all']) {
+      const errs = validateDoc(doc({ audience, condition }));
+      assert.equal(errs.length, 1, condition);
+      assert.match(errs[0], /tiers\[0\]\.durationMonths: condition 提到月數或天數時必須明填/);
+    }
+    assert.deepEqual(validateDoc(doc({ audience: 'new', condition, durationMonths: null })), []);
+    assert.deepEqual(validateDoc(doc({ audience: 'new', condition, durationMonths: 6 })), []);
+    // 首次建站留下的舊紀錄不套用這條
+    assert.deepEqual(validateDoc(doc({ audience: 'new', condition }), '', { legacy: true }), []);
+  }
+  assert.deepEqual(validateDoc(doc({ audience: 'new', condition: '限新戶，活動期間內適用' })), []);
+  // 合併時也擋：沒填的檔案不採用，不會靜默推出一個月數（或推不出來而照到期日算滿）
+  const m = runMerge({
+    'accounts-a': { kind: 'accounts', verified: true, accounts: [account('ok', [tier({})])] },
+    'accounts-b': { kind: 'accounts', verified: true, accounts: [account('bad', [tier({ audience: 'new', condition: '新戶自開戶日起 6 個月內，10 萬元以內享 4% 優惠利率', validUntil: '2027-06-30' })])] },
+  });
+  try {
+    assert.deepEqual(m.read('accounts.json').map((a) => a.id), ['ok']);
+    const bad = m.read('merge-report.json').sources.find((x) => x.key === 'accounts-b');
+    assert.match(bad.status, /schema 驗證失敗/);
+    assert.match(bad.errors[0], /durationMonths/);
+  } finally { m.cleanup(); }
+});
+
+test('驗證：條件寫了要另外申請或設定才有的回饋，不可標成不需資格（audience: all）', () => {
+  const doc = (o) => cardsDoc([card('c', { rewards: [reward({ id: 'c-general', ...o })] })]);
+  for (const q of ['須申請電子化帳單', '需申辦電子帳單（不含行動帳單，且須取消紙本帳單）；未申辦僅 0.5%', '國外消費須以永豐外幣帳戶自動扣繳外幣帳款', 'P 幣回饋需註冊 App 綁定本卡並申請帳單 e 化']) {
+    const errs = validateDoc(doc({ requirements: [q] }));
+    assert.equal(errs.length, 1, q);
+    assert.match(errs[0], /c-general\)\.audience: requirements 寫了要另外申請或設定才有的門檻/);
+    assert.deepEqual(validateDoc(doc({ requirements: [q], audience: 'condition' })), []);
+    assert.deepEqual(validateDoc(doc({ requirements: [q], needRegistration: true })), [], '需登錄的回饋本來就不算不需資格');
+    assert.deepEqual(validateDoc(doc({ requirements: [q] }), '', { legacy: true }), []);
+  }
+  // 否定句與一般說明不算門檻
+  for (const q of ['不需申請電子帳單也有回饋', '免申辦、免登錄，刷卡即享', '卡片須綁定 LINE Pay 才能取得點數', '海外消費另有國外交易服務費']) {
+    assert.deepEqual(validateDoc(doc({ requirements: [q] })), [], q);
+  }
+});
+
+test('合併：剔除的過期紀錄留下到期日與適用通路（建置用來算各頁最後變動的日期）', () => {
+  const m = runMerge({
+    'cards-a': cardsDoc([card('card-a', { rewards: [reward({ id: 'a-general' }), reward({ id: 'a-old', channels: ['pxmart'], excludeChannels: ['costco'], validUntil: '2026-11-30' })] })]),
+    accounts: { kind: 'accounts', verified: true, accounts: [account('acct', [tier({}), tier({ rate: 3, validUntil: '2026-10-31' })])] },
+  });
+  try {
+    assert.equal(m.res.status, 0, m.res.stderr);
+    const c = m.read('cards.json')[0];
+    assert.deepEqual(c.rewards.map((r) => r.id), ['a-general']);
+    assert.deepEqual(c.expired, [{ validUntil: '2026-11-30', channels: ['pxmart'], excludeChannels: ['costco'] }]);
+    assert.deepEqual(m.read('accounts.json')[0].expired, [{ validUntil: '2026-10-31' }]);
   } finally { m.cleanup(); }
 });
 
@@ -113,6 +171,17 @@ test('durationFromText：只認優惠期間，不把完成期限或其他權益�
   assert.equal(durationFromText('優惠期間 90 天'), 3);
   assert.equal(durationFromText('新戶享十二個月優惠利率'), 12);
   assert.equal(durationFromText(null), null);
+  // 資格的回溯期、回饋金入帳時間、活動天數都不是優惠月數（單獨的「前」「後」「期間 N 天」不再當成線索）
+  assert.equal(durationFromText('開戶前 6 個月未持有任何帳戶者適用', 'new'), null);
+  assert.equal(durationFromText('限新戶；開戶前 6 個月未持有任何本行帳戶者適用，優惠至 2027-06-30', 'new'), null);
+  assert.equal(durationFromText('完成任務後 2 個月入帳回饋金；活存 1.5% 不限期間', 'new'), null);
+  assert.equal(durationFromText('活動期間 180 天，新戶享 3%', 'new'), null);
+  assert.equal(durationFromText('申請前 3 個月無薪轉紀錄者', 'condition'), null);
+  // 「自…起 N 個月內」沒有要完成的事，是優惠期間；有要完成的事就是期限
+  assert.equal(durationFromText('自開戶日起 6 個月內，10 萬元以內享 3% 優惠利率', 'new'), 6);
+  assert.equal(durationFromText('開戶次月起 3 個月內適用優惠利率 2%', 'new'), 3);
+  assert.equal(durationFromText('自開戶日起 3 個月內存入 10 萬元者享 2%', 'new'), null);
+  assert.equal(durationFromText('新戶前 3 個月享 5%', 'new'), 3);
 });
 
 test('驗證：回饋上限有基本回饋時必須填 scope，且值與回饋率要合理', () => {

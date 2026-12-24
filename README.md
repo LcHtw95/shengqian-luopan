@@ -28,13 +28,13 @@ SPA=1 OUT_DIR=dist-spa node build.mjs && node tests/e2e-spa.mjs http://localhost
 | 變數 | 用途 |
 | --- | --- |
 | `SITE_URL` | 正式網址，用於 canonical、`og:url`、`og:image`、sitemap 與 robots.txt。沒設定時依序採用 Vercel 的 `VERCEL_PROJECT_PRODUCTION_URL`、Cloudflare Pages 的 `CF_PAGES_URL`（取專案固定的 `pages.dev` 網域）；都沒有才用預設值，並在 CI 環境印出提醒。GitHub Pages 由 `pages.yml` 傳入。**綁自訂網域時請明確設定** |
-| `REPO_URL` | 關於頁「原始碼與資料」的連結（只接受 https） |
+| `REPO_URL` | 原始碼所在的 repo（只接受 https）。**有設定才會輸出**頁尾的「回報錯誤」、關於頁的「原始碼與資料」與回報管道；沒設定就不輸出這些連結，避免把讀者帶到不存在的頁面。GitHub Pages 由 `pages.yml` 傳入，Vercel、Cloudflare Pages 要自己在專案的環境變數裡設定（沒設定時建置會印出提醒） |
 | `BUILD_DATE` | 以指定日期建置（`YYYY-MM-DD`），用來模擬換期日等情況 |
 | `LINK_STYLE=explicit` | 連結補上 `index.html`，供不支援目錄索引的代管環境 |
 | `SPA=1` | 產生單頁版（單一 `index.html`、只用 `#hash` 路由） |
 | `OUT_DIR`、`DATA_DIR` | 輸出資料夾（必須在專案底下）與資料來源資料夾，主要給測試用 |
 
-`scripts/check-dist.mjs` 用同一套規則決定正式網址，產物的 canonical、sitemap、robots.txt 指向別的網域時會失敗。
+`scripts/check-dist.mjs` 用同一套規則（`scripts/site-url.mjs` 的 `resolveSiteUrl`，含代管平台提供的網域）決定正式網址，產物的 canonical、sitemap、robots.txt 指向別的網域時會失敗；讀不到任何設定（本機、沒有傳入變數的 CI）時只檢查產物內部彼此一致。
 
 ## 結構
 
@@ -60,6 +60,7 @@ SPA=1 OUT_DIR=dist-spa node build.mjs && node tests/e2e-spa.mjs http://localhost
 ## 版面與無障礙的慣例
 
 - **沒有 JavaScript 也能用**：`<head>` 載入的 `assets/theme.js` 會替 `<html>` 加上 `js`。樣式只在有 `js` 時才收合手機選單；查詢器、篩選框、「我有這張」等只靠指令運作的元件，在沒有 `js` 時不顯示（`.js-only` 同理）。各通路頁的排行前 12 名、帳戶利息估算都是建置時就寫進 HTML。
+- **程式沒載入成功時退回沒有 JavaScript 的樣子**：`assets/app.js` 一執行就在 `<html>` 留下 `data-app`；`theme.js` 在 `DOMContentLoaded` 時沒看到這個記號（模組或它匯入的 `engine.js`、`render.js` 載入失敗、瀏覽器不支援模組）就把 `js` 收回，選單展開、查詢器與按鈕不顯示。只給這種情況看的說明用 `.no-js-only`（有 `js` 時隱藏），不用 `<noscript>`，因為後者在「有 JavaScript 但程式沒載入」時不會顯示。單頁版沒有程式就無法換頁，所以它的說明只請讀者開啟 JavaScript 後重新整理，不把人引到走不通的連結。
 - **收合不刪除**：結果卡與帳戶列預設只顯示回饋率／利率、估算金額、上限或適用金額、到期日與提醒標籤；條件、排除項目、官方來源與查核日收在 `<details>` 裡，列印時自動展開。
 - **播報只講重點**：整份排行不放進 live region。查詢器用 `#r-status`（`role="status"`）播報一句摘要；通路搜尋是 combobox＋listbox，焦點留在輸入框。
 - **單頁版的 hash 就是路由**：頁內連結（跳到主要內容、看排行）由 `app.js` 接手捲動與移動焦點，不改 hash。
@@ -98,7 +99,7 @@ SPA=1 OUT_DIR=dist-spa node build.mjs && node tests/e2e-spa.mjs http://localhost
 - **GitHub Pages**：Settings → Pages → Source 選「GitHub Actions」，`.github/workflows/pages.yml` 會在推送與每日排程時部署，正式網址與 repo 連結由工作流程傳入。
 - **Cloudflare Pages**：建置指令同 Vercel 那一串，輸出目錄 `dist`。正式網址預設取專案的 `pages.dev` 網域；綁自訂網域時請設定環境變數 `SITE_URL`。Cloudflare Pages 不讀 `vercel.json` 的回應標頭，內容安全政策由每頁的 meta 提供。
 
-如果 fork 或搬到別的 repo，請用 `REPO_URL` 指定關於頁「原始碼與資料」連結的位置。
+部署到 Vercel 或 Cloudflare Pages 時，請在專案的環境變數設定 `REPO_URL`（這個 repo 的 https 網址），頁尾的「回報錯誤」與關於頁的「原始碼與資料」才會出現；fork 或搬到別的 repo 時也是改這個變數。
 
 ## 聲明
 

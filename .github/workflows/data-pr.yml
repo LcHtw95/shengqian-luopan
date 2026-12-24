@@ -52,7 +52,8 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          files=$(gh api "repos/$GH_REPO/pulls/$PR/files" --paginate --jq '.[].filename')
+          # 改名的檔案也列出改名前的路徑：從 data/ 以外搬進 data/ 的檔案（等於刪掉原本的檔案）才不會被當成只改資料
+          files=$(gh api "repos/$GH_REPO/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)')
           if [ -z "$files" ]; then echo "讀不到變更的檔案清單，留給人工審核"; exit 0; fi
           if echo "$files" | grep -qv '^data/'; then echo "含 data/ 以外的檔案，留給人工審核"; exit 0; fi
           gh pr ready "$PR" 2>/dev/null || true

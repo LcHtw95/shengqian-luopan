@@ -244,8 +244,9 @@ export function fmtDate(d) {
 /**
  * 通路搜尋：名稱與別名的不分大小寫子字串比對，依相關程度排序
  * （名稱完全相同＞別名完全相同＞名稱開頭＞別名開頭＞名稱包含＞別名包含；同分維持原本順序）。
+ * prefer(通路)：選填。相關程度相同時，回傳 true 的排前面（查詢器用來把查得到回饋的通路排在沒有資料的前面）。
  */
-export function searchChannels(index, q) {
+export function searchChannels(index, q, prefer = null) {
   const s = q.trim().toLowerCase();
   const all = [...index.values()];
   if (!s) return all;
@@ -263,6 +264,7 @@ export function searchChannels(index, q) {
   return all
     .map((c, i) => ({ c, i, score: score(c) }))
     .filter((x) => x.score >= 0)
-    .sort((a, b) => a.score - b.score || a.i - b.i)
+    .map((x) => ({ ...x, low: prefer && !prefer(x.c) ? 1 : 0 }))
+    .sort((a, b) => a.score - b.score || a.low - b.low || a.i - b.i)
     .map((x) => x.c);
 }

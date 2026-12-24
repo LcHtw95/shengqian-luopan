@@ -1588,7 +1588,7 @@
      "needRegistration": false,
      "paymentNote": null,
      "exclusions": "分期交易不計；國外消費請選當地幣別結帳，選新臺幣結帳仍以約定外幣入帳並收 1.5% 國外交易服務費",
-     "audience": "all",
+     "audience": "condition",
      "validFrom": "2026-07-01",
      "validUntil": "2026-12-31",
      "source": {
@@ -1857,7 +1857,7 @@
      "needRegistration": false,
      "paymentNote": null,
      "exclusions": null,
-     "audience": "all",
+     "audience": "condition",
      "validFrom": "2026-07-01",
      "validUntil": "2026-12-31",
      "source": {
@@ -1894,7 +1894,7 @@
      "needRegistration": false,
      "paymentNote": null,
      "exclusions": null,
-     "audience": "all",
+     "audience": "condition",
      "validFrom": "2026-07-01",
      "validUntil": "2026-12-31",
      "source": {
@@ -1932,7 +1932,7 @@
      "needRegistration": false,
      "paymentNote": "限以 LINE Pay 綁定賴點卡支付",
      "exclusions": null,
-     "audience": "all",
+     "audience": "condition",
      "validFrom": "2026-07-01",
      "validUntil": "2026-12-31",
      "source": {

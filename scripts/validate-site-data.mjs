@@ -55,6 +55,7 @@ if (state) {
     if (!/^https:\/\/\S+$/.test(url)) errors.push(`data/source-state.json: 網址必須是 https：${url.slice(0, 60)}`);
     if (v.checkedAt != null && !isDay(v.checkedAt)) errors.push(`data/source-state.json: ${url.slice(0, 60)} 的 checkedAt 必須是 YYYY-MM-DD`);
     if (v.changedAt != null && !isDay(v.changedAt)) errors.push(`data/source-state.json: ${url.slice(0, 60)} 的 changedAt 必須是 YYYY-MM-DD`);
+    if (v.okAt != null && !isDay(v.okAt)) errors.push(`data/source-state.json: ${url.slice(0, 60)} 的 okAt 必須是 YYYY-MM-DD`);
   }
 }
 // 「每張卡至少一筆回饋、必須有一般消費基本回饋」是編寫 data/catalog 時的規則；

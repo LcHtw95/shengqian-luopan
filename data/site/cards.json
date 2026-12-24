@@ -2873,7 +2873,7 @@
     "needRegistration": false,
     "paymentNote": "需以信用卡直接扣繳；透過 Pi 拍錢包、街口、LINE Pay 等第三方支付或超商代收不適用。",
     "exclusions": "躉繳保費、玉山人壽投資型保單不適用；官方只載明適用壽險公司保費，產險（車險等）未列入。",
-    "audience": "all",
+    "audience": "condition",
     "validFrom": "2026-03-01",
     "validUntil": "2026-12-31",
     "source": {
@@ -8897,7 +8897,7 @@
     "needRegistration": false,
     "paymentNote": null,
     "exclusions": "分期交易不計；國外消費請選當地幣別結帳，選新臺幣結帳仍以約定外幣入帳並收 1.5% 國外交易服務費",
-    "audience": "all",
+    "audience": "condition",
     "validFrom": "2026-07-01",
     "validUntil": "2026-12-31",
     "source": {
@@ -9168,7 +9168,7 @@
     "needRegistration": false,
     "paymentNote": null,
     "exclusions": null,
-    "audience": "all",
+    "audience": "condition",
     "validFrom": "2026-07-01",
     "validUntil": "2026-12-31",
     "source": {
@@ -9205,7 +9205,7 @@
     "needRegistration": false,
     "paymentNote": null,
     "exclusions": null,
-    "audience": "all",
+    "audience": "condition",
     "validFrom": "2026-07-01",
     "validUntil": "2026-12-31",
     "source": {
@@ -9243,7 +9243,7 @@
     "needRegistration": false,
     "paymentNote": "限以 LINE Pay 綁定賴點卡支付",
     "exclusions": null,
-    "audience": "all",
+    "audience": "condition",
     "validFrom": "2026-07-01",
     "validUntil": "2026-12-31",
     "source": {

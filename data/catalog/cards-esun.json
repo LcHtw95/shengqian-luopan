@@ -919,7 +919,7 @@
      "needRegistration": false,
      "paymentNote": "需以信用卡直接扣繳；透過 Pi 拍錢包、街口、LINE Pay 等第三方支付或超商代收不適用。",
      "exclusions": "躉繳保費、玉山人壽投資型保單不適用；官方只載明適用壽險公司保費，產險（車險等）未列入。",
-     "audience": "all",
+     "audience": "condition",
      "validFrom": "2026-03-01",
      "validUntil": "2026-12-31",
      "source": {

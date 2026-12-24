@@ -61,12 +61,14 @@ ok('帳戶頁估算說明', acctNote.includes('逐月') && acctNote.includes('�
 ok('帳戶列收合、級距與來源仍在', await page.evaluate(() => { const rows = [...document.querySelectorAll('#acct-table tr[data-account]')]; return rows.length > 0 && rows.every((r) => { const d = r.querySelector('details.tiers-wrap'); return d && !d.open && d.querySelector('.tiers .src a[href^="https://"]') && r.querySelector('[data-cell="rate"] .cond-sum'); }); }));
 const gapCells = await page.evaluate(() => [...document.querySelectorAll('[data-cell="interest"]')].map((c) => [c.textContent, !!c.querySelector('.gap')]));
 ok('帳戶利息儲存格格式', gapCells.length > 0 && gapCells.every(([t, gap]) => t === '—' || (/^NT\$[\d,]+約 [\d.]+%/.test(t) && gap === t.includes('未計入'))), gapCells.filter(([, g]) => g).length + ' 個帳戶標示未收錄期間');
-// 頁內錨點不觸發路由
+// hash 就是路由：不是路由的 hash（舊書籤的頁內錨點、不認得的名稱）一律視為首頁，和重新整理時看到的一致。
+// 頁內連結本身不會改 hash（見下面「頁內連結不改 hash」）。
 await page.goto(base + '/index.html#about', { waitUntil: 'networkidle' });
 await page.waitForSelector('#privacy');
 await page.evaluate(() => { location.hash = '#main'; });
-await page.waitForTimeout(200);
-ok('頁內錨點不換頁', (await page.locator('h1').innerText()).includes('關於'));
+await page.waitForFunction(() => document.querySelector('h1')?.textContent.includes('消費前先查'), null, { timeout: 3000 }).catch(() => {});
+const odd = await page.evaluate(() => ({ h1: document.querySelector('h1').textContent, title: document.title, cur: document.querySelector('#site-nav a[aria-current="page"]')?.getAttribute('href') }));
+ok('hash 改成不是路由的名稱時顯示首頁（內容、標題、主選單一致）', odd.h1.includes('消費前先查') && odd.title.startsWith('省錢羅盤') && odd.cur === '#home', JSON.stringify(odd));
 await page.evaluate(() => { location.hash = '#home'; });
 await page.waitForFunction(() => document.querySelector('h1')?.textContent.includes('消費前先查'));
 ok('回首頁', (await page.locator('#finder').count()) === 1);
@@ -107,6 +109,73 @@ for (const h of ['#main', '#nope']) {
   await p.waitForSelector('#results .result', { timeout: 3000 }).catch(() => {});
   ok(`以 ${h} 載入時查詢器可用`, sug > 0 && (await p.locator('#results .result').count()) > 0 && (await p.locator('h1').innerText()).includes('消費前先查'));
   await p.close();
+}
+// 以不是路由的 hash 進站 → 點主選單 → 上一頁：網址回到那個 hash，內容、標題與主選單標示也要回到首頁（重新整理後一樣）
+for (const h of ['#main', '#nope']) {
+  const p = await ctx.newPage();
+  let fetched = 0;
+  p.on('request', (r) => { if (r.url().endsWith('/data/pages/home.json')) fetched++; });
+  await p.goto(base + '/' + h, { waitUntil: 'networkidle' });
+  const first = fetched;
+  await p.click('.nav-toggle');
+  await p.click('#site-nav a[href="#cards"]');
+  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('資料庫'));
+  await p.goBack();
+  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('消費前先查'), null, { timeout: 3000 }).catch(() => {});
+  const st = await p.evaluate(() => ({ hash: location.hash, h1: document.querySelector('h1').textContent, title: document.title, cur: document.querySelector('#site-nav a[aria-current="page"]')?.getAttribute('href') }));
+  await p.selectOption('#f-channel', 'pxmart');
+  await p.waitForSelector('#results .result', { timeout: 3000 }).catch(() => {});
+  const works = (await p.locator('#results .result').count()) > 0;
+  await p.reload({ waitUntil: 'networkidle' });
+  ok(`以 ${h} 進站，點連結再按上一頁會回到首頁`, first === 0 && st.hash === h && st.h1.includes('消費前先查') && st.title.startsWith('省錢羅盤') && st.cur === '#home' && works && (await p.locator('h1').innerText()).includes('消費前先查'), JSON.stringify({ first, ...st, works }));
+  await p.close();
+}
+// 頁面資料檔載入失敗：畫面說明可以再試一次；網路恢復後再點同一個連結（hash 沒變、不會有 hashchange）或「再試一次」就會載入
+{
+  const p = await ctx.newPage();
+  const quiet = [];
+  p.on('console', (m) => quiet.push(m.text()));
+  await p.goto(base + '/', { waitUntil: 'networkidle' });
+  await p.route('**/data/pages/cards.json', (r) => r.abort());
+  await p.click('.nav-toggle');
+  await p.click('#site-nav a[href="#cards"]');
+  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('載入失敗'));
+  const failed = await p.evaluate(() => ({ title: document.title, retry: document.querySelector('main a[href="#cards"]')?.textContent, text: document.querySelector('main').innerText }));
+  await p.click('.nav-toggle');
+  await p.click('#site-nav a[href="#cards"]'); await p.waitForTimeout(400);
+  const still = (await p.locator('h1').innerText()).includes('載入失敗');
+  await p.unroute('**/data/pages/cards.json');
+  await p.click('.nav-toggle');
+  await p.click('#site-nav a[href="#cards"]');
+  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('資料庫'), null, { timeout: 3000 }).catch(() => {});
+  const after = await p.evaluate(() => ({ hash: location.hash, h1: document.querySelector('h1').textContent, title: document.title, cur: document.querySelector('#site-nav a[aria-current="page"]')?.getAttribute('href'), focus: document.activeElement.id, cards: document.querySelectorAll('[data-own]').length }));
+  ok('頁面載入失敗後，恢復網路再點同一個主選單連結會重新載入', failed.title.startsWith('頁面載入失敗') && failed.retry === '再試一次' && still && after.hash === '#cards' && after.h1.includes('資料庫') && after.title.includes('資料庫') && after.cur === '#cards' && after.focus === 'main' && after.cards > 10, JSON.stringify({ failed: failed.text.replace(/\s+/g, ' ').slice(0, 40), still, after }));
+  // 畫面上的「再試一次」連結
+  await p.route('**/data/pages/accounts.json', (r) => r.abort());
+  await p.evaluate(() => { location.hash = '#accounts'; });
+  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('載入失敗'));
+  await p.unroute('**/data/pages/accounts.json');
+  await p.click('main a[href="#accounts"]');
+  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('數位帳戶'), null, { timeout: 3000 }).catch(() => {});
+  ok('頁面載入失敗後，點畫面上的「再試一次」會重新載入', (await p.locator('h1').innerText()).includes('數位帳戶') && (await p.evaluate(() => location.hash)) === '#accounts');
+  await p.close();
+}
+// 沒有 JavaScript、或主要的模組沒有載入成功：單頁版無法換頁，說明不能把人引到走不通的連結
+{
+  const nojs = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'zh-TW', javaScriptEnabled: false });
+  const p = await nojs.newPage();
+  await p.goto(base + '/', { waitUntil: 'networkidle' });
+  const t1 = await p.locator('#results').innerText();
+  ok('無 JS 的單頁版：說明需要 JavaScript 才能換頁，不叫人點下方的連結', t1.includes('這個單頁版需要 JavaScript 才能查詢與換頁') && !t1.includes('請從下方的') && !t1.includes('先選一個通路') && !(await p.locator('#finder').isVisible()), t1.slice(0, 40));
+  await nojs.close();
+  const p2 = await ctx.newPage();
+  const quiet = [];
+  p2.on('console', (m) => quiet.push(m.text()));
+  await p2.route('**/assets/engine.js', (r) => r.abort());
+  await p2.goto(base + '/', { waitUntil: 'networkidle' });
+  const t2 = await p2.evaluate(() => ({ js: document.documentElement.classList.contains('js'), text: document.querySelector('#results').innerText, finder: document.querySelector('#finder').offsetParent !== null, nav: document.querySelector('#site-nav a').offsetParent !== null }));
+  ok('模組載入失敗的單頁版：收回 js 標記並顯示同一段說明', !t2.js && t2.text.includes('這個單頁版需要 JavaScript') && !t2.finder && t2.nav, JSON.stringify({ ...t2, text: t2.text.slice(0, 24) }));
+  await p2.close();
 }
 // 頁內連結不改 hash（hash 是路由）：跳到主要內容、通路頁的「看排行與條件」
 {

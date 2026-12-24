@@ -82,6 +82,7 @@ if (!offline) {
       else {
         next.failCount = 0;
         next.everOk = true;
+        next.okAt = today; // 最後一次讀取成功的日期（checkedAt 是最後一次嘗試，失敗也會更新）
         const b = await grab(url); // 讀兩次：兩次不同代表頁面帶有隨機內容，指紋不可靠
         const hash = fingerprint(a.text);
         next.len = a.text.length;

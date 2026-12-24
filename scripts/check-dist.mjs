@@ -5,6 +5,7 @@
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveSiteUrl } from './site-url.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = resolve(root, process.argv[2] || 'dist');
@@ -81,12 +82,16 @@ for (const f of files) {
 for (const [t, list] of titles) if (list.length > 1) errors.push(`title 重複（${list.join('、')}）：${t}`);
 for (const f of ['sitemap.xml', 'robots.txt', 'data/site-data.json', 'assets/app.js', 'assets/engine.js', 'assets/render.js', 'assets/theme.js', 'assets/style.css', 'assets/favicon.svg', 'assets/og.png']) if (!existsSync(join(dist, f))) errors.push(`缺少 ${f}`);
 
-// 正式網址：canonical、sitemap、robots 要指向同一個網域；有設 SITE_URL 時必須就是它
+// 正式網址：canonical、sitemap、robots 要指向同一個網域。
+// 用和建置相同的規則（scripts/site-url.mjs）算出這個環境的正式網址：SITE_URL，或 Vercel、Cloudflare Pages 提供的變數；
+// 算得出來時產物必須就是它，算不出來（本機、沒有設定）才以 sitemap 的第一筆當基準，只檢查彼此一致。
 if (origins.size > 1) errors.push(`canonical 指向多個網域：${[...origins].join('、')}`);
 if (existsSync(join(dist, 'sitemap.xml')) && existsSync(join(dist, 'robots.txt'))) {
   const locs = [...readFileSync(join(dist, 'sitemap.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => unescape(m[1]));
   const robots = (readFileSync(join(dist, 'robots.txt'), 'utf8').match(/^Sitemap: (.+)$/m) || [])[1] || '';
-  const want = process.env.SITE_URL ? process.env.SITE_URL.trim().replace(/\/+$/, '') : locs[0] ? locs[0].replace(/\/$/, '') : '';
+  let site = { from: 'default' };
+  try { site = resolveSiteUrl(process.env); } catch (e) { errors.push(e.message); }
+  const want = site.from !== 'default' ? site.url : locs[0] ? locs[0].replace(/\/$/, '') : '';
   if (!locs.length) errors.push('sitemap.xml 沒有任何網址');
   for (const u of [...locs, robots]) if (!(u === want || u.startsWith(want + '/'))) { errors.push(`sitemap／robots 的網址不在正式網址 ${want} 底下：${u}`); break; }
   if (origins.size === 1 && want && new URL(want).origin !== [...origins][0]) errors.push(`canonical 的網域（${[...origins][0]}）與 sitemap（${want}）不一致`);

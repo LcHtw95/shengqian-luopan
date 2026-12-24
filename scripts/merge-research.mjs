@@ -82,8 +82,11 @@ for (const key of processOrder) {
     if (!chanIds.has(n.id)) { const ch = { id: n.id, name: n.name, category: n.category, kind: n.kind || 'both', aliases: n.aliases || [] }; keyOf.set(ch, key); addedChannels.push(ch); chanIds.add(n.id); }
   }
   let kept = 0, dropped = 0;
-  const cleanRewards = (list, ownerId) => (list || []).filter((r) => {
-    if (expired(r)) { dropped++; report.dropped.push(`${ownerId}/${r.id}：已過期（${r.validUntil}）`); return false; }
+  // gone：剔除的過期紀錄只留到期日與適用通路，寫在該筆資料的 expired 欄位。
+  // 建置時用來判斷「這一頁的內容在哪一天因為優惠到期而改變」（sitemap 的 lastmod），不顯示在網站上。
+  const goneOf = (r) => ({ validUntil: r.validUntil, ...(r.channels ? { channels: r.channels } : {}), ...(r.excludeChannels?.length ? { excludeChannels: r.excludeChannels } : {}) });
+  const cleanRewards = (list, ownerId, gone) => (list || []).filter((r) => {
+    if (expired(r)) { dropped++; gone.push(goneOf(r)); report.dropped.push(`${ownerId}/${r.id}：已過期（${r.validUntil}）`); return false; }
     if (seen.rewards.has(r.id)) { dropped++; dup('reward', `${ownerId}/${r.id}`, key); return false; }
     seen.rewards.add(r.id);
     if (!verified) downgrade(r.source);
@@ -94,7 +97,9 @@ for (const key of processOrder) {
     for (const c of doc.cards) {
       if (seen.cards.has(c.id)) { dup('card', c.id, key); continue; }
       const lastUntil = (c.rewards || []).map((r) => r.validUntil).filter(Boolean).sort().pop() || null;
-      c.rewards = cleanRewards(c.rewards, c.id);
+      const gone = [];
+      c.rewards = cleanRewards(c.rewards, c.id, gone);
+      if (gone.length) c.expired = gone;
       // 收錄的回饋全數到期時保留卡片頁並標示「更新中」，避免整張卡在換期當天消失
       if (!c.rewards.length) { c.pendingRefresh = lastUntil || today; report.dropped.push(`card ${c.id}：收錄的回饋都已到期（${lastUntil}），卡片頁標示更新中`); }
       seen.cards.add(c.id); c.sourceKey = key; keyOf.set(c, key); out.cards.push(c);
@@ -102,14 +107,18 @@ for (const key of processOrder) {
   } else if (doc.kind === 'payments') {
     for (const p of doc.payments) {
       if (seen.payments.has(p.id)) { dup('payment', p.id, key); continue; }
-      p.rewards = cleanRewards(p.rewards, p.id);
+      const gone = [];
+      p.rewards = cleanRewards(p.rewards, p.id, gone);
+      if (gone.length) p.expired = gone;
       seen.payments.add(p.id); keyOf.set(p, key); out.payments.push(p);
     }
   } else if (doc.kind === 'accounts') {
     for (const a of doc.accounts) {
       if (seen.accounts.has(a.id)) { dup('account', a.id, key); continue; }
-      a.tiers = (a.tiers || []).filter((t) => { if (expired(t)) { dropped++; report.dropped.push(`account ${a.id}：級距已過期（${t.validUntil}）`); return false; } if (!verified) downgrade(t.source); kept++; return true; });
+      const gone = [];
+      a.tiers = (a.tiers || []).filter((t) => { if (expired(t)) { dropped++; gone.push(goneOf(t)); report.dropped.push(`account ${a.id}：級距已過期（${t.validUntil}）`); return false; } if (!verified) downgrade(t.source); kept++; return true; });
       if (!a.tiers.length) { report.dropped.push(`account ${a.id}：沒有現行利率`); continue; }
+      if (gone.length) a.expired = gone;
       let prev = null;
       for (const t of a.tiers) {
         // 明確填寫者優先：填了月數就用它，填 null 代表沒有月數限制、不要推測；完全沒填才從條件文字推得
@@ -126,7 +135,9 @@ for (const key of processOrder) {
   } else if (doc.kind === 'merchants') {
     for (const m of doc.merchants) {
       if (seen.merchants.has(m.channelId)) { dup('merchant', m.channelId, key); continue; }
-      m.tips = (m.tips || []).filter((t) => { if (expired(t)) { dropped++; return false; } if (!verified) downgrade(t.source); kept++; return true; });
+      const gone = [];
+      m.tips = (m.tips || []).filter((t) => { if (expired(t)) { dropped++; gone.push(goneOf(t)); return false; } if (!verified) downgrade(t.source); kept++; return true; });
+      if (gone.length) m.expired = gone;
       seen.merchants.add(m.channelId); keyOf.set(m, key); out.merchants.push(m);
     }
   } else if (doc.kind === 'invest') {

@@ -7,8 +7,8 @@ import { readFileSync, writeFileSync, existsSync, mkdtempSync, mkdirSync, cpSync
 import { tmpdir, networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildIndex, rank, validity } from '../src/assets/engine.js';
-import { resultsList, bestFree } from '../src/assets/render.js';
+import { buildIndex, rank, validity, addDays } from '../src/assets/engine.js';
+import { esc, resultsList, bestFree } from '../src/assets/render.js';
 import { resolveSiteUrl, DEFAULT_SITE_URL } from '../scripts/site-url.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -297,14 +297,14 @@ test('站內連結：卡片頁連到通路頁、支付與帳戶的連結帶錨�
   if (withPay) assert.match(read(main.dir, `channels/${withPay.id}/index.html`), /<div id="r-pay-list">[\s\S]*?<a href="\.\.\/\.\.\/payments\/#[a-z0-9-]+">/);
 });
 
-test('sitemap：lastmod 用各頁資料的查核日，沒有對應資料的頁面不寫；不列入 noindex 的頁面', () => {
+test('sitemap：lastmod 用各頁資料的查核、生效或到期日，沒有對應資料的頁面不寫；不列入 noindex 的頁面', () => {
   const xml = read(main.dir, 'sitemap.xml');
   const entry = (path) => (xml.match(new RegExp(`<url><loc>${DEFAULT_SITE_URL.replace(/[.]/g, '\\.')}/${path}</loc>(.*?)</url>`)) || [])[1];
   assert.equal(entry('about/'), '');
   assert.equal(entry('guides/'), '');
   assert.equal(entry(''), `<lastmod>${site.builtAt}</lastmod>`);
   const card = site.cards.find((c) => c.rewards.length);
-  const newest = card.rewards.map((r) => r.source.verifiedAt).sort().pop();
+  const newest = card.rewards.flatMap((r) => [r.source.verifiedAt, r.validFrom, r.validUntil && addDays(r.validUntil, 1)]).filter((d) => d && d <= site.builtAt).sort().pop();
   assert.equal(entry(`cards/${card.id}/`), `<lastmod>${newest}</lastmod>`);
   for (const f of pagesOf(main.dir)) {
     const rel = f.slice(main.dir.length + 1).replace(/index\.html$/, '');
@@ -386,13 +386,31 @@ test('關於頁：更新機制用「設計為」描述並照實列出日期，�
   assert.match(body, new RegExp(`只比較本站收錄的 ${site.cards.length} 張卡`));
   // 來源監看的日期與數字來自實際的紀錄檔
   const state = Object.values(JSON.parse(readFileSync(join(root, 'data/source-state.json'), 'utf8')));
-  const last = state.map((s) => s.checkedAt).filter(Boolean).sort().pop();
-  assert.ok(body.includes(`最近一次實際讀取官方來源做比對：${last.replace(/-/g, '/')}`));
+  // 「讀取官方來源做比對」只算讀取成功的那一次（okAt；舊紀錄看最後一次嘗試是不是 200），並寫出當天成功的來源數
+  const okDay = (s) => s.okAt || (s.status === 200 ? s.checkedAt : null);
+  const last = state.map(okDay).filter(Boolean).sort().pop();
+  if (last) {
+    const on = state.filter((s) => okDay(s) === last);
+    assert.ok(body.includes(`最近一次成功讀取官方來源做比對：${last.replace(/-/g, '/')}（當天 ${on.length} 個來源讀取成功，其中 ${on.filter((s) => s.watch === 'hash').length} 個可以自動比對內容`), body.match(/最近一次[^。]*。/)?.[0]);
+  }
+  assert.ok(!body.includes('最近一次實際讀取'));
   assert.ok(body.includes(`目前 ${state.length} 個來源中的 ${state.filter((s) => s.watch === 'hash').length} 個`));
+  // 排程有跑、但每個來源都讀取失敗：不宣稱當天有讀取官方來源做比對
+  const failed = dataCopy((edit) => edit('source-state.json', (st) => { for (const v of Object.values(st)) { v.status = 0; v.checkedAt = '2026-12-20'; delete v.okAt; } }));
+  const tf = build({ DATA_DIR: failed });
+  const bf = text(read(tf.dir, 'about/index.html'));
+  assert.match(bf, /目前還沒有成功讀取官方來源做比對的紀錄。最近一次嘗試是 2026\/12\/20，沒有任何來源讀取成功。/);
+  assert.ok(!bf.includes('最近一次成功讀取官方來源做比對：'));
+  // 之前成功過、最近一次全部失敗：日期用成功的那一次，並說明之後那次沒有成功
+  const mixed = dataCopy((edit) => edit('source-state.json', (st) => { Object.values(st).forEach((v, i) => { v.status = 0; v.checkedAt = '2026-12-20'; if (i < 3) v.okAt = '2026-12-18'; else delete v.okAt; }); }));
+  const bm = text(read(build({ DATA_DIR: mixed }).dir, 'about/index.html'));
+  assert.match(bm, /最近一次成功讀取官方來源做比對：2026\/12\/18（當天 3 個來源讀取成功，其中 \d+ 個可以自動比對內容[^）]*）。之後在 2026\/12\/20 又試過一次，沒有任何來源讀取成功。/);
+  assert.equal(run('scripts/validate-site-data.mjs', [], { DATA_DIR: mixed }).status, 0);
+  assert.match(readFileSync(join(root, 'scripts/check-sources.mjs'), 'utf8'), /next\.okAt = today/);
   // 沒有任何紀錄時不宣稱有在比對
   const dir = dataCopy((edit, d) => { rmSync(join(d, 'source-state.json'), { force: true }); rmSync(join(d, 'freshness.json'), { force: true }); });
   const t = build({ DATA_DIR: dir });
-  assert.match(text(read(t.dir, 'about/index.html')), /目前還沒有讀取官方來源做比對的紀錄。/);
+  assert.match(text(read(t.dir, 'about/index.html')), /目前還沒有成功讀取官方來源做比對的紀錄。/);
   // 攻略頁的手續費說法指向官方費用表
   assert.match(text(read(main.dir, 'guides/index.html')), /實際費率以各卡官方費用表為準/);
 });
@@ -423,6 +441,8 @@ test('自動合併與部署的工作流程：鎖定檢查過的 commit、只合�
   assert.match(pr, /persist-credentials: false/);
   assert.match(pr, /github\.event\.pull_request\.base\.ref == 'main'/);
   assert.match(pr, /gh pr merge "\$PR" --squash --delete-branch --match-head-commit "\$HEAD_SHA"/);
+  // 檔案清單含改名前的路徑：把 data/ 以外的檔案搬進 data/ 的請求不會被當成只改資料
+  assert.match(pr.split(/\n  merge:\n/)[1], /--jq '\.\[\] \| \.filename, \(\.previous_filename \/\/ empty\)'/);
   assert.match(pr, /HEAD_SHA: \$\{\{ github\.event\.pull_request\.head\.sha \}\}/);
   const [checkJob, mergeJob] = pr.split(/\n  merge:\n/);
   assert.ok(!/contents: write/.test(checkJob) && /contents: write/.test(mergeJob) && /needs: check/.test(mergeJob));
@@ -462,4 +482,150 @@ test('本機預覽伺服器：只監聽 127.0.0.1，讀不到指定資料夾以�
   } finally {
     child.kill();
   }
+});
+
+test('sitemap：換期之後，有回饋到期或生效的頁面 lastmod 會前進（不超過建置日）', () => {
+  const dir = dataCopy((edit) => edit('site/cards.json', (cards) => {
+    const old = { url: 'https://example.com/a', title: '官方頁', type: 'official', method: 'page', verifiedAt: '2026-12-01', confidence: 'high', quote: '原文' };
+    const mk = (id, o) => ({ id, title: id, channels: ['cat-general'], rate: 1, baseRate: null, cap: { type: 'none' }, minSpend: null, requirements: [], needRegistration: false, audience: 'all', validFrom: null, validUntil: null, source: old, ...o });
+    // 第一張：一筆 12/31 到期、一筆 1/3 生效；第二張：過期的那筆已在合併時剔除，只留下 expired 紀錄
+    cards[0].rewards = [mk('t-old', { validUntil: '2026-12-31' }), mk('t-next', { validFrom: '2027-01-03', validUntil: '2027-06-30' })];
+    cards[1].rewards = [mk('t-keep', {})];
+    cards[1].expired = [{ validUntil: '2026-12-31', channels: ['pxmart'] }];
+    delete cards[0].pendingRefresh; delete cards[1].pendingRefresh;
+  }));
+  const lastmod = (t, path) => (read(t.dir, 'sitemap.xml').match(new RegExp(`/${path}</loc><lastmod>([^<]+)</lastmod>`)) || [])[1];
+  const [a, b] = [site.cards[0].id, site.cards[1].id];
+  const before = build({ DATA_DIR: dir, BUILD_DATE: '2026-12-30' });
+  assert.equal(before.status, 0, before.out);
+  assert.equal(lastmod(before, `cards/${a}/`), '2026-12-01');
+  assert.equal(lastmod(before, `cards/${b}/`), '2026-12-01');
+  const day1 = build({ DATA_DIR: dir, BUILD_DATE: '2027-01-02' });
+  assert.equal(day1.status, 0, day1.out);
+  assert.equal(lastmod(day1, `cards/${a}/`), '2027-01-01', '到期的隔天');
+  assert.equal(lastmod(day1, `cards/${b}/`), '2027-01-01', '合併時剔除的過期紀錄也算');
+  const pxBefore = lastmod(before, 'channels/pxmart/');
+  assert.ok(lastmod(day1, 'channels/pxmart/') >= '2027-01-01' && lastmod(day1, 'channels/pxmart/') <= '2027-01-02' && pxBefore <= '2026-12-30', `${pxBefore} → ${lastmod(day1, 'channels/pxmart/')}`);
+  const day5 = build({ DATA_DIR: dir, BUILD_DATE: '2027-01-05' });
+  assert.equal(lastmod(day5, `cards/${a}/`), '2027-01-03', '新一期生效日');
+  // 只有卡片頁與受影響的頁面前進：攻略、關於仍然不寫
+  assert.ok(!/guides\/<\/loc><lastmod>/.test(read(day5.dir, 'sitemap.xml')));
+});
+
+test('信用卡列表：「收錄的回饋中最高」不拿待確認的資料當代表；整張卡只有待確認的資料時標出來', () => {
+  const pick = site.cards.filter((c) => c.rewards.filter((r) => validity(r, site.builtAt) !== 'expired' && validity(r, site.builtAt) !== 'upcoming' && r.audience !== 'new').length >= 2).slice(0, 2);
+  assert.equal(pick.length, 2);
+  const dir = dataCopy((edit) => edit('site/cards.json', (cards) => {
+    const liveOf = (c) => c.rewards.filter((r) => validity(r, site.builtAt) !== 'expired' && validity(r, site.builtAt) !== 'upcoming' && r.audience !== 'new');
+    // 第一張：回饋率最高的那筆是待確認，其餘不是；第二張：全部都是待確認
+    const [x, y] = pick.map((p) => cards.find((c) => c.id === p.id));
+    liveOf(x).forEach((r, i) => { r.rate = i === 0 ? 88 : 2 + i * 0.01; r.source.confidence = i === 0 ? 'low' : 'medium'; });
+    liveOf(y).forEach((r, i) => { r.rate = i === 0 ? 77 : 3; r.source.confidence = 'low'; });
+  }));
+  const t = build({ DATA_DIR: dir });
+  assert.equal(t.status, 0, t.out);
+  const html = read(t.dir, 'cards/index.html');
+  const item = (id) => html.match(new RegExp(`<li class="card"[^>]*>\\s*<h3><a href="[^"]*cards/${id}/"[\\s\\S]*?</li>`))[0];
+  const [x, y] = pick.map((p) => item(p.id));
+  assert.ok(!x.includes('88%') && !x.includes('待確認'), text(x).replace(/\s+/g, ' '));
+  assert.match(y, /收錄的回饋中最高 <b>77%<\/b>[\s\S]*?<span class="conf low">待確認<\/span>/);
+  // 現行資料：代表數字是待確認的資料時一定帶標記
+  const lowBest = [...read(main.dir, 'cards/index.html').matchAll(/<span class="card-best" data-reward>([\s\S]*?)<\/span>　·/g)].map((m) => m[1]);
+  for (const c of site.cards) {
+    const live = c.rewards.filter((r) => ['active', 'ending'].includes(validity(r, site.builtAt)) && r.audience !== 'new').sort((p, q) => q.rate - p.rate);
+    if (!live.length || live.every((r) => r.source?.confidence === 'low')) continue;
+    const best = live.find((r) => r.source?.confidence !== 'low');
+    assert.ok(lowBest.some((b) => b.includes(`（${esc(best.title)}）`) && !b.includes('待確認')), `${c.id}：${best.title}`);
+  }
+});
+
+test('原始碼與回報錯誤的連結：沒有明確設定 REPO_URL 就不輸出，設定了才有，而且只接受 https', () => {
+  for (const f of ['index.html', 'about/index.html', 'channels/pxmart/index.html']) {
+    const html = read(main.dir, f);
+    assert.ok(!/github\.com/.test(html) && !html.includes('回報錯誤') && !html.includes('GitHub'), f);
+  }
+  assert.ok(!read(main.dir, 'about/index.html').includes('id="source"'));
+  assert.match(text(read(main.dir, 'about/index.html')), /不保證資料即時、完整、無誤。本站內容與官方公告不同時，請以官方公告為準。/);
+  const t = build({ REPO_URL: 'https://github.com/example/luopan/' });
+  assert.equal(t.status, 0, t.out);
+  assert.match(read(t.dir, 'index.html'), /<a href="https:\/\/github\.com\/example\/luopan\/issues" target="_blank" rel="noopener">回報錯誤 ↗<\/a>/);
+  const about = read(t.dir, 'about/index.html');
+  assert.match(about, /<h2 id="source">原始碼與資料<\/h2>\s*<p>網站程式與資料檔公開在 <a href="https:\/\/github\.com\/example\/luopan" /);
+  assert.match(about, /發現錯誤請到 <a href="https:\/\/github\.com\/example\/luopan\/issues"/);
+  assert.equal(run('scripts/check-dist.mjs', [t.name]).status, 0);
+  for (const bad of ['http://github.com/example/luopan', 'javascript:alert(1)']) {
+    const b = build({ REPO_URL: bad });
+    assert.notEqual(b.status, 0);
+    assert.match(b.out, /REPO_URL 必須是 https 網址/);
+  }
+  // 代管平台上沒設定時印出提醒
+  assert.match(build({ VERCEL: '1', VERCEL_PROJECT_PRODUCTION_URL: 'luopan.example.com' }).out, /沒有設定 REPO_URL/);
+});
+
+test('check-dist 用和建置相同的規則決定正式網址：代管平台的網域和產物不同時失敗', () => {
+  // 產物用預設網域建置，檢查時的環境卻指向別的正式網域
+  const wrong = run('scripts/check-dist.mjs', [main.name], { VERCEL: '1', VERCEL_PROJECT_PRODUCTION_URL: 'real-site.example' });
+  assert.notEqual(wrong.status, 0);
+  assert.match(wrong.out, /不在正式網址 https:\/\/real-site\.example 底下/);
+  assert.notEqual(run('scripts/check-dist.mjs', [main.name], { CF_PAGES: '1', CF_PAGES_URL: 'https://a1b2c3d4.other.pages.dev' }).status, 0);
+  assert.notEqual(run('scripts/check-dist.mjs', [main.name], { SITE_URL: 'https://other.example' }).status, 0);
+  // 同一組變數建置再檢查：通過
+  const env = { VERCEL: '1', VERCEL_PROJECT_PRODUCTION_URL: 'luopan.example.com' };
+  const t = build(env);
+  assert.equal(run('scripts/check-dist.mjs', [t.name], env).status, 0);
+  assert.notEqual(run('scripts/check-dist.mjs', [t.name], { VERCEL: '1', VERCEL_PROJECT_PRODUCTION_URL: 'other.example' }).status, 0);
+  // 讀不到代管平台的網域（本機、一般 CI）：只檢查產物彼此一致
+  assert.equal(run('scripts/check-dist.mjs', [t.name]).status, 0);
+});
+
+test('通路總覽的篩選字串：沒有「整個類別」磁磚的類別，類別名稱併進底下各通路', () => {
+  const html = read(main.dir, 'channels/index.html');
+  const items = [...html.matchAll(/data-filter-item="([^"]*)"/g)].map((m) => m[1]);
+  let checked = 0;
+  for (const cat of site.channels.categories) {
+    const name = cat.name.toLowerCase();
+    assert.ok(items.some((x) => x.includes(name)), `篩選「${cat.name}」找得到項目`);
+    if (!site.emptyCats.includes(cat.id)) continue;
+    for (const c of site.channels.channels.filter((k) => k.category === cat.id)) { assert.ok(items.some((x) => x.startsWith(c.name.toLowerCase()) && x.endsWith(name)), `${c.name} 帶類別名稱 ${cat.name}`); checked++; }
+  }
+  assert.ok(checked > 0 || site.emptyCats.length === 0);
+});
+
+test('頁面過了換期日還沒重建時要用的標記：卡片頁與通路頁的「已公告、尚未生效」由瀏覽器端重排或收起', () => {
+  const soonCard = site.cards.find((c) => c.rewards.some((r) => validity(r, site.builtAt) === 'upcoming') && c.rewards.some((r) => ['active', 'ending'].includes(validity(r, site.builtAt))));
+  const anyCard = site.cards.find((c) => c.rewards.length);
+  const html = read(main.dir, `cards/${(soonCard || anyCard).id}/index.html`);
+  assert.match(html, /<section data-live-group="count"><h2>現行回饋（<span data-live-count>\d+<\/span> 筆）<\/h2>/);
+  assert.match(html, /<p class="stale" data-live-moved hidden>/);
+  assert.match(html, /<ul class="rewards" id="live-rewards">/);
+  if (soonCard) {
+    const sec = html.match(/<section data-live-group="upcoming" data-live-move="live-rewards" data-live-hide-empty>[\s\S]*?<\/section>/);
+    assert.ok(sec, '尚未生效的區塊有標記');
+    const n = soonCard.rewards.filter((r) => validity(r, site.builtAt) === 'upcoming').length;
+    assert.ok(sec[0].includes(`已公告、尚未生效（<span data-live-count>${n}</span> 筆）`));
+    assert.equal((sec[0].match(/<li class="reward" data-reward data-live-row>/g) || []).length, n);
+  }
+  // 只有尚未生效的回饋的卡：現行區塊仍然輸出（0 筆），生效後瀏覽器端才有地方放
+  const dir = dataCopy((edit) => edit('site/cards.json', (cards) => { const c = cards.find((x) => x.id === anyCard.id); c.rewards = c.rewards.slice(0, 1).map((r) => ({ ...r, validFrom: addDays(site.builtAt, 5), validUntil: addDays(site.builtAt, 90) })); }));
+  const only = read(build({ DATA_DIR: dir }).dir, `cards/${anyCard.id}/index.html`);
+  assert.match(only, /現行回饋（<span data-live-count>0<\/span> 筆）/);
+  assert.match(only, /<p class="muted" data-live-empty>目前沒有生效中的回饋。<\/p>\s*<ul class="rewards" id="live-rewards"><\/ul>/);
+  assert.match(only, /data-live-move="live-rewards"/);
+  // 通路頁的清單：生效後收起（排行本身會依當天日期重算）
+  const chan = pagesOf(main.dir).map((f) => readFileSync(f, 'utf8')).find((h) => h.includes('<h2>已公告、尚未生效</h2>'));
+  if (chan) assert.match(chan, /<section data-live-group="upcoming" data-live-hide-empty><h2>已公告、尚未生效<\/h2><ul class="plain"><li data-live-row>/);
+});
+
+test('沒有 JavaScript 或模組沒載入成功時的說明：一般版指向通路頁，單頁版不把人引到走不通的連結', () => {
+  const home = read(main.dir, 'index.html');
+  assert.ok(!home.includes('<noscript>'));
+  assert.match(home, /<p class="hint no-js-only">查詢器需要 JavaScript 才能使用，目前沒有啟用，或程式沒有載入成功。請從下方的「常用通路」或「看全部通路」進入/);
+  assert.match(readFileSync(join(root, 'src/assets/style.css'), 'utf8'), /\.js \.no-js-only \{ display: none; \}/);
+  // theme.js 在 DOMContentLoaded 時看不到 app.js 留下的記號就收回 js 類別；app.js 一開始就留記號
+  assert.match(readFileSync(join(root, 'src/assets/theme.js'), 'utf8'), /DOMContentLoaded[\s\S]*?if \(!root\.dataset\.app\) root\.classList\.remove\('js'\)/);
+  assert.match(readFileSync(join(root, 'src/assets/app.js'), 'utf8'), /\ndocument\.documentElement\.dataset\.app = '1';\n/);
+  const spa = build({ SPA: '1' });
+  const spaHome = read(spa.dir, 'index.html');
+  assert.match(spaHome, /<p class="hint no-js-only">這個單頁版需要 JavaScript 才能查詢與換頁/);
+  assert.ok(!spaHome.includes('請從下方的「常用通路」'));
 });

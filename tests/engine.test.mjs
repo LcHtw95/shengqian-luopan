@@ -222,6 +222,21 @@ test('searchChannels：名稱與別名、不分大小寫', () => {
   assert.equal(searchChannels(idx, '福利')[0].id, 'pxmart');
   assert.equal(searchChannels(idx, 'zzz').length, 0);
 });
+test('searchChannels：相關程度相同時，prefer 指定的（查得到回饋的通路）排前面，但不蓋過相關程度', () => {
+  const ix = buildIndex({
+    categories: [{ id: 'cat-tax', name: '繳稅', fallback: [] }],
+    channels: [
+      { id: 'income-tax', name: '綜合所得稅', category: 'cat-tax', aliases: ['報稅'] },
+      { id: 'local-tax', name: '牌照稅／房屋稅／地價稅', category: 'cat-tax', aliases: ['牌照稅'] },
+    ],
+  });
+  const ids = (q, prefer) => searchChannels(ix, q, prefer).map((c) => c.id);
+  assert.deepEqual(ids('稅'), ['cat-tax', 'income-tax', 'local-tax']);
+  assert.deepEqual(ids('稅', (c) => c.id === 'local-tax'), ['local-tax', 'cat-tax', 'income-tax']);
+  // 名稱完全相同的仍然排第一，即使它沒有資料
+  assert.deepEqual(ids('綜合所得稅', (c) => c.id === 'local-tax'), ['income-tax']);
+  assert.deepEqual(ids('所得稅', (c) => c.id === 'local-tax')[0], 'income-tax');
+});
 test('searchChannels：依相關程度排序，名稱開頭優先於別名或名稱中間命中', () => {
   const ix = buildIndex({
     categories: [{ id: 'cat-general', name: '一般消費', fallback: [] }, { id: 'cat-pay', name: '行動支付', fallback: [] }],

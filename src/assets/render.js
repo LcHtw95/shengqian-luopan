@@ -221,15 +221,15 @@ export function rateCell(t) {
   return `${esc(fmtRate(t.rate))}<small class="cond-sum">${bits.map((x) => `<span>${esc(x)}</span>`).join('・')}</small>`;
 }
 
-/** 單筆回饋列（卡片詳情頁、支付頁使用）。ctx.channelHref(id) 有回傳網址時，適用通路會連到該通路頁。 */
-export function rewardRow(r, ctx) {
+/** 單筆回饋列（卡片詳情頁、支付頁使用）。ctx.channelHref(id) 有回傳網址時，適用通路會連到該通路頁。attrs：要加在這一列上的屬性（由呼叫端寫好的固定字串）。 */
+export function rewardRow(r, ctx, attrs = '') {
   const chs = (r.channels || []).map((id) => {
     const name = ctx.channelName(id);
     if (!name) return '';
     const href = ctx.channelHref ? ctx.channelHref(id) : null;
     return href ? `<a href="${esc(href)}">${esc(name)}</a>` : esc(name);
   }).filter(Boolean);
-  return `<li class="reward" data-reward>
+  return `<li class="reward" data-reward${attrs}>
   <div class="reward-head"><span class="rate-sm">${esc(fmtRate(r.rate))}</span>
     <div><h3>${esc(r.title)} ${reqChips(r)} ${validityBadge(r, ctx.today)}</h3>
     <p class="muted">適用：${chs.join('、') || '—'}</p></div></div>

@@ -65,6 +65,8 @@ a:hover { text-decoration-thickness: 2px; }
 html:not(.js) .nav-toggle, html:not(.js) .theme-toggle, html:not(.js) .finder, html:not(.js) .calc,
 html:not(.js) .filter, html:not(.js) .own, html:not(.js) .js-only { display: none; }
 html:not(.js) .site-header { position: static; }
+/* 反過來：只在沒有 JavaScript（停用，或主要的模組沒有載入成功）時才顯示的說明 */
+.js .no-js-only { display: none; }
 
 /* 頁首 */
 .site-header { background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
@@ -259,7 +261,11 @@ thead th { background: var(--surface-2); font-size: .85rem; white-space: nowrap;
 }
 /* 極窄畫面（約 200% 以上縮放的手機）：回饋率方塊與文字改成上下排，查詢器改單欄 */
 @media (max-width: 22rem) { .finder { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 17rem) { .result-head, .reward-head { flex-wrap: wrap; } .who, .reward-head > div { flex-basis: 100%; } .finder { grid-template-columns: 1fr; } }
+@media (max-width: 17rem) {
+  .result-head, .reward-head { flex-wrap: wrap; } .who, .reward-head > div { flex-basis: 100%; } .finder { grid-template-columns: 1fr; }
+  /* 一行答案的標籤（例如「不需資格或登錄，估算最高」）比畫面寬時要能換行 */
+  .answer-k, .answer a { white-space: normal; }
+}
 
 /* 到期清單的分組 */
 .dl-group { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: .5rem 0; }
@@ -277,5 +283,7 @@ thead th { background: var(--surface-2); font-size: .85rem; white-space: nowrap;
     --info: #1d4f91; --info-soft: #fff; --shadow: none; color-scheme: light;
   }
   .site-header, .skip, .finder, .calc, .filter, .own, .js-only, .answer a { display: none; }
+  /* 瀏覽器預設不印背景色：靠底色襯托的白字標籤改成深色字加外框 */
+  .pick, .answer-k, .btn { background: none; color: var(--text); box-shadow: inset 0 0 0 1px var(--brand); }
   .result, .reward, .card, .info, .tiers li { break-inside: avoid; }
 }

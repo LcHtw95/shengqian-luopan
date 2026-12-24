@@ -34,9 +34,17 @@ export function wordingIssues(node, path = '') {
   return out;
 }
 
+// 「不需資格或登錄」是網站上的正面說法，完全看 audience 與 needRegistration。
+// 條件寫了要另外申請、申辦或設定自動扣繳才有的回饋，不能標成 all（否則會被列為不需資格的最高回饋）。
+const GATED = /須申請|需申請|須申辦|需申辦|電子(?:化)?帳單|帳單\s*e\s*化|自動扣繳/;
+const NOT_GATED = /(?:不需|不須|不必|不用|無須|無需|免)(?:另外|另行|再)?(?:申請|申辦|設定|使用)[^，。；、]*/g;
+export const gatedRequirement = (r) => (r.requirements || []).find((q) => typeof q === 'string' && GATED.test(q.replace(NOT_GATED, ''))) || null;
+// 帳戶級距的條件文字提到月數或天數時，優惠給幾個月不能靠程式猜
+const MENTIONS_PERIOD = /[\d一二兩三四五六七八九十]+\s*(?:個月|天)/;
+
 /**
  * opts.legacy：驗證首次建站留下的 data/research 原始紀錄時使用，
- * 略過之後才加入的規則（cap.scope 必填、顯示文字用語），其餘規則相同。
+ * 略過之後才加入的規則（cap.scope 必填、顯示文字用語、有門檻的回饋不可標成 all、提到月數時 durationMonths 必須明填），其餘規則相同。
  */
 export function validateDoc(doc, file = '', { legacy = false } = {}) {
   const errors = [];
@@ -103,6 +111,10 @@ export function validateDoc(doc, file = '', { legacy = false } = {}) {
     if (!Array.isArray(r.requirements)) err(`${p}.requirements`, '必須是陣列（可空）');
     if (typeof r.needRegistration !== 'boolean') err(`${p}.needRegistration`, '必須是布林');
     if (!['all', 'new', 'condition'].includes(r.audience)) err(`${p}.audience`, 'all|new|condition');
+    if (!legacy && r.audience === 'all' && r.needRegistration === false) {
+      const gate = gatedRequirement(r);
+      if (gate) err(`${p}.audience`, `requirements 寫了要另外申請或設定才有的門檻（「${gate.slice(0, 24)}」），audience 請填 condition；標成 all 會被當成不需資格或登錄的回饋`);
+    }
     checkDates(r, p);
     checkSource(r.source, `${p}.source`);
   };
@@ -141,6 +153,7 @@ export function validateDoc(doc, file = '', { legacy = false } = {}) {
           if (t.upTo !== null && typeof t.upTo !== 'number') err(`${q}.upTo`, '數字或 null');
           if (!['all', 'new', 'condition'].includes(t.audience)) err(`${q}.audience`, 'all|new|condition');
           if (t.durationMonths != null && !(Number.isInteger(t.durationMonths) && t.durationMonths >= 1 && t.durationMonths <= 120)) err(`${q}.durationMonths`, '正整數（月數），或 null 表示沒有月數限制');
+          if (!legacy && t.durationMonths === undefined && typeof t.condition === 'string' && MENTIONS_PERIOD.test(t.condition)) err(`${q}.durationMonths`, 'condition 提到月數或天數時必須明填：優惠只給前幾個月就填月數，沒有月數限制填 null（不填的話利息試算可能照到期日算滿）');
           checkDates(t, q);
           checkSource(t.source, `${q}.source`);
         });
