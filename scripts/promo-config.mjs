@@ -40,6 +40,62 @@ export const PROMO_LIMIT_BOUNDS = {
   perBrandPublished: [1, 40], totalPublished: [1, 400], maxPeriodDays: [1, 400], maxRecordsPerFile: [1, 200],
 };
 
+/** 可以不寫的 limits（沒寫就用這裡的預設值）：每一項最多切幾段圖、每一項最多讀幾個連結、同一筆保留幾天重讀一次。 */
+export const PROMO_LIMIT_OPTIONAL = {
+  imagesPerItem: { min: 1, max: 40, dflt: 8 },
+  linksPerItem: { min: 0, max: 5, dflt: 2 },
+  heldRetryDays: { min: 1, max: 14, dflt: 3 },
+};
+/** 某一個 limits 的值；沒寫的用預設值。 */
+export const promoLimit = (cfg, k) => cfg.limits[k] ?? PROMO_LIMIT_OPTIONAL[k]?.dflt;
+
+/** 初始化期間（設定檔的 initialization）最多可以開到多少、最多可以開幾天。 */
+export const PROMO_INIT_BOUNDS = { newItemsPerBrand: [1, 30], newItemsPerRun: [1, 60] };
+export const PROMO_INIT_MAX_DAYS = 14;
+/**
+ * 今天每次執行可以處理幾個新項目。平常是 limits 的值；設定檔寫了 initialization 而且還在期限內時用它的。
+ * 期限最多寫到今天起 14 天：寫得更遠的一律不生效（避免把暫時的放寬留成常態）。
+ */
+export function newItemLimits(cfg, today) {
+  const i = cfg.initialization;
+  const days = i ? Math.round((Date.parse(i.until) - Date.parse(today)) / 86400000) : -1;
+  const init = days >= 0 && days <= PROMO_INIT_MAX_DAYS;
+  const from = init ? i : cfg.limits;
+  return { newItemsPerBrand: from.newItemsPerBrand, newItemsPerRun: from.newItemsPerRun, init };
+}
+
+/**
+ * 全聯的「憑卡買一送一」「卡友特惠價」：官網只寫憑卡或卡友，沒有說是哪一種卡。
+ * 收錄時一律用這三句固定的寫法，不自己猜卡名；驗證（V24）只認這三句，而且只給列在這裡的品牌用。
+ */
+export const PROMO_CARD_UNSTATED = {
+  brands: ['pxmart'],
+  payLimit: '需憑卡，官網未說明是哪一種卡',
+  memberNote: '官網只寫憑卡或卡友，未說明卡別',
+  condition: '有卡才適用；官網只寫憑卡或卡友，沒有說明是哪一種卡，請先向門市確認',
+};
+
+/** 官網沒說是哪一種卡的兩種寫法。 */
+export const PROMO_CARD_WORDS = /憑\s*卡|卡友/;
+const MEMBER_CARD = /(?:會員|福利)卡/g;
+const PAY_CARD = /聯名卡|信用卡|金融卡|簽帳|刷卡|悠遊|一卡通|icash|pay|街口|儲值|隨行卡|錢包|敬老|愛心|銀行|(?:中信|中國信託|玉山|國泰|台新|星展|富邦|永豐|元大|聯邦|兆豐|華南|華銀|彰化|彰銀|合庫|土銀|一銀|台企|臺企|凱基|樂天|匯豐|渣打|遠東|遠銀|新光|陽信|安泰|王道|上海|台中商|花旗|美國運通|第一(?![波檔次件杯組天名週周個期階站屆份張盒包瓶季月年]))[^,;，。；、\s]{0,6}卡/i;
+const nfkc = (s) => String(s ?? '').normalize('NFKC');
+/** 官方原文裡看得出是哪一種卡時，回傳那個寫法；看不出來回 null。有寫卡名就不能說「未說明是哪一種卡」。 */
+export function promoNamedCard(text) {
+  const t = nfkc(text);
+  return (t.match(PAY_CARD) || t.match(new RegExp(MEMBER_CARD.source)) || [null])[0];
+}
+/**
+ * 官方原文寫「憑卡」「卡友」時，是不是一定要填 payLimit。
+ * 唯一的例外：原文寫明是會員卡或福利卡、紀錄標了要會員，而且原文沒有同時出現任何付款卡或支付的字樣。
+ */
+export function promoCardNeedsLimit(text, needsMembership) {
+  const t = nfkc(text);
+  if (!PROMO_CARD_WORDS.test(t)) return false;
+  const rest = t.replace(MEMBER_CARD, ' ');
+  return !(needsMembership === true && rest !== t && !PAY_CARD.test(rest));
+}
+
 const HTTPS = /^https:\/\/[^\s"'<>`]+$/;
 const TEXT = /^[^\u0000-\u001f\u007f<>]*$/;
 const HOST = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
@@ -90,9 +146,21 @@ export function validatePromoConfig(cfg, channels) {
   if (!isObj(l)) err('limits 必須是物件');
   else {
     for (const [k, [min, max]] of Object.entries(PROMO_LIMIT_BOUNDS)) if (!isInt(l[k], min, max)) err(`limits.${k} 必須是 ${min} 到 ${max} 的整數`);
-    for (const k of Object.keys(l)) if (!(k in PROMO_LIMIT_BOUNDS)) err(`limits.${k} 不是認得的設定`);
+    for (const k of Object.keys(l)) if (!(k in PROMO_LIMIT_BOUNDS) && !(k in PROMO_LIMIT_OPTIONAL)) err(`limits.${k} 不是認得的設定`);
+    for (const [k, o] of Object.entries(PROMO_LIMIT_OPTIONAL)) if (k in l && !isInt(l[k], o.min, o.max)) err(`limits.${k} 必須是 ${o.min} 到 ${o.max} 的整數（也可以不寫，預設 ${o.dflt}）`);
     if (isInt(l.requestsPerRun, 1, 500) && isInt(l.requestsPerDay, 1, 1000) && l.requestsPerRun > l.requestsPerDay) err('limits.requestsPerRun 不可以大於 limits.requestsPerDay');
     if (isInt(l.newItemsPerBrand, 1, 50) && isInt(l.newItemsPerRun, 1, 100) && l.newItemsPerBrand > l.newItemsPerRun) err('limits.newItemsPerBrand 不可以大於 limits.newItemsPerRun');
+  }
+
+  const init = cfg.initialization;
+  if (init !== undefined && init !== null) {
+    if (!isObj(init)) err('initialization 必須是物件 { until, newItemsPerBrand, newItemsPerRun } 或 null');
+    else {
+      if (!isDate(init.until)) err('initialization.until 必須是日期（過了這一天自動恢復平常的上限）');
+      for (const [k, [min, max]] of Object.entries(PROMO_INIT_BOUNDS)) if (!isInt(init[k], min, max)) err(`initialization.${k} 必須是 ${min} 到 ${max} 的整數`);
+      if (isInt(init.newItemsPerBrand, 1, 30) && isInt(init.newItemsPerRun, 1, 60) && init.newItemsPerBrand > init.newItemsPerRun) err('initialization.newItemsPerBrand 不可以大於 initialization.newItemsPerRun');
+      for (const k of Object.keys(init)) if (k !== 'until' && !(k in PROMO_INIT_BOUNDS)) err(`initialization.${k} 不是認得的設定`);
+    }
   }
 
   const known = channelIds(channels);
@@ -118,6 +186,7 @@ export function validatePromoConfig(cfg, channels) {
     }
     if (typeof b.promoUrl !== 'string' || !HTTPS.test(b.promoUrl) || !hostOf(b.promoUrl)) err(`${p}.promoUrl 必須是 https 網址`);
     if (b.note !== undefined && !isText(b.note, 300)) err(`${p}.note 必須是 300 個字以內的純文字`);
+    if (b.priority !== undefined && !isInt(b.priority, 1, 5)) err(`${p}.priority 必須是 1 到 5 的整數（待辦名額的權重；不寫就是 1）`);
     if (b.detailOnList !== undefined && typeof b.detailOnList !== 'boolean') err(`${p}.detailOnList 必須是 true 或 false`);
 
     if (b.tier === 'off') {
@@ -190,6 +259,7 @@ export function validatePromoState(state) {
   if (r !== null) {
     if (!isObj(r) || !isDate(r.date)) err('run 必須是 null，或有 date（日期）的物件');
     else for (const k of ['runs', 'requests', 'images', 'minutes', 'brandsOk', 'brandsFailed', 'backlog', 'pruned']) if (!isInt(r[k], 0, 1e6)) err(`run.${k} 必須是不小於 0 的整數`);
+    if (isObj(r) && r.brandImages !== undefined && (!isObj(r.brandImages) || Object.values(r.brandImages).some((n) => !isInt(n, 0, 1e6)))) err('run.brandImages 必須是 { 品牌: 今天用掉的圖片數 }');
   }
   if (!isObj(state.brands)) err('brands 必須是物件');
   else for (const [id, b] of Object.entries(state.brands)) {
@@ -198,6 +268,7 @@ export function validatePromoState(state) {
     for (const k of ['checkedAt', 'reconciledAt']) if (b[k] !== null && !isDate(b[k])) err(`${p}.${k} 必須是日期或 null`);
     if (!PROMO_BRAND_STATUS.includes(b.status)) err(`${p}.status 不是認得的值`);
     for (const k of ['failStreak', 'listed', 'backlog']) if (!isInt(b[k], 0, 1e6)) err(`${p}.${k} 必須是不小於 0 的整數`);
+    for (const k of ['todoAsked', 'todoRead']) if (b[k] !== undefined && !isInt(b[k], 0, 1e6)) err(`${p}.${k} 必須是不小於 0 的整數（可以不寫）`);
     if (typeof b.recent !== 'string' || !/^[01]{0,7}$/.test(b.recent)) err(`${p}.recent 必須是最多 7 個 0 或 1`);
     for (const k of ['review', 'paused']) if (typeof b[k] !== 'boolean') err(`${p}.${k} 必須是 true 或 false`);
   }
@@ -211,6 +282,7 @@ export function validatePromoState(state) {
       if (typeof s.fp !== 'string' || !HEX16.test(s.fp)) err(`${p}.fp 必須是 16 碼的十六進位字串`);
       if (s.dh !== null && (typeof s.dh !== 'string' || !HEX16.test(s.dh))) err(`${p}.dh 必須是 16 碼的十六進位字串或 null`);
       for (const k of ['first', 'last']) if (!isDate(s[k])) err(`${p}.${k} 必須是日期`);
+      if (s.read !== undefined && !isDate(s.read)) err(`${p}.read 必須是日期（可以不寫）`);
       if (isDate(s.first) && isDate(s.last) && s.first > s.last) err(`${p}.first 不可以晚於 last`);
       if (!['promo', 'skip', 'hold'].includes(s.cls)) err(`${p}.cls 必須是 promo、skip、hold 之一`);
       if (s.cls === 'skip' && (typeof s.why !== 'string' || !s.why.trim())) err(`${p}.why 必填（cls 是 skip 時寫原因）`);

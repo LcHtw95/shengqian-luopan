@@ -6,7 +6,7 @@
 // - latest 的 closeDate 是活動結束；endDate 是頁面下架時間，不拿來當期限。
 // - 「本檔必買」每週換品項，品項的起訖日比整檔短，所以每週會是新的一項（key 帶起始日）。
 // - key：頁面別加起始日，名稱是中文的再加名稱雜湊前 6 碼（edm-20261218、bb-20261218-3fa91c、lt-7be20d）。
-import { abs, countSections, decode, getList, hash6, onHost, slashRange, textOf, twDate, uniq } from './_util.mjs';
+import { abs, countSections, decode, getList, hash6, onHost, skipBy, slashRange, textOf, twDate, uniq } from './_util.mjs';
 
 export const id = 'pxmart';
 const HOST = 'www.pxmart.com.tw';
@@ -28,6 +28,11 @@ const mediaUrl = (node) => {
   const u = typeof raw === 'string' && raw.trim() ? abs(raw, EDM_URL) : null;
   return u && onHost(u, HOST) ? u : null;
 };
+
+const SKIP = [{ code: 'invoice-lottery', why: '統一發票開獎號碼，不是活動', test: (it) => it.section === 'latest' && /統一發票.*開獎/.test(it.title) }];
+/** 有品項與價格的分頁最前面，其次檔期頁；最新活動多半是登錄抽獎，排後面。 */
+const RANK = { 'best-buy': 3, edm: 4, latest: 7 };
+const rankOf = (it) => (it.section === 'latest' && /任務|發票|抽獎|登錄/.test(it.title) ? 8 : RANK[it.section]);
 
 /** 檔期頁（edm）：一項。 */
 export function parseEdm(html) {
@@ -106,7 +111,7 @@ export async function list(request, { today } = {}) {
   const latest = await getList(request, LATEST_URL);
   items.push(...parseLatest(latest.text()));
   const seen = new Set();
-  const kept = items.filter((it) => !seen.has(it.key) && seen.add(it.key));
+  const kept = items.filter((it) => !seen.has(it.key) && seen.add(it.key)).map((it) => ({ ...it, rank: rankOf(it), skip: skipBy(SKIP, it) }));
   return { items: kept, sections: countSections(kept, ['edm', 'best-buy', 'latest']), notices: [] };
 }
 
@@ -131,30 +136,46 @@ export function detailAssets(html, baseUrl) {
   return parseTab(html)[0]?.assets || [];
 }
 
+/** 分頁裡的品項與各自的期間（台灣日期，'YYYY/MM/DD-YYYY/MM/DD'；缺一邊是 null）。 */
+const tabGoods = (html) => (Array.isArray(props(html)?.categories) ? props(html).categories : [])
+  .flatMap((c) => (Array.isArray(c?.group) ? c.group : []))
+  .map((g) => ({ g, range: slashRange(twDate(g.startDate), twDate(g.endDate)) }));
+
 /**
- * 選用的匯出：內嵌資料裡、頁面文字上看不到（或寫法不同）的內容，整理成文字附在取回的內容後面，供原文比對。
- * 時間一律已經換成台灣日期；期間寫成 YYYY/MM/DD-YYYY/MM/DD。
+ * 選用的匯出：內嵌資料裡的活動期間，換成台灣日期。同一頁的品項可能有好幾種期間（抗漲專區 91 項：85 項到 12/30、6 項到 12/24），
+ * 一種一筆、附項數，多的在前。這是程式換算的，不是頁面上看得到的字：只能放在 period.alt（where 寫「內嵌資料」），不能當 period.text。
  */
-export function detailText(html) {
-  const data = nextData(html);
-  const p = data?.props?.pageProps;
-  if (!p) return '';
-  const lines = [];
-  const a = p.model?.attributes;
+export function structuredPeriods(html) {
+  const a = props(html)?.model?.attributes;
   if (a) {
     const range = slashRange(twDate(a.startDate || a.openDate), twDate(a.endDate && a.startDate ? a.endDate : a.closeDate));
-    if (range) lines.push(`活動期間（台灣日期）：${range}`);
-    for (const k of ['topics', 'description']) if (a[k]) lines.push(...String(a[k]).split(/<\/(?:p|h\d|li)>/i).map(textOf).filter(Boolean));
+    return range ? [{ text: range, count: null }] : [];
   }
+  const n = new Map();
+  for (const { range } of tabGoods(html)) if (range) n.set(range, (n.get(range) || 0) + 1);
+  return [...n].map(([text, count]) => ({ text, count })).sort((x, y) => y.count - x.count || (x.text < y.text ? -1 : 1));
+}
+
+/** 選用的匯出：內嵌資料裡官方自己寫的文字（標題與說明），頁面上可能看不到。和頁面文字一樣算官網原文，供原文比對。 */
+export function detailText(html) {
+  const a = props(html)?.model?.attributes;
+  if (!a) return '';
+  return ['topics', 'description'].flatMap((k) => (a[k] ? String(a[k]).split(/<\/(?:p|h\d|li)>/i).map(textOf).filter(Boolean) : [])).join('\n');
+}
+
+/**
+ * 選用的匯出：程式整理的文字，方便人讀，**不是官網逐字原文、不拿來做原文比對**（呼叫端寫在 composed.txt）。
+ * 開頭逐一列出每一種期間與項數，後面一行一個品項：品名｜標籤｜單位｜價格｜期間。
+ */
+export function composedText(html) {
+  const lines = [];
+  const periods = structuredPeriods(html);
   const tab = parseTab(html)[0];
   if (tab) {
-    if (tab.dateText) lines.push(`${tab.title} 品項期間（台灣日期）：${tab.dateText}`);
-    for (const c of Array.isArray(p.categories) ? p.categories : []) {
-      for (const g of Array.isArray(c?.group) ? c.group : []) {
-        const range = slashRange(twDate(g.startDate), twDate(g.endDate));
-        lines.push([g.name, g.promotionTag, g.priceRemarks, g.price != null ? `${g.price}元` : '', range].map((x) => textOf(x ?? '')).filter(Boolean).join('｜'));
-      }
-    }
-  }
+    lines.push(periods.length > 1
+      ? `${tab.title}：同一頁有 ${periods.length} 種品項期間（台灣日期），要分開寫：${periods.map((p) => `${p.text} 有 ${p.count} 項`).join('；')}`
+      : `${tab.title} 品項期間（台灣日期）：${periods.length ? `${periods[0].text}，${periods[0].count} 項` : '沒有寫'}`);
+    for (const { g, range } of tabGoods(html)) lines.push([g.name, g.promotionTag, g.priceRemarks, g.price != null ? `${g.price}元` : '', range].map((x) => textOf(x ?? '')).filter(Boolean).join('｜'));
+  } else if (periods.length) lines.push(`活動期間（台灣日期）：${periods[0].text}`);
   return lines.join('\n');
 }

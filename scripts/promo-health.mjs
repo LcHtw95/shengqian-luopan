@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 省錢羅盤｜店家活動的看門狗（H1 到 H10）與每週一的抽查樣本（規格 7.7）
+// 省錢羅盤｜店家活動的看門狗（H1 到 H12）與每週一的抽查樣本（規格 7.7）
 //
 //   node scripts/promo-health.mjs [--prs=<檔>] [--out=<檔>] [--audit-out=<檔>]
 //     --prs        開著的合併請求清單（gh pr list --state open --json number,title,createdAt,url 的輸出），給 H4 用
@@ -138,6 +138,20 @@ export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Da
     const days = [state, history[0], history[1]].map((s) => s?.brands?.[id]?.backlog);
     return days.every((n) => Number.isInteger(n) && n > 0) ? [`${id}：連續 3 天都有沒整理的新公告（今天 ${days[0]} 則、昨天 ${days[1]} 則、前天 ${days[2]} 則）。`] : [];
   }));
+
+  // H11：清單讀到了，但今天排的新項目一項都沒讀到（例如內容全在圖上而圖片額度用完）。不報的話看起來和一切正常一樣
+  const ran = autos.filter((id) => brand(id)?.checkedAt === today);
+  add('H11', '清單對照成功的品牌，待辦也有讀到', ran.filter((id) => brand(id).todoAsked > 0 && brand(id).todoRead === 0)
+    .map((id) => `${id}：清單對照成功，但待辦都沒讀到（今天排了 ${brand(id).todoAsked} 項）。${brand(id).status === 'quota' ? '今天的圖片或請求額度用完了。' : ''}`),
+  ran.filter((id) => brand(id).status === 'quota').map((id) => `${id}：${STATUS_TEXT.quota}，有內容留到下一次。`));
+
+  // H12：全聯的檔期頁（edm）每一檔共用同一個網址，換檔之後舊紀錄的官方連結會連到新的一檔
+  const EDM = /^edm-(\d{8})$/;
+  const seenPx = Object.entries(state.seen?.pxmart || {}).filter(([k, s]) => EDM.test(k) && s.last === state.brands?.pxmart?.checkedAt).map(([k]) => k).sort();
+  const nowEdm = seenPx.at(-1);
+  add('H12', '共用網址的檔期頁沒有連到別檔', nowEdm ? (docs.pxmart || [])
+    .filter((r) => EDM.test(r.sourceKey) && r.sourceKey < nowEdm && isLive(r, today))
+    .map((r) => `${r.id}：檔期頁已經換成 ${nowEdm}，這筆的官方連結點過去是別檔的內容。請對照官網，已經換檔就把 withdrawnAt 設成今天。`) : []);
 
   return { ok: checks.every((c) => c.ok), checks };
 }

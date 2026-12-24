@@ -8,7 +8,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   validatePromoConfig, loadPromoConfig, promoConfigPath, promoBrand, emptyPromoState, validatePromoState, loadPromoState, promoStatePath,
-  promoAttestHash, PROMO_MECHANICS, PROMO_PERIOD_BASES, PROMO_HOLD_REASONS, PROMO_STORE_SCOPES, PROMO_METHODS, PROMO_BRAND_STATES, PROMO_LIMIT_BOUNDS,
+  promoAttestHash, PROMO_MECHANICS, PROMO_PERIOD_BASES, PROMO_HOLD_REASONS, PROMO_STORE_SCOPES, PROMO_METHODS, PROMO_BRAND_STATES, PROMO_LIMIT_BOUNDS, PROMO_LIMIT_OPTIONAL, newItemLimits, promoLimit,
 } from '../scripts/promo-config.mjs';
 import { parsePeriod, resolvePeriod, parseListedDates, NO_YEAR } from '../scripts/promo-dates.mjs';
 import { effectiveUntil, contentFreshness, brandFreshness, sortPromos, addDays, daysBetween, promoStatus, NO_DAY } from '../src/assets/promo-core.js';
@@ -42,7 +42,8 @@ test('根目錄的 promos.config.json：合格、總開關關著、用戶端名�
   assert.equal(cfg.userAgent, USER_AGENT);
   assert.ok(!/https?:|luopan|www\./i.test(cfg.userAgent));
   assert.deepEqual(cfg.fresh, { agingDays: 2, hideDays: 4, contentNoteDays: 14, contentHideDays: 21 });
-  assert.deepEqual(Object.keys(cfg.limits).sort(), Object.keys(PROMO_LIMIT_BOUNDS).sort());
+  assert.deepEqual(Object.keys(cfg.limits).sort(), [...Object.keys(PROMO_LIMIT_BOUNDS), ...Object.keys(PROMO_LIMIT_OPTIONAL)].sort());
+  assert.equal(cfg.initialization, null, '平常不開初始化');
   assert.equal(cfg.limits.perBrandPublished, 8);
   assert.equal(cfg.limits.delayMs, 3000);
   assert.ok(cfg.limits.minutesPerRun <= 30);
@@ -560,4 +561,27 @@ test('瀏覽器也會載入的三個檔不匯入任何模組；轉接器範本�
   }
   const tpl = readFileSync(join(ROOT, 'scripts/promo-adapters/_template.mjs'), 'utf8');
   assert.ok(!/^\s*import\s/m.test(tpl) && !/\bfetch\s*\(/.test(tpl));
+});
+
+test('選用的設定：沒寫就用預設值；超出範圍、寫錯鍵、初始化寫得不對都擋下', () => {
+  const cfg = fixConfig();
+  for (const k of Object.keys(PROMO_LIMIT_OPTIONAL)) delete cfg.limits[k];
+  delete cfg.initialization;
+  assert.deepEqual(validatePromoConfig(cfg, channels), []);
+  assert.deepEqual(['imagesPerItem', 'linksPerItem', 'heldRetryDays'].map((k) => promoLimit(cfg, k)), [8, 2, 3]);
+  const bad = (edit) => { const c = fixConfig(); edit(c); return validatePromoConfig(c, channels).join('\n'); };
+  assert.match(bad((c) => { c.limits.imagesPerItem = 41; }), /limits\.imagesPerItem/);
+  assert.match(bad((c) => { c.brands[0].priority = 6; }), /priority 必須是 1 到 5/);
+  assert.match(bad((c) => { c.initialization = { until: '2026-12-26', newItemsPerBrand: 31, newItemsPerRun: 60 }; }), /initialization\.newItemsPerBrand/);
+  assert.match(bad((c) => { c.initialization = { until: 'x', newItemsPerBrand: 9, newItemsPerRun: 5 }; }), /initialization\.until[\s\S]*不可以大於/);
+  assert.match(bad((c) => { c.initialization = { until: '2026-12-26', newItemsPerBrand: 9, newItemsPerRun: 20, imagesPerDay: 99 }; }), /initialization\.imagesPerDay 不是認得的設定/);
+  const c = { ...fixConfig(), initialization: { until: '2026-12-26', newItemsPerBrand: 20, newItemsPerRun: 40 } };
+  assert.deepEqual(validatePromoConfig(c, channels), []);
+  assert.deepEqual(newItemLimits(c, '2026-12-26'), { newItemsPerBrand: 20, newItemsPerRun: 40, init: true });
+  assert.equal(newItemLimits(c, '2026-12-27').init, false, '過了期限自動恢復');
+  assert.equal(newItemLimits(c, '2026-12-01').init, false, '期限寫得超過 14 天不生效');
+  // 狀態檔的選用欄位
+  const st = fixState();
+  st.run.brandImages = { mos: -1 };
+  assert.match(validatePromoState(st).join('\n'), /brandImages/);
 });
