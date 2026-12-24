@@ -1,0 +1,11 @@
+{"version":0.6,"generator":"tests/fixtures/overpass：OpenStreetMap 的一小塊真實樣本（2026-12-24）加上幾筆合成元素，見同資料夾的 README.md","fixture":true,
+"osm3s":{"timestamp_osm_base":"2026-12-24T02:58:17Z","copyright":"The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."},
+"elements":[
+{"type":"node","id":279848397,"lat":22.61696,"lon":120.3264,"tags":{"name":"大立加油站","operator":"台灣中油","amenity":"fuel"}},
+{"type":"node","id":3303524173,"lat":24.67663,"lon":120.89515,"tags":{"name":"台灣中油","name:zh":"台灣中油","name:en":"CPC Corporation, Taiwan","brand":"台灣中油","brand:zh":"台灣中油","brand:en":"CPC Corporation, Taiwan","brand:wikidata":"Q698024","amenity":"fuel"}},
+{"type":"node","id":4580663191,"lat":22.97708,"lon":120.22625,"tags":{"name":"台灣中油","name:zh":"台灣中油","name:en":"CPC Corporation, Taiwan","brand":"台灣中油","brand:zh":"台灣中油","brand:en":"CPC Corporation, Taiwan","brand:wikidata":"Q698024","operator":"台灣中油股份有限公司","branch":"中華路東站","amenity":"fuel"}},
+{"type":"node","id":4580676989,"lat":22.97775,"lon":120.22602,"tags":{"name":"台灣中油","name:zh":"台灣中油","name:en":"CPC Corporation, Taiwan","brand":"台灣中油","brand:zh":"台灣中油","brand:en":"CPC Corporation, Taiwan","brand:wikidata":"Q698024","operator":"台灣中油股份有限公司","branch":"中華路西站","amenity":"fuel"}},
+{"type":"node","id":4629610678,"lat":24.67638,"lon":120.89565,"tags":{"name":"台灣中油","name:zh":"台灣中油","name:en":"CPC Corporation, Taiwan","brand":"台灣中油","brand:zh":"台灣中油","brand:en":"CPC Corporation, Taiwan","brand:wikidata":"Q698024","amenity":"fuel"}},
+{"type":"way","id":687253025,"center":{"lat":23.56519,"lon":119.56852},"tags":{"name":"中油馬公加油站","name:zh":"中油馬公加油站","amenity":"fuel"}},
+{"type":"way","id":1470790233,"center":{"lat":24.79942,"lon":120.94935},"tags":{"name":"公道三加油站預定地","name:zh":"台灣中油","name:en":"CPC Corporation, Taiwan","brand":"台灣中油","brand:zh":"台灣中油","brand:en":"CPC Corporation, Taiwan","brand:wikidata":"Q698024","operator":"台灣中油","branch":"公道三站","amenity":"fuel"}}
+]}

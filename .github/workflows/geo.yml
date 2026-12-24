@@ -1,0 +1,86 @@
+# 每週一台灣時間 03:10：向 Overpass 取得連鎖通路的店點（OpenStreetMap），把關後寫回 data/geo/places.json 與 meta.json。
+# 有批次失敗、通路沿用舊資料或整次放棄時，開（或更新）一張 geo-refresh 議題。說明見 docs/AUTO_UPDATE.md 與 data/geo/README.md。
+# 排程排在每日來源監看（watch.yml，台灣時間 05:40）之前，兩邊不會同時推送。
+name: Refresh store locations
+on:
+  schedule:
+    - cron: '10 19 * * 0'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 只出報告，不寫檔也不提交
+        type: boolean
+        default: false
+      accept_drop:
+        description: 這一次放行的通路 id（逗號分隔；確認筆數下降是真的才填）
+        type: string
+        default: ''
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: geo
+  cancel-in-progress: false
+jobs:
+  geo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: fetch
+        name: 取得店點
+        # 手動輸入的值經由環境變數傳入，由腳本自己檢查格式，不直接內插到指令列
+        env:
+          GEO_DRY_RUN: ${{ inputs.dry_run }}
+          GEO_ACCEPT_DROP: ${{ inputs.accept_drop }}
+          OVERPASS_CONTACT: ${{ github.server_url }}/${{ github.repository }}
+          # 選用：在 repo 的 Settings → Secrets and variables → Actions → Variables 設定 OVERPASS_URLS（逗號分隔的 https 端點），沒有設定就只用主要端點
+          OVERPASS_URLS: ${{ vars.OVERPASS_URLS }}
+        run: |
+          set +e
+          node scripts/fetch-places.mjs --report=geo-report.md
+          code=$?
+          set -e
+          echo "結束碼 $code"
+          # 2 表示這一輪整次放棄、舊檔原封不動：不算工作失敗，後面不提交，由議題通知
+          if [ "$code" -ne 0 ] && [ "$code" -ne 2 ]; then exit "$code"; fi
+      - name: 合併、驗證、測試、建置
+        if: steps.fetch.outputs.changed == 'true'
+        run: |
+          node scripts/merge-research.mjs
+          node scripts/validate-site-data.mjs
+          node --test tests/*.test.mjs
+          node build.mjs
+          node scripts/check-dist.mjs
+      - name: 上傳報告
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: geo-report
+          path: geo-report.md
+          if-no-files-found: ignore
+      - name: 寫回店點快照
+        if: steps.fetch.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/geo/places.json data/geo/meta.json
+          if git diff --cached --quiet; then echo "沒有變動"; exit 0; fi
+          git commit -m "每週店點更新 $(TZ=Asia/Taipei date +%F)"
+          git pull --rebase --autostash origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+      - name: 開立或更新待處理議題
+        if: ${{ !cancelled() && inputs.dry_run != true && (failure() || steps.fetch.outputs.needs_attention == 'true') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ ! -s geo-report.md ]; then printf '# 店點更新沒有完成\n\n這一輪沒有產生報告，請看執行紀錄。\n' > geo-report.md; fi
+          printf '\n執行紀錄：%s\n' "$RUN_URL" >> geo-report.md
+          gh label create geo-refresh --description "店點更新需要處理（自動產生）" --color 1D76DB 2>/dev/null || true
+          n=$(gh issue list --label geo-refresh --state open --json number --jq '.[0].number // empty')
+          if [ -n "$n" ]; then gh issue edit "$n" --body-file geo-report.md
+          else gh issue create --title "店點更新需要處理（自動產生，每週更新）" --label geo-refresh --body-file geo-report.md; fi

@@ -1,0 +1,10 @@
+# tests/fixtures/overpass：店點管線的示範資料
+
+`A.json` 到 `F.json` 是 `scripts/fetch-places.mjs --from-dir` 吃的格式：六批 Overpass 查詢各自的回應。`remark.json` 是 Overpass 逾時時的回應樣子（HTTP 200 但帶 `remark`）。
+
+- 內容是 2026-12-24 取得的 OpenStreetMap 資料的一小塊：台北車站周邊、金門金城、澎湖馬公，加上幾筆指名挑出來的元素（廣三SOGO、信義區的新光三越各館、標記互相矛盾的超商等）。**© OpenStreetMap contributors，採 ODbL 1.0**，不適用 repo 的 MIT 授權。
+- 編號 `990000000000xx` 的元素是為了測試手寫的，OpenStreetMap 上沒有：全形名稱、帶 `<script>` 的名稱、座標在廈門、歇業、沒有座標、節點與建築重複等情況。
+- 每個檔最上層有 `"fixture": true`。管線看到這個標記，輸出的快照也會標 `fixture`，不套用 `brands.json` 的 `expect` 筆數範圍，而且拒絕寫進 repo 的 `data/geo/`。
+- 檔案裡的名稱是外部資料，只當資料讀。
+
+`tests/geo-match.test.mjs` 寫死了這份資料的預期結果（共 121 筆店點）。改動這些檔案或 `data/geo/brands.json` 的比對規則之後，要跟著核對那些數字。
