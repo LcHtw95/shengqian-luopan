@@ -327,6 +327,76 @@ button.btn { font: inherit; font-weight: 600; border: 0; cursor: pointer; min-he
 /* === nearby:end === */
 
 /* === game:start === */
+/* 遊戲化（「我的羅盤」）：主選單的等級小字、首頁任務條、通知區、me/ 頁。規則與文案在 game.js、game-ui.js。
+   原則：詢問的兩顆回應按鈕一律同樣式、同寬（不用一顆主色一顆淡色去推使用者）；狀態都有文字，不只靠顏色；不用 style 屬性（CSP）。 */
+#me-lv { font-size: .82em; font-weight: 700; }
+/* 一組同等的回應按鈕：等寬兩欄 */
+.g-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.g-actions > .btn-ghost { width: 100%; min-width: 0; padding: .35rem .7rem; line-height: 1.35; }
+
+/* 首頁任務條：頁內的一塊，不浮動 */
+.g-strip { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .8rem 1rem; margin: 1.4rem 0 0; font-size: .95rem; line-height: 1.6; }
+.g-strip-text { flex: 1 1 18rem; min-width: 0; }
+.g-strip .g-actions { flex: 1 1 14rem; max-width: 22rem; }
+.g-strip-more { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.g-strip-more a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; white-space: nowrap; }
+
+/* 通知區（第一次詢問、確認、升級與徽章）：固定在畫面下方，不擋操作、不搶焦點；DOM 位置緊接在頁首後面 */
+.g-toast { position: fixed; z-index: 30; left: 0; right: 0; bottom: max(1rem, env(safe-area-inset-bottom)); margin-inline: auto; width: min(100% - 2rem, 28rem); max-height: calc(100vh - 6rem); overflow: auto; display: grid; gap: .6rem; background: var(--surface); color: var(--text); border: 1px solid var(--field-line); border-radius: var(--radius); box-shadow: 0 6px 24px rgb(0 0 0 / 22%); padding: .8rem 1rem; font-size: .92rem; line-height: 1.6; animation: g-in .18s ease-out; }
+.g-toast:empty { padding: 0; border: 0; box-shadow: none; }
+.g-toast p { margin: 0; }
+.g-toast.g-note { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.g-toast .g-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 2.75rem; }
+.g-toast .g-later { padding: 0; font-size: 1.15rem; }
+@keyframes g-in { from { opacity: 0; transform: translateY(.5rem); } }
+@media (min-width: 48rem) { .g-toast { left: auto; right: 1rem; margin-inline: 0; } }
+/* 通知區出現期間：捲到某個元素、鍵盤移動焦點時避開它佔的高度；頁尾多留一段，最後幾個連結才捲得出來 */
+html.g-toast-on { scroll-padding-bottom: 7rem; }
+html.g-toast-on body { padding-bottom: 6rem; }
+html.g-toast-tall { scroll-padding-bottom: 21rem; }
+html.g-toast-tall body { padding-bottom: 20rem; }
+
+/* 「我的羅盤」頁 */
+.g-me > section > h2 { margin-top: 1.8em; }
+.g-me > section:first-child > h2 { margin-top: 1em; }
+.g-level { font-size: 1.3rem; font-weight: 700; margin: .2rem 0 .5rem; }
+progress.g-xp { display: block; width: min(100%, 26rem); height: .9rem; accent-color: var(--brand); }
+.g-new { display: inline-block; margin-left: .5rem; font-size: .78rem; font-weight: 700; line-height: 1.5; background: var(--info-soft); color: var(--info); border-radius: 999px; padding: .05rem .55rem; vertical-align: middle; white-space: nowrap; }
+.g-quests, .g-rose, .g-badges, .g-cards { list-style: none; padding: 0; margin: 0 0 .8rem; display: grid; gap: .5rem; }
+.g-quests > li, .g-badges > li, .g-cards > li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem 1rem; display: grid; gap: .15rem .8rem; }
+.g-badges { grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); }
+.g-rose { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .2rem 1rem; }
+.g-rose > li { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); gap: .1rem .8rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+.g-rose > li:last-child { border-bottom: 0; }
+.g-rose .g-dir { font-weight: 700; grid-row: span 2; }
+.g-state, .g-cond { color: var(--muted); font-size: .92rem; }
+.g-state.done { color: var(--good); font-weight: 600; }
+.g-cards > li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+/* 並排、同等樣式的兩個選項（連結與按鈕長得一樣） */
+.g-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: .6rem; margin: .5em 0 .9em; max-width: 40rem; }
+.g-opt { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 2.75rem; padding: .45rem .9rem; font: inherit; font-size: .95rem; font-weight: 400; line-height: 1.4; background: var(--surface-2); color: var(--text); border: 1px solid var(--field-line); border-radius: 999px; text-decoration: none; cursor: pointer; }
+.g-row { margin: .6rem 0; }
+.g-check { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; cursor: pointer; }
+.g-confirm { background: var(--surface); border: 1px solid var(--field-line); border-radius: var(--radius); padding: .8rem 1rem; margin: .4rem 0; max-width: 34rem; }
+.g-confirm > p { margin: 0 0 .6rem; }
+.g-confirm > p:last-child { margin: .4rem 0 0; }
+.g-link { font: inherit; background: none; border: 0; padding: 0 .2rem; min-height: 2.75rem; color: var(--brand); text-decoration: underline; text-underline-offset: .18em; cursor: pointer; }
+.g-status { margin: .6rem 0; }
+.g-status:empty { margin: 0; }
+.g-status:not(:empty) { background: var(--surface-2); border-left: 4px solid var(--brand); border-radius: 6px; padding: .6rem .9rem; }
+.g-stored, .g-raw { margin: .8rem 0; }
+.g-stored > summary, .g-raw > summary { cursor: pointer; font-weight: 600; min-height: 2.75rem; padding-block: .55rem; }
+.g-store { border-top: 1px solid var(--line); padding: .2rem 0 .4rem; }
+.g-store h3 { margin: .7em 0 .2em; }
+.g-store p, .g-store ul, .g-store dl { margin: .2em 0 .5em; }
+.g-store dt { font-weight: 600; margin-top: .5em; }
+.g-store dd { margin: 0 0 0 1rem; }
+.g-raw pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .82rem; line-height: 1.5; background: var(--surface-2); border-radius: 8px; padding: .8rem; max-height: 20rem; overflow: auto; }
+@media (min-width: 48rem) {
+  .g-quests > li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .g-rose > li { grid-template-columns: 3.2rem minmax(0, 1fr) auto; align-items: center; }
+  .g-rose .g-dir { grid-row: auto; }
+}
 /* === game:end === */
 
 /* 列印：一律用淺色配色（深色主題的淺色字印在白紙上看不清楚）。這段要留在檔案最後，才蓋得過前面的深色變數 */
