@@ -16,7 +16,6 @@
 import { buildIndex, rank, validity, daysBetween, fmtMoney } from './engine.js';
 import { esc, safeUrl, resultsList, placeSummary, bestFree, MAX_AMOUNT } from './render.js';
 import { cellsAround, decodeCell, groupNearby, pickMarkers, densePoint, inTaiwan, fmtDistance } from './geo.js';
-import { nearbyPromoLine, nearbyPromoDetail } from './promos.js';
 
 const RADII = [500, 1000, 2000, 5000];
 const RADIUS_TEXT = { 500: '500 公尺', 1000: '1 公里', 2000: '2 公里', 5000: '5 公里' };
@@ -723,7 +722,8 @@ function syncPinsNote() {
     ? '地圖只標出目前畫面裡放得下的門市（每個通路最近的一間優先），放大或移動地圖會標出其他的；清單展開後可以列出範圍內的每一間。' : '';
 }
 
-/** 店家活動那兩段（promos.js 的純函式）要的東西；功能關閉或資料還沒到時，那兩個函式回傳空字串。 */
+/** 店家活動那兩段（promos.js 的純函式，由 app.js 載入後經 deps.promoView() 交過來）；功能關閉、程式或資料還沒到時是空字串。 */
+const promoPart = (fn, ch) => ui.deps.promoView?.()?.[fn](ch, mem.promos, pctx()) || '';
 const pctx = () => ({ today: typeof ui.deps.today === 'function' ? ui.deps.today() : ui.deps.TODAY, href: ui.deps.href, spa: ui.cfg.spa, channelName: (id) => ui.site.index.get(id)?.name || '' });
 
 function rowHtml(g) {
@@ -737,7 +737,7 @@ function rowHtml(g) {
   const meta = [cat ? cat.name : '', `範圍內 ${g.count} 間門市`, g.nearest.branch ? `最近的是${g.nearest.branch}` : ''].filter(Boolean).join('・');
   const sum = placeSummary(b.cardList, { kind: 'card', target: b.target, channelName: (id) => index.get(id)?.name || '', ownedOnly: ownedOnly() });
   return `<li class="n-row${open ? ' is-open' : ''}" data-ch="${esc(g.ch)}" data-cat="${esc(c.category || '')}"${cur ? ' aria-current="true"' : ''}>
-  <h4><button type="button" class="n-row-btn" aria-expanded="${open}" aria-controls="n-d-${esc(g.ch)}"><span class="n-name">${esc(c.name)}</span><span class="n-dist">${esc(fmtDistance(g.nearest.d))}・${esc(g.nearest.dir)}</span></button></h4>${nearbyPromoLine(g.ch, mem.promos, pctx())}
+  <h4><button type="button" class="n-row-btn" aria-expanded="${open}" aria-controls="n-d-${esc(g.ch)}"><span class="n-name">${esc(c.name)}</span><span class="n-dist">${esc(fmtDistance(g.nearest.d))}・${esc(g.nearest.dir)}</span></button></h4>${promoPart('nearbyPromoLine', g.ch)}
   <p class="n-meta">${esc(meta)}</p>
   ${typeof note === 'string' && note ? `<p class="n-note">${esc(note)}</p>` : ''}
   <div class="n-best">${sum}</div>
@@ -771,7 +771,7 @@ function detailHtml(g) {
   return `<h5>信用卡估算回饋前 3 名</h5>
 <p class="muted small">依消費 ${esc(fmtMoney(f.amount))} 估算，沿用上面查詢器的金額與篩選。</p>
 ${cards}
-${pays ? `<h5>支付工具本身的回饋</h5>${pays}` : ''}${nearbyPromoDetail(g.ch, mem.promos, pctx())}
+${pays ? `<h5>支付工具本身的回饋</h5>${pays}` : ''}${promoPart('nearbyPromoDetail', g.ch)}
 <h5>範圍內的門市</h5>
 <div class="n-stores-wrap">${storesHtml(g)}</div>
 ${page}

@@ -1,4 +1,4 @@
-// 省錢羅盤｜店家活動的瀏覽器端（由 app.js 靜態匯入；nearby.js 透過 deps.loadPromos 與這裡的兩個純函式使用）
+// 省錢羅盤｜店家活動的瀏覽器端（app.js 只在 <body> 有 data-promos="1" 時才動態匯入；nearby.js 透過 deps.loadPromos 與 deps.promoView 使用）
 //
 // 簽名與回傳值是凍結的介面（規格 5.3、6.2 到 6.5）。
 //
@@ -296,8 +296,10 @@ export function nearbyPromoDetail(ch, data, ctx) {
   const cards = sortPromos(onPage.filter((x) => listable(x, today, fresh)), today).slice(0, NEARBY_MAX)
     .map((x) => promoCard(x, { idPrefix: 'np-', heading: 'h6', variant: 'compact', brandName: name, today })).filter(Boolean);
   if (!cards.length) {
-    const more = onPage.length + [brand.held, brand.overflow, brand.backlog].reduce((a, v) => a + (Number.isInteger(v) && v > 0 ? v : 0), 0);
-    return more > 0 ? p(esc(fill(T.nearby.noneMore, { date, brand: name, n: more })), pageLink) : p(esc(fill(T.nearby.none, { date, brand: name })));
+    // 件數只算點過去真的看得到的；保留與還沒整理的公告在店家活動頁上沒有東西可看，只說有這回事，連到官方活動入口
+    if (onPage.length) return p(esc(fill(T.nearby.noneMore, { date, brand: name, n: onPage.length })), pageLink);
+    const unread = [brand.held, brand.backlog].some((v) => Number.isInteger(v) && v > 0);
+    return unread ? p(esc(fill(T.nearby.noneUnread, { date, brand: name })), official) : p(esc(fill(T.nearby.none, { date, brand: name })));
   }
   // 通路頁的那一段（單頁版的網址只有路由，不能再接錨點）
   const all = `<p><a href="${esc(hrefOf(ctx, `channels/${ch}/`) + (ctx?.spa ? '' : '#promos'))}">${esc(fill(T.nearby.all, { brand: name, n: onPage.length }))}</a></p>`;

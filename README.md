@@ -91,7 +91,7 @@ node tests/make-geo-osm.mjs && GEO_DIR=tests/.tmp/geo-osm OUT_DIR=dist-map-osm n
 | `src/assets/nearby.js`、`nearby-map.js` | 首頁「附近的實體通路」：定位與選地區、店點檔載入、清單；地圖（Leaflet）、總覽泡泡、底圖載入與失敗時退回簡圖。`nearby-map.js` 裡的 `COAST` 是簡圖用的台灣輪廓（示意），取自 Natural Earth 1:10m 陸地資料（公共領域），簡化後直接寫在程式裡，不連任何第三方 |
 | `src/assets/game.js`、`game-ui.js` | 「我的羅盤」：計分規則（純函式，規則寫成資料）；先問再記、通知、任務條與 `me/` 頁 |
 | `src/vendor/leaflet/` | Leaflet 1.9.4 原檔（BSD 二條款授權，不修改）；建置時核對雜湊，只在有店點資料時複製到 `dist/assets/vendor/leaflet/`。`check-dist` 另外用寫死在 `scripts/check-dist.mjs` 裡的官方發行檔雜湊核對產物（不讀同一個資料夾的 `VERSION.json`），升級 Leaflet 時那份清單要一起改 |
-| `src/assets/promos.js`、`promo-core.js`、`promo-render.js`、`promo-text.js` | 店家活動：瀏覽器端的換日與收起、日期與新鮮度的純函式（建置、合併、瀏覽器共用）、卡片、固定文案。由 `app.js` 直接匯入，總開關關著時也會下載 |
+| `src/assets/promos.js`、`promo-core.js`、`promo-render.js`、`promo-text.js` | 店家活動：瀏覽器端的換日與收起、日期與新鮮度的純函式（建置、合併、瀏覽器共用）、卡片、固定文案。由 `app.js` 在這次建置有輸出店家活動時才動態載入，總開關關著時不下載；載入失敗只影響店家活動 |
 | `src/assets/theme.js` | 在畫面出現前套用深淺色與 `js` 標記（獨立檔案，頁面裡沒有行內指令） |
 | `src/assets/og.png` | 分享預覽圖（`scripts/make-og.mjs` 產生） |
 | `build.mjs` | 靜態網站產生器 |
@@ -101,7 +101,7 @@ node tests/make-geo-osm.mjs && GEO_DIR=tests/.tmp/geo-osm OUT_DIR=dist-map-osm n
 ## 版面與無障礙的慣例
 
 - **沒有 JavaScript 也能用**：`<head>` 載入的 `assets/theme.js` 會替 `<html>` 加上 `js`。樣式只在有 `js` 時才收合手機選單；查詢器、篩選框、「我有這張」等只靠指令運作的元件，在沒有 `js` 時不顯示（`.js-only` 同理）。各通路頁的排行前 12 名、帳戶利息估算都是建置時就寫進 HTML。
-- **程式沒載入成功時退回沒有 JavaScript 的樣子**：`assets/app.js` 一執行就在 `<html>` 留下 `data-app`；`theme.js` 在 `DOMContentLoaded` 時沒看到這個記號（模組或它匯入的 `engine.js`、`render.js`、店家活動的四個檔載入失敗、瀏覽器不支援模組）就把 `js` 收回，選單展開、查詢器與按鈕不顯示。只給這種情況看的說明用 `.no-js-only`（有 `js` 時隱藏），不用 `<noscript>`，因為後者在「有 JavaScript 但程式沒載入」時不會顯示。單頁版沒有程式就無法換頁，所以它的說明只請讀者開啟 JavaScript 後重新整理，不把人引到走不通的連結。
+- **程式沒載入成功時退回沒有 JavaScript 的樣子**：`assets/app.js` 一執行就在 `<html>` 留下 `data-app`；`theme.js` 在 `DOMContentLoaded` 時沒看到這個記號（模組或它匯入的 `engine.js`、`render.js` 載入失敗、瀏覽器不支援模組）就把 `js` 收回，選單展開、查詢器與按鈕不顯示。只給這種情況看的說明用 `.no-js-only`（有 `js` 時隱藏），不用 `<noscript>`，因為後者在「有 JavaScript 但程式沒載入」時不會顯示。單頁版沒有程式就無法換頁，所以它的說明只請讀者開啟 JavaScript 後重新整理，不把人引到走不通的連結。
 - **收合不刪除**：結果卡與帳戶列預設只顯示回饋率／利率、估算金額、上限或適用金額、到期日與提醒標籤；條件、排除項目、官方來源與查核日收在 `<details>` 裡，列印時自動展開。
 - **播報只講重點**：整份排行不放進 live region。查詢器用 `#r-status`（`role="status"`）播報一句摘要；通路搜尋是 combobox＋listbox，焦點留在輸入框。
 - **單頁版的 hash 就是路由**：頁內連結（跳到主要內容、看排行）由 `app.js` 接手捲動與移動焦點，不改 hash。
@@ -135,7 +135,7 @@ node tests/make-geo-osm.mjs && GEO_DIR=tests/.tmp/geo-osm OUT_DIR=dist-map-osm n
 - **不收哪些品牌**：萊爾富、全家、家樂福、肯德基、麥當勞、OK 超商、屈臣氏、寶雅、好市多。原因是官網擋下自動讀取、活動內容在更新環境連不到的網域，或使用條款禁止；本站不繞過防護。每個品牌的原因寫在 `promos.config.json` 的 `offReason` 與 `note`，網站的店家活動頁也會列出來並附官方入口。
 - **每天的節奏**（台灣時間）：11:23 對照各品牌官網的活動清單，沒完成的 15:07 補一次；00:12 重建網站，讓前一天結束的活動消失；16:37 看門狗檢查，有狀況就開議題。對照與補跑是 repo 以外的排程代理，**沒有另外建立就不會發生**；品牌四天沒有對照成功，網站會自動把它收起來。
 - **怎麼打開與關掉**：總開關是 `promos.config.json` 的 `enabled`。改這一個值、開合併請求、CI 通過後合併，就會打開或關掉。這個檔不會自動合併。
-- **出事時怎麼回復**：最快的是在 GitHub 網頁上把 `data/promo-state.json` 的 `paused` 改成 `true`。如果是程式問題影響到其他頁面，要還原那次合併：總開關關著時瀏覽器仍會下載店家活動的四個程式檔，其中一個載入失敗，整頁就會退回沒有 JavaScript 的樣子。
+- **出事時怎麼回復**：最快的是在 GitHub 網頁上把 `data/promo-state.json` 的 `paused` 改成 `true`。如果是程式問題影響到其他頁面，先把總開關關掉：關著時瀏覽器不下載店家活動的程式；關掉後還是不正常，再還原那次合併。
 
 完整步驟在 [docs/PROMOS_RUNBOOK.md](docs/PROMOS_RUNBOOK.md) 第 8 節，機制與已知限制在 [docs/AUTO_UPDATE.md](docs/AUTO_UPDATE.md)。
 

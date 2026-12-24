@@ -25,7 +25,7 @@ const promoDayOrEmpty = /^(?:\d{4}-\d{2}-\d{2})?$/;
  *   static,        // 預設 true：靜態頁的卡片，狀態用語必須是空的。false：帶著某一天畫出來的卡片（渲染預檢用），狀態用語可以有字
  *   relativeWords, // 卡片文字不得出現的相對日期用語；預設是 promo-config.mjs 的 RELATIVE_DAY_WORDS
  * }
- * 檢查的事：四樣不拆（標題、期限、會員與門市說明、官方來源連結）齊全；付款限制排在最前面而且和 data-pay 一致；
+ * 檢查的事：四樣不拆（標題、期限、會員與門市說明、官方來源連結）齊全；付款限制緊接在標題下面而且和 data-pay 一致；
  * 圖片來源一定有標示；文字與屬性沒有字面的 null、undefined、NaN；除了瀏覽器端填的狀態用語以外沒有相對日期；
  * 連結只有 https 而且在品牌的主機白名單裡；沒有圖片、行內樣式；裡面的 <details> 不帶 cond 類別。
  */
@@ -67,12 +67,12 @@ export function checkPromoCard(html, ctx = {}) {
   else {
     if (!el('p-member', facts[2]) || !textOf(el('p-member', facts[2])[2])) out.push('少了會員說明（.p-member）');
     if (!el('p-stores', facts[2]) || !textOf(el('p-stores', facts[2])[2])) out.push('少了門市說明（.p-stores）');
-    const pay = el('p-pay', facts[2]);
-    if (flag('data-pay') && attr('data-pay') !== '1') out.push('data-pay 只能是 1');
-    if (attr('data-pay') === '1' && !pay) out.push('data-pay="1" 的卡片沒有 .p-pay');
-    if (pay && attr('data-pay') !== '1') out.push('有 .p-pay 的卡片沒有 data-pay="1"');
-    if (pay && (!/^\s*<li class="p-pay">/.test(facts[2]) || !textOf(pay[2]))) out.push('.p-pay 必須是 .p-facts 的第一個子元素，而且有文字');
   }
+  const pay = el('p-pay');
+  if (flag('data-pay') && attr('data-pay') !== '1') out.push('data-pay 只能是 1');
+  if (attr('data-pay') === '1' && !pay) out.push('data-pay="1" 的卡片沒有 .p-pay');
+  if (pay && attr('data-pay') !== '1') out.push('有 .p-pay 的卡片沒有 data-pay="1"');
+  if (pay && (!/<h[2-6] class="p-title"[^>]*>(?:(?!<\/h[2-6]>)[\s\S])*<\/h[2-6]>\s*<p class="p-pay">/.test(html) || !textOf(pay[2]))) out.push('.p-pay 必須緊接在標題（.p-title）下面，而且有文字');
   if ((attr('data-timed') === '1') !== !!el('p-time')) out.push('data-timed 和時段文字（.p-time）不一致');
   const src = el('p-src');
   const srcLinks = src ? [...src[2].matchAll(/<a\b[^>]*\shref="([^"]*)"/g)].map((m) => m[1]) : [];
@@ -421,6 +421,11 @@ if (hasGeo) {
           if (/\sdata-pay="1"/.test(c[0])) errors.push(`${name}：#home-promos 不得有限定付款方式的卡片（${id}）`);
           if (/\sdata-confirmed="0"/.test(c[0])) errors.push(`${name}：#home-promos 不得有還沒複核的卡片（${id}）`);
           if (!/\shidden>$/.test(c[0])) errors.push(`${name}：#home-promos 的卡片在靜態頁必須帶 hidden（${id}）`);
+          // 首頁把不同品牌混在一起，上面沒有品牌小標：每張卡片的標題都要有通路名，不然看不出是哪一家的活動
+          const shop = (home.slice(c.index, home.indexOf('</article>', c.index)).match(/<h[2-6] class="p-title"[^>]*><span class="p-shop">([^<]*)<\/span>/) || [])[1];
+          const ch = (c[0].match(/\sdata-ch="([^"]*)"/) || [])[1];
+          const want = pub?.brands?.find((b) => b.channel === ch)?.name;
+          if (!shop || (want && promoUnescape(shop) !== want)) errors.push(`${name}：#home-promos 的卡片標題沒有寫通路名（${id}）`);
           if (!/\sdata-reconciled="\d{4}-\d{2}-\d{2}"/.test(c[0]) || !/\sdata-state="ok"/.test(c[0])) errors.push(`${name}：#home-promos 的卡片要帶所屬品牌的對照日與狀態（${id}）`);
         }
       }

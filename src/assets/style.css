@@ -620,7 +620,8 @@ progress.g-xp { display: block; width: min(100%, 26rem); height: .9rem; accent-c
 .p-facts { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem .45rem; padding: 0; margin: .3rem 0 .55rem; }
 .p-facts > li { min-width: 0; padding: .12rem .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font-size: .9rem; line-height: 1.6; }
 /* 限定付款方式：粗框、底色、粗體字三樣一起，不只靠顏色 */
-.p-facts > .p-pay { border: 2px solid var(--warn); background: var(--warn-soft); color: var(--warn); font-weight: 700; }
+.p-shop { display: block; font-size: .92rem; color: var(--brand); }
+.p-pay { width: fit-content; margin: 0 0 .45rem; padding: .12rem .6rem; border: 2px solid var(--warn); border-radius: 8px; background: var(--warn-soft); color: var(--warn); font-size: .9rem; font-weight: 700; line-height: 1.6; }
 ul.p-cond, .p-cond ul { margin: .3rem 0; padding-left: 1.2rem; font-size: .92rem; list-style: disc; }
 ul.p-cond li, .p-cond ul li { margin: .15rem 0; }
 details.p-cond { margin: 0 0 .3rem; font-size: .92rem; }

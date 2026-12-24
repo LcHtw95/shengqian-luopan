@@ -3,7 +3,7 @@
 // 簽名、ctx 的形狀、卡片上的 data-* 屬性與 CSS 類別是凍結的介面，要改得先和其他用到的程式一起談。
 //
 // 守住的事：
-// - 四樣不拆：內容、期限、條件、官方來源一定一起出現；.p-facts（付款限制→怎麼買才算→會員→門市）永遠顯示、不收合。
+// - 四樣不拆：內容、期限、條件、官方來源一定一起出現；.p-pay（付款限制）緊接在標題下面，.p-facts（怎麼買才算→會員→門市）永遠顯示、不收合。
 // - 靜態 HTML 只印絕對日期；.p-status 留空，由瀏覽器端依當下日期填入（文字見 PROMO_TEXT.status）。
 // - 不顯示官方標題、官方引句、官方圖片（source.title、source.quote、period.text 都不輸出）。
 // - 所有文字經 esc()；連結只接受 https（safeUrl）；卡片裡的 <details> 不帶 cond 類別（那個類別展開時會發遊戲層事件）。
@@ -103,7 +103,8 @@ export function promoStatusText(status, info = {}) {
  *   variant,    // 'full'（條件全部列出）| 'compact'（只印第一條，其餘收進 <details class="p-cond">）
  *   brandName,  // 通路名（官方來源連結的文字用）
  *   today,      // 'YYYY-MM-DD' 或 null；null 表示靜態輸出（.p-status 留空）
- *   // 以下兩個是選用的，只有首頁區塊會給：
+ *   // 以下三個是選用的，只有首頁區塊會給：
+ *   showBrand,  // true：標題最前面印通路名（首頁把不同品牌混在一起，上面沒有品牌小標）
  *   hidden,     // true：卡片帶 hidden（由瀏覽器端決定要不要顯示）
  *   brand,      // { reconciledAt, state }：卡片另外帶所屬品牌的 data-reconciled 與 data-state
  * }
@@ -111,7 +112,7 @@ export function promoStatusText(status, info = {}) {
  * 卡片上的 data-* 屬性（瀏覽器端只靠這些判斷，promo-core.js 的 fromDataset() 會把它們還原成紀錄）：
  *   data-promo、data-ch、data-from、data-until、data-eff、data-weekdays、data-dates、data-timed、
  *   data-first、data-checked、data-method、data-confirmed，有付款限制時另加 data-pay="1"。
- * 類別：p-card p-title p-mech p-what p-when p-status p-time p-facts p-pay p-how p-member p-stores
+ * 類別：p-card p-title p-shop p-mech p-what p-when p-status p-time p-facts p-pay p-how p-member p-stores
  *       p-cond p-src p-checked p-conf p-note
  * 卡片裡另有三個 id（卡片 id 加底線與一個字母）：標題 _t、官方來源連結 _s、官方門市名單連結 _l，
  * 只給連結的 aria-labelledby 用（連結的名稱＝連結自己的文字＋這張卡片的標題）。
@@ -159,7 +160,7 @@ export function promoCard(p, ctx) {
   const stores = s.type === 'all' ? esc(T.card.storesAll)
     : s.type === 'unstated' ? esc(T.card.storesUnstated)
       : `${esc(text(s.note))}${listUrl ? ` <a ${named('l')} href="${esc(listUrl)}" target="_blank" rel="noopener nofollow">${esc(T.card.storesList)} ↗</a>` : ''}`;
-  const facts = `<ul class="p-facts">${pay ? `<li class="p-pay">${esc(pay)}</li>` : ''}${how ? `<li class="p-how">${esc(how)}</li>` : ''}<li class="p-member">${esc(member)}</li><li class="p-stores">${stores}</li></ul>`;
+  const facts = `<ul class="p-facts">${how ? `<li class="p-how">${esc(how)}</li>` : ''}<li class="p-member">${esc(member)}</li><li class="p-stores">${stores}</li></ul>`;
 
   const conds = list(p.conditions);
   const li = (x) => `<li>${esc(x)}</li>`;
@@ -183,7 +184,7 @@ export function promoCard(p, ctx) {
   const confHtml = conf.length ? `\n  <p class="p-conf">${conf.map((x) => `<span>${esc(x)}</span>`).join('')}</p>` : '';
 
   return `<article class="p-card" ${attrs}>
-  <${h} class="p-title" id="${uid}_t"><span class="p-mech">${esc(T.mechanic[p.mechanic])}</span>${esc(text(p.title))}</${h}>
+  <${h} class="p-title" id="${uid}_t">${c.showBrand === true ? `<span class="p-shop">${esc(brandName)}</span>` : ''}<span class="p-mech">${esc(T.mechanic[p.mechanic])}</span>${esc(text(p.title))}</${h}>${pay ? `\n  <p class="p-pay">${esc(pay)}</p>` : ''}
   ${what}
   ${whenHtml}
   ${facts}${cond}

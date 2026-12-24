@@ -560,7 +560,7 @@ function promoHome(ctx) {
     }
   }
   const cards = [...picked].sort((x, y) => x.bi - y.bi || (x.p.id < y.p.id ? -1 : 1))
-    .map(({ p, b }) => promoCard(p, { idPrefix: 'hp-', heading: 'h3', variant: 'compact', brandName: b.name, today: null, hidden: true, brand: { reconciledAt: b.reconciledAt, state: b.state } })).join('\n');
+    .map(({ p, b }) => promoCard(p, { idPrefix: 'hp-', heading: 'h3', variant: 'compact', brandName: b.name, showBrand: true, today: null, hidden: true, brand: { reconciledAt: b.reconciledAt, state: b.state } })).join('\n');
   // 沒有 JavaScript（或程式沒載入成功）時的入口：單頁版的連結沒有程式就走不通，所以不放
   const noJs = SPA ? '' : `\n<p class="no-js-only" id="home-promos-nojs"><a href="${ctx.href('promos/')}">${esc(PT.home.noscriptLink)}</a>${esc(PT.home.noscriptRest)}</p>`;
   return `

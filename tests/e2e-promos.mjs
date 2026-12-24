@@ -313,6 +313,8 @@ await scenario('P41', '首頁區塊與篩選鈕', async () => {
   ok('P41 首頁：有時段的卡片狀態文字是「今天有時段限制：…」', timed.length > 0 && timed.every((c) => /^今天有時段限制：.+/.test(c.status)), timed);
   ok('P41 首頁：順序是第一次收錄的日期新到舊', h.cards.every((c, i) => i === 0 || h.cards[i - 1].first >= c.first), h.cards.map((c) => c.first));
   ok('P41 首頁：有程式時不顯示沒有 JavaScript 用的入口', !h.nojsLink);
+  const shops = await f.page.evaluate(() => [...document.querySelectorAll('#home-promos [data-promo]')].filter((el) => el.getClientRects().length > 0).map((el) => el.querySelector('.p-title > .p-shop')?.textContent || ''));
+  ok('P41 首頁：每張卡片的標題都寫出是哪一家', shops.length === 6 && shops.every(Boolean), shops);
   ok('P41 首頁：手機寬度沒有橫向捲動', await f.page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'));
   await f.ctx.close();
 
@@ -508,13 +510,13 @@ await scenario('P44', '失效情境', async () => {
     return { js: document.documentElement.classList.contains('js'), nav: [...document.querySelectorAll('#site-nav a')].filter(vis).length, filter: vis(document.querySelector('#p-filter')), toggle: vis(document.querySelector('.nav-toggle')), coverage: vis(document.querySelector('#promo-coverage table')) };
   });
   ok('P44 promos.js 載入失敗：「程式沒有執行」的說明仍然看得見，卡片照建置時的樣子全部列著', s.nojs.length === 1 && s.nojs[0] === true && s.brands.starbucks.shown.length === 4 && Object.values(s.status).every((t) => t === ''), s.nojs);
-  ok('P44 promos.js 載入失敗：頁面退回沒有 JavaScript 的樣子（選單展開、不顯示按了沒反應的篩選鈕），內容照常可讀', !v.js && v.nav === 10 && !v.filter && !v.toggle && v.coverage, v);
+  ok('P44 promos.js 載入失敗：只影響店家活動（不顯示按了沒反應的篩選鈕），頁面其他功能照常，內容照常可讀', v.js && !v.filter && v.toggle && v.coverage, v);
   await go(f.page, `${ON}/channels/starbucks/`);
   const c = await f.page.evaluate(() => {
     const vis = (el) => !!el && el.getClientRects().length > 0;
     return { nojs: vis(document.querySelector('#promos [data-p-nojs]')), results: document.querySelectorAll('#r-card-list .result').length, answer: vis(document.querySelector('#r-answer')), finder: vis(document.querySelector('#finder')) };
   });
-  ok('P44 promos.js 載入失敗：通路頁的說明也在，靜態的排行與一行答案照常', c.nojs && c.results > 0 && c.answer && !c.finder, c);
+  ok('P44 promos.js 載入失敗：通路頁的說明也在，查詢器、排行與一行答案照常', c.nojs && c.results > 0 && c.answer && c.finder, c);
   await go(f.page, `${ON}/`);
   const h = await f.page.evaluate(() => { const vis = (el) => !!el && el.getClientRects().length > 0; return { home: vis(document.querySelector('#home-promos')), link: vis(document.querySelector('#home-promos-nojs')), href: document.querySelector('#home-promos-nojs a')?.getAttribute('href') }; });
   ok('P44 promos.js 載入失敗：首頁區塊不出現（不顯示沒收過的卡片），改顯示連到店家活動頁的一句話', !h.home && h.link && /promos\/$/.test(h.href || ''), h);
@@ -552,7 +554,8 @@ await scenario('P44', '失效情境', async () => {
   await expand(o.page, 'starbucks');
   const od = await detailHtml(o.page, 'starbucks');
   const ob = await o.page.evaluate(() => ({ promos: document.body.dataset.promos || '', nPromo: document.querySelectorAll('.n-promo, .n-promos, .p-card, [data-p-brand], #home-promos').length, nav: [...document.querySelectorAll('#site-nav a')].length }));
-  ok('P44 關閉狀態：請求紀錄裡沒有 data/promos.json', !o.reqs.some((r) => r.includes('promos.json')) && o.reqs.some((r) => r.endsWith('/assets/promos.js')), o.reqs.filter((r) => /promo/.test(r)));
+  ok('P44 關閉狀態：請求紀錄裡沒有 data/promos.json', !o.reqs.some((r) => r.includes('promos.json')), o.reqs.filter((r) => /promo/.test(r)));
+  ok('P44 關閉狀態：店家活動的四個程式檔一個都沒下載', !o.reqs.some((r) => /\/assets\/promo/.test(r)), o.reqs.filter((r) => /promo/.test(r)));
   ok('P44 關閉狀態：頁面上沒有任何店家活動的元素，主選單 10 項，展開區沒有多出東西', ob.promos === '' && ob.nPromo === 0 && ob.nav === 10 && od.length > 200 && !/n-promo|p-card/.test(od), ob);
   await o.page.goto(`${OFF}/promos/`, { waitUntil: 'load' });
   ok('P44 關閉狀態：沒有店家活動頁', (await o.page.textContent('body')).includes('not found') || (await o.page.title()).includes('找不到'));
