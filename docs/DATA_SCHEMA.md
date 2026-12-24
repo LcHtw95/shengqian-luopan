@@ -208,3 +208,125 @@
 - `expired`（合併時自動加上，不要手填）：卡片、支付、帳戶、通路攻略底下被剔除的過期紀錄只留下 `validUntil` 與適用通路（`channels`、`excludeChannels`）。建置用它算 sitemap 的 `lastmod`：有回饋到期或新一期生效的頁面，`lastmod` 會前進到到期的隔天或生效日（不超過建置日），不只看查核日期。
 - 所有會顯示給讀者的文字（title、summary、annualFee、cap.text、requirements、paymentNote、exclusions、condition、notes、tips、body）不得出現資料欄位名稱或整理過程的說明，這類說明請寫在 `source.note`（不顯示）。用語以台灣慣用說法為準（例：實體通路，不寫「線下」）。驗證會擋下這些字眼：本筆、同上、待複核、未能讀取、此處參照、低信心、搜尋摘要、搜尋結果摘要、線下（清單在 `scripts/validate-research.mjs` 的 `BANNED_WORDING`）。
 - 同一個 id 不可出現在兩個檔案。合併時若遇到重複，會保留已查核檔案（`verified` 不是 `false`）的那一筆，其次取檔名在前者，並在合併報告與檢查輸出中提醒。
+
+## 店點資料（data/geo）
+
+地圖用的店點不走上面的 `data/catalog/` 流程，由每週的店點管線（`scripts/fetch-places.mjs`）維護。怎麼運作、怎麼看報告見 [AUTO_UPDATE.md](AUTO_UPDATE.md) 的「店點資料的每週更新」，怎麼校正對照表見 [data/geo/README.md](../data/geo/README.md)。這一節只講檔案格式。
+
+`places.json`、`meta.json`、`areas.json` 是 **OpenStreetMap 的衍生資料，採 ODbL 1.0**（不是 MIT）；`brands.json`、`overrides.json`、`areas.seed.json` 是本站自編。OpenStreetMap 任何人都能編輯，所以這些檔案裡來自外部的字串只有「門市名」與「鄉鎮市區地名」兩種，而且都要過正面表列；讀這些檔的程式（管線、建置、瀏覽器）用的是同一組檢查函式（`src/assets/geo.js`、`scripts/geo-match.mjs`）。
+
+### `data/geo/places.json`（管線寫入）
+
+```json
+{"v":1,"fixture":false,"license":"ODbL-1.0","attribution":"© OpenStreetMap contributors",
+"generatedAt":"2026-12-28","osmBase":"2026-12-27T19:02:11Z","places":[
+["familymart","n111",2503300,12156500,"市府店"],
+["seven-eleven","w222",2504780,12151700,""]
+]}
+```
+
+- `places` 一筆一行：`[通路 id, 來源元素, 緯度×100000, 經度×100000, 門市名]`，依通路 id、來源元素（先比字母 `n`、`r`、`w`、`x`，再比編號大小）排序。同一份輸入產生的檔案逐位元相同。
+- 來源元素：OpenStreetMap 的節點 `n`、路徑 `w`、關係 `r` 加編號；`x` 開頭的是 `overrides.json` 人工新增的。同一個來源元素只會出現一次。
+- 座標是四捨五入的整數（約 1 公尺），必須通過 `inTaiwan()`（一個外框加上本島、澎湖、金門、馬祖與其餘離島的幾條粗略規則，用來擋掉對岸沿海的同品牌門市）。
+- 門市名是空字串或通過 `validBranch()` 的字串：只有漢字、英數字、空白、連字號、括號，1 到 24 個字，結尾是「店、門市、館、站、中心、廣場、百貨、商場、大樓、航廈、服務區」之一（後面可以再接一個括號），不含四位以上的連續數字與禁用字樣。空字串在畫面上顯示成「未命名門市」。
+- `fixture`：`true` 表示示範資料（測試用的一小塊樣本）；這時 `license` 是 `none`、`attribution` 是「示範用的虛構店點」。管線不會把示範資料寫進 `data/geo/`。
+- `generatedAt`：這份快照產生的日期（台灣時間）。`osmBase`：各批查詢回報的 OpenStreetMap 資料時間裡最舊的那一個，沒有就是 `null`。
+- 讀取時用 `validatePlaces()`：結構不對（`v`、排序、重複的來源元素）整份不用；個別壞掉的列（座標在範圍外、門市名不合規則、通路 id 格式不對）略過那一列，壞列超過 1% 整份不用。
+
+### `data/geo/meta.json`（管線寫入）
+
+```json
+{"v":1,"generatedAt":"2026-12-28","osmBase":"2026-12-27T19:02:11Z","total":2,
+"channels":{
+ "familymart":{"count":1,"fetchedAt":"2026-12-28","carried":false},
+ "seven-eleven":{"count":1,"fetchedAt":"2026-12-21","carried":true}
+},
+"pending":[
+["familymart","n222",2503500,12156600,"市府二店","2026-12-28"]
+],
+"areasChecked":true}
+```
+
+- `channels`：每個通路在 `places.json` 裡的筆數、資料是哪一天取得的（`fetchedAt`）、這一輪是不是沿用上一份（`carried`）。`total` 是 `places.json` 的總筆數。筆數對不上時建置會把快照當成壞的。
+- `pending`：**待觀察**的新門市，或既有門市的新名稱、新位置。欄位同 `places.json`，最後多一欄「第一次看到的日期」，排序相同。**這裡的東西不會出現在網站上**；下一輪（至少隔 6 天）沒變才移進 `places.json`。
+- `areasChecked`：種子地名（`areas.seed.json`）是不是全部通過這一輪的檢核（縣市中心與車站 1 公里內有超商）。不是 `true` 時，地區選單會多一句「位置為近似值」。
+- `areasPending`（有內容才出現）：待觀察的鄉鎮市區地名，每筆是 `[地名 id, 名稱, 第一次看到的日期]`。
+
+### `data/geo/brands.json`（品牌對照表，人工維護）
+
+```json
+{"v":1,"brands":[
+ {"channel":"seven-eleven","abbr":"7-11","batch":"A","types":["shop=convenience"],"wikidata":["Q259340"],
+  "names":["7eleven","711","seveneleven","統一超商"],"exclude":["蝦皮"],"operator":false,"expect":[3000,12000],"dedupeM":25,"note":""},
+ {"channel":"sogo","abbr":"SOGO","batch":"D","types":["shop=department_store","shop=mall"],"match":"contains","wikidata":[],
+  "names":["遠東sogo","太平洋sogo","太平洋崇光","sogo","遠東gardencity"],"exclude":["廣三"],"operator":false,"expect":[4,16],"dedupeM":200,"note":"","dedupeSameBranch":true}
+]}
+```
+
+| 欄位 | 必填 | 說明 |
+|---|---|---|
+| `channel` | 是 | 通路 id。不在通路表裡、或是純線上通路時管線只印警告（照常抓，建置時略過那個通路） |
+| `abbr` | 是 | 地圖標記上的縮寫，1 到 4 個字（字母、數字、連字號） |
+| `batch` | 建議 | 查詢批次 `A` 到 `F`。有寫時，那一批失敗這個通路就沿用舊資料；沒寫（或 `null`）時由 `types` 推算依賴哪幾批 |
+| `types` | 是 | 元素要有其中一個類型標記才算，例如 `shop=convenience` |
+| `match` | 否 | `prefix`（預設）：名稱或品牌欄位正規化後**以 `names` 之一開頭**；`contains`：**包含 `names` 之一**。名稱常帶地名或母品牌前綴的百貨用 `contains` |
+| `wikidata` | 是 | `brand:wikidata` 的值（`Q` 加數字），可以是空陣列 |
+| `names` | 是 | 要比對的寫法，**必須先正規化**（`norm(x) === x`：半形、小寫、「臺」改「台」、去掉空白與 `-·.'_` 等符號） |
+| `exclude` | 是 | 名稱或品牌欄位包含其中一個就不算；同樣要先正規化 |
+| `operator` | 是 | `true` 時也比對經營者欄位（只有加油站通路開） |
+| `expect` | 是 | `[下限, 上限]`，兩個遞增的非負整數。還沒有舊資料時，筆數不在範圍內就不收 |
+| `dedupeM` | 是 | 同通路在這個距離（公尺）內只留一筆 |
+| `dedupeSameBranch` | 否 | `true` 時只有門市名相同、或其中一筆沒有門市名才合併 |
+| `note` | 是 | 畫面上顯示的一句提醒（60 字內，純文字），沒有就給空字串 |
+
+格式錯誤（上表的規則）管線會中止並指出是哪一筆；這是人工維護的檔，錯了要修。
+
+### `data/geo/overrides.json`（人工覆寫）
+
+```json
+{"v":1,
+ "exclude":[{"osm":"n123","reason":"已歇業，OpenStreetMap 尚未更新"}],
+ "assign":[{"osm":"w456","channel":"breeze","branch":"台北車站店","reason":"名稱比對不到"}],
+ "add":[{"channel":"taipei101","lat":25.0340,"lng":121.5645,"branch":"購物中心","reason":"大樓本體不是商場標記"}]}
+```
+
+- `exclude`：不收這個來源元素。也是發現惡意修改時的下架工具。
+- `assign`：把這個來源元素指定給某個通路（`branch` 選填）。
+- `add`：新增 OpenStreetMap 上沒有的據點，來源元素依陣列順序編成 `x1`、`x2`…。人工新增的點不必觀察一輪。
+- 每一筆都必填 `reason`；`branch` 同樣要過 `validBranch()`；座標要過 `inTaiwan()`。
+
+### `data/geo/areas.seed.json`（種子地名，人工維護）與 `data/geo/areas.json`（管線產生）
+
+```json
+{"v":1,"src":"seed","areas":[
+ {"id":"taipei-main-station","name":"台北車站","group":"台北市","lat":25.05,"lng":121.52,"kind":"station"},
+ {"id":"kaohsiung-city","name":"高雄市政府","group":"高雄市","lat":22.62,"lng":120.31,"kind":"city"}
+]}
+```
+
+- `id` 符合 `^[a-z0-9][a-z0-9-]*$`；`kind` 是 `city`、`district`、`station` 之一；`group` 是縣市名（下拉選單的分組）；座標要過 `inTaiwan()`。
+- **種子**（`src` 是 `seed`）：各縣市的中心與主要車站。座標只寫到小數 2 位（約 1 公里），畫面用語是「{地名}一帶」。管線每次執行都檢核，結果寫在報告與 `meta.json` 的 `areasChecked`。
+- **管線產生的版本**（`src` 是 `osm`，ODbL）：鄉鎮市區的中心點（`kind` 是 `district`，`id` 是 `d-` 加 OpenStreetMap 節點編號，座標到小數 3 位，名稱要符合「一到五個漢字加區、鄉、鎮、市」），加上種子裡通過檢核的車站與縣市中心。合格的地名不在 150 到 500 筆之間、或查詢回應對不回 22 個縣市時不產生；新出現或改名的地名同樣先觀察一輪。
+- 兩個檔都必須有 `taipei-main-station`。建置時有 `areas.json` 就用它，沒有就用 `areas.seed.json`。
+
+### `map.config.json` 與 `game.config.json`（repo 根目錄）
+
+這兩個是設定檔，不是資料，所以不放在 `data/`（`data/` 的合併請求可以自動合併，而圖磚網址決定內容安全政策放行哪個網域）。格式不對時建置會中止。
+
+```json
+{ "v": 1,
+  "tiles": { "url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png", "attribution": "© OpenStreetMap 貢獻者",
+             "attributionUrl": "https://www.openstreetmap.org/copyright", "privacyUrl": "https://osmfoundation.org/wiki/Privacy_Policy",
+             "provider": "OpenStreetMap 基金會及其內容傳遞服務商", "crossOrigin": "anonymous", "maxZoom": 19 },
+  "minZoom": 7, "maxZoom": 18, "bounds": [[21.7, 117.9], [26.5, 122.3]], "center": [23.7, 121.0], "zoom": 7 }
+```
+
+- `tiles`：地圖底圖的圖磚服務。`url` 必須是 https，含 `{z}`、`{x}`、`{y}`，不含 `*` 與 `{s}`；`attributionUrl`、`privacyUrl` 必須是 https；`crossOrigin` 是 `"anonymous"`（圖磚請求不帶 cookie）或 `null`。
+- `tiles` 設成 `null`：完全不用外部底圖，「附近的優惠」只用清單顯示。這是正式支援的模式，流量太大或圖磚服務出問題時用（見 AUTO_UPDATE.md）。
+- `minZoom`、`maxZoom`、`bounds`、`center`、`zoom`：地圖的縮放範圍、可拖曳的範圍與一開始的位置。
+
+```json
+{ "v": 1, "default": "ask" }
+```
+
+- `game.config.json` 的 `default`：`ask`（先問再記）或 `off`（不問、不記，使用者要自己到「我的羅盤」打開）。沒有「不問就記」的選項。

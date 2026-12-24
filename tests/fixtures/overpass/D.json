@@ -28,5 +28,10 @@
 {"type":"way","id":605982572,"center":{"lat":25.04924,"lon":121.51752},"tags":{"name":"京站時尚廣場","name:zh":"京站時尚廣場","name:en":"QSquare","operator":"京站實業股份有限公司","shop":"mall"}},
 {"type":"way","id":687012205,"center":{"lat":23.56328,"lon":119.56439},"tags":{"name":"百世多麗免稅店","name:zh":"百世多麗免稅店","shop":"mall"}},
 {"type":"way","id":1009409905,"center":{"lat":25.05935,"lon":121.61795},"tags":{"name":"Mitsui Shopping Park LaLaport 南港","shop":"mall"}},
-{"type":"way","id":99000000000014,"center":{"lat":25.03301,"lon":121.56401},"tags":{"name":"遠東SOGO 遠東百貨聯合測試館","name:en":"FE21 SOGO Test","shop":"department_store"}}
+{"type":"way","id":99000000000014,"center":{"lat":25.03301,"lon":121.56401},"tags":{"name":"遠東SOGO 遠東百貨聯合測試館","name:en":"FE21 SOGO Test","shop":"department_store"}},
+{"type":"node","id":99000000000021,"lat":24.165,"lon":120.644,"tags":{"shop":"department_store","name":"台中大遠百"}},
+{"type":"node","id":99000000000022,"lat":25.02,"lon":121.47,"tags":{"shop":"mall","name":"板橋大遠百"}},
+{"type":"node","id":99000000000023,"lat":22.63,"lon":120.33,"tags":{"shop":"mall","name":"統一夢時代購物中心"}},
+{"type":"node","id":99000000000024,"lat":24.803,"lon":120.964,"tags":{"shop":"department_store","name":"新竹SOGO"}},
+{"type":"node","id":99000000000025,"lat":22.995,"lon":120.23,"tags":{"shop":"department_store","name":"台南新光三越"}}
 ]}

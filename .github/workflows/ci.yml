@@ -15,6 +15,7 @@ jobs:
       - run: node scripts/validate-research.mjs data/catalog/*.json
       - run: node scripts/merge-research.mjs
       - run: node --test tests/*.test.mjs
-      - run: node scripts/validate-site-data.mjs
-      - run: node build.mjs
+      # GEO_STRICT=1：店點快照或地圖用的設定有問題時直接失敗（平常的建置只會印警告並拿掉地圖）
+      - run: GEO_STRICT=1 node scripts/validate-site-data.mjs
+      - run: GEO_STRICT=1 node build.mjs
       - run: node scripts/check-dist.mjs

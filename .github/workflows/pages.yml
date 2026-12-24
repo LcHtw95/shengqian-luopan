@@ -37,6 +37,9 @@ jobs:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
           LINK_STYLE: clean
+          # 選用的 repo 變數（Settings → Secrets and variables → Actions → Variables）：關於頁的聯絡方式與營運者名稱
+          CONTACT_URL: ${{ vars.CONTACT_URL }}
+          SITE_OPERATOR: ${{ vars.SITE_OPERATOR }}
       - run: node scripts/check-dist.mjs
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}

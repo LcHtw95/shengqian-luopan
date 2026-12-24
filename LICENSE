@@ -24,7 +24,8 @@ The MIT License above covers the source code. The data files under data/ are
 factual summaries compiled from official sources; each record links to its
 source, and the terms of each source apply to the original material.
 
-Exception: data/geo/places.json and data/geo/meta.json (and the sample files
-under tests/fixtures/overpass/) are derived from OpenStreetMap data,
-(c) OpenStreetMap contributors, and are made available under the Open Database
-License (ODbL) 1.0, not the MIT License. See data/geo/README.md.
+Exception: data/geo/places.json, data/geo/meta.json and data/geo/areas.json
+(and the sample files under tests/fixtures/overpass/) are derived from
+OpenStreetMap data, (c) OpenStreetMap contributors, and are made available
+under the Open Database License (ODbL) 1.0, not the MIT License. See
+data/geo/README.md.

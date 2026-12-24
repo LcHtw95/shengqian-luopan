@@ -1,6 +1,7 @@
-# 每週一台灣時間 03:10：向 Overpass 取得連鎖通路的店點（OpenStreetMap），把關後寫回 data/geo/places.json 與 meta.json。
-# 有批次失敗、通路沿用舊資料或整次放棄時，開（或更新）一張 geo-refresh 議題。說明見 docs/AUTO_UPDATE.md 與 data/geo/README.md。
-# 排程排在每日來源監看（watch.yml，台灣時間 05:40）之前，兩邊不會同時推送。
+# 每週一台灣時間 03:10：向 Overpass 取得連鎖通路的店點（OpenStreetMap），把關後寫回 data/geo/places.json、meta.json 與 areas.json。
+# 每次執行都把報告更新到同一則 geo-refresh 議題（這一週新增了哪些門市名要有地方看得到）；需要人處理時另外留一則留言。
+# 說明見 docs/AUTO_UPDATE.md 的「店點資料的每週更新」與 data/geo/README.md。
+# 排程排在每日來源監看（watch.yml，台灣時間 05:40）與網站重建（pages.yml，06:20）之前，不會同時推送。
 name: Refresh store locations
 on:
   schedule:
@@ -12,9 +13,22 @@ on:
         type: boolean
         default: false
       accept_drop:
-        description: 這一次放行的通路 id（逗號分隔；確認筆數下降是真的才填）
+        description: 這一次放行「筆數下降」的通路 id（逗號分隔，或 all；確認是真的減少才填）
         type: string
         default: ''
+      accept_new:
+        description: 這一次放行「筆數增加」與新門市待觀察的通路 id（逗號分隔，或 all；看過報告裡的名稱才填）
+        type: string
+        default: ''
+  # 對照表、人工調整、種子地名或這個工作流程有變動時跑一次（程式第一次合併進 main 時也會因此自動抓第一份資料）。
+  # 工作流程自己的提交只動 places.json、meta.json、areas.json，不會觸發自己。
+  push:
+    branches: [main]
+    paths:
+      - data/geo/brands.json
+      - data/geo/overrides.json
+      - data/geo/areas.seed.json
+      - .github/workflows/geo.yml
 permissions:
   contents: write
   issues: write
@@ -36,31 +50,41 @@ jobs:
         env:
           GEO_DRY_RUN: ${{ inputs.dry_run }}
           GEO_ACCEPT_DROP: ${{ inputs.accept_drop }}
-          OVERPASS_CONTACT: ${{ github.server_url }}/${{ github.repository }}
-          # 選用：在 repo 的 Settings → Secrets and variables → Actions → Variables 設定 OVERPASS_URLS（逗號分隔的 https 端點），沒有設定就只用主要端點
+          GEO_ACCEPT_NEW: ${{ inputs.accept_new }}
+          # 以下都是選用的 repo 變數（Settings → Secrets and variables → Actions → Variables）：
+          # OVERPASS_CONTACT：接在 User-Agent 後面的聯絡方式（網址或電子郵件）；沒有設定就用 SITE_URL 加 about/，都沒有就不帶
+          # OVERPASS_URLS：逗號分隔的 https 端點，依序嘗試；沒有設定就只用主要端點
+          # GEO_NO_AREAS：設成 1 就不查地名批、不產生 areas.json（地名批一直失敗時用）
+          OVERPASS_CONTACT: ${{ vars.OVERPASS_CONTACT }}
+          SITE_URL: ${{ vars.SITE_URL }}
           OVERPASS_URLS: ${{ vars.OVERPASS_URLS }}
+          GEO_NO_AREAS: ${{ vars.GEO_NO_AREAS }}
         run: |
           set +e
-          node scripts/fetch-places.mjs --report=geo-report.md
+          node scripts/fetch-places.mjs --report=geo-report.md --names=geo-names.txt --save-raw=geo-raw --budget-min=20
           code=$?
           set -e
           echo "結束碼 $code"
-          # 2 表示這一輪整次放棄、舊檔原封不動：不算工作失敗，後面不提交，由議題通知
+          # 2 表示這一輪整次放棄、舊檔原封不動：不算工作失敗，後面不提交，議題裡會寫原因
           if [ "$code" -ne 0 ] && [ "$code" -ne 2 ]; then exit "$code"; fi
       - name: 合併、驗證、測試、建置
         if: steps.fetch.outputs.changed == 'true'
         run: |
           node scripts/merge-research.mjs
-          node scripts/validate-site-data.mjs
+          GEO_STRICT=1 node scripts/validate-site-data.mjs
           node --test tests/*.test.mjs
-          node build.mjs
+          GEO_STRICT=1 node build.mjs
           node scripts/check-dist.mjs
-      - name: 上傳報告
+      - name: 上傳報告、門市名清單與原始回應
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: geo-report
-          path: geo-report.md
+          path: |
+            geo-report.md
+            geo-names.txt
+            geo-raw/
+          retention-days: 14
           if-no-files-found: ignore
       - name: 寫回店點快照
         if: steps.fetch.outputs.changed == 'true'
@@ -68,19 +92,37 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/geo/places.json data/geo/meta.json
+          if [ -f data/geo/areas.json ]; then git add data/geo/areas.json; fi
           if git diff --cached --quiet; then echo "沒有變動"; exit 0; fi
           git commit -m "每週店點更新 $(TZ=Asia/Taipei date +%F)"
           git pull --rebase --autostash origin "$GITHUB_REF_NAME"
           git push origin "HEAD:$GITHUB_REF_NAME"
-      - name: 開立或更新待處理議題
-        if: ${{ !cancelled() && inputs.dry_run != true && (failure() || steps.fetch.outputs.needs_attention == 'true') }}
+      - name: 更新店點議題
+        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          NEEDS_ATTENTION: ${{ steps.fetch.outputs.needs_attention }}
+          JOB_STATUS: ${{ job.status }}
         run: |
           if [ ! -s geo-report.md ]; then printf '# 店點更新沒有完成\n\n這一輪沒有產生報告，請看執行紀錄。\n' > geo-report.md; fi
-          printf '\n執行紀錄：%s\n' "$RUN_URL" >> geo-report.md
-          gh label create geo-refresh --description "店點更新需要處理（自動產生）" --color 1D76DB 2>/dev/null || true
+          # 議題內文有長度上限：超過 60,000 個字就截斷（以字為單位，不會切在一個字的中間），完整的在 artifact
+          node -e '
+            const fs = require("fs");
+            const chars = Array.from(fs.readFileSync("geo-report.md", "utf8"));
+            const cut = chars.length > 60000;
+            const body = (cut ? chars.slice(0, 60000).join("") + "\n\n（報告太長，以下省略；完整內容在這次執行的 artifact「geo-report」裡的 geo-report.md）\n" : chars.join(""))
+              + "\n執行紀錄：" + process.env.RUN_URL + "\n";
+            fs.writeFileSync("geo-issue.md", body);
+          '
+          gh label create geo-refresh --description "每週店點更新的報告（自動產生）" --color 1D76DB 2>/dev/null || true
           n=$(gh issue list --label geo-refresh --state open --json number --jq '.[0].number // empty')
-          if [ -n "$n" ]; then gh issue edit "$n" --body-file geo-report.md
-          else gh issue create --title "店點更新需要處理（自動產生，每週更新）" --label geo-refresh --body-file geo-report.md; fi
+          if [ -n "$n" ]; then gh issue edit "$n" --body-file geo-issue.md
+          else
+            gh issue create --title "每週店點更新報告（自動產生，每次執行更新）" --label geo-refresh --body-file geo-issue.md
+            n=$(gh issue list --label geo-refresh --state open --json number --jq '.[0].number // empty')
+          fi
+          # 需要人處理（有批次失敗、通路沿用舊資料、整次放棄、地名待確認，或前面的步驟失敗）才留言；沒事就只更新內文，不吵人
+          if [ -n "$n" ] && { [ "$NEEDS_ATTENTION" = "true" ] || [ "$JOB_STATUS" != "success" ]; }; then
+            gh issue comment "$n" --body "這週需要處理，請看議題內文的報告。執行紀錄：$RUN_URL"
+          fi
