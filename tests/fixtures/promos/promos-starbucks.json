@@ -1,0 +1,350 @@
+{
+  "kind": "promos",
+  "channelId": "starbucks",
+  "promos": [
+    {
+      "id": "starbucks-20261202-n5542",
+      "sourceKey": "n5542",
+      "title": "鹹甜套餐 199 元（可頌＋蛋糕）",
+      "summary": "起司牛肉可頌加經典咖啡松露生巧克力蛋糕這一組，合購 199 元，整天都買得到。",
+      "mechanic": "bundle",
+      "items": [
+        "起司牛肉可頌",
+        "經典咖啡松露生巧克力蛋糕"
+      ],
+      "validFrom": "2026-12-02",
+      "validUntil": "2026-12-28",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/2–12/28",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "外送外賣、預訂、行動預點不適用",
+        "不可與其他折扣、優惠或回饋兌換併用",
+        "依各門市現貨，售完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5542",
+        "title": "經典滿足套餐",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "2026/12/2–12/28【起司牛肉可頌＋經典咖啡松露生巧克力蛋糕】套餐組合199元，全日供應",
+        "note": "官方頁面沒有任何關於會員的句子，所以 needsMembership 是 null。"
+      }
+    },
+    {
+      "id": "starbucks-20260701-n5404-mon",
+      "sourceKey": "n5404",
+      "title": "週一飲料買一送一（限 uniopen 聯名卡）",
+      "summary": "每週一刷 uniopen 聯名卡買兩杯大杯以上、容量冰熱口味都相同的飲料，其中一杯免費。",
+      "mechanic": "bogo",
+      "items": [
+        "大杯（含）以上現調飲料，部分系列除外"
+      ],
+      "validFrom": "2026-07-01",
+      "validUntil": "2026-12-31",
+      "ongoing": false,
+      "period": {
+        "text": "2026/07/01(三)-12/31(四)",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": [
+        1
+      ],
+      "onDates": null,
+      "timeText": null,
+      "howLimit": "限當場一次領取；外送、預訂、行動預點不適用",
+      "conditions": [
+        "要用聯名卡實體卡、感應支付或卡片附的 icash 2.0 單筆全額付款",
+        "綁在隨行卡、App 或行動錢包付款不算",
+        "每人每次最多買二送二",
+        "不可與其他折扣、優惠或回饋兌換併用"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": "限中國信託 uniopen 聯名卡",
+      "storeScope": {
+        "type": "excludes",
+        "note": "車道服務與官方名單上的 54 家門市不適用（機場、車站、國道休息站等）",
+        "listUrl": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=4982"
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5404",
+        "title": "uniopen 聯名卡｜每週一飲料好友分享、每週二指定飲料糕點組合享8折優惠",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "每週一使用 uniopen 聯名卡於星巴克實體門市營業期間購買兩杯大杯(含)以上容量/冰熱/口味皆一致的飲料，其中一杯由星巴克招待"
+      }
+    },
+    {
+      "id": "starbucks-ongoing-n2313",
+      "sourceKey": "n2313",
+      "title": "晚上 7 點後指定糕點 7 折",
+      "summary": "門市快到期限的麵包、點心、三明治、蛋糕與現烤類食品，每天晚上 7 點以後打 7 折，品項與數量看各店庫存。",
+      "mechanic": "price-off",
+      "items": [
+        "快到賞味期限的指定糕點與食品"
+      ],
+      "validFrom": "2023-01-01",
+      "validUntil": null,
+      "ongoing": true,
+      "period": {
+        "text": "2023年1月1日起",
+        "basis": "ongoing",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": "每天 19:00 之後",
+      "howLimit": null,
+      "conditions": [
+        "晚上 7 點前打烊的門市沒有這項折扣",
+        "外送外賣、電話預訂、行動預點不適用",
+        "不可與其他折扣、優惠併用",
+        "依各門市庫存，賣完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-18",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=2313",
+        "title": "星巴克珍食計畫｜晚間7點後指定糕點七折，為環境永續一起努力",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-23",
+        "confidence": "high",
+        "quote": "當日凌晨即過賞味期限者，將於當日晚間七點後以七折販售",
+        "note": "測試用樣本，依研究時讀到的官方頁面改寫。官方只寫起始日，沒有結束日。"
+      }
+    },
+    {
+      "id": "starbucks-20261224-n5601",
+      "sourceKey": "n5601",
+      "title": "指定蛋糕搭大杯那堤合購 180 元",
+      "summary": "單日活動：指定切片蛋糕加一杯大杯那堤，合購 180 元。",
+      "mechanic": "bundle",
+      "items": [
+        "指定切片蛋糕",
+        "大杯那堤"
+      ],
+      "validFrom": "2026-12-24",
+      "validUntil": "2026-12-24",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/24 (四)",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "外送外賣、預訂、行動預點不適用",
+        "依各門市現貨，售完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-22",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5601",
+        "title": "（測試用）單日蛋糕飲料組合",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-22",
+        "confidence": "high",
+        "quote": "2026/12/24 (四) 指定蛋糕＋大杯那堤組合價180元",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "id": "starbucks-20261221-n5602",
+      "sourceKey": "n5602",
+      "title": "指定手沖咖啡豆第二包 8 折",
+      "summary": "一次買兩包指定咖啡豆，第二包打 8 折。",
+      "mechanic": "nth-discount",
+      "items": [
+        "指定咖啡豆 250 公克"
+      ],
+      "validFrom": "2026-12-21",
+      "validUntil": "2026-12-23",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/21(一)-12/23(三)",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "兩包要同一筆結帳",
+        "不可與其他折扣、優惠併用"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-21",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5602",
+        "title": "（測試用）咖啡豆三日優惠",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-21",
+        "confidence": "high",
+        "quote": "2026/12/21(一)-12/23(三) 指定咖啡豆第二包8折",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "id": "starbucks-20261224-n5603",
+      "sourceKey": "n5603",
+      "title": "歲末飲料優惠（期間待確認）",
+      "summary": "官方清單上寫了兩個不同的結束日，本站還分不出哪一個才對。",
+      "mechanic": "price-off",
+      "items": [],
+      "validFrom": null,
+      "validUntil": null,
+      "ongoing": false,
+      "period": {
+        "text": "即日起至12/25 或 12/31",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": {
+        "reason": "date-ambiguous",
+        "since": "2026-12-24",
+        "note": "期間字串裡有兩個結束日，解析不出唯一的期間"
+      },
+      "source": {
+        "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5603",
+        "title": "（測試用）歲末飲料優惠",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "即日起至12/25 或 12/31",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "id": "starbucks-20261202-n5520",
+      "sourceKey": "n5520",
+      "title": "點大杯可可碎片星冰樂送餅乾一片",
+      "summary": "點一杯大杯的可可碎片星冰樂，現場送巧克力棉花糖餅乾一片，贈品送完就沒有。",
+      "mechanic": "gift",
+      "items": [
+        "可可碎片星冰樂",
+        "比利時巧克力棉花糖餅乾"
+      ],
+      "validFrom": "2026-12-02",
+      "validUntil": "2026-12-28",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/2(三) -12/28(一)",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "贈品不累贈，數量有限",
+        "外送外賣、預訂、行動預點不適用"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "excludes",
+        "note": "車道服務、機場管制區內門市與一家典藏門市不適用",
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-10",
+      "withdrawnAt": "2026-12-22",
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5520",
+        "title": "點購指定星冰樂品項送比利時巧克力棉花糖餅乾（乙片）",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-22",
+        "confidence": "high",
+        "quote": "點購指定星冰樂品項焦糖/巧克力/摩卡 可可碎片星冰樂(大杯) 送比利時巧克力棉花糖餅乾(乙片)",
+        "note": "測試用樣本，依研究時讀到的官方頁面改寫；下架日是假設的（官方清單上不見了）。"
+      }
+    }
+  ]
+}

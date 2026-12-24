@@ -1,0 +1,202 @@
+{
+  "enabled": true,
+  "imageSources": "on",
+  "userAgent": "Mozilla/5.0 (compatible; promo-freshness-check/1.0)",
+  "fresh": {
+    "agingDays": 2,
+    "hideDays": 4,
+    "contentNoteDays": 14,
+    "contentHideDays": 21
+  },
+  "limits": {
+    "minutesPerRun": 30,
+    "requestsPerRun": 120,
+    "requestsPerDay": 200,
+    "imagesPerDay": 40,
+    "imagesReservedPerBrand": 4,
+    "delayMs": 3000,
+    "maxRedirects": 3,
+    "maxBytes": 5242880,
+    "maxPdfBytes": 20971520,
+    "tileHeight": 1600,
+    "newItemsPerBrand": 8,
+    "newItemsPerRun": 16,
+    "rereadPerRun": 10,
+    "rereadAfterDays": 7,
+    "confirmPerRun": 6,
+    "heldPerRun": 5,
+    "holdMaxDays": 14,
+    "pruneAfterDays": 14,
+    "perBrandPublished": 8,
+    "totalPublished": 60,
+    "maxPeriodDays": 120,
+    "maxRecordsPerFile": 40
+  },
+  "brands": [
+    {
+      "channel": "starbucks",
+      "tier": "auto",
+      "hosts": [
+        "www.starbucks.com.tw"
+      ],
+      "promoUrl": "https://www.starbucks.com.tw/stores/allevent.jspx",
+      "listUrls": [
+        "https://www.starbucks.com.tw/stores/allevent.jspx"
+      ],
+      "absent": "gone",
+      "minItems": 8,
+      "maxRequests": 30,
+      "robots": {
+        "checkedAt": "2026-12-24",
+        "summary": "只禁止 /starbuckschannel/；活動清單與活動內頁都不在禁止範圍"
+      },
+      "terms": {
+        "checkedAt": "2026-12-24",
+        "summary": "沒有禁止自動讀取；寫明未經同意不得以公開或商業目的使用網站內容"
+      },
+      "note": "測試用的固定設定。"
+    },
+    {
+      "channel": "louisa",
+      "tier": "auto",
+      "hosts": [
+        "www.louisacoffee.co"
+      ],
+      "promoUrl": "https://www.louisacoffee.co/news",
+      "listUrls": [
+        "https://www.louisacoffee.co/news"
+      ],
+      "absent": "ignore",
+      "minItems": 3,
+      "maxRequests": 12,
+      "robots": {
+        "checkedAt": "2026-12-24",
+        "summary": "User-agent: * 的 Disallow 是空的，沒有限制任何路徑"
+      },
+      "terms": {
+        "checkedAt": "2026-12-24",
+        "summary": "官網上沒有找到使用條款或著作權聲明頁，頁尾只有著作權標示；沒有看到禁止自動讀取的文字"
+      },
+      "note": "測試用的固定設定。"
+    },
+    {
+      "channel": "seven-eleven",
+      "tier": "auto",
+      "hosts": [
+        "www.7-11.com.tw"
+      ],
+      "promoUrl": "https://www.7-11.com.tw/special/newsList.aspx",
+      "listUrls": [
+        "https://www.7-11.com.tw/readxml.aspx",
+        "https://www.7-11.com.tw/event/epointprima/index.aspx"
+      ],
+      "detailOnList": true,
+      "absent": "ignore",
+      "minItems": 10,
+      "maxRequests": 15,
+      "robots": {
+        "checkedAt": "2026-12-24",
+        "summary": "User-agent: * 是 Allow: /，沒有任何 Disallow；附 sitemap"
+      },
+      "terms": {
+        "checkedAt": "2026-12-24",
+        "summary": "沒有找到獨立的網站使用條款頁；隱私權頁沒有禁止自動讀取的條文"
+      },
+      "note": "測試用的固定設定。"
+    },
+    {
+      "channel": "mos",
+      "tier": "auto",
+      "hosts": [
+        "www.mos.com.tw"
+      ],
+      "promoUrl": "https://www.mos.com.tw/index.aspx",
+      "listUrls": [
+        "https://www.mos.com.tw/index.aspx"
+      ],
+      "absent": "gone",
+      "minItems": 3,
+      "maxRequests": 20,
+      "robots": {
+        "checkedAt": "2026-12-24",
+        "summary": "robots.txt 回 404（沒有這個檔），視為沒有限制"
+      },
+      "terms": {
+        "checkedAt": "2026-12-24",
+        "summary": "讀到的頁面上沒有找到使用條款連結，沒有看到禁止自動讀取的文字；官網有防洪機制，請求量要壓到很低"
+      },
+      "note": "測試用的固定設定。"
+    },
+    {
+      "channel": "pxmart",
+      "tier": "auto",
+      "hosts": [
+        "www.pxmart.com.tw"
+      ],
+      "promoUrl": "https://www.pxmart.com.tw/campaign/life-will/edm",
+      "listUrls": [
+        "https://www.pxmart.com.tw/campaign/latest",
+        "https://www.pxmart.com.tw/campaign/life-will/best-buy"
+      ],
+      "absent": "ignore",
+      "minItems": 5,
+      "maxRequests": 25,
+      "robots": {
+        "checkedAt": "2026-12-24",
+        "summary": "robots.txt 回 200 但內容是空的，沒有限制任何路徑"
+      },
+      "terms": {
+        "checkedAt": "2026-12-24",
+        "summary": "沒有提到自動讀取；智慧財產權條款寫明未經同意不得重製、改作、公開傳輸網站的文字與圖片"
+      },
+      "note": "測試用的固定設定。"
+    },
+    {
+      "channel": "cosmed",
+      "tier": "auto",
+      "hosts": [
+        "www.cosmed.com.tw"
+      ],
+      "promoUrl": "https://www.cosmed.com.tw/news.aspx?c=1",
+      "listUrls": [
+        "https://www.cosmed.com.tw/news.aspx?c=1"
+      ],
+      "absent": "ignore",
+      "minItems": 20,
+      "maxRequests": 20,
+      "robots": {
+        "checkedAt": "2026-12-24",
+        "summary": "只有一行 User-agent: *，沒有任何 Disallow"
+      },
+      "terms": {
+        "checkedAt": "2026-12-24",
+        "summary": "網站沒有獨立的使用條款頁（頁尾只有隱私權、個資聲明、退換貨）；讀過的頁面沒有禁止自動讀取的文字"
+      },
+      "note": "測試用的固定設定。"
+    },
+    {
+      "channel": "hilife",
+      "tier": "off",
+      "offReason": "blocked",
+      "hosts": [],
+      "promoUrl": "https://www.hilife.com.tw/page/activity",
+      "note": "2026-12-24 兩次自報身分的試讀，一次回 200、一次被官網的防護擋下。第一版不收，不換名稱再試。"
+    },
+    {
+      "channel": "familymart",
+      "tier": "off",
+      "offReason": "host-closed",
+      "hosts": [],
+      "promoUrl": "https://www.family.com.tw/Marketing/zh",
+      "note": "robots.txt 轉址到更新環境連不到的網域，無法確認可否自動讀取；活動內頁也在連不到的網域。"
+    },
+    {
+      "channel": "costco",
+      "tier": "off",
+      "offReason": "terms",
+      "hosts": [],
+      "promoUrl": "https://www.costco.com.tw/",
+      "note": "官方使用條款明文禁止自動化蒐集。"
+    }
+  ]
+}

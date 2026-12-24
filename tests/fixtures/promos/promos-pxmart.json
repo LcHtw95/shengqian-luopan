@@ -1,0 +1,594 @@
+{
+  "kind": "promos",
+  "channelId": "pxmart",
+  "promos": [
+    {
+      "id": "pxmart-20261218-bb-20261218-3fa91c",
+      "sourceKey": "bb-20261218-3fa91c",
+      "title": "沖調與清潔用品任兩件付一件的錢",
+      "summary": "官方列出的沖調飲品與清潔用品，同品項一次買兩件只收一件的錢。",
+      "mechanic": "bogo",
+      "items": [
+        "指定沖調飲品",
+        "指定清潔用品"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/18-12/30",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "要同品項一次買兩件",
+        "限實體門市，線上購物與外送不算",
+        "品項很多，完整清單見官方頁"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-18",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/sample-a",
+        "title": "（測試用）買一送一大集合",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "2026/12/18-12/30 買一送一,任2件只要1件價",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "id": "pxmart-20261218-bb-20261218-7c20de",
+      "sourceKey": "bb-20261218-7c20de",
+      "title": "福利卡限定：指定商品買一送一",
+      "summary": "結帳時出示福利卡，指定商品同品項買兩件只收一件的錢。",
+      "mechanic": "bogo",
+      "items": [
+        "指定生活用品"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/18-12/30",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "結帳前要出示福利卡",
+        "要同品項一次買兩件",
+        "限實體門市"
+      ],
+      "needsMembership": true,
+      "memberNote": "限福利卡",
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-18",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/sample-b",
+        "title": "（測試用）憑卡買一送一",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "2026/12/18-12/30 憑福利卡買一送一",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "id": "pxmart-20261218-edm-20261218-drink",
+      "sourceKey": "edm-20261218",
+      "title": "沖泡飲品滿 299 折 30",
+      "summary": "沖泡飲料、沖泡咖啡、茶包與穀物片單筆買滿 299 元，當場折 30 元，可以累計折抵。",
+      "mechanic": "price-off",
+      "items": [
+        "沖泡飲料",
+        "沖泡咖啡",
+        "茶包",
+        "穀物片"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/18-12/30",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "預購商品不算",
+        "限實體門市單筆交易"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-19",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/edm",
+        "title": "（測試用）電子版生活誌",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "2026/12/18-12/30 暖冬沖泡大賞 沖泡飲品滿299元折30元",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "id": "pxmart-20261218-edm-20261218-choc",
+      "sourceKey": "edm-20261218",
+      "title": "巧克力與糖果滿 259 折 30",
+      "summary": "巧克力、糖果單筆買滿 259 元，當場折 30 元。",
+      "mechanic": "price-off",
+      "items": [
+        "巧克力",
+        "糖果"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/18-12/30",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "預購商品不算",
+        "限實體門市單筆交易"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-19",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/edm",
+        "title": "（測試用）電子版生活誌",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "2026/12/18-12/30 巧克力糖單筆滿259現折30",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "id": "pxmart-20261218-bb-20261218-91ab04",
+      "sourceKey": "bb-20261218-91ab04",
+      "title": "第 1 週主打：洗衣精補充包兩包 198 元",
+      "summary": "這一週的主打品：指定洗衣精補充包一次買兩包 198 元。",
+      "mechanic": "price-off",
+      "items": [
+        "指定洗衣精補充包 1.5 公斤"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-24",
+      "ongoing": false,
+      "period": {
+        "text": "12.18~12.24",
+        "basis": "year-inferred",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "要一次買兩包",
+        "限實體門市，售完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-18",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/sample-c",
+        "title": "（測試用）本檔主打第一週",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "第1週 12.18~12.24 洗衣精補充包任2包198元",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "id": "pxmart-20261225-bb-20261225-5d0e11",
+      "sourceKey": "bb-20261225-5d0e11",
+      "title": "第 2 週主打：指定鮮奶兩瓶 159 元",
+      "summary": "這一週的主打品：指定鮮奶一次買兩瓶 159 元。",
+      "mechanic": "price-off",
+      "items": [
+        "指定鮮奶 936 毫升"
+      ],
+      "validFrom": "2026-12-25",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "12.25~12.30",
+        "basis": "year-inferred",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "要一次買兩瓶",
+        "限實體門市，售完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-23",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/sample-d",
+        "title": "（測試用）本檔主打第二週",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "第2週 12.25~12.30 指定鮮奶任2瓶159元",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "id": "pxmart-20261218-lt-7be20d",
+      "sourceKey": "lt-7be20d",
+      "title": "週六、週日生鮮肉品 88 折",
+      "summary": "檔期內的週六與週日，指定生鮮肉品打 88 折。",
+      "mechanic": "price-off",
+      "items": [
+        "指定生鮮肉品"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/18-12/30",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": [
+        6,
+        7
+      ],
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "只有週六、週日才有折扣",
+        "限實體門市，售完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-18",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/latest/sample-e",
+        "title": "（測試用）假日生鮮優惠",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "2026/12/18-12/30 每週六日生鮮肉品88折",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "id": "pxmart-20261218-lt-2c9f41",
+      "sourceKey": "lt-2c9f41",
+      "title": "指定火鍋湯底第二件 5 折",
+      "summary": "指定火鍋湯底同系列買兩件，第二件打 5 折。",
+      "mechanic": "nth-discount",
+      "items": [
+        "指定火鍋湯底"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/18-12/30",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "限同系列",
+        "限實體門市"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-20",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/latest/sample-f",
+        "title": "（測試用）火鍋湯底優惠",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "2026/12/18-12/30 指定火鍋湯底同系列第2件5折",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "id": "pxmart-20261226-lt-b3e8a0",
+      "sourceKey": "lt-b3e8a0",
+      "title": "跨年零食組合 3 件 99 元",
+      "summary": "指定零食任選 3 件合計 99 元。",
+      "mechanic": "bundle",
+      "items": [
+        "指定零食"
+      ],
+      "validFrom": "2026-12-26",
+      "validUntil": "2027-01-05",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/26-2027/1/5",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "要一次買 3 件",
+        "限實體門市，售完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/latest/sample-g",
+        "title": "（測試用）跨年零食組合",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "2026/12/26-2027/1/5 指定零食任3件99元",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "id": "pxmart-20261203-lt-e07d55",
+      "sourceKey": "lt-e07d55",
+      "title": "週四蔬果日：指定蔬果 9 折",
+      "summary": "十二月的每個週四，指定蔬菜水果打 9 折。",
+      "mechanic": "price-off",
+      "items": [
+        "指定蔬菜",
+        "指定水果"
+      ],
+      "validFrom": "2026-12-03",
+      "validUntil": "2026-12-31",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/3-12/31",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": [
+        4
+      ],
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "只有週四才有折扣",
+        "限實體門市，售完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-03",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/latest/sample-h",
+        "title": "（測試用）週四蔬果日",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-20",
+        "confidence": "high",
+        "quote": "2026/12/3-12/31 每週四指定蔬果9折",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "id": "pxmart-20261222-edm-20261218-topic",
+      "sourceKey": "edm-20261218",
+      "title": "主題商品滿額折（細節待確認）",
+      "summary": "滿額折的門檻與金額只印在 DM 圖上，本站兩次讀到的數字不一樣。",
+      "mechanic": "price-off",
+      "items": [],
+      "validFrom": null,
+      "validUntil": null,
+      "ongoing": false,
+      "period": {
+        "text": null,
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-22",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": {
+        "reason": "image-unclear",
+        "since": "2026-12-22",
+        "note": "兩次讀圖寫下的折抵金額不一樣"
+      },
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/edm",
+        "title": "（測試用）電子版生活誌",
+        "type": "merchant",
+        "method": "image",
+        "image": "https://www.pxmart.com.tw/Api/Images/uploads/sample-dm.pdf",
+        "verifiedAt": "2026-12-22",
+        "confidence": "medium",
+        "quote": "（測試用，不是官方原文）",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "id": "pxmart-20261223-lt-55aa10",
+      "sourceKey": "lt-55aa10",
+      "title": "指定冷凍食品特價（期間待確認）",
+      "summary": "官方只寫售完為止，沒有寫結束日。",
+      "mechanic": "price-off",
+      "items": [],
+      "validFrom": null,
+      "validUntil": null,
+      "ongoing": false,
+      "period": {
+        "text": "即日起～售完為止",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-23",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": {
+        "reason": "date-ambiguous",
+        "since": "2026-12-23",
+        "note": "官方沒有寫結束日，也沒有寫明確的起始日"
+      },
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/latest/sample-i",
+        "title": "（測試用）冷凍食品特價",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-23",
+        "confidence": "high",
+        "quote": "即日起～售完為止",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    }
+  ]
+}

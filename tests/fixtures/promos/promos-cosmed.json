@@ -1,0 +1,348 @@
+{
+  "kind": "promos",
+  "channelId": "cosmed",
+  "promos": [
+    {
+      "id": "cosmed-20261225-id3205",
+      "sourceKey": "id3205",
+      "title": "歲末三天：指定商品滿千折 150",
+      "summary": "在門市買指定商品，單筆折扣後滿 1,000 元當場折 150 元，可以累計折抵。",
+      "mechanic": "price-off",
+      "items": [
+        "全店指定商品（排除項目很多，見條件）"
+      ],
+      "validFrom": "2026-12-25",
+      "validUntil": "2026-12-27",
+      "ongoing": false,
+      "period": {
+        "text": "12/25-12/27",
+        "basis": "year-inferred",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "不適用：奶粉、尿布、紙品、專櫃、香水、隱形眼鏡與多個指定品牌，完整清單見官方頁",
+        "限實體門市；不得與銀行滿額折扣、抵用券、折價券等其他優惠併用",
+        "是否適用以門市收銀系統結帳判定為準，售完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.cosmed.com.tw/news_detail.aspx?id=3205",
+        "title": "12/25-12/27 全店指定商品滿$1000現折$150",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "活動期間於實體門市購買指定商品滿$1,000現折$150(可累折)",
+        "note": "標題與內文沒有寫年份；第一次看到是 2026-12-24，三個候選年只有 2026 符合範圍。"
+      }
+    },
+    {
+      "id": "cosmed-20261215-id2999",
+      "sourceKey": "id2999",
+      "title": "週二金卡日：點數 30 倍",
+      "summary": "金卡會員在指定的週二到門市消費，結帳時出示會員卡或報電話，點數以 30 倍計算。",
+      "mechanic": "member-day",
+      "items": [],
+      "validFrom": "2026-12-15",
+      "validUntil": "2026-12-29",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/15、12/22、12/29",
+        "basis": "listed-dates",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": [
+        "2026-12-15",
+        "2026-12-22",
+        "2026-12-29"
+      ],
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "每人每日活動點數最高送 792 點",
+        "結帳前出示會員卡或報電話",
+        "排除奶粉、尿布、紙品、隱形眼鏡與多個指定品牌，完整清單見官方頁",
+        "限實體門市；不與其他贈點、折扣活動併用"
+      ],
+      "needsMembership": true,
+      "memberNote": "限金卡會員",
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.cosmed.com.tw/news_detail.aspx?id=2999",
+        "title": "12/15、12/22、12/29週二金卡消費享點數30倍*實體門市限定*",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "限實體門市，2026/12/15、12/22、12/29每週二金卡會員消費享點數30倍送",
+        "note": "官方每一輪都沿用同一個內頁編號改標題與日期；新一輪的起始日不同，會是另一個 id。"
+      }
+    },
+    {
+      "id": "cosmed-20261201-id3150",
+      "sourceKey": "id3150",
+      "title": "指定洗沐用品任 2 件 85 折",
+      "summary": "指定品牌的洗髮、沐浴用品任選兩件打 85 折，可以混搭。",
+      "mechanic": "nth-discount",
+      "items": [
+        "指定洗髮用品",
+        "指定沐浴用品"
+      ],
+      "validFrom": "2026-12-01",
+      "validUntil": "2026-12-31",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/1-12/31",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "兩件要同一筆結帳",
+        "限實體門市，售完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-01",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.cosmed.com.tw/news_detail.aspx?id=3150",
+        "title": "（測試用）洗沐用品任2件85折",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-08",
+        "confidence": "high",
+        "quote": "2026/12/1-12/31 指定洗沐任2件85折",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "id": "cosmed-20261120-id3101",
+      "sourceKey": "id3101",
+      "title": "指定保健食品第二件 6 折",
+      "summary": "指定保健食品同品項買兩件，第二件打 6 折。",
+      "mechanic": "nth-discount",
+      "items": [
+        "指定保健食品"
+      ],
+      "validFrom": "2026-11-20",
+      "validUntil": "2027-01-10",
+      "ongoing": false,
+      "period": {
+        "text": "2026/11/20-2027/1/10",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "限同品項",
+        "限實體門市，售完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-11-20",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.cosmed.com.tw/news_detail.aspx?id=3101",
+        "title": "（測試用）保健食品第二件6折",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-02",
+        "confidence": "high",
+        "quote": "2026/11/20-2027/1/10 指定保健第二件6折",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "id": "cosmed-20261218-id3190",
+      "sourceKey": "id3190",
+      "title": "指定面膜任 3 件 199 元",
+      "summary": "指定品牌的片狀面膜任選 3 件，合計 199 元。",
+      "mechanic": "bundle",
+      "items": [
+        "指定片狀面膜"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-31",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/18-12/31",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "要一次買 3 件",
+        "限實體門市，售完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-18",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.cosmed.com.tw/news_detail.aspx?id=3190",
+        "title": "（測試用）面膜組合價",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "2026/12/18-12/31 指定面膜任3件$199",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "id": "cosmed-20261222-id3201",
+      "sourceKey": "id3201",
+      "title": "指定護手霜第二件 5 折",
+      "summary": "指定護手霜同品項買兩件，第二件打 5 折。",
+      "mechanic": "nth-discount",
+      "items": [
+        "指定護手霜"
+      ],
+      "validFrom": "2026-12-22",
+      "validUntil": "2027-01-04",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/22-2027/1/4",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "限同品項",
+        "限實體門市，售完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-22",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.cosmed.com.tw/news_detail.aspx?id=3201",
+        "title": "（測試用）護手霜第二件5折",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "2026/12/22-2027/1/4 指定護手霜第2件5折",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "id": "cosmed-20270115-id3210",
+      "sourceKey": "id3210",
+      "title": "開架彩妝滿 888 折 88",
+      "summary": "開架彩妝單筆折扣後滿 888 元，當場折 88 元。",
+      "mechanic": "price-off",
+      "items": [
+        "開架彩妝"
+      ],
+      "validFrom": "2027-01-15",
+      "validUntil": "2027-01-31",
+      "ongoing": false,
+      "period": {
+        "text": "2027/1/15-1/31",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "專櫃與指定品牌除外，完整清單見官方頁",
+        "限實體門市"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-23",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.cosmed.com.tw/news_detail.aspx?id=3210",
+        "title": "（測試用）開架彩妝滿額折",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-23",
+        "confidence": "high",
+        "quote": "2027/1/15-1/31 開架彩妝滿$888現折$88",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    }
+  ]
+}
