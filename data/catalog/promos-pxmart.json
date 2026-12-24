@@ -97,7 +97,7 @@
       "hold": {
         "reason": "source-conflict",
         "since": "2026-12-24",
-        "note": "頁面上方寫活動日期 2026-12-18 ~ 2026-12-30，清單與頁面內嵌資料的每項商品寫 2026/12/18-2026/12/24，兩邊結束日不同。頁面上方那種用連字號分隔年月日的寫法解析不出來，沒辦法用兩段期間取交集，照規定保留。"
+        "note": "頁面上方寫活動日期 2026-12-18 ~ 2026-12-30，清單與頁面內嵌資料的每項商品寫 2026/12/18-2026/12/24，兩邊結束日不同。上方那種用連字號分隔年月日的寫法解析不出來，沒辦法用兩段期間取交集，照規定保留。第 2 輪（2026-12-24）重新取回，兩處都沒有改變。"
       },
       "source": {
         "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/%E6%9C%AC%E6%AA%94%E5%BF%85%E8%B2%B7",
@@ -108,6 +108,59 @@
         "confidence": "medium",
         "quote": "小農鮮奶泡芙６入／２７０ｇ｜特價｜盒｜89元｜2026/12/18-2026/12/24",
         "note": "商品與價格出自頁面內嵌資料整理出來的文字。"
+      }
+    },
+    {
+      "id": "pxmart-20261218-bb-20261218-7796b5",
+      "sourceKey": "bb-20261218-7796b5",
+      "title": "抗漲專區 85 個品項特價",
+      "summary": "洗髮精、沐浴乳、米、餅乾零食與清潔用品等 85 個品項特價，例如花王洗髮精 750ml 每瓶 108 元、三好米 15℃ 特級米 3.4kg 每包 188 元。",
+      "mechanic": "price-off",
+      "items": [
+        "花王洗髮精(750ml)",
+        "澎澎香浴乳(850g)",
+        "三好米15℃特級米(3.4kg)",
+        "可樂果豌豆酥(315g)",
+        "旺旺仙貝經濟包(420g)",
+        "日星沙拉脫(450ml)"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/18-2026/12/30",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "專區另有 6 項生鮮與麵包類商品比較早結束，沒有算在這 85 個品項裡",
+        "部分品項標的是買一送一或任選兩件的價格，只買一件不是那個價"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/%E6%8A%97%E6%BC%B2%E5%B0%88%E5%8D%80",
+        "title": "本檔最殺 - 抗漲專區 | 來全聯 方便又省錢",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "medium",
+        "quote": "花王洗髮精-清新柔涼型(750ml)｜特價｜每瓶｜108元｜2026/12/18-2026/12/30",
+        "note": "商品、價格與期間出自頁面內嵌資料整理出來的文字：91 個品項裡 85 個寫 2026/12/18-2026/12/30，另外 6 個（牛心蕃茄、吳郭魚、原味千層、新英格蘭堡、油雞胸、豬五花肉條）寫到 2026/12/24，這一筆只收前者。頁面上方寫活動日期 2026-12-18 ~ 2026-12-30，日期相同，只是寫法不同。頁面沒有寫是否限定門市或資格。"
       }
     }
   ]

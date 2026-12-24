@@ -1,5 +1,57 @@
 {
   "kind": "promos",
   "channelId": "seven-eleven",
-  "promos": []
+  "promos": [
+    {
+      "id": "seven-eleven-20261028-event-e040-20261130001",
+      "sourceKey": "event-e040-20261130001",
+      "title": "指定熱飲買 4 件送小卡一張",
+      "summary": "買指定的心熱園熱飲 4 件，送現貨小卡一張，款式隨機。",
+      "mechanic": "gift",
+      "items": [],
+      "validFrom": "2026-10-28",
+      "validUntil": "2027-02-28",
+      "ongoing": false,
+      "period": {
+        "text": "2026 年 10 月 28 日~2027 年 2 月 28 日",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "小卡是現貨贈送，數量有限，送完就沒有",
+        "指定品項共 15 種，要買滿 4 件",
+        "不能和 i 珍食或其他優惠合併使用"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": {
+        "reason": "source-conflict",
+        "since": "2026-12-24",
+        "note": "頁面文字寫活動時間 2026 年 10 月 28 日~2027 年 2 月 28 日（買 4 件送小卡與集點兩段都是這一句）；同一則的活動圖只印集點活動，期間寫 2026/12/1-2027/2/28，圖上沒有買 4 件送小卡。兩處起始日不同，也無法確認送小卡這一段是否還在進行，先保留。"
+      },
+      "source": {
+        "url": "https://www.7-11.com.tw/special/article_new.aspx?item=Event_E040",
+        "title": "心璉心",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "medium",
+        "quote": "買指定心熱園品項４件送現貨小卡一張(隨機)，數量有限送完為止。",
+        "note": "內容出自活動資料的文字。同一則另有集點兌換活動（限 OPENPOINT 會員、要累積才能兌換），不在收錄範圍。"
+      }
+    }
+  ]
 }

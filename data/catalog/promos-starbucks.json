@@ -1,5 +1,110 @@
 {
   "kind": "promos",
   "channelId": "starbucks",
-  "promos": []
+  "promos": [
+    {
+      "id": "starbucks-20261202-n5542",
+      "sourceKey": "n5542",
+      "title": "可頌加蛋糕套餐組合價 199 元",
+      "summary": "起司牛肉可頌搭配經典咖啡松露生巧克力蛋糕，兩樣合購 199 元。",
+      "mechanic": "bundle",
+      "items": [
+        "起司牛肉可頌",
+        "經典咖啡松露生巧克力蛋糕"
+      ],
+      "validFrom": "2026-12-02",
+      "validUntil": "2026-12-28",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/2(三) - 12/28(一)",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": "外送、外賣、預訂與行動預點不適用",
+      "conditions": [
+        "外送、外賣、預訂與行動預點都不能用這個組合價",
+        "各門市備貨不同，賣完就沒有",
+        "不能和其他折扣、優惠或行銷活動合併使用"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5542",
+        "title": "經典滿足套餐",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "【起司牛肉可頌＋經典咖啡松露生巧克力蛋糕】套餐組合 199元",
+        "note": "清單與內頁的期間都是 2026/12/2 到 12/28，內文另寫一次 2026/12/2–12/28，一致。官方寫全日供應。不合併使用的項目官方另列了兌換會員回饋與兩場已過的耶誕購物派對，條件只寫成其他折扣、優惠或行銷活動。"
+      }
+    },
+    {
+      "id": "starbucks-20261202-n5520",
+      "sourceKey": "n5520",
+      "title": "大杯可可碎片星冰樂送餅乾一片",
+      "summary": "點大杯的焦糖、巧克力或摩卡可可碎片星冰樂，送比利時巧克力棉花糖餅乾一片。",
+      "mechanic": "gift",
+      "items": [
+        "焦糖可可碎片星冰樂",
+        "巧克力可可碎片星冰樂",
+        "摩卡可可碎片星冰樂",
+        "比利時巧克力棉花糖餅乾"
+      ],
+      "validFrom": "2026-12-02",
+      "validUntil": "2026-12-28",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/2(三) -12/28(一)",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": "車道、外送外賣、預訂與行動預點不適用",
+      "conditions": [
+        "車道服務、外送、外賣、預訂與行動預點都不適用",
+        "機場管制區內門市與典藏 DREAM PLAZA 台北門市不參加",
+        "限大杯；贈品數量有限，送完就沒有，而且不累計贈送",
+        "不能和其他折扣、優惠或行銷活動合併使用",
+        "換植物奶、加料這類客製化要另外付費"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "excludes",
+        "note": "機場管制區內門市與星巴克典藏 DREAM PLAZA 台北門市不適用",
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5520",
+        "title": "點購指定星冰樂品項送比利時巧克力棉花糖餅乾（乙片）",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "點購指定星冰樂品項焦糖/巧克力/摩卡 可可碎片星冰樂(大杯) 送比利時巧克力棉花糖餅乾(乙片)",
+        "note": "清單與內頁的期間一致；同頁活動圖寫 12/2(三)-12/28(一)、點購指定星冰樂品項（乙杯）送餅乾（乙片）、指定品項是焦糖／巧克力／摩卡可可碎片星冰樂（大杯），和頁面文字一致。三款飲料的品名是把官方用斜線並列的寫法展開。"
+      }
+    }
+  ]
 }

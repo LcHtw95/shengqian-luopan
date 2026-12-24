@@ -50,6 +50,54 @@
         "quote": "活動期間於實體門市購買指定商品滿$1,000現折$150(可累折)",
         "note": "標題沒有年份，公告日是 2026-12-24。同頁的活動圖寫 12.25-12.27、滿$1000 現折$150，和頁面文字一致；「折扣後滿額」的說法出自活動圖上的注意事項。排除清單很長，條件只舉例。"
       }
+    },
+    {
+      "id": "cosmed-20261214-id3192",
+      "sourceKey": "id3192",
+      "title": "彩妝指定商品滿 1,288 元送小包盒玩",
+      "summary": "彩妝指定商品折扣後單筆滿 1,288 元，送時尚小包造型盒玩一個，共 3 款、款式隨機。",
+      "mechanic": "gift",
+      "items": [],
+      "validFrom": "2026-12-14",
+      "validUntil": "2026-12-24",
+      "ongoing": false,
+      "period": {
+        "text": "12/14-12/24",
+        "basis": "year-inferred",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "贈品全部只有 6,000 個，送完就沒有，各門市庫存不同",
+        "每張發票只送一個，金額再高也不多送",
+        "門檻以折扣後的金額計算",
+        "官方沒有列出哪些彩妝商品算指定商品"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.cosmed.com.tw/news_detail.aspx?id=3192",
+        "title": "12/14-12/24 彩妝滿$1,288 送時尚小包盒玩(3款隨機)",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "彩妝指定商品折扣後滿$1288元，即贈時尚小包盒/3款隨機/乙個，單筆發票不累贈，限量6000個",
+        "note": "標題沒有年份，公告日是 2026-12-22。同頁活動圖寫 12.14 - 12.24、彩妝滿$1288 送時尚小包盒玩，和頁面文字一致。"
+      }
     }
   ]
 }

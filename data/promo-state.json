@@ -3,13 +3,13 @@
   "paused": false,
   "run": {
     "date": "2026-12-24",
-    "runs": 1,
-    "requests": 65,
-    "images": 35,
-    "minutes": 9,
+    "runs": 2,
+    "requests": 113,
+    "images": 49,
+    "minutes": 13,
     "brandsOk": 6,
     "brandsFailed": 0,
-    "backlog": 142,
+    "backlog": 131,
     "pruned": 0
   },
   "brands": {
@@ -20,7 +20,7 @@
       "failStreak": 0,
       "recent": "1",
       "listed": 21,
-      "backlog": 18,
+      "backlog": 15,
       "review": false,
       "paused": false
     },
@@ -31,7 +31,7 @@
       "failStreak": 0,
       "recent": "1",
       "listed": 5,
-      "backlog": 2,
+      "backlog": 0,
       "review": false,
       "paused": false
     },
@@ -42,7 +42,7 @@
       "failStreak": 0,
       "recent": "1",
       "listed": 88,
-      "backlog": 62,
+      "backlog": 59,
       "review": false,
       "paused": false
     },
@@ -64,7 +64,7 @@
       "failStreak": 0,
       "recent": "1",
       "listed": 41,
-      "backlog": 7,
+      "backlog": 6,
       "review": false,
       "paused": false
     },
@@ -75,7 +75,7 @@
       "failStreak": 0,
       "recent": "1",
       "listed": 51,
-      "backlog": 44,
+      "backlog": 42,
       "review": false,
       "paused": false
     }
@@ -105,6 +105,28 @@
         "last": "2026-12-24",
         "cls": "skip",
         "why": "滿額贈星沒有指定日期的倍數，而且要全額用隨行卡或 App 行動支付"
+      },
+      "n5424": {
+        "fp": "ebad1a36071753e1",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "聯名商品上市與會員提前一天購買的公告，沒有折扣、贈品或組合價"
+      },
+      "n5542": {
+        "fp": "c8cd532825c40678",
+        "dh": "b5b6b36bb32bcda6",
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "n5520": {
+        "fp": "020e162e0ef6779e",
+        "dh": "6018feaa12d56804",
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "promo"
       }
     },
     "louisa": {
@@ -130,6 +152,22 @@
         "last": "2026-12-24",
         "cls": "skip",
         "why": "要在 LINE Pay 領券並用該支付結帳，屬付款工具的優惠"
+      },
+      "id464": {
+        "fp": "408a5edae5d139ee",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "聯名餐點上市介紹，只有售價，沒有優惠內容"
+      },
+      "id463": {
+        "fp": "e73e0b02a7338b0f",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "新飲品上市介紹，只有售價，沒有優惠內容與期間"
       }
     },
     "seven-eleven": {
@@ -340,6 +378,29 @@
         "last": "2026-12-24",
         "cls": "skip",
         "why": "清單上的期間已經結束"
+      },
+      "event-e040-20261130001": {
+        "fp": "1ca99551ee8c81e8",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "hold"
+      },
+      "event-e045-20261123001": {
+        "fp": "d47c30e7a4669d13",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "要加 LINE 官方帳號並到指定百貨掃碼的抽獎，不是門市購物優惠"
+      },
+      "event-e042-20261103001": {
+        "fp": "40c633e16f79e39f",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "用 App 到指定門市打卡的活動，沒有門市購物優惠與期間"
       }
     },
     "mos": {
@@ -621,6 +682,13 @@
         "last": "2026-12-24",
         "cls": "skip",
         "why": "清單上的期間已經結束"
+      },
+      "bb-20261218-7796b5": {
+        "fp": "f827f6820756d46f",
+        "dh": "5f9634815b2203b3",
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "promo"
       }
     },
     "cosmed": {
@@ -678,6 +746,21 @@
         "last": "2026-12-24",
         "cls": "skip",
         "why": "清單上的期間已經結束"
+      },
+      "id3192": {
+        "fp": "3f692eb6e665bbbd",
+        "dh": "d6842ce70e87f1aa",
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "id3191": {
+        "fp": "0553c3c918b6b314",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "單一門市的開幕活動"
       }
     }
   },
@@ -692,6 +775,30 @@
       "at": "2026-12-24",
       "kind": "text",
       "h": "207a41ce2fff27bf",
+      "reads": 1
+    },
+    "starbucks-20261202-n5542": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "57772718e02327f9",
+      "reads": 1
+    },
+    "starbucks-20261202-n5520": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "3e1f2549fe95ccab",
+      "reads": 1
+    },
+    "pxmart-20261218-bb-20261218-7796b5": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "0d71d3692c305710",
+      "reads": 1
+    },
+    "cosmed-20261214-id3192": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "82a514a41ace8ae7",
       "reads": 1
     }
   }
