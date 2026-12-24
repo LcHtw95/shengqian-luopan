@@ -91,6 +91,15 @@ html:not(.js) .site-header { position: static; }
   .bar { flex-wrap: nowrap; }
   .nav { flex: 1; }
 }
+/* 剛過斷點的寬度（平板直向，768 到 990px 左右）：十個項目用原本的間距排不進一列，最後一項會自己掉到第二列、黏頂的頁首多佔 20px。
+   這一段把項目的左右內距與字級收小一點，等級小字先不顯示（連結的名稱裡還有），整個主選單維持一列 */
+@media (min-width: 48rem) and (max-width: 61.99rem) {
+  .bar { gap: .4rem; }
+  .brand { margin-right: .3rem; }
+  .nav { gap: 0; margin-right: 0; }
+  .nav a { padding: .35rem .32rem; font-size: .88rem; }
+  #me-lv { display: none; }
+}
 
 /* 頁尾 */
 .site-footer { background: var(--surface); border-top: 1px solid var(--line); padding: 1.5rem 0 2.5rem; font-size: .92rem; color: var(--muted); }
@@ -384,11 +393,11 @@ button.btn { font: inherit; font-weight: 600; border: 0; cursor: pointer; min-he
 .n-pin.is-sel .n-pin-in { transform: scale(1.2); box-shadow: 0 0 0 3px #b4530a; }
 /* 基準點：靜態圓點加文字標籤，不做脈動動畫 */
 .n-anchor-dot { flex: none; box-sizing: border-box; width: 14px; height: 14px; border-radius: 50%; background: #1d4f91; border: 2px solid #fff; box-shadow: 0 0 0 1px #17211e; }
-.n-anchor-t { position: absolute; top: 17px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 700; line-height: 1.5; color: #1d4f91; background: rgb(255 255 255 / 92%); border-radius: 999px; padding: 0 6px; }
+.n-anchor-t { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); white-space: nowrap; font-size: 12px; font-weight: 700; line-height: 1.5; color: #1d4f91; background: rgb(255 255 255 / 92%); border-radius: 999px; padding: 0 6px; }
 /* 簡圖上的地名（有底圖時不畫） */
 .n-place > span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-size: 12px; line-height: 1.3; color: var(--muted); }
-/* 總覽圖上的縣市名寫在位置的下方，不和數字泡泡疊在一起 */
-.n-place-far > span { transform: translate(-50%, calc(-50% + 14px)); font-weight: 600; }
+/* 總覽圖上的縣市名（位置由 nearby-map.js 算好，寫在數字泡泡旁邊不疊到的地方） */
+.n-place-far > span { font-weight: 600; }
 
 /* 清單：一個通路一列，整列的標題可點（展開在原地） */
 #n-summary { margin-bottom: .4rem; }
@@ -436,12 +445,56 @@ button.btn { font: inherit; font-weight: 600; border: 0; cursor: pointer; min-he
 .n-stores-foot { margin: .5rem 0; }
 #n-more { margin-top: .6rem; }
 #n-tail { margin-top: 1rem; }
+/* 展開的列：通路名稱那一行黏在頁首下方，門市與排行捲很長的時候（或從地圖點過來時）看得出正在看哪個通路。
+   頁首一列高 57px（3.5rem 加底線）；黏住的那一行約 3rem 高，所以有展開的列時，瀏覽器把焦點捲進畫面要多避開這一段（不然焦點會被它蓋住） */
+.n-row.is-open > h4 { position: sticky; top: calc(3.5rem + 1px); z-index: 1; background: var(--surface); margin: 0 -.5rem; padding: 0 .5rem; border-bottom: 1px solid var(--line); }
+html.n-row-open { scroll-padding-top: 8rem; }
+/* 地圖正下方的小卡（單欄版面才有）：地圖上選取的門市，或還沒選取時最近的通路。清單在更下面，這一張讓第一個畫面就有答案 */
+.n-pick { background: var(--surface); border: 1px solid var(--field-line); border-left: 5px solid var(--accent); border-radius: var(--radius); padding: .55rem .8rem .65rem; margin: .6rem 0 0; }
+.n-pick > p { margin: 0; }
+.n-pick-k { display: inline-block; font-size: .75rem; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 .5rem; margin-right: .15rem; vertical-align: .08em; }
+.n-pick-name { font-size: 1.02rem; line-height: 1.5; }
+.n-pick-name .muted { font-size: .88rem; }
+.n-pick .n-best { margin: .15rem 0 .45rem; }
+.n-pick-act { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.n-pick-act .btn-ghost { width: 100%; min-width: 0; padding: .35rem .5rem; line-height: 1.35; }
+@media (min-width: 48rem) { .n-pick { display: none; } }
+/* 總覽圖上的一句說明（數字泡泡是什麼）：疊在地圖左上角、縮放鈕的右邊；示範資料的標籤也在那裡時排到它下面 */
+#n-map .n-legend { float: none; clear: none; position: absolute; top: 10px; left: 4.25rem; right: 3.6rem; z-index: 450; width: fit-content; margin: 0; padding: .15rem .55rem; font-size: 12px; line-height: 1.5; font-weight: 600; color: #17211e; background: rgb(255 255 255 / 92%); border-radius: 8px; box-shadow: 0 0 0 1px rgb(23 33 30 / 25%); pointer-events: none; }
+#n-map .n-legend-low { top: 2.4rem; }
+@media (max-width: 22.49rem) { .n-legend-more { display: none; } }
+/* 簡圖上的台灣輪廓（示意）：顏色跟著主題走，不攔點擊 */
+#n-map .n-coast { stroke: var(--muted); stroke-opacity: .75; fill: var(--surface); fill-opacity: .85; pointer-events: none; }
+@media (max-width: 47.99rem) {
+  /* 單欄：摘要的第二段（怎麼排、怎麼算、地圖標了幾間）排到清單後面；文字都還在 #n-summary 裡，只是視覺順序往後 */
+  .n-listwrap { display: flex; flex-direction: column; }
+  .n-listwrap > #n-summary { display: contents; }
+  .n-sum-lead { margin: 0 0 .4rem; }
+  .n-sum-rest { order: 1; margin: .8rem 0 0; font-size: .9rem; }
+  .n-listwrap > #n-summary > .n-sum-act { align-self: flex-start; margin: 0 0 .5rem; }
+  .n-listwrap > #n-more { align-self: flex-start; }
+  .n-listwrap > #n-tail { order: 2; }
+}
+/* 矮而寬的視窗（手機橫向）：底圖詢問的文字在左、兩顆同寬的按鈕疊在右邊，把高度留給地圖（文字一個字都不少） */
+@media (max-height: 30rem) and (min-width: 36rem) {
+  .n-ask { grid-template-columns: minmax(0, 1fr) minmax(6.5rem, auto); align-items: center; gap: .4rem .6rem; padding: .4rem .6rem; }
+  .n-ask > p { grid-column: 1; grid-row: 1 / span 2; font-size: .8rem; line-height: 1.4; }
+}
 /* === nearby:end === */
 
 /* === game:start === */
 /* 遊戲化（「我的羅盤」）：主選單的等級小字、首頁任務條、通知區、me/ 頁。規則與文案在 game.js、game-ui.js。
    原則：詢問的兩顆回應按鈕一律同樣式、同寬（不用一顆主色一顆淡色去推使用者）；狀態都有文字，不只靠顏色；不用 style 屬性（CSP）。 */
 #me-lv { font-size: .82em; font-weight: 700; }
+/* 手機頁首的等級標記（記錄中才有；game-ui.js 放進來）：等級一行，新手任務還沒做完時下面一排進度點。寬版面主選單已經有等級，不重複 */
+.me-chip { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; min-height: 2.75rem; min-width: 2.75rem; padding: 0 .55rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); color: var(--text); font-size: .8rem; font-weight: 700; line-height: 1; text-decoration: none; white-space: nowrap; }
+.me-chip .g-dot { width: .3rem; height: .3rem; }
+.me-chip .g-dots { gap: .15rem; }
+@media (min-width: 48rem), (max-width: 22.49rem) { .me-chip { display: none; } }
+/* 進度點：做完的實心、還沒做的空心 */
+.g-dots { display: inline-flex; align-items: center; gap: .25rem; flex: none; }
+.g-dot { box-sizing: border-box; width: .6rem; height: .6rem; border-radius: 50%; border: 2px solid var(--brand); background: transparent; }
+.g-dot.is-done { background: var(--brand); }
 /* 一組同等的回應按鈕：等寬兩欄 */
 .g-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
 .g-actions > .btn-ghost { width: 100%; min-width: 0; padding: .35rem .7rem; line-height: 1.35; }
@@ -464,6 +517,10 @@ button.btn { font: inherit; font-weight: 600; border: 0; cursor: pointer; min-he
 .g-toast-text a, .g-strip-text a { margin-left: .4em; font-weight: 600; white-space: nowrap; }
 @keyframes g-in { from { opacity: 0; transform: translateY(.5rem); } }
 @media (min-width: 48rem) { .g-toast { left: auto; right: 1rem; margin-inline: 0; } }
+/* 矮而寬的視窗（手機橫向）：詢問排成一列，短句在左、三顆按鈕在右，不把剩下不多的高度蓋掉一大半 */
+@media (max-height: 30rem) and (min-width: 36rem) {
+  .g-toast.g-ask { left: 0; right: 0; margin-inline: auto; width: min(100% - 2rem, 48rem); grid-template-columns: minmax(0, 1fr) minmax(17rem, auto); align-items: center; gap: .4rem 1rem; padding: .5rem .9rem; line-height: 1.45; }
+}
 /* 通知區出現期間：捲到某個元素、鍵盤移動焦點時避開它佔的高度；頁尾多留一段，最後幾個連結才捲得出來 */
 html.g-toast-on { scroll-padding-bottom: 7rem; }
 html.g-toast-on body { padding-bottom: 6rem; }
@@ -481,6 +538,17 @@ progress.g-xp { display: block; width: min(100%, 26rem); height: .9rem; accent-c
 .g-quests, .g-rose, .g-badges, .g-cards { list-style: none; padding: 0; margin: 0 0 .8rem; display: grid; gap: .5rem; }
 .g-quests > li, .g-badges > li, .g-cards > li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem 1rem; display: grid; gap: .15rem .8rem; }
 .g-badges { grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); }
+/* 羅盤圖（下面清單的圖像版）：亮起來的扇形填色，還沒有的只有外框；內圈與外圈用不同的顏色，旁邊有文字說明 */
+.g-cmp { display: grid; justify-items: center; gap: .3rem; margin: 0 0 .8rem; }
+.g-cmp-svg { display: block; width: min(100%, 17rem); height: auto; }
+.g-cmp-seg { fill: var(--surface); stroke: var(--field-line); stroke-width: 1.5; }
+.g-cmp-seg.is-on { fill: var(--brand); stroke: var(--brand); }
+.g-cmp-seg.g-cmp-out.is-on { fill: var(--accent); stroke: var(--accent); }
+.g-cmp-dir { font-size: 13px; font-weight: 700; fill: var(--text); }
+.g-cmp-key { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem 1rem; margin: 0; color: var(--muted); }
+.g-cmp-key > span { display: inline-flex; align-items: center; gap: .35rem; }
+.g-cmp-swatch { box-sizing: border-box; width: .8rem; height: .8rem; border-radius: 3px; background: var(--brand); }
+.g-cmp-swatch.g-cmp-out { background: var(--accent); }
 .g-rose { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .2rem 1rem; }
 .g-rose > li { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); gap: .1rem .8rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
 .g-rose > li:last-child { border-bottom: 0; }
@@ -524,7 +592,7 @@ progress.g-xp { display: block; width: min(100%, 26rem); height: .9rem; accent-c
     --info: #1d4f91; --info-soft: #fff; --shadow: none; color-scheme: light;
   }
   .site-header, .skip, .finder, .calc, .filter, .own, .js-only, .answer a { display: none; }
-  #nearby, #me-link, .g-strip, .g-toast { display: none; }
+  #nearby, #me-link, .me-chip, .g-strip, .g-toast { display: none; }
   /* 瀏覽器預設不印背景色：靠底色襯托的白字標籤改成深色字加外框 */
   .pick, .answer-k, .btn { background: none; color: var(--text); box-shadow: inset 0 0 0 1px var(--brand); }
   .result, .reward, .card, .info, .tiers li { break-inside: avoid; }

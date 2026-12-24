@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { buildIndex, rank, headlineTier, headlineRate } from '../src/assets/engine.js';
-import { resultsList, matchLabel, answerLine, isPick, isFree, bestFree, pickNote, scopeNote, pendingText, safeUrl, sourceLine, rewardRow, rateCell, tierRange, rewardDetail, placeSummary, hasCap, capText, capBrief, CAP_BRIEF_MAX } from '../src/assets/render.js';
+import { resultsList, matchLabel, answerLine, isPick, isFree, bestFree, pickNote, scopeNote, pendingText, safeUrl, sourceLine, rewardRow, rateCell, tierRange, rewardDetail, placeSummary, hasCap, capText, capBrief, capUnit, CAP_BRIEF_MAX } from '../src/assets/render.js';
 
 const T = '2026-12-24';
 const src = { url: 'https://example.com/a', title: '官方頁', verifiedAt: '2026-12-23', confidence: 'high', method: 'page' };
@@ -300,24 +301,65 @@ const LONG_BONUS = '加碼 4% 部分每月帳單週期上限 1,000 元（國內�
 const LONG_SPEND = '加碼 3% 每期帳單上限 888 點，餐飲、購物、娛樂三類共用，約等於當期合計 29,600 元消費可拿滿 3.88%；超過部分只剩 0.88%';
 const plain = (html) => html.replace(/<[^>]+>/g, '');
 
-test('capBrief：說明夠短照用；太長時只留週期、種類與數字（估算用的同一個數字）', () => {
+test('capBrief：說明夠短照用；太長時只留週期、種類、數字與單位（估算用的同一個數字）', () => {
   // 沒有自訂說明：和 capText 完全相同
   for (const cap of [null, undefined, { type: 'none' }, { type: 'unknown' }, capReward, capSpend, { type: 'reward', scope: 'bonus', amount: 300, period: 'month' }]) assert.equal(capBrief(cap), capText(cap));
   // 自訂說明不超過上限：照用（正好等於上限也照用）
   assert.equal(capBrief({ type: 'reward', scope: 'total', amount: 6000, period: 'month', text: '每月每戶回饋上限 6,000 元' }), '每月每戶回饋上限 6,000 元');
   const edge = '字'.repeat(CAP_BRIEF_MAX);
   assert.equal(capBrief({ type: 'reward', amount: 1, period: 'month', text: edge }), edge);
-  assert.equal(capBrief({ type: 'reward', amount: 1, period: 'month', text: edge + '字' }), '每月回饋上限 1');
+  // （回饋上限的單位從完整說明讀；這一筆的說明裡沒有那個數字，讀不出單位，就寫明「單位見條件」，不留一個光禿禿的數字）
+  assert.equal(capBrief({ type: 'reward', amount: 1, period: 'month', text: edge + '字' }), '每月回饋上限 1（單位見條件）');
   // 太長：回饋上限（加碼的寫明是加碼）、適用消費上限（數字是換算的，加「約」）、未載明、沒有固定上限
-  assert.equal(capBrief({ type: 'reward', scope: 'bonus', amount: 1000, period: 'statement', text: LONG_BONUS }), '每期帳單加碼回饋上限 1,000');
-  assert.equal(capBrief({ type: 'reward', scope: 'total', amount: 2000, period: 'statement', text: LONG_BONUS }), '每期帳單回饋上限 2,000');
+  assert.equal(capBrief({ type: 'reward', scope: 'bonus', amount: 1000, period: 'statement', text: LONG_BONUS }), '每期帳單加碼回饋上限 1,000 元');
+  assert.equal(capBrief({ type: 'reward', scope: 'total', amount: 2000, period: 'statement', text: LONG_BONUS }), '每期帳單回饋上限 2,000（單位見條件）', '說明裡沒有 2,000 這個數字：不猜單位');
+  assert.equal(capBrief({ type: 'reward', scope: 'bonus', amount: 888, period: 'statement', text: LONG_SPEND }), '每期帳單加碼回饋上限 888 點', '單位是點的不可以寫成元');
   assert.equal(capBrief({ type: 'spend', amount: 29600, period: 'statement', text: LONG_SPEND }), '每期帳單適用消費上限約 NT$29,600');
   assert.equal(capBrief({ type: 'unknown', amount: null, period: null, text: '官方使用分享頁載明天天 2% 的部分每月上限 200 元；週一加碼 2% 官方未載明上限' }), '上限：官方未載明');
   assert.equal(capBrief({ type: 'none', amount: null, period: null, text: '沒有固定的點數上限；每月指定消費累計金額以「當日信用額度＋50 萬元」為限，超過部分只有 0.3%' }), '無固定回饋上限');
   // 數字不對的資料不會印出 NaN 或 undefined
   for (const amount of [null, undefined, NaN, 0, -5, '300']) assert.equal(capBrief({ type: 'reward', amount, period: 'month', text: LONG_BONUS }), '上限：官方未載明');
-  // 任何輸入都不超過上限太多（週期 4 字＋種類 8 字＋數字）
-  for (const cap of [{ type: 'reward', scope: 'bonus', amount: 10000000, period: 'statement', text: LONG_BONUS }, { type: 'spend', amount: 10000000, period: 'statement', text: LONG_SPEND }]) assert.ok([...capBrief(cap)].length <= 26, capBrief(cap));
+  // 任何輸入都不超過上限太多（週期 4 字＋種類 8 字＋數字；回饋上限另外加單位，最長的是 7 個字的「（單位見條件）」）
+  assert.ok([...capBrief({ type: 'spend', amount: 10000000, period: 'statement', text: LONG_SPEND })].length <= 26);
+  assert.ok([...capBrief({ type: 'reward', scope: 'bonus', amount: 10000000, period: 'statement', text: LONG_BONUS })].length <= 26 + 7);
+});
+
+// 查核發現（J-7）：收合列的回饋上限只有數字沒有單位，和旁邊的「適用消費上限約 NT$29,600」混在一起，看不出是元還是點
+test('capUnit：回饋上限的單位從完整說明裡那個數字後面讀出來；讀不出來不猜', () => {
+  const u = (amount, text) => capUnit({ type: 'reward', amount, period: 'month', text });
+  assert.equal(u(1000, LONG_BONUS), '元');
+  assert.equal(u(888, LONG_SPEND), '點');
+  assert.equal(u(500, '每月上限 500 P 幣（此為官方公告的上限）'), 'P 幣');
+  assert.equal(u(300, '每月上限 300 mo 幣（含加碼）'), 'mo 幣');
+  assert.equal(u(200, '每月回饋上限 200 元街口幣；超過不回饋'), '元街口幣', '「元街口幣」不可以只讀成「元」');
+  assert.equal(u(1000, '每月上限1,000元'), '元', '數字和單位之間沒有空白也讀得到');
+  assert.equal(u(1000, '每月上限 1000 點'), '點', '沒有千分位的寫法也讀得到');
+  // 數字要完整比對：不可以把更長的數字的一部分當成那個數字
+  assert.equal(u(100, '每月上限 1,100 元，另有 100 點'), '點');
+  assert.equal(u(100, '上限 2100 元'), '');
+  assert.equal(u(100, '上限 100.5 元'), '');
+  assert.equal(u(100, '上限 100,000 元'), '');
+  // 後面接的不是認得的單位、說明裡沒有那個數字、資料不完整：都回空字串
+  assert.equal(u(100, '上限 100 次'), '');
+  assert.equal(u(800, '加碼 1.5% 每帳單週期上限 300 點＋新戶再加碼 6% 上限 500 點'), '');
+  for (const cap of [null, undefined, {}, { type: 'reward', amount: 100 }, { type: 'reward', amount: NaN, text: '上限 100 元' }, { type: 'reward', amount: 0, text: '上限 0 元' }, { type: 'reward', amount: '100', text: '上限 100 元' }]) assert.equal(capUnit(cap), '');
+});
+
+test('真實資料：每一筆回饋上限放進收合列的短句，都帶單位或寫明「單位見條件」，沒有光禿禿的數字', () => {
+  const docs = ['cards', 'payments', 'accounts'].flatMap((n) => JSON.parse(readFileSync(new URL(`../data/site/${n}.json`, import.meta.url), 'utf8')));
+  const caps = [];
+  const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { if (o.cap && o.cap.type === 'reward') caps.push(o.cap); Object.values(o).forEach(walk); } };
+  walk(docs);
+  assert.ok(caps.length >= 50, `回饋上限 ${caps.length} 筆`);
+  let withUnit = 0;
+  for (const cap of caps) {
+    const brief = capBrief(cap);
+    if (brief === cap.text) continue; // 說明夠短：照用原文
+    assert.match(brief, /回饋上限 [\d,]+(?: (?:元街口幣|元街口券|P 幣|mo 幣|N 點|全點|元|點)|（單位見條件）)$/, brief);
+    if (!brief.endsWith('（單位見條件）')) withUnit++;
+  }
+  // 讀不出單位的只能是少數（目前 1 筆：說明裡沒有寫出合計的數字）
+  assert.ok(withUnit >= caps.filter((c) => capBrief(c) !== c.text).length - 3, `讀得出單位的 ${withUnit} 筆`);
 });
 
 test('placeSummary：兩列時比對層級跟著各自那一列；每一列都只命中一般消費才加 only-general；長的上限說明不帶進摘要', () => {
@@ -328,7 +370,7 @@ test('placeSummary：兩列時比對層級跟著各自那一列；每一列都�
   // 一、不需條件的那一列指名此通路，達成條件後的那一列是一般消費回饋（好市多聯名卡對上高回饋的一般消費卡就是這種）
   const mixed = placeSummary(rank([card('x', [R({ channels: ['momo'], rate: 2 })]), condGeneral('y')], target, opts), ctx);
   assert.equal(mixed, '<p class="n-sum"><span class="answer-row"><span class="answer-k">不需資格或登錄，估算最高</span><strong>測試銀行 x 卡</strong> 2% <span class="n-level">指名此通路</span></span>'
-    + '<span class="answer-row"><span class="answer-k alt">達成條件後最高</span><strong>測試銀行 y 卡</strong> 5%，每期帳單加碼回饋上限 1,000 <span class="chip">需達成條件</span> <span class="n-level">一般消費回饋</span></span></p>');
+    + '<span class="answer-row"><span class="answer-k alt">達成條件後最高</span><strong>測試銀行 y 卡</strong> 5%，每期帳單加碼回饋上限 1,000 元 <span class="chip">需達成條件</span> <span class="n-level">一般消費回饋</span></span></p>');
   assert.ok(!mixed.includes('only-general'), '第一列是指名此通路的回饋，整段不可以標成只有一般消費');
   assert.equal(count(mixed, /class="n-level"/g), 2, '兩列各有自己的層級標籤');
   // 二、反過來：不需條件的是一般消費，達成條件後的是指名此通路
@@ -345,7 +387,7 @@ test('placeSummary：兩列時比對層級跟著各自那一列；每一列都�
   assert.ok(!alt.includes('only-general'));
   // 五、只有一列、而且有門檻（沒有不需條件的回饋）：標籤寫明門檻，層級照舊接在後面
   const only = placeSummary(rank([condGeneral('y')], target, opts), ctx);
-  assert.equal(only, '<p class="n-sum only-general"><span class="answer-k alt">估算最高（需達成條件）</span><strong>測試銀行 y 卡</strong> 5%，每期帳單加碼回饋上限 1,000 <span class="n-level">一般消費回饋</span></p>');
+  assert.equal(only, '<p class="n-sum only-general"><span class="answer-k alt">估算最高（需達成條件）</span><strong>測試銀行 y 卡</strong> 5%，每期帳單加碼回饋上限 1,000 元 <span class="n-level">一般消費回饋</span></p>');
   // 長的上限說明不會整段帶進摘要；摘要仍然不含金額估算
   for (const out of [mixed, flipped, both, alt, only]) {
     assert.ok(!out.includes('國內外合併') && !out.includes('三類共用'), out);

@@ -1408,6 +1408,166 @@ if (hasGeo) {
   });
 }
 
+// =====================================================================================================
+// 第二輪查核後補的情境：手機看得到等級與任務進度、羅盤圖（J-5）；平板寬度的頁首不折行（RP-1）；橫放手機的詢問（J-10）
+// =====================================================================================================
+const headerState = (page) => page.evaluate(() => {
+  const head = document.querySelector('.site-header');
+  const chip = document.querySelector('#me-chip');
+  const cr = chip && chip.getClientRects().length ? chip.getBoundingClientRect() : null;
+  const tg = document.querySelector('.site-header .nav-toggle');
+  const tr = tg && tg.getClientRects().length ? tg.getBoundingClientRect() : null;
+  const links = [...document.querySelectorAll('.site-header nav a')].filter((a) => a.getClientRects().length).map((a) => Math.round(a.getBoundingClientRect().top));
+  return {
+    h: Math.round(head.getBoundingClientRect().height), sw: document.documentElement.scrollWidth, iw: innerWidth,
+    chip: !!chip, chipShown: !!cr, chipBox: cr ? [Math.round(cr.width), Math.round(cr.height)] : null, chipText: chip ? chip.textContent : '', chipLabel: chip ? chip.getAttribute('aria-label') : '', chipHref: chip ? chip.getAttribute('href') : '',
+    chipBeforeToggle: !!cr && !!tr && cr.right <= tr.left + 1 && Math.abs((cr.top + cr.bottom) / 2 - (tr.top + tr.bottom) / 2) <= 3,
+    dots: chip ? chip.querySelectorAll('.g-dot').length : 0, done: chip ? chip.querySelectorAll('.g-dot.is-done').length : 0, dotsHidden: chip?.querySelector('.g-dots')?.getAttribute('aria-hidden') || '',
+    lv: document.querySelector('#me-lv') && document.querySelector('#me-lv').getClientRects().length ? document.querySelector('#me-lv').textContent : '',
+    navRows: new Set(links).size, navShown: links.length,
+  };
+});
+const blankState = () => consentedState({ xp: 0, day: { d: today, n: { query: 0, cond: 0, compare: 0 }, seen: [] }, stats: { q: 0, days: 0, cond: 0, cmp: 0 }, rose: { N: 0, NE: 0, E: 0, SE: 0, S: 0, SW: 0, W: 0, NW: 0, C: 0 }, badges: {}, quests: {} });
+
+await scenario('手機頁首的等級與任務進度（J-5）', async () => {
+  // 沒有同意過、拒絕過：頁首沒有這個標記
+  for (const [who, value] of [['沒有回答過', null], ['選了不記錄', OPT_OUT]]) {
+    const { ctx, page } = await fresh({ viewport: MOBILE });
+    if (value) await seed(page, { 'luopan.game': value });
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.waitForTimeout(300);
+    const s = await headerState(page);
+    ok(`手機 ${who}：頁首沒有等級標記，頁首一列高`, !s.chip && s.h <= 60 && s.sw <= s.iw, s);
+    await ctx.close();
+  }
+  {
+    const { ctx, page, errs } = await fresh({ viewport: MOBILE });
+    await seed(page, { 'luopan.game': consentedState() });
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('#me-chip');
+    const s = await headerState(page);
+    console.log(`INFO 手機頁首：等級標記 ${s.chipBox?.join('×')}px「${s.chipLabel}」，頁首高 ${s.h}px`);
+    ok('手機 記錄中：不必打開選單，頁首就看得到等級（Lv N）與新手任務的進度點', s.chipShown && /^Lv \d+$/.test(s.chipText) && s.dots === 5 && s.done === 2 && s.dotsHidden === 'true', s);
+    ok('手機 等級標記的名稱寫出同樣的資訊（等級、任務做了幾個），連到「我的羅盤」', /^我的羅盤 Lv \d+，新手任務 2／5$/.test(s.chipLabel) && s.chipLabel.includes(s.chipText) && /me\/?(index\.html)?$/.test(s.chipHref), `${s.chipLabel}｜${s.chipHref}`);
+    ok('手機 等級標記至少 44×44px、在選單鈕左邊同一列，頁首仍然一列高、沒有橫向捲動', s.chipBox[0] >= 44 && s.chipBox[1] >= 44 && s.chipBeforeToggle && s.h <= 60 && s.sw <= s.iw, s);
+    const strip = await page.evaluate(() => { const d = document.querySelector('#g-strip-dots'); return d ? { n: d.children.length, done: d.querySelectorAll('.is-done').length, hidden: d.getAttribute('aria-hidden'), shown: d.getClientRects().length > 0 } : null; });
+    ok('手機 首頁的任務條也有同一排進度點（5 個裡 2 個完成），文字照樣寫出進度', !!strip && strip.n === 5 && strip.done === 2 && strip.hidden === 'true' && strip.shown && /2\s*[／/]\s*5/.test((await stripState(page)).text), strip);
+    const cz = await contrasts(page, '#me-chip .me-chip-lv');
+    ok('手機 等級標記的文字對比至少 4.5', cz.length === 1 && cz[0].c >= 4.5, cz);
+    await snap(page, 'chip-mobile');
+    await page.click('#me-chip');
+    await page.waitForSelector('#me-compass');
+    ok('手機 點等級標記到「我的羅盤」', /\/me\/?$/.test(new URL(page.url()).pathname) && (await headerState(page)).chipShown);
+    ok('手機 等級標記的流程沒有錯誤（含內容安全政策）', errs.length === 0, errs.join('｜'));
+    await ctx.close();
+  }
+  {
+    // 進度會跟著動：從 0 個任務開始，查一個通路之後變成 1 個
+    const { ctx, page } = await fresh({ viewport: MOBILE });
+    await seed(page, { 'luopan.game': blankState() });
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('#me-chip');
+    const a = await headerState(page);
+    await query(page, '全聯');
+    await page.waitForFunction(() => document.querySelectorAll('#me-chip .g-dot.is-done').length === 1, null, { timeout: 8000 }).catch(() => {});
+    const b = await headerState(page);
+    ok('手機 查了一個通路：頁首的進度點從 0 變 1，名稱跟著改', a.done === 0 && a.chipLabel.endsWith('新手任務 0／5') && b.done === 1 && b.chipLabel.endsWith('新手任務 1／5'), `${a.chipLabel} → ${b.chipLabel}`);
+    await ctx.close();
+  }
+  {
+    // 新手任務做完（或收起）之後只剩等級
+    const { ctx, page } = await fresh({ viewport: MOBILE });
+    await seed(page, { 'luopan.game': consentedState({ onboard: 'done', quests: { q1: today, q2: today, q3: today, q4: today, q5: today } }) });
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('#me-chip');
+    const s = await headerState(page);
+    ok('手機 新手任務結束之後：標記只留等級，名稱不再提任務', s.chipShown && s.dots === 0 && /^我的羅盤 Lv \d+$/.test(s.chipLabel), s.chipLabel);
+    await ctx.close();
+  }
+  for (const [name, size, want] of [['1280px', DESKTOP, false], ['340px（很窄）', { width: 340, height: 700 }, false], ['360px', { width: 360, height: 740 }, true]]) {
+    const { ctx, page } = await fresh({ viewport: size });
+    await seed(page, { 'luopan.game': consentedState() });
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('#me-chip', { state: 'attached' });
+    const s = await headerState(page);
+    if (size.width >= 768) ok(`${name}：主選單已經有等級，頁首不重複顯示標記`, !s.chipShown && /Lv\s*\d+/.test(s.lv) && s.h <= 60, s);
+    else ok(`${name}：${want ? '放得下，顯示標記' : '放不下就不顯示'}，頁首一列高、沒有橫向捲動`, s.chipShown === want && s.h <= 60 && s.sw <= s.iw, s);
+    await ctx.close();
+  }
+});
+
+for (const scheme of ['light', 'dark']) {
+  await scenario(`羅盤圖（J-5） ${scheme}`, async () => {
+    for (const vp of [{ name: 'desktop', size: DESKTOP }, { name: 'mobile', size: MOBILE }, { name: '320', size: { width: 320, height: 568 } }]) {
+      const { ctx, page, errs } = await fresh({ viewport: vp.size, colorScheme: scheme });
+      await seed(page, { 'luopan.game': consentedState({ rose: { N: 1, NE: 3, E: 0, SE: 0, S: 0, SW: 0, W: 0, NW: 0, C: 2 } }) });
+      await page.goto(base + '/me/', { waitUntil: 'networkidle' });
+      await page.waitForSelector('#me-compass');
+      const v = await page.evaluate(() => {
+        const svg = document.querySelector('#me-compass');
+        const segs = [...svg.querySelectorAll('.g-cmp-seg')];
+        const fill = (el) => getComputedStyle(el).fill;
+        const r = svg.getBoundingClientRect();
+        const list = document.querySelector('#me-rose .g-rose');
+        return {
+          role: svg.getAttribute('role'), label: svg.getAttribute('aria-label'), n: segs.length, zones: new Set(segs.map((s) => s.dataset.zone)).size,
+          on: segs.filter((s) => s.classList.contains('is-on')).map((s) => `${s.dataset.zone}/${s.dataset.tier}`).sort().join(','),
+          fills: [...new Set(segs.filter((s) => s.classList.contains('is-on')).map(fill))], offFills: [...new Set(segs.filter((s) => !s.classList.contains('is-on')).map(fill))],
+          w: Math.round(r.width), h: Math.round(r.height), inPage: r.left >= 0 && r.right <= innerWidth + 1, before: !!(svg.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING),
+          items: list.children.length, states: [...list.querySelectorAll('.g-state')].map((s) => s.textContent), dirs: svg.querySelectorAll('.g-cmp-dir').length, key: document.querySelector('.g-cmp-key').textContent,
+          styleAttrs: document.querySelectorAll('#me-rose [style]').length, sw: document.documentElement.scrollWidth, iw: innerWidth,
+        };
+      });
+      ok(`${vp.name} ${scheme} 羅盤圖：9 區各有「查過」「看過條件」兩片（共 18 片），亮起來的和紀錄一致`, v.n === 18 && v.zones === 9 && v.on === 'C/cond,N/looked,NE/cond,NE/looked', v.on);
+      ok(`${vp.name} ${scheme} 羅盤圖有文字名稱（幾區查過、幾區看過條件），下面的文字清單照樣完整（狀態不只靠顏色）`, v.role === 'img' && v.label === '羅盤圖：9 區裡查過 2 區、看過條件 2 區。各區的狀態在下面的清單。' && v.before && v.items === 9 && v.states.filter((t) => t !== '還沒查過').length === 3 && v.key.includes('內圈：查過') && v.key.includes('外圈：看過條件'), `${v.label}｜${v.states.join('、')}`);
+      ok(`${vp.name} ${scheme} 羅盤圖：亮的與沒亮的顏色不同，圖在頁面裡、沒有橫向捲動，不用 style 屬性`, v.fills.length >= 1 && v.offFills.every((f) => !v.fills.includes(f)) && v.w >= 180 && v.w === v.h && v.inPage && v.sw <= v.iw && v.styleAttrs === 0 && v.dirs === 8, JSON.stringify({ fills: v.fills, off: v.offFills, w: v.w, h: v.h }));
+      ok(`${vp.name} ${scheme} 羅盤圖沒有錯誤（含內容安全政策）`, errs.length === 0, errs.join('｜'));
+      await snap(page, `compass-${scheme}-${vp.size.width}`);
+      await ctx.close();
+    }
+  });
+}
+
+await scenario('平板寬度的頁首不折成兩列（RP-1）', async () => {
+  const rows = [];
+  for (const who of ['沒有記錄', '記錄中']) {
+    const { ctx, page } = await fresh({ viewport: { width: 768, height: 900 } });
+    if (who === '記錄中') await seed(page, { 'luopan.game': consentedState({ xp: 99999 }) });
+    for (const w of [600, 767, 768, 800, 834, 860, 900, 920, 960, 991, 992, 1024, 1280]) {
+      await page.setViewportSize({ width: w, height: 900 });
+      await page.goto(base + '/', { waitUntil: 'networkidle' });
+      await page.waitForTimeout(150);
+      const s = await headerState(page);
+      rows.push(`${who} ${w}px：${s.h}px`);
+      ok(`${who} ${w}px 寬：頁首一列高（${s.h}px）、主選單的連結在同一列、沒有橫向捲動`, s.h <= 60 && s.navRows <= 1 && s.sw <= s.iw && (w < 768 || s.navShown >= 5), s);
+    }
+    await ctx.close();
+  }
+  console.log(`INFO 頁首高度：${rows.join('、')}`);
+});
+
+await scenario('橫放的手機（844×390）：第一次詢問不佔掉大半個畫面（J-10）', async () => {
+  const { ctx, page, errs } = await fresh({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  await page.goto(base + '/channels/pxmart/', { waitUntil: 'networkidle' });
+  await page.evaluate(() => { const el = document.querySelectorAll('#r-card-list .result details.cond > summary')[0]; el.id = 't-sum'; el.scrollIntoView({ block: 'center', behavior: 'instant' }); });
+  await settle(page);
+  await page.click('#t-sum');
+  await waitAsk(page);
+  await page.waitForTimeout(500);
+  await settle(page);
+  const c = await coverOf(page, '#t-sum');
+  const pair = await samePair(page, '#g-ask-yes', '#g-ask-no');
+  const box = await page.evaluate(() => { const t = document.querySelector('#g-toast').getBoundingClientRect(); const b = document.querySelector('#g-ask-yes').getBoundingClientRect(); return { h: Math.round(t.height), w: Math.round(t.width), btnH: Math.round(b.height), sw: document.documentElement.scrollWidth, iw: innerWidth, text: document.querySelector('#g-toast').innerText }; });
+  console.log(`INFO 橫放 844×390：第一次詢問高 ${box.h}px（佔畫面高 ${c ? c.pct : '?'}%）、寬 ${box.w}px`);
+  // 查核時量到 152px（畫面的 39%）：矮而寬的畫面改成文字在左、按鈕在右的一列
+  ok('橫放：第一次詢問的高度不超過畫面的三成，沒有橫向捲動', c && c.pct <= 30 && box.sw <= box.iw, { ...box, text: undefined, pct: c?.pct });
+  ok('橫放：詢問不蓋住剛點的地方', c && !c.covered && c.inView, c);
+  ok('橫放：兩顆回應按鈕同樣式、同寬、至少 44px 高，說明文字完整', pair.same && pair.cls && box.btnH >= 44 && box.text.includes('不用') && box.text.length > 20, pair);
+  ok('橫放：回答之前 luopan.game 不存在，沒有錯誤', (await rawGame(page)) === null && errs.length === 0, errs.join('｜'));
+  await snap(page, 'ask-landscape');
+  await ctx.close();
+});
+
 await browser.close();
 for (const fn of cleanup) await fn().catch(() => {});
 for (const d of made) rmSync(d, { recursive: true, force: true });

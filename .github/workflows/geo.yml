@@ -52,7 +52,7 @@ jobs:
           GEO_ACCEPT_DROP: ${{ inputs.accept_drop }}
           GEO_ACCEPT_NEW: ${{ inputs.accept_new }}
           # 以下都是選用的 repo 變數（Settings → Secrets and variables → Actions → Variables）：
-          # OVERPASS_CONTACT：接在 User-Agent 後面的聯絡方式（網址或電子郵件）；沒有設定就用 SITE_URL 加 about/，都沒有就不帶
+          # OVERPASS_CONTACT：接在 User-Agent 後面的聯絡方式（網址或電子郵件）；沒有設定就用 SITE_URL 加 about/，都沒有就用預設正式網址的關於頁（報告會提醒）
           # OVERPASS_URLS：逗號分隔的 https 端點，依序嘗試；沒有設定就只用主要端點
           # GEO_NO_AREAS：設成 1 就不查地名批、不產生 areas.json（地名批一直失敗時用）
           OVERPASS_CONTACT: ${{ vars.OVERPASS_CONTACT }}

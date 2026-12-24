@@ -107,7 +107,7 @@ node scripts/fetch-places.mjs --from-dir=<解開的 geo-raw 資料夾> --out=/tm
 管線對 Overpass 的公用服務很客氣：六批循序查、兩批之間等 15 秒、每批最多試 3 次、送出前先查 `/api/status` 有沒有名額、被限流就照伺服器說的時間等。即使如此，公用服務沒有保證，GitHub Actions 的出口位址也可能被擋。
 
 - **加備援端點**：在 repo 的 Settings → Secrets and variables → Actions → Variables 新增 `OVERPASS_URLS`，填逗號分隔的 https 網址（第一個是主要端點）。備援端點的資料時間比現在舊 3 天以上時，管線會當成鏡像落後、改問下一個。
-- **留聯絡方式**：`OVERPASS_CONTACT`（網址或電子郵件）會接在 User-Agent 後面，讓 Overpass 的管理者找得到人；沒有設定時用 `SITE_URL` 加 `about/`。
+- **留聯絡方式**：`OVERPASS_CONTACT`（網址或電子郵件）會接在 User-Agent 後面，讓 Overpass 的管理者找得到人；沒有設定時用 `SITE_URL` 加 `about/`；兩個都沒有設定時退回建置用的預設正式網址（`scripts/site-url.mjs` 的 `DEFAULT_SITE_URL`）加 `about/`，並在報告開頭提醒你設定。正式站不在預設網址上時，請至少設定其中一個。
 - **換一台機器跑**：在連得到 Overpass 的電腦上執行 `npm run geo`（等於 `node scripts/fetch-places.mjs`，直接寫 `data/geo/`），看過報告後自己提交。
 - **完全不經過這支腳本取得資料**：用瀏覽器開 overpass-turbo，把六批查詢各跑一次、匯出原始資料（JSON），存成 `A.json` 到 `F.json` 放在同一個資料夾，再用 `--from-dir=<資料夾>` 產生快照。六批的查詢文字這樣取得：`node -e "import('./scripts/fetch-places.mjs').then(async (m) => { const b = JSON.parse(require('fs').readFileSync('data/geo/brands.json', 'utf8')).brands; for (const x of m.BATCHES) console.log('// ' + x.id + '\n' + m.buildQuery(x, b) + '\n'); })"`。
 

@@ -5,6 +5,7 @@
 // 「我的羅盤」的文案不含催促字眼。
 // 用法：node scripts/check-dist.mjs [dist]
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveSiteUrl } from './site-url.mjs';
@@ -12,6 +13,21 @@ import { loadSiteConfig, URGENCY_WORDS } from './site-config.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = resolve(root, process.argv[2] || 'dist');
+/**
+ * Leaflet 1.9.4 官方發行檔的 SHA-256（和 tests/build-geo.test.mjs 釘的是同一組）。寫死在這裡，不從 src/vendor/leaflet/VERSION.json 讀：
+ * 建置時的檢查比對的是 repo 裡那一份 VERSION.json，一個同時改掉程式與雜湊檔的提交過得了建置；這裡是部署前最後一關，
+ * 對「產出資料夾裡實際要上線的檔案」重算一次。升級 Leaflet 時這裡、VERSION.json 與測試要一起改。
+ */
+const LEAFLET_SHA256 = {
+  'leaflet.js': 'db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a',
+  'leaflet.css': 'a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6',
+  LICENSE: '53e8dc25862014e4324741ca18fbe3611e11d42ef69f59f86ea8c5389647d4cb',
+  'images/layers.png': '1dbbe9d028e292f36fcba8f8b3a28d5e8932754fc2215b9ac69e4cdecf5107c6',
+  'images/layers-2x.png': '066daca850d8ffbef007af00b06eac0015728dee279c51f3cb6c716df7c42edf',
+  'images/marker-icon.png': '574c3a5cca85f4114085b6841596d62f00d7c892c7b03f28cbfa301deb1dc437',
+  'images/marker-icon-2x.png': '00179c4c1ee830d3a108412ae0d294f55776cfeb085c60129a39aa6fc4ae2528',
+  'images/marker-shadow.png': '264f5c640339f042dd729062cfc04c17f8ea0f29882b538e3848ed8f10edb4da',
+};
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
 const files = walk(dist).filter((f) => f.endsWith('.html'));
 const errors = [];
@@ -130,7 +146,14 @@ if (metaCsp) {
 if (hasGeo) {
   let idx = null;
   try { idx = JSON.parse(readFileSync(join(dist, 'data/geo/index.json'), 'utf8')); } catch { errors.push('data/geo/index.json 不是合法的 JSON'); }
-  for (const f of ['leaflet.js', 'leaflet.css', 'LICENSE']) if (!existsSync(join(dist, 'assets/vendor/leaflet', f))) errors.push(`缺少 assets/vendor/leaflet/${f}`);
+  // 地圖程式：每個檔都要在，而且內容和官方發行檔一模一樣（重算雜湊）；資料夾裡也不可以多出清單以外的檔案
+  const leafletDir = join(dist, 'assets/vendor/leaflet');
+  for (const [f, want] of Object.entries(LEAFLET_SHA256)) {
+    if (!existsSync(join(leafletDir, f))) { errors.push(`缺少 assets/vendor/leaflet/${f}`); continue; }
+    const got = createHash('sha256').update(readFileSync(join(leafletDir, f))).digest('hex');
+    if (got !== want) errors.push(`assets/vendor/leaflet/${f} 的內容和 Leaflet 1.9.4 官方發行檔不符（sha256 ${got.slice(0, 12)}…，應為 ${want.slice(0, 12)}…）`);
+  }
+  if (existsSync(leafletDir)) for (const f of walk(leafletDir)) { const rel = f.slice(leafletDir.length + 1).split('\\').join('/'); if (!(rel in LEAFLET_SHA256)) errors.push(`assets/vendor/leaflet/ 多了清單以外的檔案：${rel}`); }
   if (idx) {
     const keys = Object.keys(idx.cells || {});
     const cellFiles = existsSync(join(dist, 'data/geo/c')) ? readdirSync(join(dist, 'data/geo/c')) : [];
@@ -143,6 +166,8 @@ if (hasGeo) {
     const home = pageHtml('');
     const nearby = sectionOf(home, 'nearby', /<\/section>/);
     if (!nearby) errors.push('有店點資料，但首頁沒有 #nearby');
+    // 在代管平台上建置（要上線的）而首頁有定位功能，就要有聯絡管道；示範資料另有規則擋
+    if (nearby && idx.fixture !== true && (process.env.VERCEL || process.env.CF_PAGES) && /\bdata-contact=""/.test((home.match(/<section[^>]*\bid="nearby"[^>]*>/) || [''])[0])) errors.push('首頁有「附近的實體通路」但沒有聯絡管道（data-contact 是空的）：請設定 CONTACT_URL 或 REPO_URL');
     if (typeof idx.license !== 'string') errors.push('data/geo/index.json 缺少 license 欄位');
     if (idx.fixture === true) {
       if (!textOf(nearby).includes('示範用的虛構店點')) errors.push('示範資料的首頁 #nearby 必須標示「示範用的虛構店點」');

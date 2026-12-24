@@ -14,9 +14,10 @@ import {
   validAreaName, validOsmBase, validateAreas, validateBrands, validateMeta, validateOverrides, validatePlaces, validatePlacesDoc,
 } from '../scripts/geo-match.mjs';
 import {
-  AREA, AREA_BATCH, BATCHES, QUERY_LEVELS, batchSelects, batchStatements, buildAreaQuery, buildQuery, checkStatus, contactOf, fetchAll, fetchBatch, main, parseStatus, parseUrls,
+  AREA, AREA_BATCH, BATCHES, QUERY_LEVELS, batchSelects, batchStatements, buildAreaQuery, buildQuery, checkStatus, contactIsDefault, contactOf, fetchAll, fetchBatch, main, parseStatus, parseUrls,
   readBatchesFromDir, requestOverpass, statusUrl, userAgent,
 } from '../scripts/fetch-places.mjs';
+import { DEFAULT_SITE_URL } from '../scripts/site-url.mjs';
 import { BRANCH_ENDS, inTaiwan, norm as geoNorm, validBranch } from '../src/assets/geo.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -1289,9 +1290,14 @@ test('userAgent 與 parseUrls：只接受安全的值', () => {
   assert.equal(contactOf({ OVERPASS_CONTACT: ' ops@example.com ', SITE_URL: 'https://example.com/' }), 'ops@example.com');
   assert.equal(contactOf({ SITE_URL: 'https://example.com/luopan/' }), 'https://example.com/luopan/about/');
   assert.equal(contactOf({ SITE_URL: 'https://example.com' }), 'https://example.com/about/');
-  assert.equal(contactOf({ SITE_URL: 'http://example.com/' }), '');
-  assert.equal(contactOf({ GITHUB_REPOSITORY: 'someone/private-repo' }), '');
-  assert.equal(userAgent(contactOf({})), 'shengqian-luopan-geo/1.0');
+  // 查核發現（PH-3）：兩個變數都沒有（或 SITE_URL 不是 https）時，原本 User-Agent 不帶任何聯絡資訊就送出去。
+  // 改成退回建置用的同一個預設正式網址的關於頁；repo 網址仍然不帶
+  assert.equal(contactOf({ SITE_URL: 'http://example.com/' }), `${DEFAULT_SITE_URL}/about/`);
+  assert.equal(contactOf({ GITHUB_REPOSITORY: 'someone/private-repo' }), `${DEFAULT_SITE_URL}/about/`);
+  assert.equal(contactOf({ OVERPASS_CONTACT: '', SITE_URL: '' }), `${DEFAULT_SITE_URL}/about/`, 'GitHub Actions 的 vars 沒設時是空字串');
+  assert.equal(userAgent(contactOf({})), `shengqian-luopan-geo/1.0 (+${DEFAULT_SITE_URL}/about/)`);
+  assert.match(DEFAULT_SITE_URL, /^https:\/\/[a-z0-9.-]+$/);
+  assert.deepEqual([{}, { SITE_URL: '' }, { SITE_URL: 'http://example.com' }, { SITE_URL: 'https://example.com' }, { OVERPASS_CONTACT: 'ops@example.com' }, { OVERPASS_CONTACT: ' ' }].map((e) => contactIsDefault(e)), [true, true, true, false, false, true]);
   // 名額查詢
   assert.equal(statusUrl('https://overpass-api.de/api/interpreter'), 'https://overpass-api.de/api/status');
   assert.equal(statusUrl('http://127.0.0.1:4301/api/interpreter?x=1'), 'http://127.0.0.1:4301/api/status');
@@ -2502,7 +2508,16 @@ test('連線整輪（main）：有種子地名表時多跑地名批（G）；G �
     const r = await main([`--out=${out}`, `--config-dir=${cfg}`], { OVERPASS_URLS: s.url, BUILD_DATE: '2026-12-17' }, hooks);
     assert.equal(r.code, 0);
     assert.equal(s.hits.length, 7);
-    assert.ok(s.hits.every((h) => h.headers['user-agent'] === 'shengqian-luopan-geo/1.0'), '沒有設定聯絡資訊時 User-Agent 不帶網址');
+    assert.ok(s.hits.every((h) => h.headers['user-agent'] === `shengqian-luopan-geo/1.0 (+${DEFAULT_SITE_URL}/about/)`), '沒有設定聯絡資訊時 User-Agent 帶預設正式網址的關於頁，不是空的');
+    assert.match(r.report, /- 提醒：這次請求的 User-Agent 帶的是預設正式網址的關於頁，不是你設定的聯絡方式。請在 repo 變數設定 OVERPASS_CONTACT（網址或電子郵件）或 SITE_URL/);
+    // 有設定就照設定的帶，報告不提醒
+    const out2 = tmp();
+    const n0 = s.hits.length;
+    const rSet = await main([`--out=${out2}`, `--config-dir=${cfg}`], { OVERPASS_URLS: s.url, BUILD_DATE: '2026-12-17', OVERPASS_CONTACT: 'ops@example.com' }, hooks);
+    assert.equal(rSet.code, 0);
+    assert.ok(s.hits.slice(n0).length > 0 && s.hits.slice(n0).every((h) => h.headers['user-agent'] === 'shengqian-luopan-geo/1.0 (+ops@example.com)'));
+    assert.ok(!rSet.report.includes('User-Agent'));
+    s.hits.length = n0;
     const areas = readJson(join(out, 'areas.json'));
     assert.deepEqual(validateAreas(areas), []);
     assert.equal(areas.src, 'osm');

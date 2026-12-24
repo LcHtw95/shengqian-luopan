@@ -309,6 +309,7 @@
 - **種子**（`src` 是 `seed`）：各縣市的中心與主要車站。座標只寫到小數 2 位（約 1 公里），畫面用語是「{地名}一帶」。管線每次執行都檢核，結果寫在報告與 `meta.json` 的 `areasChecked`。
 - **管線產生的版本**（`src` 是 `osm`，ODbL）：鄉鎮市區的中心點（`kind` 是 `district`，`id` 是 `d-` 加 OpenStreetMap 節點編號，座標到小數 3 位，名稱要符合「一到五個漢字加區、鄉、鎮、市」），加上種子裡通過檢核的車站與縣市中心。合格的地名不在 150 到 500 筆之間、或查詢回應對不回 22 個縣市時不產生；新出現或改名的地名同樣先觀察一輪。
 - 兩個檔都必須有 `taipei-main-station`。建置時有 `areas.json` 就用它，沒有就用 `areas.seed.json`。
+- 建置輸出的 `dist/data/geo/areas.json`：來源是管線產生的版本（`src` 是 `osm`）而且不是示範資料時，檔頭多帶 `license`（`ODbL-1.0`）、`licenseUrl`、`attribution`、`source` 四個欄位（和同資料夾的 `index.json` 相同）；用種子（本站自編）或示範資料時不帶。
 
 ### `map.config.json` 與 `game.config.json`（repo 根目錄）
 

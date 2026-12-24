@@ -161,8 +161,20 @@ if (existsSync(join(geoDir, 'places.json'))) {
       places = v.places.filter((p) => listed.has(p[0]) || (gone.set(p[0], (gone.get(p[0]) || 0) + 1), false));
       for (const [id, n] of gone) console.warn(`店點資料：通路 ${id} 不在品牌對照表（brands.json）裡，略過它的 ${n} 筆店點`);
     }
+    // 部署用的建置：明確指定或從代管平台讀到正式網址，或正在 Vercel／Cloudflare Pages 上建置（讀不到正式網域時網址會退回預設值，但一樣是要上線的）。
+    // CI 不算：ci.yml 的建置沒有聯絡管道，仍要輸出地圖來測。
+    const deploying = siteUrl.from !== 'default' || !!process.env.VERCEL || !!process.env.CF_PAGES;
     if (!places.length) geoWhy = '快照裡沒有可用的店點';
-    else if (!fixture && siteUrl.from !== 'default' && !CONTACT) {
+    else if (fixture && siteUrl.from !== 'default') {
+      // 示範資料（fixture）不上正式站：當成沒有可用的快照，其餘頁面照常建置（壞掉的 data/geo 不可以讓正式站的建置失敗）。
+      // check-dist 另有一條「示範資料不能用正式網址上線」當最後防線。
+      if (GEO_STRICT) throw new Error('店點快照是示範用的虛構店點（fixture），不能用正式網址建置，已中止建置（GEO_STRICT=1）。');
+      console.warn(['', '==================== 店點資料警告 ====================',
+        '店點快照是示範用的虛構店點（fixture），示範資料不上正式站，沒有輸出地圖。其餘頁面照常建置。',
+        '請換回真實的店點快照（重新執行店點管線），或不要指定正式網址。要讓這種情況直接中止，設定 GEO_STRICT=1。',
+        '======================================================', ''].join('\n'));
+      geoWhy = '示範資料不上正式站';
+    } else if (!fixture && deploying && !CONTACT) {
       console.warn(['', '==================== 店點資料警告 ====================',
         '沒有設定聯絡管道，這次建置不輸出地圖。',
         '首頁的定位功能要有地方讓使用者聯絡站方：請設定 CONTACT_URL（https 網址或 mailto:），或設定 REPO_URL（用它的議題頁）。',
@@ -207,6 +219,7 @@ if (existsSync(join(geoDir, 'places.json'))) {
         console.warn(`店點資料：地名表 ${file} 不合格，略過（${errs.length} 個問題，例如：${errs[0]}）`);
       }
       const areas = (areasDoc ? areasDoc.areas : []).map((a) => ({ id: a.id, name: a.name, group: a.group, lat: a.lat, lng: a.lng, kind: a.kind }));
+      const areasOsm = !fixture && !!areasDoc && areasDoc.src === 'osm';
       const meta = readJsonIf(join(geoDir, 'meta.json'));
       // Leaflet 是原封不動放進 repo 的檔案：版本與雜湊記在 VERSION.json，對不上就不輸出
       const leaflet = JSON.parse(readFileSync(join(LEAFLET_DIR, 'VERSION.json'), 'utf8'));
@@ -215,7 +228,9 @@ if (existsSync(join(geoDir, 'places.json'))) {
       geo = {
         fixture, generatedAt: doc.generatedAt, cellE5, cellKm: Math.round(cellE5 / 1000), channels, total: sliced.total, cellCount: cells.size,
         indexText, cells, ver: h.digest('hex').slice(0, 10),
-        areasText: JSON.stringify({ v: 1, src: areasDoc ? areasDoc.src : 'none', areas }),
+        // 管線從 OpenStreetMap 產生的地名表是衍生資料：和索引檔一樣帶授權與出處；本站自編的種子與示範資料不掛
+        areasText: JSON.stringify({ v: 1, src: areasDoc ? areasDoc.src : 'none', ...(areasOsm ? { license: indexDoc.license, licenseUrl: indexDoc.licenseUrl, attribution: indexDoc.attribution, source: indexDoc.source } : {}), areas }),
+        areasOsm,
         hasDemo: areas.some((a) => a.id === 'taipei-main-station'),
         areasChecked: !!meta && meta.areasChecked === true,
         leafletVer: leaflet.version,
@@ -489,7 +504,7 @@ function nearbyBox() {
   const more = [
     '本站的程式不會把你的座標傳出去，也不會寫進瀏覽器的儲存空間；重新整理或關掉頁面就不再保留。瀏覽器或裝置本身的定位服務如何取得位置（例如是否連到作業系統或瀏覽器廠商的服務），依其廠商的說明，不是本站能控制的。',
     `你在這一區按下任何一個找附近的按鈕（定位、示範、上次選的地區）、選了地區、點了地圖上的數字，或按「搜尋這個區域」之後，瀏覽器會向本站主機下載那個位置所在方格與相鄰方格的店點檔（每格約 ${N} 公里見方）。本站的代管商因此可能從連線紀錄（IP 位址、時間、檔名）看出你查的是哪一個方格，但看不出你在方格裡的哪裡。換範圍不會再下載。`,
-    t ? `街道底圖由 ${esc(t.provider)} 提供。只有在上面那些動作之後才可能載入。這次瀏覽用過定位找附近的話，第一次會先問你，你按「載入底圖」才會連過去（選過之後照你的選擇，不再問）；沒用過定位時，選地區、示範、上次選的地區、點地圖上的數字或按「搜尋這個區域」會直接載入，這時地圖範圍和你的位置無關。載入時，對方的伺服器會收到你的 IP 位址、瀏覽器資訊、你是從本站連過去的，以及正在看的地圖範圍（定位時就是以你的位置為中心的範圍）。不想連到外部伺服器，取消勾選「載入街道底圖」就好，門市與回饋資訊照常顯示。${ext(t.privacyUrl, `${esc(t.provider)}的隱私政策 ↗`)}` : '',
+    t ? `街道底圖由 ${esc(t.provider)} 提供。只有在上面那些動作之後才可能載入。還沒選過要不要載入底圖時，這次瀏覽用過定位找附近的話會先問你，你按「載入底圖」才會連過去。選過之後照你的選擇，不再問：只要你勾選過「載入街道底圖」（不論當時有沒有用定位），之後用定位找附近也會直接載入，範圍以你的位置為中心。沒用過定位時，選地區、示範、上次選的地區、點地圖上的數字或按「搜尋這個區域」會直接載入，這時地圖範圍和你的位置無關。載入時，對方的伺服器會收到你的 IP 位址、瀏覽器資訊、你是從本站連過去的，以及正在看的地圖範圍（定位時就是以你的位置為中心的範圍）。不想連到外部伺服器，取消勾選「載入街道底圖」就好，門市與回饋資訊照常顯示。${ext(t.privacyUrl, `${esc(t.provider)}的隱私政策 ↗`)}` : '',
     '不提供位置也能用：選地區、點地圖上的數字、拖曳地圖後按「搜尋這個區域」，或直接用上面的查詢器。',
     SPA ? '這個預覽版放在第三方環境，可能沒有開放定位，也可能載不到街道底圖。這兩種情況都可以用「選地區」與簡圖操作。這個環境重新載入頁面時，會暫存你在欄位裡選的地區、範圍與勾選狀態以便還原。' : '',
   ].filter(Boolean).map((p) => `<p>${p}</p>`).join('');
@@ -502,7 +517,7 @@ function nearbyBox() {
     <button type="button" class="btn" id="n-locate" aria-describedby="n-privacy-loc">用我的位置找附近</button>
     ${geo.hasDemo ? `<button type="button" class="btn-ghost" id="n-demo"${t ? ' aria-describedby="n-privacy-tiles"' : ''}>先用台北車站示範</button>` : ''}
   </div>
-  <p class="muted small" id="n-privacy"><span id="n-privacy-loc">按下後瀏覽器會先問你要不要提供位置。本站的程式只在你的瀏覽器裡用座標算距離，不會把座標傳到任何伺服器；為了下載附近的店點檔，本站主機看得出你在哪一個約 ${N} 公里見方的方格。</span>${t ? `<span id="n-privacy-tiles">街道底圖來自 ${tn}：用定位找附近時，第一次載入前會先問你；選地區、示範或點地圖時會直接載入。不想連過去，先取消勾選「載入街道底圖」。</span>` : ''}<a href="#n-privacy-more">了解詳情</a></p>
+  <p class="muted small" id="n-privacy"><span id="n-privacy-loc">按下後瀏覽器會先問你要不要提供位置。本站的程式只在你的瀏覽器裡用座標算距離，不會把座標傳到任何伺服器；為了下載附近的店點檔，本站主機看得出你在哪一個約 ${N} 公里見方的方格。</span>${t ? `<span id="n-privacy-tiles">街道底圖來自 ${tn}：還沒選過時，定位後載入前會先問你；選地區、示範或點地圖時會直接載入。不想連過去，先取消勾選「載入街道底圖」。</span>` : ''}<a href="#n-privacy-more">了解詳情</a></p>
   <p id="n-status" class="sr" role="status"></p>
   <div id="n-msg" tabindex="-1" hidden></div>
   <div class="n-body">
@@ -526,7 +541,7 @@ function nearbyBox() {
         <div class="field narrow"><label for="n-radius">範圍</label><select id="n-radius"><option value="500">500 公尺</option><option value="1000" selected>1 公里</option><option value="2000">2 公里</option><option value="5000">5 公里</option></select></div>
         <button type="button" class="btn-ghost" id="n-last" hidden></button>
         ${t ? `<label class="n-tiles"><input type="checkbox" id="n-tiles" aria-describedby="n-tiles-note"> 載入街道底圖（${tn}）</label>
-        <p class="muted small" id="n-tiles-note">勾選時，${tn} 的伺服器會收到你的 IP 位址，以及你正在看的地圖範圍。</p>` : ''}
+        <p class="muted small" id="n-tiles-note">勾選時，${tn} 的伺服器會收到你的 IP 位址，以及你正在看的地圖範圍。勾選之後，用定位找附近也會直接載入，範圍以你的位置為中心。</p>` : ''}
       </div>
       <details class="more" id="n-privacy-more"><summary>位置與底圖的詳細說明</summary>${more}</details>
       <div class="n-listwrap">
@@ -905,7 +920,7 @@ ${reg.length ? `<ul class="deadline-list">${reg.map((i) => row(i, true)).join(''
   <li><strong>文字為自行改寫的摘要：</strong>不含全部條款，細節請點官方來源。</li>
   ${geo ? (geo.fixture
     ? '<li><strong>店點位置：</strong>這個版本用的是示範用的虛構店點，不是真實門市。地圖程式使用 Leaflet（BSD 二條款授權）。</li>'
-    : `<li><strong>店點位置：</strong>實體門市的位置來自 OpenStreetMap（© ${ext(OSM_COPYRIGHT, 'OpenStreetMap 貢獻者')}），依${ext(ODBL_URL, '開放資料庫授權（ODbL）')}提供。本站依品牌篩選後的店點資料同樣依 ODbL 提供，可以在 <a href="${esc(`${SITE_URL}/data/geo/index.json`)}">${esc(`${SITE_URL}/data/geo/index.json`)}</a> 與同資料夾 <code>c/</code> 底下的格子檔取得${REPO_URL ? `，原始快照在 ${ext(`${REPO_URL}/tree/HEAD/data/geo`, 'repo 的 data/geo/')}` : ''}。少數標示「本站人工標註」的點是站方自己加的，不是 OpenStreetMap 資料。店點資料設計為每週重新整理一次，這一版的資料時間是 ${esc(fmtDate(geo.generatedAt))}。它不是完整的門市清單，位置也可能有誤。地圖程式使用 Leaflet（BSD 二條款授權）。</li>`) : ''}
+    : `<li><strong>店點位置：</strong>實體門市的位置${geo.areasOsm ? '與「選地區」的鄉鎮市區地名' : ''}來自 OpenStreetMap（© ${ext(OSM_COPYRIGHT, 'OpenStreetMap 貢獻者')}），依${ext(ODBL_URL, '開放資料庫授權（ODbL）')}提供。本站依品牌篩選後的店點資料${geo.areasOsm ? '與地名表' : ''}同樣依 ODbL 提供，可以在 <a href="${esc(`${SITE_URL}/data/geo/index.json`)}">${esc(`${SITE_URL}/data/geo/index.json`)}</a>${geo.areasOsm ? '、同資料夾的 <code>areas.json</code>' : ''} 與同資料夾 <code>c/</code> 底下的格子檔取得${REPO_URL ? `，原始快照在 ${ext(`${REPO_URL}/tree/HEAD/data/geo`, 'repo 的 data/geo/')}` : ''}。少數標示「本站人工標註」的點是站方自己加的，不是 OpenStreetMap 資料。店點資料設計為每週重新整理一次，這一版的資料時間是 ${esc(fmtDate(geo.generatedAt))}。它不是完整的門市清單，位置也可能有誤。地圖程式使用 Leaflet（BSD 二條款授權）。</li>`) : ''}
 </ul>
 <p>目前收錄 ${stat.total} 筆資料，其中 ${stat.page} 筆為直接讀取官方頁面或文件、${stat.search} 筆為依搜尋摘要整理（沒有直接讀到官方頁面）、${stat.low} 筆標示為待確認。${DATA_DATE ? `各筆資料最近一次查核或整理的日期是 ${esc(fmtDate(DATA_DATE))}。` : ''}這一頁產生於 ${esc(fmtDate(TODAY))}。</p>
 <h2 id="update">資料怎麼保持最新</h2>
@@ -949,7 +964,7 @@ ${reg.length ? `<ul class="deadline-list">${reg.map((i) => row(i, true)).join(''
 <p><strong>代管商與連線紀錄</strong>：${HOSTING_NAME ? `本站由 ${esc(HOSTING_NAME)} 代管。` : '本站放在第三方的靜態網站代管服務上。'}你連到本站時，代管商會依其政策保存一般的連線紀錄（IP 位址、時間、請求的檔名）${geo ? '；使用附近店點功能時，檔名會包含你查的方格編號' : ''}。站方不會用這些紀錄分析個別使用者的位置，也沒有啟用代管商的流量分析功能或把紀錄轉送到別處。保存多久依代管商的政策，站方無法代為刪除。</p>
 ${geo ? `<p><strong>位置與地圖</strong>：首頁的「附近的實體通路」只有在你按下「用我的位置找附近」之後，才會向瀏覽器要求位置。本站的程式只在你的瀏覽器裡用座標計算距離與排序，不會把座標傳到任何伺服器，也不會寫進瀏覽器的儲存空間；重新整理或關掉頁面就不再保留。瀏覽器或裝置本身的定位服務如何運作，依其廠商的說明。你自己選的地區、範圍與要不要載入街道底圖，會記在瀏覽器裡方便下次帶入。</p>
 <p>你在附近區塊按下任何一個找附近的按鈕、選了地區、點了地圖上的數字或按「搜尋這個區域」之後，瀏覽器會向本站主機下載那個位置所在方格與相鄰方格的店點檔（每格約 ${geo.cellKm} 公里見方）。代管商因此可能從連線紀錄看出你查的是哪一個方格，但看不出你在方格裡的哪裡。</p>
-${TILES ? `<p>街道底圖（圖磚）由 ${esc(TILES.provider)} 提供，只有在上述動作之後才可能載入：這次瀏覽用過定位找附近的話，第一次會先問你；沒用過定位時（選地區、示範、點地圖上的數字或搜尋這個區域）會直接載入。載入時，對方會收到你的 IP 位址、瀏覽器資訊、你是從本站連過去的，以及你正在看的地圖範圍（定位時是以你的位置為中心的範圍，可以推知你大約在哪裡），並適用${ext(TILES.privacyUrl, '對方的隱私政策 ↗')}。不想連到外部伺服器，取消勾選「載入街道底圖」即可。每間門市旁的「在 OpenStreetMap 查看或回報」連結也會連到 OpenStreetMap 網站。</p>` : ''}` : ''}
+${TILES ? `<p>街道底圖（圖磚）由 ${esc(TILES.provider)} 提供，只有在上述動作之後才可能載入：還沒選過要不要載入底圖時，這次瀏覽用過定位找附近的話會先問你；你勾選過「載入街道底圖」之後（不論當時有沒有用定位），用定位找附近也會直接載入，範圍以你的位置為中心。沒用過定位時（選地區、示範、點地圖上的數字或搜尋這個區域）會直接載入。載入時，對方會收到你的 IP 位址、瀏覽器資訊、你是從本站連過去的，以及你正在看的地圖範圍（定位時是以你的位置為中心的範圍，可以推知你大約在哪裡），並適用${ext(TILES.privacyUrl, '對方的隱私政策 ↗')}。不想連到外部伺服器，取消勾選「載入街道底圖」即可。每間門市旁的「在 OpenStreetMap 查看或回報」連結也會連到 OpenStreetMap 網站。</p>` : ''}` : ''}
 <p><strong>進度與徽章</strong>：「我的羅盤」的等級、徽章與任務<strong>要你按「好，開始記錄」之後才會儲存</strong>，而且只存在你的瀏覽器裡，不會上傳。會記下次數與有查詢的天數、查過哪些通路類別、開始記錄與取得徽章、完成任務的日期、有沒有整理過自己的卡${geo ? '、看過有上限的條件、用過附近清單' : '與看過有上限的條件'}的註記，以及當天查過的通路、看過條件的卡與比較過的通路（只用來避免重複計算；隔天以後再開啟本站時才會清掉，在那之前會留在瀏覽器裡）；不記金額，也不記位置。可以在「我的羅盤」暫停、關閉並清除，或看到實際存了什麼。使用共用電腦時，建議用完後清除。</p>
 <p>另外有兩個只留在這個分頁、關掉分頁就消失的註記（sessionStorage），都不含查詢內容：通知區問過你要不要記錄、而你沒有回答時，記下「這個分頁問過了」，免得每換一頁就再問一次（這一個在你回答之前就會留下）；你按過「清除所有資料」之後，記下「這次瀏覽不記錄、不詢問」。兩者在「我的羅盤」的「看看存了什麼」都看得到。</p>
 ${REPO_URL ? `<h2 id="source">原始碼與資料</h2>
