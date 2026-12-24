@@ -7,7 +7,7 @@
    "verified": true,
    "polished": true,
    "status": "ok",
-   "kept": 18,
+   "kept": 19,
    "dropped": 0
   },
   {
@@ -16,13 +16,13 @@
    "verified": true,
    "polished": true,
    "status": "ok",
-   "kept": 26,
+   "kept": 31,
    "dropped": 0
   },
   {
    "key": "cards-cathay",
    "kind": "cards",
-   "verified": false,
+   "verified": true,
    "polished": false,
    "status": "ok",
    "kept": 21,
@@ -88,7 +88,7 @@
    "verified": true,
    "polished": true,
    "status": "ok",
-   "kept": 47,
+   "kept": 51,
    "dropped": 0
   },
   {
@@ -133,7 +133,7 @@
    "verified": true,
    "polished": true,
    "status": "ok",
-   "kept": 8,
+   "kept": 11,
    "dropped": 0
   }
  ],
@@ -148,6 +148,7 @@
   "card.hncb.com.tw",
   "card.rakuten.com.tw",
   "card.ubot.com.tw",
+  "ebank.firstbank.com.tw",
   "ecard.feib.com.tw",
   "event-web.line.me",
   "event.esunbank.com.tw",
@@ -173,12 +174,15 @@
   "mkpcard.taishinbank.com.tw",
   "mkt.ctbcbank.com",
   "mkt.jkopay.com",
+  "mma.sinopac.com",
   "newnewbank.com.tw",
   "ofw-api.nextbank.com.tw",
   "pages.tw.coupang.com",
   "paytax.nat.gov.tw",
   "points.line.me",
+  "prod-s3.pxpayplus.com",
   "service.ctbcbank.com",
+  "service.standardchartered.com.tw",
   "shopee.tw",
   "support.google.com",
   "support.shopback.com.tw",

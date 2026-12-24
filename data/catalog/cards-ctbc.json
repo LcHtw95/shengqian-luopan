@@ -29,10 +29,10 @@
      "rate": 1,
      "baseRate": 1,
      "cap": {
-      "type": "unknown",
+      "type": "none",
       "amount": null,
       "period": null,
-      "text": "官方頁未載明回饋上限"
+      "text": "官方常見問題載明國內一般消費回饋無上限"
      },
      "minSpend": null,
      "requirements": [
@@ -49,10 +49,10 @@
       "title": "中國信託LINE Pay卡：回饋計劃",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "high",
       "quote": "商店加碼之回饋率含原中國信託LINE Pay卡國內外一般消費1%回饋或國外實體商店消費最高2.8%",
-      "note": "同頁回饋率表格載明 LINE Pay信用卡國內外一般消費 1%，適用期間 2026/7/1~2026/12/31。"
+      "note": "同頁回饋率表格載明 LINE Pay信用卡國內外一般消費 1%，適用期間 2026/7/1~2026/12/31。無上限依同站常見問題頁（LINEPay/faq.html）Q3「主打國內一般、國外實體消費無上限」，2026-12-24 讀取；獨立查核另讀到同站攻略頁（LINEPay/share.html）「國內外一般消費皆享 1% LINE POINTS 回饋無上限」，兩頁說法一致，回饋計劃頁本身未列上限。"
      }
     },
     {
@@ -64,10 +64,10 @@
      "rate": 1,
      "baseRate": 1,
      "cap": {
-      "type": "unknown",
+      "type": "none",
       "amount": null,
       "period": null,
-      "text": "官方頁未載明回饋上限"
+      "text": "官方卡片攻略頁載明國內外一般消費 1% 回饋無上限"
      },
      "minSpend": null,
      "requirements": [
@@ -76,7 +76,7 @@
      ],
      "needRegistration": false,
      "paymentNote": null,
-     "exclusions": "不含中國信託公告的「不回饋交易項目」；分期交易不回饋。",
+     "exclusions": "不含中國信託公告的「不回饋交易項目」（官方活動頁註明其中包含部分歐洲地區國家）；分期交易不回饋。",
      "audience": "all",
      "validFrom": "2026-07-01",
      "validUntil": "2026-12-31",
@@ -85,9 +85,10 @@
       "title": "中國信託LINE Pay卡：回饋計劃",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "high",
-      "quote": "網路交易、除前述韓國指定商店外之條碼支付或第三方支付不列入消費計算。"
+      "quote": "網路交易、除前述韓國指定商店外之條碼支付或第三方支付不列入消費計算。",
+      "note": "無上限依同站攻略頁（LINEPay/share.html）「國內外一般消費皆享 1% LINE POINTS 回饋無上限」，2026-12-24 獨立查核時讀取；回饋計劃頁本身未列上限。不回饋項目含部分歐洲地區國家，見同站 LINEPay/page_travel.html「本活動排除不回饋項目(含部分歐洲地區國家)」；不回饋交易項目公告頁（/twrbo/…/cc_nofeedback.html）回 202 驗證頁，無法逐條核對國別。"
      }
     },
     {
@@ -101,10 +102,10 @@
      "rate": 2.8,
      "baseRate": 1,
      "cap": {
-      "type": "unknown",
+      "type": "none",
       "amount": null,
       "period": null,
-      "text": "官方頁未載明回饋上限"
+      "text": "官方常見問題載明國外實體商店 2.8% 回饋無上限"
      },
      "minSpend": null,
      "requirements": [
@@ -115,7 +116,7 @@
      ],
      "needRegistration": false,
      "paymentNote": "限實體卡或 Apple Pay／Google Pay／Samsung Pay 於國外實體店感應；海外網購與一般條碼支付不適用。",
-     "exclusions": "不含中國信託公告的「不回饋交易項目」；分期交易不回饋。",
+     "exclusions": "官方常見問題註明國外實體商店加碼不含歐盟地區；另不含中國信託公告的「不回饋交易項目」（官方活動頁註明其中包含部分歐洲地區國家）；分期交易不回饋。",
      "audience": "all",
      "validFrom": "2026-07-01",
      "validUntil": "2026-12-31",
@@ -124,9 +125,10 @@
       "title": "中國信託LINE Pay卡：回饋計劃",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "high",
-      "quote": "國外實體商店加碼最高2.8%回饋(含國內外一般消費1%+國外實體商店加碼1.8%)：本回饋限信用卡交易"
+      "quote": "國外實體商店加碼最高2.8%回饋(含國內外一般消費1%+國外實體商店加碼1.8%)：本回饋限信用卡交易",
+      "note": "無上限依同站常見問題頁（LINEPay/faq.html）Q4「國外實體商店消費最高可享 2.8% 回饋無上限」，首頁主視覺替代文字亦寫「海外2.8%無上限」，2026-12-24 讀取。獨立查核補上排除地區：同一則 Q4 附註「※國外實體商店加碼排除歐盟及本行不回饋項目」，同站 LINEPay/page_travel.html 另寫「本活動排除不回饋項目(含部分歐洲地區國家)」；通路表沒有歐洲專屬項目，「其他國家實體消費」仍掛載，排除條件寫在排除說明。"
      }
     },
     {
@@ -162,7 +164,7 @@
       "title": "中國信託銀行LINE Pay卡",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "high",
       "quote": "活動期間內如當月份累積消費每滿新臺幣100元，可獲得LINE POINT 1%回饋，回饋點數無上限。",
       "note": "引句取自首頁「一卡通1%回饋注意事項」，該處載明活動期間 2026/1/1～2026/12/31；首頁主視覺另標 2026/7/1~2026/12/31，到期日一致。"
@@ -216,7 +218,7 @@
       "title": "中國信託ALL ME卡",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "high",
       "quote": "國內外一般消費享1%點數回饋無上限，國外實體商店消費享最高2.2%點數回饋"
      }
@@ -250,7 +252,7 @@
       "title": "中國信託ALL ME卡",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "high",
       "quote": "網路交易、條碼支付或第三方支付恕不列入消費計算。"
      }
@@ -286,7 +288,7 @@
       "title": "中國信託ALL ME卡",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "high",
       "quote": "國外實體商店消費享最高2.2%點數回饋(含國內外一般消費1%+國外實體商店加碼1.2%)無上限"
      }
@@ -324,7 +326,7 @@
       "title": "中國信託ALL ME卡",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "high",
       "quote": "通路加碼1：限於列表合作指定商店並以 Pi 拍錢包或Hami Pay掃碼交易。四大超商為本行不回饋項目，點數回饋為加碼回饋3%。"
      }
@@ -369,7 +371,7 @@
       "title": "加碼回饋｜中國信託ALL ME卡",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "high",
       "quote": "＊3%點數回饋限於列表合作指定商店以 Pi 拍錢包或Hami Pay掃碼交易。",
       "note": "合作商店名單與「優惠期間：115/7/1～115/12/31」同頁載明；查核時逐一核對本筆掛載的通路均在名單內。"
@@ -406,7 +408,7 @@
       "title": "加碼回饋｜中國信託ALL ME卡",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "high",
       "quote": "＊3%點數回饋限以ALL ME卡刷卡或綁定至Hami Pay、 Pi 拍錢包、Apple Pay、Google Pay或Samsung Pay支付",
       "note": "指定通路名單取自同頁圖片的替代文字（PCHome 24h購物、露天市集、PChome旅遊；中華電信、神腦國際、Hami Video、KKBOX 等）。"
@@ -462,7 +464,7 @@
       "title": "uniopen聯名卡 - 中國信託",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "high",
       "quote": "國內一般消費 1%、國外一般消費 2%、國外實體商店消費 3% 及統一企業集團消費 3% 活動期間為2026/9/1~2026/12/31"
      }
@@ -497,7 +499,7 @@
       "title": "uniopen聯名卡 - 中國信託",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "high",
       "quote": "國外一般消費定義:國外一般刷卡交易(指交易幣別為外幣，或交易國別非臺灣之實體與線上交易)"
      }
@@ -534,7 +536,7 @@
       "title": "uniopen聯名卡 - 中國信託",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "high",
       "quote": "國內一般消費 1%、國外一般消費 2%、國外實體商店消費 3% 及統一企業集團消費 3% 活動期間為2026/9/1~2026/12/31"
      }
@@ -573,7 +575,7 @@
       "title": "uniopen聯名卡 - 中國信託",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "medium",
       "quote": "icash Pay 最高加碼 4%、統一企業集團踩點任務最高回饋 4% 及國外實體商店最高加碼 8% 活動期間為2026/9/1~2026/12/31",
       "note": "產品頁標示免領券且未列登錄條件；但完整活動辦法所在的 mkt.ctbcbank.com 被網路政策擋下，無法逐條核對，因此維持 medium。"
@@ -616,7 +618,7 @@
       "title": "uniopen聯名卡 - 中國信託",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "high",
       "quote": "統一企業集團品牌適用範圍：統一超商、康是美(含康是美網購eShop)、夢時代購物中心(含統一時代百貨高雄店)、統一時代百貨台北店",
       "note": "比率與上限見同頁卡片特色：「統一企業集團消費最高3%／統一企業集團加碼2%(每戶回饋上限500點/月)」。"
@@ -661,7 +663,7 @@
       "title": "uniopen聯名卡 - 中國信託",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "high",
       "quote": "每月於統一企業集團品牌單筆消費滿NT199元(需為不同品牌)",
       "note": "分級為同頁所列：消費2家加碼1%、3家加碼2%、4家加碼3%、5家以上加碼4%（每戶回饋上限500點/月）。 踩點任務加碼與集團加碼兩層各有每月 500 點上限，單一上限無法精確表示：scope 以 total 保守估算。"
@@ -718,7 +720,7 @@
       "title": "使用分享：中油加油優惠｜中國信託中油聯名卡",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "low",
       "quote": "刷卡即享中信紅利點數 3 倍（含原 1 倍，即每 NT$30 可累積 3 點）",
       "note": "官方只在複合店／洗車的 3 倍說明提到「原 1 倍」，沒有直接寫一般消費的累點比率；0.27% 是以 30 元 1 點、加油每 100 點折 8 元（見中油卡首頁注意事項）推估，換成其他兌換方式價值會不同。"
@@ -757,7 +759,7 @@
       "title": "優惠攻略｜中國信託中油聯名卡",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "medium",
       "quote": "綁好中國信託中油聯名卡，用中油Pay加油再享最高2.8%回饋",
       "note": "2.8% 是官方以點數價值換算的「約」數（VIP 點約 2%＋紅利約 0.8%）；VIP 點若折抵加油僅約 1%，白金卡紅利也較少，實得可能低於 2.8%，故為 medium。"
@@ -772,10 +774,11 @@
      "rate": 2,
      "baseRate": null,
      "cap": {
-      "type": "unknown",
-      "amount": null,
-      "period": null,
-      "text": "未載明每月上限；捷利卡餘額上限 1 萬元，儲滿 1 萬元可得 200 元紅利金"
+      "type": "reward",
+      "scope": "total",
+      "amount": 200,
+      "period": "month",
+      "text": "官方使用分享頁載明天天 2% 紅利金每月上限 200 元（約儲值 1 萬元）；捷利卡餘額上限 1 萬元"
      },
      "minSpend": 500,
      "requirements": [
@@ -794,10 +797,10 @@
       "title": "中國信託中油聯名卡",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
-      "confidence": "high",
+      "verifiedAt": "2026-12-24",
+      "confidence": "medium",
       "quote": "單筆儲值>=500元，最高儲值1萬，現賺200元紅利金",
-      "note": "官方另稱儲值也可累積紅利點數最高 3 倍（約 0.8%），本筆只計紅利金 2%。活動期間依同頁「儲值加油注意事項」為 2026/10/1-2026/12/31。"
+      "note": "官方另稱儲值也可累積紅利點數最高 3 倍（約 0.8%），本筆只計紅利金 2%。活動期間依同頁「儲值加油注意事項」為 2026/10/1-2026/12/31。每月上限 200 元依同站使用分享頁（CPC/share-article-01.html）「平日透過 APP 儲值即享 2% 紅利金（每月上限 200 元）」，與本頁「最高儲值1萬，現賺200元紅利金」相符；2026-12-24 補上。獨立查核：該句確實在使用分享頁，但本頁「儲值加油注意事項」的正式條文沒有寫每月上限，本頁的 200 元也可解讀為單次儲滿 1 萬元的回饋；上限採較保守的每月 200 元，因週期只有分享頁一處佐證，降為 medium。"
      }
     },
     {
@@ -812,7 +815,7 @@
       "type": "unknown",
       "amount": null,
       "period": null,
-      "text": "未載明每月上限；捷利卡餘額上限 1 萬元"
+      "text": "官方使用分享頁載明天天 2% 的部分每月上限 200 元；週一加碼 2% 官方未載明上限；捷利卡餘額上限 1 萬元"
      },
      "minSpend": 3000,
      "requirements": [
@@ -831,10 +834,10 @@
       "title": "中國信託中油聯名卡",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
-      "confidence": "high",
+      "verifiedAt": "2026-12-24",
+      "confidence": "medium",
       "quote": "單筆儲值>=3,000元，再加碼贈2%紅利金",
-      "note": "4% 為天天 2% 加週一加碼 2% 的合計，官方標示「儲值最高4%」。活動期間 2026/10/1-2026/12/31。"
+      "note": "4% 為天天 2% 加週一加碼 2% 的合計，官方標示「儲值最高4%」。活動期間 2026/10/1-2026/12/31。天天 2% 每月上限 200 元見同站 CPC/share-article-01.html；週一加碼 2% 的上限官方頁未寫，cap.type 維持 unknown。獨立查核：天天 2% 的每月上限只有分享頁一處佐證、正式注意事項未列，當月儲值超過 1 萬元後週一是否只剩加碼 2% 無法確認，降為 medium；捷利卡餘額上限 1 萬元，單次儲值不會超過 1 萬元，單筆試算不受影響。"
      }
     }
    ]
@@ -855,7 +858,7 @@
     "胖達幣存入 pandapay 後 2 年內要用完，沒有折抵門檻。",
     "官網公告：foodpanda 平台加碼已關閉，2026/12/17～2026/12/31 在 foodpanda 平台消費只有基本 1%。",
     "國內外實體餐廳 15% 加碼活動已於 2026/9/30 結束，未收錄。",
-    "一般消費回饋目前公告到 2026/12/31（須於 2027/1/15 前入帳）。2027 年的平台加碼，官方頁面上的期間標示前後不一致，是否照現行條件實施請以官方公告為準。"
+    "一般消費回饋目前公告到 2026/12/31（須於 2027/1/15 前入帳），2027 年的一般消費回饋官網尚未公告。2027 年的平台加碼，官方頁面上的期間標示前後不一致，是否照現行條件實施請以官方公告為準。"
    ],
    "rewards": [
     {
@@ -887,7 +890,7 @@
       "title": "foodpanda聯名卡｜中國信託",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "high",
       "quote": "國內外一般消費回饋胖達幣1%、國外實體商店消費最高回饋胖達幣2%(含國內外一般消費回饋1%+國外實體商店加碼1%)，回饋無上限"
      }
@@ -922,7 +925,7 @@
       "title": "foodpanda聯名卡｜中國信託",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "high",
       "quote": "網路交易、條碼支付或第三方支付恕不列入消費計算。"
      }
@@ -959,7 +962,7 @@
       "title": "foodpanda聯名卡｜中國信託",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "high",
       "quote": "國外實體商店消費最高回饋胖達幣2%(含國內外一般消費回饋1%+國外實體商店加碼1%)，回饋無上限",
       "note": "同段載明刷卡消費需於 2026/12/31 前，且於 2027/1/15（含）前入帳。"
@@ -998,7 +1001,7 @@
       "title": "foodpanda加碼｜foodpanda聯名卡｜中國信託",
       "type": "official",
       "method": "page",
-      "verifiedAt": "2026-12-23",
+      "verifiedAt": "2026-12-24",
       "confidence": "low",
       "quote": "＊活動期間：2027/1/1~2027/6/30",
       "note": "期間沒有把握：同頁標題仍寫「2026/10/1～2026/12/31」，只有註記寫 2027/1/1~2027/6/30；且官方公告 2026/12/17～12/31 平台加碼已關閉（只剩 1%）。比率、門檻與每月上限 200 元取自同頁活動說明，是否沿用到 2027 年無法確認，故降為 low。"
@@ -1009,9 +1012,10 @@
  ],
  "newChannels": [],
  "blockedHosts": [
-  "mkt.ctbcbank.com"
+  "mkt.ctbcbank.com",
+  "vipmbr.cpc.com.tw"
  ],
- "researchNotes": "查核日 2026-12-23（對抗式查核版）。查核時重新讀取 www.ctbcbank.com 官方頁：LINE Pay（index、notice）、ALL ME（index、promotions）、中油（index、primer）、foodpanda（index、rewards）以無頭瀏覽器與 curl 各讀一次，中油 share-article-01 以 curl 讀取；uniopen 產品介紹頁以 curl 取得完整原始碼（無頭瀏覽器被導向「系統忙碌中」）。24 筆引句均逐字比對出現在官方頁面。限制：(1) 中油、foodpanda 的產品介紹頁（/twrbo/…/C_CPC.html、C_FP.html）回 202 驗證頁，未繞過也未重試；年費與發卡組織沿用蒐集階段取自官網卡片清單資料的內容，本次未能重新取得該清單。(2) mkt.ctbcbank.com 被網路政策擋下，uniopen 國外實體再加碼 8% 的完整辦法無法逐條核對，維持 medium。(3) 中油聯名卡一般消費累點比率官方頁未直接載明，cat-general 為推估值（low）。(4) foodpanda 平台加碼 2027 年期間在官網標示不一致，降為 low。(5) LINE Pay 卡百大品牌加碼、ALL ME 完整合作商店、uniopen icash Pay 加碼未逐筆收錄；選收的和泰、華航、大中華攜手飛、LEXUS 聯名卡未收錄。(6) 除上述 foodpanda 註記外，尚未在官網讀到各卡 2027 年權益，現行權益多數於 2026/12/31 到期。",
+ "researchNotes": "查核日 2026-12-23（對抗式查核版）。查核時重新讀取 www.ctbcbank.com 官方頁：LINE Pay（index、notice）、ALL ME（index、promotions）、中油（index、primer）、foodpanda（index、rewards）以無頭瀏覽器與 curl 各讀一次，中油 share-article-01 以 curl 讀取；uniopen 產品介紹頁以 curl 取得完整原始碼（無頭瀏覽器被導向「系統忙碌中」）。24 筆引句均逐字比對出現在官方頁面。限制：(1) 中油、foodpanda 的產品介紹頁（/twrbo/…/C_CPC.html、C_FP.html）回 202 驗證頁，未繞過也未重試；年費與發卡組織沿用蒐集階段取自官網卡片清單資料的內容，本次未能重新取得該清單。(2) mkt.ctbcbank.com 被網路政策擋下，uniopen 國外實體再加碼 8% 的完整辦法無法逐條核對，維持 medium。(3) 中油聯名卡一般消費累點比率官方頁未直接載明，cat-general 為推估值（low）。(4) foodpanda 平台加碼 2027 年期間在官網標示不一致，降為 low。(5) LINE Pay 卡百大品牌加碼、ALL ME 完整合作商店、uniopen icash Pay 加碼未逐筆收錄；選收的和泰、華航、大中華攜手飛、LEXUS 聯名卡未收錄。(6) 除上述 foodpanda 註記外，尚未在官網讀到各卡 2027 年權益，現行權益多數於 2026/12/31 到期。 2026-12-24 複查：以 curl 重新讀取 LINE Pay（index、notice、faq、store）、ALL ME（index、promotions、notice、event）、中油（index、primer、share-article-01、point、faq）、foodpanda（index、rewards、store）與 uniopen 產品介紹頁，24 筆引句仍逐字出現在官方頁面；各頁的活動期間仍止於 2026/12/31（LINE Pay 回饋計劃仍為「115年」版、ALL ME 回饋計劃適用至民國115年12月31日），沒有讀到任何 2027 年新一期的回饋內容，因此沒有新增資料。foodpanda rewards 頁與前一日內容相同，2027 年平台加碼的期間標示仍不一致，維持 low。/twrbo/ 下的回饋計劃頁（cc_feedback_fp 等）回 202 驗證頁，未繞過；mkt.ctbcbank.com、vipmbr.cpc.com.tw 被網路政策擋下。本次另依官方常見問題把 LINE Pay 卡國內一般與國外實體商店的上限改為無上限，並依中油卡使用分享頁補上天天 2% 儲值回饋每月上限 200 元。 2026-12-24 獨立查核：另以 curl 重新讀取上述各頁與 LINE Pay share、page_travel、gifts，24 筆引句仍逐字出現；未讀到任何 2027 年新一期回饋計劃。修正：(a) LINE Pay 國外實體商店 2.8% 補上常見問題 Q4 附註的「加碼排除歐盟」；(b) LINE Pay 海外一般 1% 依攻略頁「國內外一般消費皆享 1% 回饋無上限」改為無上限；(c) 中油儲值兩筆的每月上限 200 元只有使用分享頁一處佐證、正式注意事項未列，降為 medium。不回饋交易項目公告頁（/twrbo/…/cc_nofeedback.html）回 202 驗證頁，ALL ME、uniopen、foodpanda 的國外實體加碼是否同樣排除歐洲地區無法核對，未更動。mkt.ctbcbank.com、vipmbr.cpc.com.tw 仍被網路政策擋下。",
  "verified": true,
  "polished": false
 }
