@@ -3,11 +3,16 @@
 // 規則：只採用通過 schema 驗證的檔案；標示 verified:false 的檔案信心降一級；
 // 已過期的紀錄不收；同一個 id 出現在多個檔案時以已查核的檔案為準（同為已查核或未查核時取檔名在前者），
 // 被捨棄的重複紀錄一律寫進 merge-report.json。
+// 店家活動（kind = "promos"）另外處理：依當天日期、設定檔與狀態檔套用下架規則後寫成 data/site/promos.json，
+// 不進 out、不列在 sources，既有各類資料的輸出不受影響。
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateDoc } from './validate-research.mjs';
 import { durationFromText } from './duration.mjs';
+import { loadPromoConfig, loadPromoState } from './promo-config.mjs';
+// 日期與可見性的判斷和瀏覽器端用同一份，不另寫
+import { effectiveUntil, contentFreshness, brandFreshness, sortPromos, addDays, isDate, FRESH_DEFAULTS } from '../src/assets/promo-core.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dir = join(root, 'data/research');
@@ -46,7 +51,8 @@ const consolidate = process.argv.includes('--consolidate');
 const useCatalog = !consolidate && existsSync(catalogDir) && readdirSync(catalogDir).some((f) => f.endsWith('.json'));
 if (consolidate) mkdirSync(catalogDir, { recursive: true });
 const keyList = useCatalog ? readdirSync(catalogDir).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort() : keys;
-if (!keyList.length) { console.error('找不到任何資料檔：data/catalog 沒有 .json 檔（data/research 也沒有可用的原始紀錄），無法合併'); process.exit(1); }
+// 只有店家活動的檔不算有資料：不能產生一個沒有卡片、帳戶與支付的空網站
+if (!keyList.some((k) => !k.startsWith('promos-'))) { console.error('找不到任何資料檔：data/catalog 沒有 .json 檔（data/research 也沒有可用的原始紀錄），無法合併'); process.exit(1); }
 
 // 處理順序：已查核的檔案優先，重複 id 才會留下查核過的那一筆；輸出順序稍後還原成檔名字母序
 const isVerified = (key) => {
@@ -58,12 +64,17 @@ const processOrder = [...keyList].sort((a, b) => (verifiedOf.get(b) - verifiedOf
 const keyOf = new Map(); // 每筆輸出紀錄來自哪個檔案
 const addedChannels = []; // 各檔 newChannels 增列的通路
 const dup = (label, id, key) => report.dropped.push(`${label} ${id}：重複（${key}.json 的這筆未採用；已查核的檔案優先，其次取檔名在前者）`);
+const promoFiles = []; // 店家活動的檔：{ key, file, doc }，讀不進來時是 { key, file, error }
 
 for (const key of processOrder) {
   let verified = useCatalog ? true : existsSync(join(dir, `${key}.verified.json`));
   let file = useCatalog ? join(catalogDir, `${key}.json`) : join(dir, verified ? `${key}.verified.json` : `${key}.json`);
   let doc;
-  try { doc = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { report.sources.push({ key, verified, status: 'JSON 解析失敗：' + e.message }); continue; }
+  try { doc = JSON.parse(readFileSync(file, 'utf8')); } catch (e) {
+    if (useCatalog && key.startsWith('promos-')) { promoFiles.push({ key, file, error: 'JSON 解析失敗：' + e.message }); continue; }
+    report.sources.push({ key, verified, status: 'JSON 解析失敗：' + e.message }); continue;
+  }
+  if (doc && doc.kind === 'promos') { if (useCatalog) promoFiles.push({ key, file, doc }); continue; }
   let polished = false;
   if (useCatalog) { verified = doc.verified !== false; polished = !!doc.polished; }
   if (!useCatalog && verified && existsSync(join(dir, `${key}.final.json`))) {
@@ -184,9 +195,112 @@ if (existsSync(ovFile)) {
   if (report.overrides.unused.length) console.error(`提醒：data/overrides.json 有 ${report.overrides.unused.length} 筆對不到資料（可能已過期或改名）：${report.overrides.unused.join('、')}`);
 }
 
+// ---------- 店家活動 ----------
+// 規則 B1 到 B11（docs/DATA_SCHEMA.md「kind = "promos"」）。「今天」和其他資料一樣取 BUILD_DATE，沒有才取台灣日期。
+// 資料、設定檔或狀態檔有問題時：印警告，並把店家活動整個當成關閉（店家活動的問題不能擋住整站每天的重建）；
+// PROMOS_STRICT=1 時改成失敗（CI 與資料合併請求的檢查用）。沒有設定檔或沒有任何 promos 檔不算問題，寫出關閉的空結果。
+function mergePromos() {
+  const sum = { enabled: false, files: promoFiles.length, published: 0, held: 0, withdrawn: 0, expired: 0, early: 0, overflow: 0, staleContent: 0, imageOff: 0, unconfirmed: 0, brandHidden: 0, staleBrands: [], suspectBrands: [], reviewBrands: [] };
+  const off = (note, problems = []) => ({
+    site: { kind: 'promos', builtFor: today, enabled: false, paused: false, fresh: { ...FRESH_DEFAULTS }, perBrandPublished: 8, brands: [], promos: [] },
+    sum: { ...sum, note, ...(problems.length ? { problems } : {}) },
+    problems,
+  });
+  let cfg;
+  try { cfg = loadPromoConfig(root, process.env); } catch (e) { return off('設定檔不合格', [e.message]); }
+  if (!cfg) return off('沒有 promos.config.json');
+  if (!promoFiles.length) return off('沒有任何 promos 檔');
+  const problems = [];
+  let state = null;
+  try { state = loadPromoState(root, process.env); } catch (e) { problems.push(e.message); }
+  const docs = new Map();
+  const idAt = new Map();
+  for (const f of promoFiles) {
+    if (f.error) { problems.push(`${f.key}.json：${f.error}`); continue; }
+    const errors = validateDoc(f.doc, f.file, { promoConfig: cfg });
+    if (errors.length) { problems.push(`${f.key}.json：schema 驗證失敗（${errors.length}）：${errors.slice(0, 5).join('；')}`); continue; }
+    docs.set(f.doc.channelId, f.doc);
+    for (const p of f.doc.promos) {
+      if (idAt.has(p.id)) problems.push(`${f.key}.json：id「${p.id}」和 ${idAt.get(p.id)}.json 重複`);
+      idAt.set(p.id, f.key);
+    }
+  }
+  if (problems.length) return off('資料有問題，店家活動整個關閉', problems);
+
+  const fresh = { agingDays: cfg.fresh.agingDays, hideDays: cfg.fresh.hideDays, contentNoteDays: cfg.fresh.contentNoteDays, contentHideDays: cfg.fresh.contentHideDays };
+  const cap = cfg.limits.perBrandPublished;
+  const names = new Map(channelsDoc.channels.map((c) => [c.id, c.name]));
+  const brands = [];
+  const promos = [];
+  for (const b of cfg.brands) {
+    const row = { channel: b.channel, name: names.get(b.channel) || b.channel, tier: b.tier, state: 'off', reconciledAt: null, offReason: b.offReason ?? null, promoUrl: b.promoUrl, count: 0, held: 0, overflow: 0, backlog: 0 };
+    brands.push(row);
+    // B5：不是 auto 的品牌不輸出（檔案可以留著）
+    if (b.tier !== 'auto') continue;
+    const st = state.brands[b.channel] || null;
+    row.offReason = null;
+    row.reconciledAt = st && isDate(st.reconciledAt) ? st.reconciledAt : null;
+    row.backlog = st ? st.backlog : 0;
+    if (state.paused === true || (st && st.paused === true)) row.state = 'paused'; // B5
+    else if (st && st.review === true) row.state = 'review'; // B11
+    else if (brandFreshness(row.reconciledAt, today, fresh) === 'stale') row.state = 'stale'; // B6
+    else if ((st.status === 'shrunk' || st.status === 'structure') && isDate(st.checkedAt) && st.checkedAt > row.reconciledAt) row.state = 'suspect'; // B11
+    else row.state = 'ok';
+    if (row.state === 'stale') sum.staleBrands.push(b.channel);
+    if (row.state === 'suspect') sum.suspectBrands.push(b.channel);
+    if (row.state === 'review') sum.reviewBrands.push(b.channel);
+
+    const live = [];
+    for (const p of docs.get(b.channel)?.promos || []) {
+      if (p.hold) { row.held++; sum.held++; continue; } // B1
+      if (p.withdrawnAt) { sum.withdrawn++; continue; } // B2
+      const last = effectiveUntil(p);
+      if (last !== null && last < today) { sum.expired++; continue; } // B3
+      if (p.validFrom && p.validFrom > addDays(today, 14)) { sum.early++; continue; } // B4
+      if (contentFreshness(p.source.verifiedAt, today, fresh) === 'hide') { sum.staleContent++; continue; } // B9
+      if (cfg.imageSources === 'off' && p.source.method === 'image') { sum.imageOff++; continue; } // B10
+      live.push(p);
+    }
+    // 品牌整個收起（暫停、等人確認、對照太久）時，本來可以上架的紀錄另外計數
+    if (row.state !== 'ok' && row.state !== 'suspect') { sum.brandHidden += live.length; continue; }
+    // B7：每個品牌的上限。排序和畫面用同一個函式
+    const sorted = sortPromos(live, today);
+    const keep = sorted.slice(0, cap);
+    row.count = keep.length;
+    row.overflow = sorted.length - keep.length;
+    sum.overflow += row.overflow;
+    for (const p of keep) {
+      const { hold, withdrawnAt, supersedes, ...rest } = p;
+      // 圖片來源要在不同日子讀過兩次（狀態檔的核對憑據）才算複核過；還沒複核的照常輸出，但畫面不放進首頁與附近清單
+      const confirmed = p.source.method === 'image' ? (state.attest[p.id]?.reads ?? 0) >= 2 : true;
+      if (!confirmed) sum.unconfirmed++;
+      promos.push({ channelId: b.channel, effectiveUntil: effectiveUntil(p), confirmed, ...rest });
+    }
+  }
+  sum.published = promos.length;
+  // B8：總開關關著時照算（供檢查與預覽），建置不輸出任何畫面
+  sum.enabled = cfg.enabled === true;
+  return { site: { kind: 'promos', builtFor: today, enabled: cfg.enabled === true, paused: state.paused === true, fresh, perBrandPublished: cap, brands, promos }, sum, problems };
+}
+const promoResult = mergePromos();
+const PROMOS_STRICT = process.env.PROMOS_STRICT === '1';
+if (promoResult.problems.length) {
+  console.error(`店家活動：有 ${promoResult.problems.length} 個問題${PROMOS_STRICT ? '' : '（只是警告，不擋合併；店家活動整個當成關閉。設定 PROMOS_STRICT=1 會改成失敗）'}：\n  ${promoResult.problems.slice(0, 20).join('\n  ')}`);
+}
+
 writeFileSync(join(outDir, 'channels.json'), JSON.stringify(channelsDoc, null, 1));
 for (const k of Object.keys(out)) writeFileSync(join(outDir, `${k}.json`), JSON.stringify(out[k], null, 1));
 report.blockedHosts = [...report.blockedHosts].sort();
 report.counts = Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.length]));
+// 店家活動不放進 out（上面的通用迴圈會把 out 的每個鍵寫成陣列並計數），另外寫出
+writeFileSync(join(outDir, 'promos.json'), JSON.stringify(promoResult.site, null, 1));
+report.promos = promoResult.sum;
 writeFileSync(join(outDir, 'merge-report.json'), JSON.stringify(report, null, 1));
 console.log(JSON.stringify({ counts: report.counts, sources: report.sources.map((s) => `${s.key}:${s.verified ? 'V' : 'U'}${s.polished ? 'P' : ''}:${s.status}:${s.kept ?? '-'}`), dropped: report.dropped.length, blockedHosts: report.blockedHosts }, null, 1));
+{
+  const p = promoResult.sum;
+  console.log(p.note
+    ? `店家活動：關閉（${p.note}）`
+    : `店家活動：${p.enabled ? '' : '總開關關著；'}上架 ${p.published} 筆（其中圖片來源還沒複核 ${p.unconfirmed}）；保留 ${p.held}、下架 ${p.withdrawn}、過期 ${p.expired}、還沒開始 ${p.early}、超過每品牌上限 ${p.overflow}、內容查核過久 ${p.staleContent}、圖片來源關閉 ${p.imageOff}、品牌收起 ${p.brandHidden}`);
+}
+if (promoResult.problems.length && PROMOS_STRICT) process.exit(1);

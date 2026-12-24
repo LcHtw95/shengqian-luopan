@@ -22,6 +22,9 @@ const account = (id, tiers) => ({ id, bank: '測試銀行', name: id, summary: '
 function runMerge(catalog, { research = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'luopan-merge-'));
   cpSync(join(root, 'scripts'), join(dir, 'scripts'), { recursive: true });
+  // 合併腳本會匯入店家活動的日期函式（和瀏覽器端共用的那一份）
+  mkdirSync(join(dir, 'src/assets'), { recursive: true });
+  cpSync(join(root, 'src/assets/promo-core.js'), join(dir, 'src/assets/promo-core.js'));
   mkdirSync(join(dir, 'data/catalog'), { recursive: true });
   if (research) mkdirSync(join(dir, 'data/research'));
   cpSync(join(root, 'data/channels.json'), join(dir, 'data/channels.json'));

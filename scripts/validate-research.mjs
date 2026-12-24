@@ -2,13 +2,21 @@
 // 驗證 data/catalog/*.json（以及合併後的 data/site）是否符合 docs/DATA_SCHEMA.md。
 // 用法：node scripts/validate-research.mjs <file> [<file> ...]
 import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  loadPromoConfig, promoBrand, URGENCY_WORDS, PROMO_HYPE, RELATIVE_DAY_WORDS,
+  PROMO_MECHANICS, PROMO_PERIOD_BASES, PROMO_HOLD_REASONS, PROMO_STORE_SCOPES, PROMO_METHODS, PROMO_ACKS,
+  PROMO_TIERS, PROMO_OFF_REASONS, PROMO_BRAND_STATES,
+} from './promo-config.mjs';
+import { parsePeriod, resolvePeriod, parseListedDates, NO_YEAR } from './promo-dates.mjs';
+import { effectiveUntil, contentFreshness, brandFreshness, daysBetween, addDays, NO_DAY } from '../src/assets/promo-core.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ch = JSON.parse(readFileSync(join(root, 'data/channels.json'), 'utf8'));
 const knownIds = new Set([...ch.channels.map((c) => c.id), ...ch.categories.map((c) => c.id)]);
 const catIds = new Set(ch.categories.map((c) => c.id));
+const channelIds = new Set(ch.channels.map((c) => c.id));
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isDate = (v) => typeof v === 'string' && DATE.test(v) && !Number.isNaN(Date.parse(v));
@@ -20,16 +28,18 @@ const ID = /^[a-z0-9][a-z0-9-]*$/;
 // source 底下的欄位（含 source.note）不顯示，不在檢查範圍。
 export const BANNED_WORDING = ['本筆', '同上', '待複核', '未能讀取', '此處參照', '低信心', '搜尋摘要', '搜尋結果摘要', '線下'];
 const NOT_DISPLAYED = new Set(['source', 'researchNotes', 'blockedHosts', 'newChannels']);
-export function wordingIssues(node, path = '') {
+// 店家活動另外不顯示的鍵：官方期間原文、清單鍵、保留說明、被取代的 id
+const PROMO_NOT_DISPLAYED = new Set([...NOT_DISPLAYED, 'period', 'sourceKey', 'hold', 'supersedes']);
+export function wordingIssues(node, path = '', skip = NOT_DISPLAYED) {
   const out = [];
   if (typeof node === 'string') {
     const hit = BANNED_WORDING.filter((w) => node.includes(w));
     if (hit.length) out.push(`${path}: 顯示文字含內部或非台灣用語「${hit.join('」「')}」（整理過程的說明請寫在 source.note）`);
   } else if (Array.isArray(node)) {
-    node.forEach((v, i) => out.push(...wordingIssues(v, `${path}[${i}]`)));
+    node.forEach((v, i) => out.push(...wordingIssues(v, `${path}[${i}]`, skip)));
   } else if (node && typeof node === 'object') {
     const here = node.id || node.channelId ? `${path}(${node.id || node.channelId})` : path;
-    for (const [k, v] of Object.entries(node)) if (!NOT_DISPLAYED.has(k)) out.push(...wordingIssues(v, `${here}.${k}`));
+    for (const [k, v] of Object.entries(node)) if (!skip.has(k)) out.push(...wordingIssues(v, `${here}.${k}`, skip));
   }
   return out;
 }
@@ -42,11 +52,538 @@ export const gatedRequirement = (r) => (r.requirements || []).find((q) => typeof
 // 帳戶級距的條件文字提到月數或天數時，優惠給幾個月不能靠程式猜
 const MENTIONS_PERIOD = /[\d一二兩三四五六七八九十]+\s*(?:個月|天)/;
 
+// ---------- 店家活動（kind = "promos"，規格見 docs/DATA_SCHEMA.md） ----------
+// 這一段的規則都不看今天的日期，只看紀錄自己的日期彼此的關係：
+// 主線上的檔不會因為時間經過而自己變成不合格（過期、太舊這些由合併與建置依當天日期處理）。
+const SOURCE_KEY = /^[a-z0-9][a-z0-9-]{1,39}$/;
+const PROMO_FILE_KEYS = ['kind', 'channelId', 'promos'];
+const PROMO_KEYS = ['id', 'sourceKey', 'title', 'summary', 'mechanic', 'items', 'validFrom', 'validUntil', 'ongoing', 'period', 'weekdays', 'onDates', 'timeText', 'howLimit', 'conditions', 'needsMembership', 'memberNote', 'payLimit', 'storeScope', 'firstSeenAt', 'withdrawnAt', 'supersedes', 'hold', 'source'];
+const PROMO_SOURCE_KEYS = ['url', 'title', 'type', 'method', 'image', 'verifiedAt', 'confidence', 'quote', 'ack', 'note'];
+const CONTROL = /[\u0000-\u001f\u007f]/;
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const chars = (s) => [...s].length;
+const hostOf = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
+// 清單入口的比對只看主機與路徑（結尾的斜線不算）：同一個路徑換個查詢參數仍然是清單頁
+const pageOf = (u) => { try { const x = new URL(u); return `${x.hostname}${x.pathname.replace(/\/+$/, '')}`; } catch { return ''; } };
+
+// 關鍵字交叉檢查（V18 到 V21）：畫面上的「今天在活動期間內」與首頁、附近清單的篩選完全取決於結構化欄位，
+// 文字提到付款工具、會員、星期或時段，而對應的欄位是空的，這一筆就不能進主線（真正的例外寫在 source.ack）。
+const PAY_WORDS = /聯名卡|信用卡|刷卡|簽帳|pay|支付|icash|悠遊|一卡通/i;
+const MEMBER_WORDS = /會員|金卡|黑卡|福利卡|星禮程|報手機|報電話/;
+const WEEKDAY_WORDS = /每週|每周|[週周][一二三四五六日末]|星期|禮拜|平日|假日/;
+const TIME_WORDS = /\d{1,2}[:：]\d{2}|點前|點後|點以後|點以前|早餐時段|午餐時段|晚餐時段|時段/;
+const MD_DATE = /\d{1,2}\s*\/\s*\d{1,2}|\d{1,2}\s*月\s*\d{1,2}/;
+const CLOCK = /\d{1,2}[:：]\d{2}/;
+
+/** 兩個字串的最長共同子字串長度（以 Unicode 字元計）。 */
+function commonRun(a, b) {
+  const x = [...a];
+  const y = [...b];
+  let best = 0;
+  const row = new Array(y.length + 1).fill(0);
+  for (let i = 1; i <= x.length; i++) {
+    let prev = 0;
+    for (let j = 1; j <= y.length; j++) {
+      const keep = row[j];
+      row[j] = x[i - 1] === y[j - 1] ? prev + 1 : 0;
+      if (row[j] > best) best = row[j];
+      prev = keep;
+    }
+  }
+  return best;
+}
+
+/**
+ * 依紀錄的欄位拆解 id：<channelId>-<日期段>-<sourceKey>[-<短尾>][-r<n>]。
+ * 回傳 { ok, tail, rev, base, series, error }。
+ *   base：去掉修訂尾碼的 id；series：「sourceKey 加短尾」，同一則公告拆出來的同一筆跨修訂、跨期都相同。
+ * 前綴一律用欄位組出來比對，不用連字號去切（sourceKey 本身可以有連字號）。
+ */
+export function promoIdInfo(p, channelId) {
+  const fail = (error) => ({ ok: false, tail: null, rev: null, base: null, series: null, error });
+  const id = typeof p?.id === 'string' ? p.id : '';
+  const key = typeof p?.sourceKey === 'string' ? p.sourceKey : '';
+  if (!ID.test(id)) return fail('id 格式錯誤');
+  if (!SOURCE_KEY.test(key)) return fail('sourceKey 格式錯誤，無法檢查 id');
+  const head = `${channelId}-`;
+  if (!id.startsWith(head)) return fail(`必須以「${head}」開頭`);
+  let rest = id.slice(head.length);
+  const seg = rest.match(/^(ongoing|\d{8})-/);
+  if (!seg) return fail('通路 id 之後必須是日期段（8 位數的日期，或 ongoing）');
+  rest = rest.slice(seg[0].length);
+  if (!(rest === key || rest.startsWith(`${key}-`))) return fail(`日期段之後必須接 sourceKey「${key}」`);
+  rest = rest.slice(key.length);
+  let rev = null;
+  const r = rest.match(/-r(\d)$/);
+  if (r) {
+    rev = Number(r[1]);
+    if (rev < 2) return fail('修訂尾碼只能是 -r2 到 -r9（短尾不得長得像修訂尾碼）');
+    rest = rest.slice(0, -r[0].length);
+  }
+  let tail = null;
+  if (rest) {
+    const t = rest.match(/^-([a-z0-9]{1,8})$/);
+    if (!t) return fail('sourceKey 之後只能接一段短尾（1 到 8 個小寫英數字）與修訂尾碼');
+    if (/^r\d$/.test(t[1])) return fail('短尾不得長得像修訂尾碼（r 加一位數字）');
+    tail = t[1];
+  }
+  const compact = (d) => d.replaceAll('-', '');
+  const want = p.ongoing === true ? 'ongoing' : isDate(p.validFrom) ? compact(p.validFrom) : isDate(p.firstSeenAt) ? compact(p.firstSeenAt) : null;
+  // 延長或更正（有修訂尾碼）而且官方只寫結束日：id 沿用被取代那一筆的日期段，它是舊紀錄的第一次看到日，不會晚於這一筆的
+  const inherited = rev !== null && p.ongoing !== true && p.validFrom === null && /^\d{8}$/.test(seg[1]) && isDate(p.firstSeenAt) && seg[1] <= compact(p.firstSeenAt);
+  if (want === null || (seg[1] !== want && !inherited)) return fail(`日期段和紀錄不一致（應該是 ${want ?? '起始日或第一次看到的日期'}：沒有結束日用 ongoing，其餘用 validFrom，validFrom 是 null 時用 firstSeenAt）`);
+  const base = rev === null ? id : id.slice(0, -3);
+  return { ok: true, tail, rev, base, series: `${key}|${tail ?? ''}`, error: null };
+}
+
+/** period.text（與 period.alt）是否和起訖日一致。回傳 { errors, rolled }；rolled 表示結束日是自動算成隔年的。 */
+function promoPeriodIssues(p) {
+  const { text, basis, alt } = p.period;
+  const errors = [];
+  const span = (r) => `${r.from ?? '（沒有起始日）'} 到 ${r.until ?? '（沒有結束日）'}`;
+  const same = (r) => r.from === p.validFrom && r.until === p.validUntil;
+  const cannot = (s, r) => `期間字串「${s}」解析不出唯一的期間（${r.ambiguous}）；請設 hold: date-ambiguous，或拆成多筆各抄一段乾淨的期間字串，不可以改起訖日去湊`;
+  if (alt) {
+    if (basis !== 'stated' && basis !== 'year-inferred') return { errors: ['有 period.alt 時 period.basis 只能是 stated 或 year-inferred'], rolled: false };
+    const parts = [text, alt.text].map((s) => {
+      const direct = parsePeriod(s);
+      if (direct.ambiguous === NO_YEAR) return { s, r: resolvePeriod(s, p.firstSeenAt), inferred: true };
+      return { s, r: direct, inferred: false };
+    });
+    for (const { s, r } of parts) {
+      if (r.ambiguous) errors.push(`${cannot(s, r)}（官方兩處寫的對不起來時設 hold: source-conflict）`);
+      else if (r.precision !== 'day' || r.from === null || r.until === null) errors.push(`期間字串「${s}」必須有起有訖、寫到日，才能和另一處取交集`);
+    }
+    if (errors.length) return { errors, rolled: false };
+    const inferred = parts.some((x) => x.inferred);
+    if (basis === 'stated' && inferred) errors.push('period.basis 是 stated，但有一個期間字串沒有寫年份（請用 year-inferred）');
+    if (basis === 'year-inferred' && !inferred) errors.push('period.basis 是 year-inferred，但兩個期間字串都寫了年份（請用 stated）');
+    const from = parts[0].r.from > parts[1].r.from ? parts[0].r.from : parts[1].r.from;
+    const until = parts[0].r.until < parts[1].r.until ? parts[0].r.until : parts[1].r.until;
+    if (from > until) errors.push('官方兩處寫的期間沒有交集；請設 hold: source-conflict');
+    else if (from !== p.validFrom || until !== p.validUntil) errors.push(`起訖日必須等於官方兩處期間的交集（${from} 到 ${until}）`);
+    return { errors, rolled: parts.some((x) => x.r.rolled) };
+  }
+  let r = null;
+  if (basis === 'listed-dates') {
+    const dates = parseListedDates(text, p.firstSeenAt);
+    if (!Array.isArray(p.onDates)) errors.push('period.basis 是 listed-dates 時 onDates 必填');
+    else if (!dates) errors.push(`期間字串「${text}」解析不出指定日期清單`);
+    else if (dates.length !== p.onDates.length || dates.some((d, i) => d !== p.onDates[i])) errors.push(`onDates 和期間字串解析的結果不一致（解析：${dates.join('、')}）`);
+    else if (p.validFrom !== dates[0] || p.validUntil !== dates[dates.length - 1]) errors.push(`validFrom、validUntil 必須是指定日期裡最早與最晚的一天（${dates[0]}、${dates[dates.length - 1]}）`);
+    return { errors, rolled: false };
+  }
+  if (basis === 'year-inferred') {
+    const direct = parsePeriod(text);
+    if (direct.ambiguous !== NO_YEAR) return { errors: [direct.ambiguous ? cannot(text, direct) : 'period.basis 是 year-inferred，但期間字串有寫年份（請用 stated）'], rolled: false };
+    r = resolvePeriod(text, p.firstSeenAt);
+  } else r = parsePeriod(text);
+  if (r.ambiguous) return { errors: [r.ambiguous === NO_YEAR ? `期間字串「${text}」沒有寫年份；period.basis 請用 year-inferred` : cannot(text, r)], rolled: false };
+  if (basis === 'month-only') {
+    if (r.precision !== 'month') errors.push('period.basis 是 month-only，但期間字串寫到了日');
+  } else if (r.precision !== 'day') errors.push('期間字串只寫到月份；period.basis 請用 month-only');
+  if (errors.length) return { errors, rolled: false };
+  if (basis === 'ongoing') {
+    if (r.until !== null) errors.push('period.basis 是 ongoing，但期間字串有結束日');
+    else if (r.from !== p.validFrom) errors.push(`validFrom 和期間字串解析的結果不一致（解析：${span(r)}）`);
+  } else if (r.until === null) errors.push('期間字串沒有結束日；請用 ongoing: true 與 period.basis: ongoing');
+  else if (!same(r)) errors.push(`validFrom、validUntil 和期間字串解析的結果不一致（解析：${span(r)}）；不可以改起訖日去湊`);
+  return { errors, rolled: !!r.rolled };
+}
+
+/**
+ * 一筆活動紀錄的檢查（V2 到 V14、V16 到 V22）。err(路徑, 訊息)。
+ * ctx.channelId：所屬品牌；ctx.brand：設定檔裡那個品牌（沒給就不檢查主機與清單入口）；
+ * ctx.maxPeriodDays：期間長度上限（沒給就不檢查 V17）；ctx.site：合併輸出的紀錄（沒有 supersedes，不檢查它和修訂尾碼的關係）。
+ * 回傳 promoIdInfo() 的結果。
+ */
+function checkPromoRecord(p, q, err, ctx) {
+  if (!isObj(p)) { err(q, '必須是物件'); return null; }
+  for (const k of PROMO_KEYS) if (!(k in p)) err(`${q}.${k}`, '必填（鍵一定要在；允許 null 的欄位填 null）');
+  if (p.needsApp === true) err(`${q}.needsApp`, '只能用 App 的活動不在收錄範圍');
+  if (p.verified === false) err(`${q}.verified`, '店家活動沒有「未查核先上架」這條路');
+  for (const k of Object.keys(p)) if (!PROMO_KEYS.includes(k) && k !== 'needsApp' && k !== 'verified') err(`${q}.${k}`, '不是活動紀錄的欄位');
+
+  const held = p.hold !== null && p.hold !== undefined;
+  const text = (v, max) => typeof v === 'string' && v.trim().length > 0 && v === v.trim() && !CONTROL.test(v) && chars(v) <= max;
+  const need = (path, v, max) => { if (!text(v, max)) err(path, `必填，${max} 字以內（前後不留空白、不含換行）`); };
+  const opt = (path, v, max) => { if (v !== null && !text(v, max)) err(path, `${max} 字以內的文字，或 null`); };
+  const list = (path, v, maxItems, maxLen) => {
+    if (!Array.isArray(v) || v.length > maxItems) { err(path, `必須是陣列，最多 ${maxItems} 項`); return []; }
+    v.forEach((s, i) => { if (!text(s, maxLen)) err(`${path}[${i}]`, `${maxLen} 字以內的文字`); });
+    return v.filter((s) => typeof s === 'string');
+  };
+  const dateOrNull = (path, v) => { if (v !== null && !isDate(v)) err(path, 'YYYY-MM-DD 或 null'); };
+
+  // V2：型別、必填、列舉、字數
+  if (!SOURCE_KEY.test(p.sourceKey || '')) err(`${q}.sourceKey`, '格式錯誤（小寫英數字與連字號，2 到 40 個字）');
+  need(`${q}.title`, p.title, 30);
+  need(`${q}.summary`, p.summary, 80);
+  if (!PROMO_MECHANICS.includes(p.mechanic)) err(`${q}.mechanic`, PROMO_MECHANICS.join('|'));
+  const items = list(`${q}.items`, p.items, 6, 30);
+  dateOrNull(`${q}.validFrom`, p.validFrom);
+  dateOrNull(`${q}.validUntil`, p.validUntil);
+  if (typeof p.ongoing !== 'boolean') err(`${q}.ongoing`, '必須是布林');
+  const period = isObj(p.period) ? p.period : null;
+  if (!period) err(`${q}.period`, '必須是物件 { text, basis, alt }');
+  else {
+    for (const k of ['text', 'basis', 'alt']) if (!(k in period)) err(`${q}.period.${k}`, '必填');
+    for (const k of Object.keys(period)) if (!['text', 'basis', 'alt'].includes(k)) err(`${q}.period.${k}`, '不是認得的欄位');
+    // V10：逐字抄錄的期間字串 40 字以內
+    if (period.text !== null && !text(period.text, 40)) err(`${q}.period.text`, '逐字抄錄的官方期間字串，40 字以內');
+    if (!PROMO_PERIOD_BASES.includes(period.basis)) err(`${q}.period.basis`, PROMO_PERIOD_BASES.join('|'));
+    if (period.alt !== null && period.alt !== undefined) {
+      if (!isObj(period.alt) || !text(period.alt.text, 40) || !text(period.alt.where, 20)) err(`${q}.period.alt`, '必須是 { text（逐字抄錄，40 字以內）, where（在哪裡，20 字以內） } 或 null');
+      else for (const k of Object.keys(period.alt)) if (k !== 'text' && k !== 'where') err(`${q}.period.alt.${k}`, '不是認得的欄位');
+    }
+  }
+  const altOk = !!period && isObj(period.alt) && text(period.alt.text, 40);
+  let weekdaysOk = p.weekdays === null;
+  if (p.weekdays !== null) {
+    weekdaysOk = Array.isArray(p.weekdays) && p.weekdays.length > 0 && p.weekdays.every((w, i) => Number.isInteger(w) && w >= 1 && w <= 7 && (i === 0 || w > p.weekdays[i - 1]));
+    if (!weekdaysOk) err(`${q}.weekdays`, 'ISO 星期的陣列（1 是週一、7 是週日；至少一項、不重複、由小到大），或 null');
+  }
+  let onDatesOk = p.onDates === null;
+  if (p.onDates !== null) {
+    onDatesOk = Array.isArray(p.onDates) && p.onDates.length > 0 && p.onDates.every((d, i) => isDate(d) && (i === 0 || d > p.onDates[i - 1]));
+    if (!onDatesOk) err(`${q}.onDates`, '日期的陣列（至少一項、不重複、由小到大），或 null');
+    else if ((isDate(p.validFrom) && p.onDates[0] < p.validFrom) || (isDate(p.validUntil) && p.onDates[p.onDates.length - 1] > p.validUntil)) err(`${q}.onDates`, '每個日期都要在 validFrom 與 validUntil 之內');
+  }
+  opt(`${q}.timeText`, p.timeText, 30);
+  opt(`${q}.howLimit`, p.howLimit, 30);
+  const conditions = list(`${q}.conditions`, p.conditions, 6, 60);
+  if (![true, false, null].includes(p.needsMembership)) err(`${q}.needsMembership`, 'true、false 或 null（官方沒寫就是 null）');
+  opt(`${q}.memberNote`, p.memberNote, 20);
+  opt(`${q}.payLimit`, p.payLimit, 30);
+  const scope = isObj(p.storeScope) ? p.storeScope : null;
+  if (!scope) err(`${q}.storeScope`, '必須是物件 { type, note, listUrl }');
+  else {
+    for (const k of ['type', 'note', 'listUrl']) if (!(k in scope)) err(`${q}.storeScope.${k}`, '必填（可為 null）');
+    for (const k of Object.keys(scope)) if (!['type', 'note', 'listUrl'].includes(k)) err(`${q}.storeScope.${k}`, '不是認得的欄位');
+    if (!PROMO_STORE_SCOPES.includes(scope.type)) err(`${q}.storeScope.type`, PROMO_STORE_SCOPES.join('|'));
+    if (scope.note !== null && scope.note !== undefined && !text(scope.note, 60)) err(`${q}.storeScope.note`, '60 字以內的文字，或 null');
+    // V13
+    const wantNote = scope.type === 'excludes' || scope.type === 'listed';
+    if (wantNote && (scope.note === null || scope.note === undefined)) err(`${q}.storeScope.note`, 'type 是 excludes 或 listed 時必填（官方沒有列名單就照實寫）');
+    if (!wantNote && PROMO_STORE_SCOPES.includes(scope.type) && scope.note !== null && scope.note !== undefined) err(`${q}.storeScope.note`, 'type 是 all 或 unstated 時必須是 null（「限實體門市」這類說明寫進 conditions）');
+    // V9
+    if (scope.listUrl !== null && scope.listUrl !== undefined && !isUrl(scope.listUrl)) err(`${q}.storeScope.listUrl`, '必須是 https 網址，或 null');
+  }
+  if (!isDate(p.firstSeenAt)) err(`${q}.firstSeenAt`, 'YYYY-MM-DD');
+  dateOrNull(`${q}.withdrawnAt`, p.withdrawnAt);
+  if (p.supersedes !== null && !(typeof p.supersedes === 'string' && ID.test(p.supersedes))) err(`${q}.supersedes`, '被取代的 id，或 null');
+  // V14
+  if (held) {
+    if (!isObj(p.hold)) err(`${q}.hold`, '必須是物件 { reason, since, note } 或 null');
+    else {
+      if (!PROMO_HOLD_REASONS.includes(p.hold.reason)) err(`${q}.hold.reason`, PROMO_HOLD_REASONS.join('|'));
+      if (!isDate(p.hold.since)) err(`${q}.hold.since`, 'YYYY-MM-DD（必填）');
+      if (p.hold.note !== undefined && p.hold.note !== null && !(typeof p.hold.note === 'string' && !CONTROL.test(p.hold.note) && chars(p.hold.note) <= 200)) err(`${q}.hold.note`, '200 字以內的文字，或 null');
+      for (const k of Object.keys(p.hold)) if (!['reason', 'since', 'note'].includes(k)) err(`${q}.hold.${k}`, '不是認得的欄位');
+    }
+  }
+  if (isDate(p.withdrawnAt) && isDate(p.firstSeenAt) && p.withdrawnAt < p.firstSeenAt) err(`${q}.withdrawnAt`, '不可以早於 firstSeenAt');
+  const s = checkPromoSource(p.source, `${q}.source`, err);
+
+  // V3：id
+  const info = promoIdInfo(p, ctx.channelId);
+  if (!info.ok) err(`${q}.id`, info.error);
+  else if (!ctx.site) {
+    const prev = info.rev === null ? null : info.rev === 2 ? info.base : `${info.base}-r${info.rev - 1}`;
+    if (info.rev !== null && p.supersedes === null) err(`${q}.supersedes`, 'id 有修訂尾碼時必填（被取代的那一筆的 id）');
+    else if (info.rev !== null && p.supersedes !== prev) err(`${q}.supersedes`, `修訂尾碼 -r${info.rev} 取代的應該是「${prev}」`);
+    else if (info.rev === null && p.supersedes !== null) err(`${q}.supersedes`, '只有延長或更正期限的紀錄（id 是被取代的 id 加修訂尾碼）才填');
+  }
+
+  // V4：日期彼此的關係。保留中的紀錄，日期是 null 的部分跳過
+  const datesOk = (p.validFrom === null || isDate(p.validFrom)) && (p.validUntil === null || isDate(p.validUntil)) && typeof p.ongoing === 'boolean';
+  if (isDate(p.validFrom) && isDate(p.validUntil) && p.validFrom > p.validUntil) err(q, 'validFrom 晚於 validUntil');
+  if (p.ongoing === true && p.validUntil !== null) err(`${q}.validUntil`, 'ongoing 是 true 時必須是 null');
+  if (weekdaysOk && onDatesOk && p.weekdays !== null && p.onDates !== null) err(`${q}.onDates`, 'weekdays 與 onDates 不能同時有值');
+
+  // V5：沒有保留的紀錄必須通過期間核對
+  let rolled = false;
+  let periodOk = false;
+  if (!held && datesOk && period && PROMO_PERIOD_BASES.includes(period.basis)) {
+    if (period.text === null) err(`${q}.period.text`, '沒有保留的紀錄必填（逐字抄錄官方的活動期間）');
+    else if (p.ongoing === false && p.validUntil === null) err(`${q}.validUntil`, '沒有保留的紀錄，ongoing 是 false 時必填');
+    else if ((p.ongoing === true) !== (period.basis === 'ongoing')) err(`${q}.period.basis`, 'ongoing 是 true 若且唯若 period.basis 是 ongoing');
+    else if (text(period.text, 40) && isDate(p.firstSeenAt) && (period.alt === null || period.alt === undefined || altOk) && (p.onDates === null || onDatesOk)) {
+      const r = promoPeriodIssues(p);
+      for (const m of r.errors) err(`${q}.period`, m);
+      periodOk = r.errors.length === 0;
+      rolled = r.rolled;
+    }
+  }
+  // V6：指定星期或日期時，期間內至少要有一天適用
+  const hasPeriod = datesOk && (p.ongoing === true || p.validUntil !== null);
+  if (hasPeriod && weekdaysOk && onDatesOk && (p.weekdays !== null) !== (p.onDates !== null) && effectiveUntil(p) === NO_DAY) err(`${q}.${p.weekdays !== null ? 'weekdays' : 'onDates'}`, '期間內沒有任何一天適用（算不出最後適用日）');
+
+  // V7、V8：信心與圖片來源
+  if (s && s.confidence === 'high') {
+    if (s.method === 'image') err(`${q}.source.confidence`, '圖片來源最高只能 medium');
+    if (period && period.basis === 'month-only') err(`${q}.source.confidence`, '官方只寫到月份時最高只能 medium');
+    if (period && period.alt) err(`${q}.source.confidence`, '官方兩處寫的期間不一致（period.alt）時最高只能 medium');
+  }
+
+  // V9：主機白名單、首頁與清單入口（品牌是 auto 時才檢查；改成 off 之後 hosts 可以清空）
+  const brand = ctx.brand && ctx.brand.tier === 'auto' ? ctx.brand : null;
+  if (brand && s) {
+    const hosts = new Set(Array.isArray(brand.hosts) ? brand.hosts : []);
+    for (const [path, u] of [[`${q}.source.url`, s.url], [`${q}.source.image`, s.image], [`${q}.storeScope.listUrl`, scope ? scope.listUrl : null]]) {
+      if (isUrl(u) && !hosts.has(hostOf(u))) err(path, `主機「${hostOf(u)}」不在這個品牌的 hosts 白名單內`);
+    }
+    if (isUrl(s.url)) {
+      let pathname = '';
+      try { pathname = new URL(s.url).pathname; } catch { /* 上面已經報過 */ }
+      if (pathname === '' || pathname === '/') err(`${q}.source.url`, '來源不能是網站首頁，必須是看得到這筆活動的內頁或文件');
+      else if (brand.detailOnList !== true && (brand.listUrls || []).some((u) => pageOf(u) === pageOf(s.url))) err(`${q}.source.url`, '來源不能是品牌的清單入口（listUrls），必須是看得到這筆活動的內頁或文件');
+    }
+  }
+
+  // V11：給人看的欄位不寫催促、誇大、相對日期、網址與一長串數字
+  const shown = [['title', p.title], ['summary', p.summary], ...items.map((v, i) => [`items[${i}]`, v]), ['timeText', p.timeText], ['howLimit', p.howLimit], ['memberNote', p.memberNote], ['payLimit', p.payLimit], ['storeScope.note', scope ? scope.note : null]]
+    .filter(([, v]) => typeof v === 'string');
+  for (const [k, v] of shown) {
+    const hit = [...URGENCY_WORDS, ...PROMO_HYPE].filter((w) => v.includes(w));
+    if (hit.length) err(`${q}.${k}`, `不寫催促或誇大的用語「${hit.join('」「')}」`);
+  }
+  for (const [k, v] of [...shown, ...conditions.map((c, i) => [`conditions[${i}]`, c])]) {
+    const hit = RELATIVE_DAY_WORDS.filter((w) => v.includes(w));
+    if (hit.length) err(`${q}.${k}`, `不寫相對日期「${hit.join('」「')}」（日期一律填在結構化欄位，畫面上的「今天」由瀏覽器依當下日期補上）`);
+    if (/http|www\./i.test(v)) err(`${q}.${k}`, '不寫網址');
+    if (/\d{8,}/.test(v)) err(`${q}.${k}`, '不寫連續 8 個以上的數字');
+  }
+
+  // V12：日期和查核日、第一次看到日的關係（日期是 null 的部分跳過）
+  if (s && isDate(p.firstSeenAt) && isDate(s.verifiedAt) && p.firstSeenAt > s.verifiedAt) err(`${q}.firstSeenAt`, '不可以晚於 source.verifiedAt');
+  if (s && isDate(p.validFrom) && isDate(s.verifiedAt) && p.validFrom > addDays(s.verifiedAt, 31)) err(`${q}.validFrom`, '不可以晚於 source.verifiedAt 加 31 天');
+  if (isDate(p.validUntil) && isDate(p.firstSeenAt) && p.validUntil < p.firstSeenAt) err(`${q}.validUntil`, '不可以早於 firstSeenAt（第一次看到時就已經結束的活動不收）');
+
+  // V17：期間長度。只有結束日（validFrom 是 null）時從 firstSeenAt 起算
+  if (!held && periodOk && ctx.maxPeriodDays && p.ongoing === false && isDate(p.validUntil)) {
+    const start = isDate(p.validFrom) ? p.validFrom : p.firstSeenAt;
+    const days = daysBetween(start, p.validUntil);
+    if (days > 400) err(`${q}.validUntil`, `期間長達 ${days} 天（超過 400 天一律不收）`);
+    else if (days > ctx.maxPeriodDays && !(period.basis === 'stated' && !rolled && s && s.method !== 'image' && !period.alt)) {
+      err(`${q}.validUntil`, `期間長達 ${days} 天（超過 ${ctx.maxPeriodDays} 天時，必須是官方寫明年份的頁面文字，沒有自動跨年、不是圖片來源、沒有 period.alt）`);
+    }
+  }
+
+  // V18 到 V21：關鍵字交叉檢查
+  const ack = s && Array.isArray(s.ack) ? s.ack : [];
+  const said = [['title', p.title], ['summary', p.summary], ...conditions.map((c, i) => [`conditions[${i}]`, c]), ['howLimit', p.howLimit], ['source.title', s ? s.title : null], ['source.quote', s ? s.quote : null]]
+    .filter(([, v]) => typeof v === 'string');
+  const mention = (re) => { for (const [k, v] of said) { const m = v.match(re); if (m) return `${k} 提到「${m[0]}」`; } return null; };
+  const pay = mention(PAY_WORDS);
+  if (pay && p.payLimit === null && !ack.includes('pay')) err(`${q}.payLimit`, `${pay}，限定付款方式時必填；確認這個字不構成限制的話，在 source.ack 列 pay 並在 source.note 寫理由`);
+  const member = mention(MEMBER_WORDS);
+  if (member && p.needsMembership !== true && !ack.includes('member')) err(`${q}.needsMembership`, `${member}，限會員時填 true；確認這個字不構成限制的話，在 source.ack 列 member 並在 source.note 寫理由`);
+  if ((p.needsMembership === true) !== (p.memberNote !== null && p.memberNote !== undefined)) err(`${q}.memberNote`, 'needsMembership 是 true 時必填（寫是哪一種會員），其他情況必須是 null');
+  if (p.needsMembership === false && !(s && isStr(s.note))) err(`${q}.source.note`, 'needsMembership 是 false 時必填：寫出官方是哪一句寫明不限會員（官方沒寫就填 null）');
+  const weekday = mention(WEEKDAY_WORDS);
+  if (weekday && p.weekdays === null && p.onDates === null && !ack.includes('weekday')) err(`${q}.weekdays`, `${weekday}，只有某幾天適用時要填 weekdays 或 onDates；確認這個字不構成限制的話，在 source.ack 列 weekday 並在 source.note 寫理由`);
+  for (const k of ['timeText', 'howLimit']) {
+    if (typeof p[k] !== 'string') continue;
+    if (WEEKDAY_WORDS.test(p[k]) || MD_DATE.test(p[k])) err(`${q}.${k}`, '不得寫星期與日期（那要填 weekdays 或 onDates）');
+  }
+  if (typeof p.howLimit === 'string' && CLOCK.test(p.howLimit)) err(`${q}.howLimit`, '不得寫時刻（時段寫在 timeText）');
+  const time = mention(TIME_WORDS);
+  if (time && p.timeText === null && !ack.includes('time')) err(`${q}.timeText`, `${time}，有時段限制時必填；確認這個字不構成限制的話，在 source.ack 列 time 並在 source.note 寫理由`);
+
+  // V22：不照抄官方原文。比對前去掉空白，並把 items 裡的品名從兩邊拿掉（兩邊換成不同的記號，品名本身不算相同）
+  if (s && isStr(s.quote) && isStr(s.title)) {
+    const names = items.map((v) => v.replace(/\s+/g, '')).filter(Boolean).sort((a, b) => b.length - a.length);
+    const strip = (v, mark) => { let t = v.replace(/\s+/g, ''); for (const n of names) t = t.split(n).join(mark); return t; };
+    const quote = strip(s.quote, '\u0001');
+    const title = strip(s.title, '\u0001');
+    const mine = [['title', p.title], ['summary', p.summary], ...conditions.map((c, i) => [`conditions[${i}]`, c]), ['howLimit', p.howLimit], ['timeText', p.timeText], ['memberNote', p.memberNote]]
+      .filter(([, v]) => typeof v === 'string');
+    for (const [k, v] of mine) {
+      const t = strip(v, '\u0002');
+      if (quote && t.includes(quote)) err(`${q}.${k}`, '不得包含完整的 source.quote（請自己改寫）');
+      else if (chars(title) >= 12 && t.includes(title)) err(`${q}.${k}`, '不得包含完整的 source.title（請自己改寫）');
+      else {
+        const run = Math.max(commonRun(t, quote), commonRun(t, title));
+        if (run >= 15) err(`${q}.${k}`, `和官方原文（source.quote 或 source.title）有連續 ${run} 個字相同（上限 14 個字，品名除外），請自己改寫`);
+      }
+    }
+  }
+  return info;
+}
+
+/** 店家活動的來源（不沿用 checkSource：方法與字數上限不同）。回傳 source 物件，形狀不對時回傳 null。 */
+function checkPromoSource(s, q, err) {
+  if (!isObj(s)) { err(q, 'source 必填'); return null; }
+  for (const k of Object.keys(s)) if (!PROMO_SOURCE_KEYS.includes(k)) err(`${q}.${k}`, '不是認得的欄位');
+  if (!isUrl(s.url)) err(`${q}.url`, '必須是 https 網址');
+  if (!isStr(s.title) || CONTROL.test(s.title) || chars(s.title) > 200) err(`${q}.title`, '必填（官方頁面標題原文，200 字以內）');
+  if (s.type !== 'merchant') err(`${q}.type`, '固定是 merchant');
+  // V7：不接受 search（搜尋摘要不算讀過官方內容）與 low
+  if (!PROMO_METHODS.includes(s.method)) err(`${q}.method`, `${PROMO_METHODS.join('|')}（不接受 search）`);
+  // V8
+  if (s.method === 'image' && !isUrl(s.image)) err(`${q}.image`, 'method 是 image 時必填：讀的那張官方圖或那份 PDF 的 https 網址');
+  else if (s.image !== undefined && s.image !== null && !isUrl(s.image)) err(`${q}.image`, '必須是 https 網址');
+  if (!isDate(s.verifiedAt)) err(`${q}.verifiedAt`, 'YYYY-MM-DD');
+  if (!['high', 'medium'].includes(s.confidence)) err(`${q}.confidence`, 'high|medium（不接受 low）');
+  // V10：引句 80 字以內，不沿用其他資料的 120 字寬限
+  if (!isStr(s.quote) || CONTROL.test(s.quote)) err(`${q}.quote`, '必填（官方原文短句）');
+  else if (chars(s.quote) > 80) err(`${q}.quote`, `引句過長（${chars(s.quote)} 字，上限 80 字）`);
+  if (s.note !== undefined && typeof s.note !== 'string') err(`${q}.note`, '必須是文字');
+  if (s.ack !== undefined) {
+    if (!Array.isArray(s.ack) || !s.ack.length || s.ack.some((a) => !PROMO_ACKS.includes(a)) || new Set(s.ack).size !== s.ack.length) err(`${q}.ack`, `確認過的項目（${PROMO_ACKS.join('|')}，不重複）；沒有就不要這個鍵`);
+    else if (!isStr(s.note)) err(`${q}.note`, '有 source.ack 時必填：寫明為什麼那個字不構成限制');
+  }
+  return s;
+}
+
+let promoConfigCache; // 第一次遇到 promos 檔才讀（不在模組載入時讀）
+function promoConfigOf(injected) {
+  if (injected !== undefined) return { cfg: injected, error: null };
+  if (promoConfigCache === undefined) {
+    try { promoConfigCache = { cfg: loadPromoConfig(root, process.env), error: null }; }
+    catch (e) { promoConfigCache = { cfg: null, error: e.message }; }
+  }
+  return promoConfigCache;
+}
+
+/** promos 檔的檢查（V1 到 V23）。 */
+function checkPromosDoc(doc, file, err, injected) {
+  const { cfg, error } = promoConfigOf(injected);
+  if (error) { err('promos', error); return; }
+  if (!cfg) { err('promos', '缺少 promos.config.json（品牌分級、網域白名單與上限都在這個檔，沒有它就無法驗證店家活動）'); return; }
+  // V1、V16：檔案層
+  for (const k of Object.keys(doc)) {
+    if (k === 'verified' && doc.verified === false) err('verified', '店家活動沒有「未查核先上架、信心降一級」這條路');
+    else if (!PROMO_FILE_KEYS.includes(k)) err(k, `promos 檔只有 ${PROMO_FILE_KEYS.join('、')} 三個鍵（不使用 verified、polished、newChannels）`);
+  }
+  const id = doc.channelId;
+  if (typeof id !== 'string' || !ID.test(id)) { err('channelId', '必填（通路 id）'); return; }
+  if (file) {
+    const m = basename(file).match(/^promos-(.+)\.json$/);
+    if (!m) err('channelId', `promos 檔的檔名必須是 promos-<channelId>.json（${basename(file)}）`);
+    else if (m[1] !== id) err('channelId', `必須等於檔名裡的通路 id（${m[1]}）`);
+  }
+  if (!channelIds.has(id)) err('channelId', `未知通路 id「${id}」（必須是 channels.json 的通路）`);
+  const brand = promoBrand(cfg, id);
+  if (!brand) err('channelId', `「${id}」沒有列在 promos.config.json 裡（層級不限，但一定要列）`);
+  if (!Array.isArray(doc.promos)) { err('promos', '必須是陣列（可空）'); return; }
+  const maxRecords = cfg.limits?.maxRecordsPerFile ?? 40;
+  if (doc.promos.length > maxRecords) err('promos', `最多 ${maxRecords} 筆（含已到期、等著清掉的），現在有 ${doc.promos.length} 筆`);
+
+  const ids = new Set();
+  const infos = new Map();
+  doc.promos.forEach((p, i) => {
+    const q = `promos[${i}](${p && typeof p === 'object' ? p.id : ''})`;
+    const info = checkPromoRecord(p, q, err, { channelId: id, brand, maxPeriodDays: cfg.limits?.maxPeriodDays ?? 120 });
+    if (!info) return;
+    if (ids.has(p.id)) err(`${q}.id`, `重複 id ${p.id}`);
+    ids.add(p.id);
+    infos.set(p, { q, info });
+  });
+  const byId = new Map(doc.promos.filter((p) => p && typeof p === 'object').map((p) => [p.id, p]));
+  const live = [];
+  for (const [p, { q, info }] of infos) {
+    // V3：被取代的紀錄還在檔裡時，必須是同一個 sourceKey 而且已經下架（被清掉之後不檢查）
+    const old = typeof p.supersedes === 'string' ? byId.get(p.supersedes) : null;
+    if (old && old !== p) {
+      if (old.sourceKey !== p.sourceKey) err(`${q}.supersedes`, '被取代的紀錄必須是同一個 sourceKey');
+      if (old.withdrawnAt === null || old.withdrawnAt === undefined) err(`${q}.supersedes`, `被取代的「${old.id}」必須已經下架（withdrawnAt 有值）`);
+    }
+    if (old === p) err(`${q}.supersedes`, '不可以指向自己');
+    if (p.hold === null && p.withdrawnAt === null && info.ok) live.push({ p, q, info });
+  }
+  // V15：沒有結束日的活動，每個品牌未下架、未保留的最多 2 筆
+  const open = live.filter(({ p }) => p.ongoing === true);
+  if (open.length > 2) err('promos', `ongoing 是 true 而且未下架、未保留的紀錄最多 2 筆（現在 ${open.length} 筆：${open.map(({ p }) => p.id).join('、')}）`);
+  // V23：同一個 sourceKey 加短尾，未保留、未下架的紀錄期間不得重疊
+  const from = (p) => (isDate(p.validFrom) ? p.validFrom : '0000-00-00');
+  const until = (p) => (isDate(p.validUntil) ? p.validUntil : '9999-99-99');
+  for (let a = 0; a < live.length; a++) for (let b = a + 1; b < live.length; b++) {
+    const x = live[a];
+    const y = live[b];
+    if (x.info.series === y.info.series && from(x.p) <= until(y.p) && from(y.p) <= until(x.p)) err(`${y.q}.id`, `和「${x.p.id}」是同一個 sourceKey 與短尾，期間不得重疊（延長或更正時舊的那筆要設 withdrawnAt）`);
+  }
+}
+
+/**
+ * 合併輸出 data/site/promos.json 的檢查（空陣列表示合格）。
+ * 一律和檔內的 builtFor 比，不讀時鐘：主線上的檔不會隨時間自己變成不合格。
+ * siteChannels：data/site/channels.json 的 channels（用來確認品牌是站上的通路）；沒給就用 data/channels.json。
+ */
+export function validatePromoSite(site, { siteChannels } = {}) {
+  const F = 'data/site/promos.json';
+  if (!isObj(site)) return [`${F}: 必須是物件`];
+  const e = [];
+  const err = (path, msg) => e.push(`${F}: ${path}: ${msg}`);
+  const known = Array.isArray(siteChannels) ? new Set(siteChannels.map((c) => c && c.id)) : channelIds;
+  const isInt = (v, min = 0, max = 1e6) => Number.isInteger(v) && v >= min && v <= max;
+  if (site.kind !== 'promos') err('kind', '必須是 promos');
+  if (!isDate(site.builtFor)) err('builtFor', 'YYYY-MM-DD');
+  for (const k of ['enabled', 'paused']) if (typeof site[k] !== 'boolean') err(k, '必須是布林');
+  if (!isObj(site.fresh)) err('fresh', '必須是物件');
+  else for (const k of ['agingDays', 'hideDays', 'contentNoteDays', 'contentHideDays']) if (!isInt(site.fresh[k], 1, 365)) err(`fresh.${k}`, '必須是 1 到 365 的整數');
+  if (!isInt(site.perBrandPublished, 1, 40)) err('perBrandPublished', '必須是 1 到 40 的整數');
+  if (!Array.isArray(site.brands)) err('brands', '必須是陣列');
+  if (!Array.isArray(site.promos)) err('promos', '必須是陣列');
+  if (e.length) return e;
+
+  const T = site.builtFor;
+  const rows = new Map();
+  site.brands.forEach((b, i) => {
+    const q = `brands[${i}]${isObj(b) && typeof b.channel === 'string' ? `(${b.channel})` : ''}`;
+    if (!isObj(b)) return err(q, '必須是物件');
+    if (typeof b.channel !== 'string' || !ID.test(b.channel)) return err(`${q}.channel`, '必須是通路 id');
+    if (rows.has(b.channel)) err(`${q}.channel`, '重複');
+    rows.set(b.channel, b);
+    if (!known.has(b.channel)) err(`${q}.channel`, '不是站上的通路');
+    if (!isStr(b.name)) err(`${q}.name`, '必填');
+    if (!PROMO_TIERS.includes(b.tier)) err(`${q}.tier`, PROMO_TIERS.join('|'));
+    if (!PROMO_BRAND_STATES.includes(b.state)) err(`${q}.state`, PROMO_BRAND_STATES.join('|'));
+    if ((b.tier === 'off') !== (b.state === 'off')) err(`${q}.state`, 'tier 是 off 若且唯若 state 是 off');
+    if (b.reconciledAt !== null && !isDate(b.reconciledAt)) err(`${q}.reconciledAt`, 'YYYY-MM-DD 或 null');
+    else if ((b.state === 'ok' || b.state === 'suspect') && brandFreshness(b.reconciledAt, T, site.fresh) === 'stale') err(`${q}.state`, `清單對照日（${b.reconciledAt ?? '沒有對照過'}）距 builtFor（${T}）已達 hideDays，狀態應該是 stale`);
+    if (b.offReason !== null && !PROMO_OFF_REASONS.includes(b.offReason)) err(`${q}.offReason`, `${PROMO_OFF_REASONS.join('|')} 或 null`);
+    if (!isUrl(b.promoUrl)) err(`${q}.promoUrl`, '必須是 https 網址');
+    for (const k of ['count', 'held', 'overflow', 'backlog']) if (!isInt(b[k])) err(`${q}.${k}`, '必須是不小於 0 的整數');
+    if (isInt(b.count) && b.count > site.perBrandPublished) err(`${q}.count`, '超過每個品牌的上限 perBrandPublished');
+  });
+  const counts = new Map();
+  const ids = new Set();
+  site.promos.forEach((p, i) => {
+    const q = `promos[${i}](${isObj(p) ? p.id : ''})`;
+    if (!isObj(p)) return err(q, '必須是物件');
+    for (const k of ['hold', 'withdrawnAt', 'supersedes']) if (k in p) err(`${q}.${k}`, '合併輸出不含這個欄位');
+    const { channelId, effectiveUntil: last, confirmed, ...rest } = p;
+    const row = typeof channelId === 'string' ? rows.get(channelId) : null;
+    if (!row) return err(`${q}.channelId`, '必須是 brands 裡的品牌');
+    counts.set(channelId, (counts.get(channelId) || 0) + 1);
+    if (ids.has(p.id)) err(`${q}.id`, `重複 id ${p.id}`);
+    ids.add(p.id);
+    if (typeof confirmed !== 'boolean') err(`${q}.confirmed`, '必須是布林');
+    checkPromoRecord({ ...rest, hold: null, withdrawnAt: null, supersedes: null }, q, err, { channelId, brand: null, maxPeriodDays: null, site: true });
+    if (row.state !== 'ok' && row.state !== 'suspect') err(`${q}.channelId`, `品牌的狀態是 ${row.state}，不應該有輸出的紀錄`);
+    const calc = effectiveUntil(rest);
+    if (last !== null && !isDate(last)) err(`${q}.effectiveUntil`, 'YYYY-MM-DD 或 null');
+    else if (calc === NO_DAY) err(`${q}.effectiveUntil`, '這筆紀錄算不出最後適用日，不應該輸出');
+    else if (last !== calc) err(`${q}.effectiveUntil`, `和紀錄算出來的最後適用日不一致（${calc}）`);
+    else if (last !== null && last < T) err(`${q}.effectiveUntil`, `最後適用日 ${last} 早於這份檔的 builtFor（${T}），不應該輸出`);
+    if (isDate(rest.validFrom) && rest.validFrom > addDays(T, 14)) err(`${q}.validFrom`, `距 builtFor（${T}）超過 14 天才開始，不應該輸出`);
+    if (isObj(rest.source) && isDate(rest.source.verifiedAt) && contentFreshness(rest.source.verifiedAt, T, site.fresh) === 'hide') err(`${q}.source.verifiedAt`, `內容查核日距 builtFor（${T}）已達 contentHideDays，不應該輸出`);
+  });
+  for (const [id, b] of rows) if (isInt(b.count) && b.count !== (counts.get(id) || 0)) err(`brands(${id}).count`, `和 promos 裡這個品牌的筆數（${counts.get(id) || 0}）不一致`);
+  if (site.paused && site.promos.length) err('promos', '全站 paused 時不應該有輸出的紀錄');
+  e.push(...wordingIssues(site.promos, `${F}: promos`, PROMO_NOT_DISPLAYED));
+  return e;
+}
+
 /**
  * opts.legacy：驗證首次建站留下的 data/research 原始紀錄時使用，
  * 略過之後才加入的規則（cap.scope 必填、顯示文字用語、有門檻的回饋不可標成 all、提到月數時 durationMonths 必須明填），其餘規則相同。
+ * opts.promoConfig：promos 檔用的設定（promos.config.json 的內容）。沒給時讀環境變數 PROMO_CONFIG 指的檔，
+ * 再沒有才讀 repo 根目錄的 promos.config.json；都沒有時 promos 檔回報「缺少 promos.config.json」，其他種類的檔不受影響。
  */
-export function validateDoc(doc, file = '', { legacy = false } = {}) {
+export function validateDoc(doc, file = '', { legacy = false, promoConfig } = {}) {
   const errors = [];
   const err = (path, msg) => errors.push(`${path}: ${msg}`);
   const extraIds = new Set();
@@ -207,10 +744,14 @@ export function validateDoc(doc, file = '', { legacy = false } = {}) {
       });
       break;
     }
+    case 'promos':
+      checkPromosDoc(doc, file, err, promoConfig);
+      break;
     default:
-      err('kind', 'cards|accounts|payments|merchants|invest');
+      err('kind', 'cards|accounts|payments|merchants|invest|promos');
   }
-  if (!legacy) errors.push(...wordingIssues(doc.cards || doc.accounts || doc.payments || doc.merchants || doc.items || [], doc.kind || ''));
+  if (doc.kind === 'promos') errors.push(...wordingIssues(Array.isArray(doc.promos) ? doc.promos : [], 'promos', PROMO_NOT_DISPLAYED));
+  else if (!legacy) errors.push(...wordingIssues(doc.cards || doc.accounts || doc.payments || doc.merchants || doc.items || [], doc.kind || ''));
   return errors;
 }
 
@@ -220,7 +761,10 @@ if (process.argv[1] && process.argv[1].endsWith('validate-research.mjs')) {
     let doc;
     try { doc = JSON.parse(readFileSync(f, 'utf8')); } catch (e) { console.error(`✗ ${f}: JSON 解析失敗 ${e.message}`); bad++; continue; }
     const errors = validateDoc(doc, f);
-    if (errors.length) { bad++; console.error(`✗ ${f}（${errors.length} 個問題）`); for (const e of errors.slice(0, 60)) console.error('  - ' + e); }
+    // 店家活動的問題預設只印警告（比照店點資料：不能擋住其他資料的檢查）；PROMOS_STRICT=1 時算失敗（CI 與資料合併請求的檢查用）
+    const soft = doc && doc.kind === 'promos' && process.env.PROMOS_STRICT !== '1';
+    if (errors.length && soft) { console.error(`⚠ ${f}（店家活動：${errors.length} 個問題。只是警告；合併時店家活動會整個關閉，設定 PROMOS_STRICT=1 會改成失敗）`); for (const e of errors.slice(0, 60)) console.error('  - ' + e); }
+    else if (errors.length) { bad++; console.error(`✗ ${f}（${errors.length} 個問題）`); for (const e of errors.slice(0, 60)) console.error('  - ' + e); }
     else console.log(`✓ ${f}`);
   }
   process.exit(bad ? 1 : 0);

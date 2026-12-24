@@ -3,10 +3,11 @@
 // 另外檢查店點資料（data/geo/，檔案存在才檢查）與根目錄的 map.config.json、game.config.json。
 // 店點快照與管線產生的地名表有問題時預設只印警告、不改變結束碼（這支腳本排在每日重建的建置前面，
 // 地圖資料的問題不能擋住整站更新；建置會自己決定不輸出地圖）。GEO_STRICT=1 時才算失敗。
+// 店家活動的合併輸出（data/site/promos.json，檔案存在才檢查）比照辦理：有問題時預設只印警告，PROMOS_STRICT=1 時才算失敗。
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateDoc } from './validate-research.mjs';
+import { validateDoc, validatePromoSite } from './validate-research.mjs';
 import { validatePlaces, checkBrands, validateOverrides, validateAreas } from './geo-match.mjs';
 import { loadSiteConfig } from './site-config.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -104,6 +105,24 @@ else if (geoSoft.length) {
   console.error(`店點資料：有 ${geoSoft.length} 個問題（只是警告，不擋建置；問題超過門檻時建置不會輸出地圖。設定 GEO_STRICT=1 會改成失敗）：\n  ${geoSoft.slice(0, 10).join('\n  ')}${geoSoft.length > 10 ? `\n  （另有 ${geoSoft.length - 10} 項）` : ''}`);
 }
 if (geoWarnings.length) console.error(`店點資料：提醒 ${geoWarnings.length} 項（不擋建置）：\n  ${geoWarnings.slice(0, 20).join('\n  ')}`);
+// ---------- 店家活動 ----------
+// 檔案不存在視為店家活動關閉，通過。所有日期一律和檔內的 builtFor 比，不讀時鐘：
+// 主線上的檔（每天由排程提交）不會因為隔了幾天才檢查就自己變成不合格。
+const PROMOS_STRICT = process.env.PROMOS_STRICT === '1';
+const promoIssues = [];
+if (existsSync(join(dataDir, 'site/promos.json'))) {
+  let site = null;
+  try { site = read('promos.json'); } catch { promoIssues.push('data/site/promos.json: 不是合法的 JSON'); }
+  if (site !== null) promoIssues.push(...validatePromoSite(site, { siteChannels: channels.channels }));
+  // 合併時發現資料、設定檔或狀態檔有問題而把店家活動整個關閉的情況，也要在這裡看得到
+  if (existsSync(join(dataDir, 'site/merge-report.json'))) {
+    try { for (const m of read('merge-report.json').promos?.problems || []) promoIssues.push(`合併時的問題：${m}`); } catch { /* 合併報告壞掉由下面的提醒處理 */ }
+  }
+}
+if (PROMOS_STRICT) errors = errors.concat(promoIssues.map((e) => `店家活動：${e}`));
+else if (promoIssues.length) {
+  console.error(`店家活動：有 ${promoIssues.length} 個問題（只是警告，不擋建置；建置會把店家活動當成關閉。設定 PROMOS_STRICT=1 會改成失敗）：\n  ${promoIssues.slice(0, 10).join('\n  ')}${promoIssues.length > 10 ? `\n  （另有 ${promoIssues.length - 10} 項）` : ''}`);
+}
 // 根目錄的設定檔決定內容安全政策放寬到哪個網域、以及要不要詢問記錄進度：格式不對一律算失敗
 try { loadSiteConfig(root, process.env); } catch (e) { errors.push(e.message); }
 
