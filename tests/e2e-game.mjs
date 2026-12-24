@@ -154,6 +154,22 @@ const consentedState = (over = {}) => ({
   badges: { 'first-query': today }, quests: { q1: today, q2: today },
   flags: { nearby: 0, capKnown: 0, wallet: 0, noCard: 0 }, onboard: 'open', fresh: [], ...over,
 });
+/** 同上，而且已經算過「整理自己的卡」（勾了卡的人載入時就會補記這一項；種子先帶著，其餘數字才不會跟著變）。 */
+const withCard = (over = {}) => consentedState({
+  flags: { nearby: 0, capKnown: 0, wallet: 1, noCard: 0 },
+  quests: { q1: today, q2: today, q3: today }, badges: { 'first-query': today, 'wallet-set': today }, ...over,
+});
+const sessionKeys = (page) => page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('luopan.')).sort());
+/** 通知區與某個元素的位置關係（都看得見時）。covered：有重疊；inView：元素在黏頂頁首下面、畫面裡面。 */
+const coverOf = (page, sel) => page.evaluate((x) => {
+  const t = document.querySelector('#g-toast'), e = document.querySelector(x);
+  if (!t || t.hidden || !e) return null;
+  const a = e.getBoundingClientRect(), b = t.getBoundingClientRect();
+  const head = document.querySelector('.site-header').getBoundingClientRect().bottom;
+  return { covered: a.bottom > b.top + 1 && a.top < b.bottom - 1 && a.right > b.left + 1 && a.left < b.right - 1, inView: a.top >= head - 1 && a.bottom <= innerHeight + 1, el: [Math.round(a.top), Math.round(a.bottom)], toast: [Math.round(b.top), Math.round(b.bottom)], pct: Math.round(b.height / innerHeight * 100) };
+}, sel);
+// 詢問的全文要列出實際會存的東西（和 luopan.game 的欄位對得上）：次數與天數、類別、日期、幾個註記、當天的清單
+const STORED_WORDS = ['次數', '有查詢的天數', '通路類別', '開始記錄', '取得徽章、完成任務的日期', '整理過自己的卡', '看過有上限的條件', '當天查過的通路與看過條件的卡', '比較過的通路'];
 const hasGeo = await (async () => { const { ctx, page } = await fresh(); await page.goto(base + '/me/'); const v = await page.evaluate(() => document.body.dataset.geo === '1'); await ctx.close(); return v; })();
 const gameMode = await (async () => { const { ctx, page } = await fresh(); await page.goto(base + '/me/'); const v = await page.evaluate(() => document.body.dataset.game); await ctx.close(); return v; })();
 if (gameMode !== 'ask') { console.error(`這支驗收要對 game.config.json 的 default 是 "ask" 的建置跑（目前是 ${gameMode}）`); await browser.close(); process.exit(2); }
@@ -171,6 +187,7 @@ for (const vp of [{ name: 'desktop', size: DESKTOP }, { name: 'mobile', size: MO
       return { hidden: el.hidden, tag: el.tagName, pos: cs.position, mode: el.dataset.mode, role: el.getAttribute('role'), live: el.getAttribute('aria-live'), dialogs: document.querySelectorAll('dialog, [role="dialog"], [role="alertdialog"], [aria-modal]').length, active: document.activeElement === document.body, text: el.innerText, inMain: !!el.closest('main') };
     });
     ok(`${vp.name} 全新瀏覽器：任務條出現，是詢問版（頁內一塊、不是彈出視窗、不搶焦點、不是 live region）`, !s.hidden && s.mode === 'ask' && s.pos === 'static' && s.inMain && s.dialogs === 0 && s.active && !s.role && !s.live && s.text.includes('第一次來') && s.text.includes('不記金額與位置') && s.text.includes('沒有獎品'), s);
+    ok(`${vp.name} 任務條的詢問列出會存什麼（次數與天數、類別、日期、整理卡的註記、當天的清單），並附「看完整說明」連到「我的羅盤」`, ['查詢次數與天數', '查過的通路類別', '取得徽章與完成任務的日期', '整理過自己的卡', '當天查過的通路與看過條件的卡'].every((x) => s.text.includes(x)) && /\/me\/(index\.html)?$/.test(await page.getAttribute('#g-strip-more', 'href')) && (await page.locator('#g-strip-more').textContent()) === '看完整說明', s.text);
     const pair = await samePair(page, '#g-strip-yes', '#g-strip-no');
     ok(`${vp.name} 任務條的兩顆按鈕 class、寬度與樣式相同`, pair.same && pair.cls && pair.row, pair);
     ok(`${vp.name} 全新瀏覽器：localStorage 沒有 luopan.game，主選單是「我的羅盤」，通知區藏著`, (await rawGame(page)) === null && (await navText(page)) === '我的羅盤' && !(await toastShown(page)) && (await page.getAttribute('#me-link', 'aria-label')) === null, `${await rawGame(page)}｜${await navText(page)}`);
@@ -192,10 +209,17 @@ for (const vp of [{ name: 'desktop', size: DESKTOP }, { name: 'mobile', size: MO
       const el = document.querySelector('#g-toast');
       const cs = getComputedStyle(el);
       const r = el.getBoundingClientRect();
-      return { role: el.getAttribute('role'), pos: cs.position, text: el.innerText, focusInside: el.contains(document.activeElement), active: document.activeElement?.id || document.activeElement?.tagName, prev: el.previousElementSibling?.className, modal: document.querySelectorAll('dialog, [role="dialog"], [aria-modal]').length, bottomGap: Math.round(innerHeight - r.bottom), w: Math.round(r.width), h: Math.round(r.height), vw: innerWidth };
+      return { role: el.getAttribute('role'), pos: cs.position, text: el.innerText, focusInside: el.contains(document.activeElement), active: document.activeElement?.id || document.activeElement?.tagName, prev: el.previousElementSibling?.className, modal: document.querySelectorAll('dialog, [role="dialog"], [aria-modal]').length, bottomGap: Math.round(innerHeight - r.bottom), w: Math.round(r.width), h: Math.round(r.height), vw: innerWidth, vh: innerHeight, more: document.querySelector('#g-ask-more')?.getAttribute('href') || '', moreText: document.querySelector('#g-ask-more')?.textContent || '' };
     });
+    // 寬螢幕的通知區是全文；窄或矮的畫面是短版（全文會蓋掉三到五成的畫面），重點都在，後面接到全文的連結
+    const wide = vp.name === 'desktop';
+    const words = wide
+      ? ['不記金額', '不記位置', '沒有獎品', '不能兌換', '不會上傳', '隨時關閉或清除', '當天查過的通路與看過條件的卡', '按「好」之前', ...STORED_WORDS, ...(hasGeo ? ['用過附近清單'] : [])]
+      : ['不記金額', '不記位置', '沒有獎品', '不會上傳', '隨時關閉或清除', '當天查過的通路與看過條件的卡', '次數', '查過的類別'];
     ok(`${vp.name} 詢問：role=status、固定在畫面下方、不搶焦點、不是對話框，文字講清楚記什麼、不記什麼`, t.role === 'status' && t.pos === 'fixed' && !t.focusInside && t.modal === 0 && t.bottomGap >= 8 && t.w <= 28 * 16 + 1 && t.w <= t.vw - 16
-      && ['不記金額', '不記位置', '沒有獎品', '不能兌換', '不會上傳', '隨時關閉或清除', '當天查過的通路與看過條件的卡', '按「好」之前'].every((x) => t.text.includes(x)), t);
+      && words.every((x) => t.text.includes(x)) && (hasGeo || !t.text.includes('附近清單')), t);
+    if (wide) ok('desktop 通知區的詢問是全文：不另外放「看完整說明」連結，高度不超過畫面的四成', t.more === '' && t.h <= t.vh * 0.4, t);
+    else ok('mobile 通知區的詢問是短版：高度不超過畫面的四分之一，附「看完整說明」連到「我的羅盤」（那一頁最上面是全文）', t.h <= t.vh * 0.25 && /\/me\/(index\.html)?$/.test(t.more) && t.moreText === '看完整說明', t);
     ok(`${vp.name} 詢問在 DOM 裡緊接在頁首之後`, t.prev === 'site-header', t.prev);
     const tp = await samePair(page, '#g-ask-yes', '#g-ask-no');
     ok(`${vp.name} 詢問的兩顆按鈕 class、寬度與樣式相同`, tp.same && tp.cls && tp.row, tp);
@@ -208,7 +232,10 @@ for (const vp of [{ name: 'desktop', size: DESKTOP }, { name: 'mobile', size: MO
     // 鍵盤：從頁首最後一個可聚焦元素按一次 Tab 就到詢問的第一顆按鈕
     const lastHeader = await page.evaluate(() => { const list = [...document.querySelectorAll('.site-header a[href], .site-header button')].filter((e) => e.getClientRects().length); const el = list[list.length - 1]; el.focus(); return el.className; });
     await page.keyboard.press('Tab');
-    ok(`${vp.name} 從頁首最後一個可聚焦元素按一次 Tab 就到詢問的第一顆按鈕`, (await page.evaluate(() => document.activeElement?.id)) === 'g-ask-yes', `${lastHeader} → ${await page.evaluate(() => document.activeElement?.id)}`);
+    // 短版的說明文字裡有「看完整說明」連結，照閱讀順序排在按鈕前面：一次 Tab 進到詢問（那個連結），再一次到第一顆按鈕
+    const firstStop = await page.evaluate(() => document.activeElement?.id);
+    if (!wide && firstStop === 'g-ask-more') await page.keyboard.press('Tab');
+    ok(`${vp.name} 從頁首最後一個可聚焦元素按一次 Tab 就進到詢問${wide ? '的第一顆按鈕' : '（說明裡的「看完整說明」），再按一次到第一顆按鈕'}`, firstStop === (wide ? 'g-ask-yes' : 'g-ask-more') && (await page.evaluate(() => document.activeElement?.id)) === 'g-ask-yes', `${lastHeader} → ${firstStop} → ${await page.evaluate(() => document.activeElement?.id)}`);
     // 通知不蓋住取得焦點的元素：一路 Tab 下去，焦點所在的元素不會被通知區蓋住
     const covered = [];
     for (let i = 0; i < 24; i++) {
@@ -291,15 +318,133 @@ await scenario('不回應就不記', async () => {
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(300);
   ok('不回應：重新載入後 luopan.game 仍不存在，主選單是「我的羅盤」', (await rawGame(page)) === null && (await navText(page)) === '我的羅盤');
-  // 按 × 收起也等於沒有回答
+  // 放著沒回答之後：這個分頁不再用通知區問（一般版換頁會重新載入，不這樣做就是每一頁都再跳一次）
   await query(page, '全聯');
-  await waitAsk(page);
-  await page.click('#g-ask-later');
-  await page.waitForTimeout(100);
-  ok('按「先收起」：詢問收起、什麼都沒寫', !(await toastShown(page)) && (await rawGame(page)) === null && (await page.getAttribute('#g-ask-later', 'aria-label').catch(() => 'gone')) === 'gone');
+  await page.waitForTimeout(ASK_DELAY + 1500);
+  ok('不回應：重新載入之後再查，通知區不再跳詢問；頁內的任務條仍是詢問版；仍然沒有 luopan.game', !(await toastShown(page)) && (await rawGame(page)) === null && (await stripState(page)).mode === 'ask');
+  ok('不回應：只在這個分頁留了「問過了」的註記（sessionStorage 的 luopan.asked），localStorage 沒有多出遊戲化的鍵', JSON.stringify(await sessionKeys(page)) === '["luopan.asked"]' && (await page.evaluate(() => sessionStorage.getItem('luopan.asked'))) === '1' && !(await keys(page)).includes('luopan.game'), `${await sessionKeys(page)}｜${await keys(page)}`);
   ok('不回應的流程沒有錯誤', errs.length === 0, errs.join('｜'));
   await ctx.close();
 });
+
+// 按 × 收起也等於沒有回答；之後這個分頁換頁也不再跳（查核 GE-2），頁內的詢問還在
+await scenario('先收起之後這個分頁不再問', async () => {
+  const { ctx, page, errs } = await fresh({ viewport: MOBILE });
+  await page.goto(base + '/channels/pxmart/', { waitUntil: 'networkidle' });
+  await page.locator('#r-card-list .result details.cond > summary').first().click();
+  await waitAsk(page);
+  await page.click('#g-ask-later');
+  await page.waitForTimeout(100);
+  ok('按「先收起」：詢問收起、什麼都沒寫', !(await toastShown(page)) && (await rawGame(page)) === null && (await page.locator('#g-ask-later').count()) === 0);
+  let again = 0;
+  for (const ch of ['carrefour', 'seven-eleven', 'familymart']) {
+    await page.goto(`${base}/channels/${ch}/`, { waitUntil: 'networkidle' });
+    await page.locator('#r-card-list .result details.cond > summary').first().click();
+    await page.waitForTimeout(ASK_DELAY + 1200);
+    if (await toastShown(page)) again++;
+  }
+  ok('按「先收起」之後換到另外三個通路頁、各展開一筆條件：通知區都不再跳詢問，luopan.game 仍不存在', again === 0 && (await rawGame(page)) === null, `又跳了 ${again} 次`);
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  ok('按「先收起」之後：首頁的任務條仍是詢問版（頁內的詢問還在，想回答隨時可以）', (await stripState(page)).mode === 'ask');
+  await page.goto(base + '/me/', { waitUntil: 'networkidle' });
+  await page.waitForSelector('#me-ask-yes');
+  await page.locator('#me-stored > summary').click();
+  await page.waitForSelector('#me-stored .g-store');
+  const st = await page.locator('#me-stored').innerText();
+  ok('「看看存了什麼」照實列出這個分頁的「已經問過」註記與原始內容', st.includes('已經問過') && st.includes('沒有任何查詢內容') && st.includes('關掉分頁就消失') && (await page.locator('#me-raw pre').textContent()).includes('luopan.asked') && st.includes('等級與徽章：目前沒有儲存任何紀錄。'), st.slice(0, 200));
+  await page.click('#me-ask-yes');
+  await page.waitForTimeout(200);
+  ok('之後在「我的羅盤」按「好」：開始記錄，「已經問過」的註記一併拿掉', (await game(page))?.notice === 1 && (await sessionKeys(page)).length === 0, await sessionKeys(page));
+  ok('先收起的流程沒有錯誤', errs.length === 0, errs.join('｜'));
+  await ctx.close();
+});
+
+// 焦點不在通知區裡也能用 Esc 收起（查核 GE-1）；搜尋建議開著時那一下 Esc 留給它
+await scenario('Esc 收起通知區', async () => {
+  const { ctx, page, errs } = await fresh();
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await query(page, '全聯');
+  await waitAsk(page);
+  const outside = await page.evaluate(() => !document.querySelector('#g-toast').contains(document.activeElement));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+  ok('焦點在通知區外面時按 Esc：詢問收起（等於沒有回答），什麼都沒寫', outside && !(await toastShown(page)) && (await rawGame(page)) === null);
+  await ctx.close();
+  const f = await fresh();
+  await f.page.goto(base + '/', { waitUntil: 'networkidle' });
+  await query(f.page, '全聯');
+  await waitAsk(f.page);
+  await f.page.click('#f-q');
+  await f.page.fill('#f-q', '家');
+  await f.page.waitForSelector('#f-suggest:not([hidden])');
+  await f.page.keyboard.press('Escape');
+  await f.page.waitForTimeout(150);
+  ok('搜尋建議開著時按 Esc：先收起建議，通知區的詢問還在', (await f.page.evaluate(() => document.querySelector('#f-suggest').hidden)) && (await toastShown(f.page)));
+  await f.page.keyboard.press('Escape');
+  await f.page.waitForTimeout(150);
+  ok('再按一次 Esc：詢問收起', !(await toastShown(f.page)) && (await rawGame(f.page)) === null);
+  ok('Esc 的流程沒有錯誤', errs.length === 0 && f.errs.length === 0, [...errs, ...f.errs].join('｜'));
+  await f.ctx.close();
+});
+
+// 觸控沒有「游標停留」：手指點在詢問上代表還在讀，重新計時（查核 GE-3）
+await scenario('觸控時詢問不會讀到一半消失', async () => {
+  const { ctx, page, errs } = await fresh({ viewport: MOBILE, hasTouch: true, isMobile: true });
+  await page.goto(base + '/channels/pxmart/', { waitUntil: 'networkidle' });
+  await page.locator('#r-card-list .result details.cond > summary').first().tap();
+  await waitAsk(page);
+  let alive = true;
+  for (let i = 0; i < 5 && alive; i++) { // 每 5 秒點一下說明文字，共 25 秒（原本 20 秒就收起）
+    await page.waitForTimeout(5000);
+    alive = await toastShown(page);
+    if (alive) await page.locator('#g-toast-text').tap({ position: { x: 24, y: 12 } });
+  }
+  ok('觸控：每 5 秒點一下詢問的文字，25 秒後詢問還在，而且點文字不算回答', alive && (await toastShown(page)) && (await rawGame(page)) === null);
+  const t0 = Date.now();
+  await waitToastGone(page, 23000);
+  const stayed = Date.now() - t0;
+  ok('觸控：不再碰它之後大約 20 秒自己收起，什麼都沒寫', stayed >= 18500 && stayed <= 22500 && (await rawGame(page)) === null, `${stayed} 毫秒`);
+  ok('觸控的流程沒有錯誤', errs.length === 0, errs.join('｜'));
+  await ctx.close();
+});
+
+// 通知區出現時不蓋住正在操作的地方（查核 GE-1）：剛點開的條件、正在打字的金額欄
+for (const vp of [{ name: '390×844', size: MOBILE }, { name: '320×568', size: { width: 320, height: 568 } }, { name: '640×400（放大 200%）', size: { width: 640, height: 400 } }]) {
+  await scenario(`通知區不蓋住正在操作的地方 ${vp.name}`, async () => {
+    for (const agreed of [false, true]) {
+      const who = agreed ? '已同意的通知' : '第一次詢問';
+      const { ctx, page, errs } = await fresh({ viewport: vp.size });
+      if (agreed) await seed(page, { 'luopan.game': { v: 1, on: true, notice: 1 } });
+      await page.goto(base + '/channels/pxmart/', { waitUntil: 'networkidle' });
+      // 把第三張結果卡的「條件…」摘要捲到畫面下緣（通知區會出現的地方），然後點開
+      await page.evaluate(() => { const el = document.querySelectorAll('#r-card-list .result details.cond > summary')[2]; el.id = 't-sum'; window.scrollBy({ top: el.getBoundingClientRect().bottom - innerHeight + 30, behavior: 'instant' }); });
+      await settle(page);
+      await page.click('#t-sum');
+      if (agreed) await waitToast(page, '', 8000); else await waitAsk(page);
+      await page.waitForTimeout(500);
+      await settle(page);
+      const c = await coverOf(page, '#t-sum');
+      ok(`${vp.name} ${who}：出現時不蓋住剛點的「條件…」摘要，摘要仍在畫面內`, c && !c.covered && c.inView && (await page.evaluate(() => document.querySelector('#t-sum').parentElement.open)), c);
+      if (!agreed) ok(`${vp.name} 第一次詢問的高度不超過畫面的四成二`, c && c.pct <= 42, c);
+      ok(`${vp.name} ${who}：沒有錯誤`, errs.length === 0, errs.join('｜'));
+      await ctx.close();
+    }
+    // 金額欄在畫面下半、正在打字：詢問出現時金額欄不被蓋住，焦點也沒被搶走
+    const { ctx, page } = await fresh({ viewport: vp.size });
+    await page.goto(base + '/channels/pxmart/', { waitUntil: 'networkidle' });
+    await page.evaluate(() => { const el = document.querySelector('#f-amount'); window.scrollBy({ top: el.getBoundingClientRect().bottom - innerHeight + 24, behavior: 'instant' }); });
+    await settle(page);
+    await page.click('#f-amount');
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('2345');
+    await waitAsk(page);
+    await page.waitForTimeout(500);
+    await settle(page);
+    const c = await coverOf(page, '#f-amount');
+    ok(`${vp.name} 正在金額欄打字時出現詢問：金額欄不被蓋住、仍在畫面內，焦點留在金額欄，luopan.game 不存在`, c && !c.covered && c.inView && (await page.evaluate(() => document.activeElement?.id)) === 'f-amount' && (await page.inputValue('#f-amount')) === '2345' && (await rawGame(page)) === null, c);
+    await ctx.close();
+  });
+}
 
 // =====================================================================================================
 // 4. 按「不用」：通知區的與任務條的各測一次
@@ -556,6 +701,8 @@ for (const vp of [{ name: 'desktop', size: DESKTOP }, { name: 'mobile', size: MO
     const me = await page.evaluate(() => ({ sections: [...document.querySelectorAll('#me-app section')].map((s) => s.id), loading: document.querySelector('#me-app').textContent.includes('載入中…'), text: document.querySelector('#me-app').innerText, checked: document.querySelector('#me-on').checked, active: document.activeElement === document.body }));
     ok(`${vp.name} 直接開啟 me/（全新瀏覽器）：不停在「載入中…」；出現詢問、我的卡、設定三塊；不搶焦點`, !me.loading && JSON.stringify(me.sections) === JSON.stringify(['me-level', 'cards', 'me-settings']) && me.text.includes('要不要讓省錢羅盤在這個瀏覽器裡記下你的查詢進度') && !me.checked && me.active, me.sections);
     ok(`${vp.name} 直接開啟 me/：luopan.game 不存在（光是開這一頁不寫入任何鍵），也不另外跳通知`, (await keys(page)).length === 0 && !(await toastShown(page)), await keys(page));
+    const full = await page.locator('#me-ask-text').textContent();
+    ok(`${vp.name} me/ 的詢問是全文：列出實際會存的每一類東西，也講清楚不記什麼`, [...STORED_WORDS, '不記金額', '不記位置', '沒有獎品', '不能兌換', '不會上傳', '隨時關閉或清除', '按「好」之前', ...(hasGeo ? ['用過附近清單'] : [])].every((x) => full.includes(x)) && (hasGeo || !full.includes('附近清單')), full);
     const pair = await samePair(page, '#me-ask-yes', '#me-ask-no');
     ok(`${vp.name} me/ 的詢問：兩顆按鈕 class、寬度與樣式相同`, pair.same && pair.cls && pair.row, pair);
     await page.locator('#me-stored > summary').click();
@@ -594,13 +741,27 @@ await scenario('沒有信用卡的選項', async () => {
   ok('按「我目前沒有信用卡，或先不設定」：任務三完成、徽章「知道自己手上有什麼」取得', g.quests.q3 === today && g.badges['wallet-set'] === today && g.flags.noCard === 1 && g.xp === 44, g);
   const c = await page.evaluate(() => ({ text: document.querySelector('#cards').innerText, status: document.querySelector('#cards .g-status')?.textContent, nocard: !!document.querySelector('#me-nocard'), link: !!document.querySelector('#me-to-cards'), badge: document.querySelector('[data-badge="wallet-set"] .g-state').textContent, isNew: !!document.querySelector('[data-badge="wallet-set"] .g-new') }));
   ok('選了沒有信用卡之後：播報「已記下：先不設定…」，仍留著到信用卡頁的連結，徽章標成新取得', c.status === '已記下：先不設定。之後隨時可以到「信用卡」頁勾選。' && !c.nocard && c.link && /取得$/.test(c.badge) && c.isNew && !/缺|還沒辦|推薦/.test(c.text), c);
+  const times = (text, part) => text.split(part).length - 1;
+  ok('選了沒有信用卡之後：「已記下：先不設定…」在「我的卡」區塊只出現一次（播報那一句，下面不再重複）', times(c.text, '已記下：先不設定') === 1 && times(c.text, '之後隨時可以到「信用卡」頁勾選') === 1, c.text);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('#me-to-cards');
+  const later = await page.locator('#cards').innerText();
+  ok('之後再進這一頁：由區塊的說明寫「已記下：先不設定…」，同樣只有一次', times(later, '已記下：先不設定') === 1 && (await page.locator('#cards .g-status').count()) === 0 && (await page.locator('#me-nocard-note').textContent()) === '已記下：先不設定。之後隨時可以到「信用卡」頁勾選。', later);
+  // 還沒同意的人：先記在記憶體的那一句也只出現一次
+  const f = await fresh({ viewport: MOBILE });
+  await f.page.goto(base + '/me/#cards', { waitUntil: 'networkidle' });
+  await f.page.click('#me-nocard');
+  await f.page.waitForTimeout(250);
+  const mem = await f.page.locator('#cards').innerText();
+  ok('還沒同意時選了沒有信用卡：「這次瀏覽先記著：先不設定…」只出現一次，而且沒有寫入', times(mem, '這次瀏覽先記著：先不設定') === 1 && (await rawGame(f.page)) === null, mem);
+  await f.ctx.close();
   ok('沒有信用卡的選項沒有錯誤', errs.length === 0, errs.join('｜'));
   await ctx.close();
 });
 
 await scenario('設定的開關', async () => {
   const { ctx, page, errs } = await fresh();
-  await seed(page, { 'luopan.game': consentedState(), 'luopan.owned': ['cathay-cube'], 'luopan.finder': { amount: 1234, owned: false, includeNew: false, noCondition: false } });
+  await seed(page, { 'luopan.game': withCard(), 'luopan.owned': ['cathay-cube'], 'luopan.finder': { amount: 1234, owned: false, includeNew: false, noCondition: false } });
   await page.goto(base + '/me/', { waitUntil: 'networkidle' });
   await page.waitForSelector('#me-on');
   const before = await rawGame(page);
@@ -635,7 +796,7 @@ await scenario('設定的開關', async () => {
 
 await scenario('清除等級與徽章紀錄', async () => {
   const { ctx, page, errs } = await fresh();
-  await seed(page, { 'luopan.game': consentedState(), 'luopan.owned': ['cathay-cube'], 'luopan.finder': { amount: 1234, owned: false, includeNew: false, noCondition: false } });
+  await seed(page, { 'luopan.game': withCard(), 'luopan.owned': ['cathay-cube'], 'luopan.finder': { amount: 1234, owned: false, includeNew: false, noCondition: false } });
   await page.goto(base + '/me/', { waitUntil: 'networkidle' });
   const before = await rawGame(page);
   await page.click('#me-clear-game');
@@ -650,13 +811,18 @@ await scenario('清除等級與徽章紀錄', async () => {
   await page.waitForTimeout(200);
   ok('「清除等級與徽章紀錄」：按第二次才清，luopan.game 重置成 { v:1, on:原本的值, notice:1 }', (await rawGame(page)) === '{"v":1,"on":true,"notice":1}', await rawGame(page));
   ok('清除後 luopan.owned、luopan.finder 還在，播報「已清除等級與徽章紀錄。」', (await page.evaluate(() => localStorage.getItem('luopan.owned'))) === '["cathay-cube"]' && (await page.evaluate(() => JSON.parse(localStorage.getItem('luopan.finder')).amount)) === 1234 && (await page.locator('#me-settings .g-status').textContent()) === '已清除等級與徽章紀錄。' && (await page.locator('.g-level').textContent()).startsWith('等級 1'));
+  // 勾選的卡還在：下次載入時「告訴羅盤你有哪些卡」直接算完成（靜默），不會留下一個走不通的任務
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(300);
+  const again = await game(page);
+  ok('清除紀錄之後勾選的卡還在：下一次載入就把任務三補記回來（靜默、不通知），其餘仍是清掉的狀態', again.quests.q3 === today && again.flags.wallet === 1 && again.xp === 10 && !again.quests.q1 && again.stats.q === 0 && !(await toastShown(page)) && (await live(page)).length === 0, again);
   ok('清除等級與徽章紀錄沒有錯誤', errs.length === 0, errs.join('｜'));
   await ctx.close();
 });
 
 await scenario('清除所有資料（原本開著）', async () => {
   const { ctx, page, errs } = await fresh();
-  await seed(page, { 'luopan.game': consentedState(), 'luopan.owned': ['cathay-cube'], 'luopan.finder': { amount: 1234, owned: false, includeNew: false, noCondition: false }, 'luopan.nearby': { v: 1, radius: 2000, area: null, tiles: 'off' }, 'luopan.theme': 'dark' });
+  await seed(page, { 'luopan.game': withCard(), 'luopan.owned': ['cathay-cube'], 'luopan.finder': { amount: 1234, owned: false, includeNew: false, noCondition: false }, 'luopan.nearby': { v: 1, radius: 2000, area: null, tiles: 'off' }, 'luopan.theme': 'dark' });
   await page.goto(base + '/me/', { waitUntil: 'networkidle' });
   ok('清除前：深色主題已套用、有五個鍵', (await page.evaluate(() => document.documentElement.dataset.theme)) === 'dark' && (await keys(page)).length === 5);
   await page.click('#me-clear-all');
@@ -669,7 +835,7 @@ await scenario('清除所有資料（原本開著）', async () => {
   await page.waitForTimeout(250);
   const after = await page.evaluate(() => ({ theme: document.documentElement.dataset.theme || '', status: document.querySelector('#me-settings .g-status')?.textContent, sections: [...document.querySelectorAll('#me-app section')].map((s) => s.id), ask: !!document.querySelector('#me-ask-yes'), cards: document.querySelector('#cards').innerText, checked: document.querySelector('#me-on').checked }));
   ok('「清除所有資料」（原本開著）：清除後沒有任何 luopan. 開頭的鍵', (await keys(page)).length === 0, await keys(page));
-  ok('清除所有資料：深淺色回到跟著裝置、我的卡清空、播報確認文字、這一頁不再出現詢問', after.theme === '' && after.status === '已清除這個瀏覽器裡本站的所有資料。這次瀏覽不會再記錄；之後再查詢時，會先問你要不要記錄。' && !after.ask && after.cards.includes('還沒有告訴羅盤你有哪些卡') && !after.checked && JSON.stringify(after.sections) === JSON.stringify(['me-level', 'cards', 'me-settings']), after);
+  ok('清除所有資料：深淺色回到跟著裝置、我的卡清空、播報確認文字、這一頁不再出現詢問', after.theme === '' && after.status === '已清除這個瀏覽器裡本站的所有資料。這次瀏覽不會再記錄；之後再查詢時，會先問你要不要記錄。為了這次瀏覽不再問你，這個分頁會暫時留一個「不記錄」的註記，關掉分頁就消失。' && JSON.stringify(await sessionKeys(page)) === '["luopan.muted"]' && !after.ask && after.cards.includes('還沒有告訴羅盤你有哪些卡') && !after.checked && JSON.stringify(after.sections) === JSON.stringify(['me-level', 'cards', 'me-settings']), after);
   await page.locator('#me-stored > summary').click();
   await page.waitForSelector('#me-stored .g-store');
   const st = await page.locator('#me-stored').innerText();
@@ -781,7 +947,7 @@ for (const [key, value] of [['luopan.game', '"x"'], ['luopan.game', '[]'], ['luo
 for (const scheme of ['dark', 'light']) {
   await scenario(`${scheme} 對比`, async () => {
     const { ctx, page } = await fresh({ colorScheme: scheme });
-    await seed(page, { 'luopan.game': consentedState({ xp: 75, fresh: ['badge:first-query', 'quest:q1', 'rose:NE', 'level:2'] }), 'luopan.owned': ['cathay-cube'] });
+    await seed(page, { 'luopan.game': withCard({ xp: 75, fresh: ['badge:first-query', 'quest:q1', 'rose:NE', 'level:2'] }), 'luopan.owned': ['cathay-cube'] });
     await page.goto(base + '/me/', { waitUntil: 'networkidle' });
     await page.waitForSelector('.g-cards');
     await page.uncheck('#me-on');
@@ -805,14 +971,23 @@ for (const scheme of ['dark', 'light']) {
     await f.page.goto(base + '/', { waitUntil: 'networkidle' });
     await query(f.page, '全聯');
     await waitAsk(f.page);
-    const ask = await contrasts(f.page, '#g-strip .g-strip-text, #g-strip button, #g-toast-text, #g-toast button');
-    ok(`${scheme}：詢問（任務條與通知區）的文字對比至少 4.5`, ask.length === 7 && ask.every((x) => x.c >= 4.5), ask);
+    const ask = await contrasts(f.page, '#g-strip .g-strip-text, #g-strip-more, #g-strip button, #g-toast-text, #g-toast button');
+    ok(`${scheme}：詢問（任務條與通知區，含「看完整說明」連結）的文字對比至少 4.5`, ask.length === 8 && ask.every((x) => x.c >= 4.5), ask);
+    // 窄畫面的短版詢問：文字、連結與按鈕
+    const m = await fresh({ colorScheme: scheme, viewport: MOBILE });
+    await m.page.goto(base + '/channels/pxmart/', { waitUntil: 'networkidle' });
+    await m.page.locator('#r-card-list .result details.cond > summary').first().click();
+    await waitAsk(m.page);
+    const brief = await contrasts(m.page, '#g-toast-text, #g-ask-more, #g-toast button');
+    ok(`${scheme}：短版詢問的文字、「看完整說明」連結與按鈕對比至少 4.5`, brief.length === 5 && brief.every((x) => x.c >= 4.5), brief);
+    if (scheme === 'dark') await snap(m.page, 'mobile-dark-toast-ask-short');
+    await m.ctx.close();
     await f.ctx.close();
   });
 }
 await scenario('mobile 通知與我的羅盤', async () => {
   const { ctx, page, errs } = await fresh({ viewport: MOBILE });
-  await seed(page, { 'luopan.game': consentedState({ xp: 20, quests: {}, badges: {}, stats: { q: 0, days: 0, cond: 0, cmp: 0 }, rose: { N: 0, NE: 0, E: 0, SE: 0, S: 0, SW: 0, W: 0, NW: 0, C: 0 }, day: { d: today, n: { query: 0, cond: 0, compare: 0 }, seen: [] } }), 'luopan.owned': ['cathay-cube'] });
+  await seed(page, { 'luopan.game': withCard({ xp: 20, quests: { q3: today }, badges: { 'wallet-set': today }, stats: { q: 0, days: 0, cond: 0, cmp: 0 }, rose: { N: 0, NE: 0, E: 0, SE: 0, S: 0, SW: 0, W: 0, NW: 0, C: 0 }, day: { d: today, n: { query: 0, cond: 0, compare: 0 }, seen: [] } }), 'luopan.owned': ['cathay-cube'] });
   await page.goto(base + '/', { waitUntil: 'networkidle' });
   await query(page, '全聯');
   await waitToast(page, '等級 2：先查再付');
@@ -927,6 +1102,161 @@ await scenario('多個分頁', async () => {
   await page.waitForTimeout(400);
   ok('另一個分頁清除之後：這個分頁再查詢不會把舊進度寫回去', (await rawGame(page)) === OPT_OUT, await rawGame(page));
   ok('多個分頁沒有錯誤', errs.length === 0, errs.join('｜'));
+  await ctx.close();
+});
+
+// 別的分頁已經回答了：這個分頁開著的詢問要收起來（查核 GF-4）
+for (const pick of [{ sel: '#g-strip-no', name: '不用' }, { sel: '#g-strip-yes', name: '好' }]) {
+  await scenario(`別的分頁按了${pick.name}`, async () => {
+    const { ctx, page, errs } = await fresh();
+    const other = await ctx.newPage();
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await other.goto(base + '/', { waitUntil: 'networkidle' });
+    await query(page, '全聯');
+    await waitAsk(page);
+    await other.click(pick.sel);
+    await page.waitForFunction(() => document.querySelector('#g-toast').hidden, null, { timeout: 3000 }).catch(() => {});
+    const st = await stripState(page);
+    ok(`另一個分頁在任務條按了「${pick.name}」：這個分頁開著的詢問馬上收起來，任務條跟著更新`, !(await toastShown(page)) && (await page.locator('#g-ask-yes').count()) === 0 && (pick.name === '不用' ? st.hidden && (await rawGame(page)) === OPT_OUT : st.mode === 'task' && (await game(page)).on === true), st);
+    await query(page, '7-11');
+    await page.waitForTimeout(ASK_DELAY + 1200);
+    ok(`另一個分頁按了「${pick.name}」之後：這個分頁再查詢也不會再問${pick.name === '不用' ? '，luopan.game 維持「不記錄」' : ''}`, (await page.locator('#g-ask-yes').count()) === 0 && (pick.name !== '不用' || (await rawGame(page)) === OPT_OUT), await rawGame(page));
+    ok(`別的分頁按了${pick.name}：沒有錯誤，也沒有留下「已經問過」的註記`, errs.length === 0 && (await sessionKeys(page)).length === 0, errs.join('｜'));
+    await ctx.close();
+  });
+}
+
+// 已經勾過卡的人：任務三直接算數，不會被帶到一個沒有東西可按的區塊（查核 GF-1）
+await scenario('已經勾過卡的人', async () => {
+  // (1) 功能上線前就勾過卡、已同意、其餘四項都完成：載入時補記，任務條消失；靜默
+  const { ctx, page, errs } = await fresh();
+  await seed(page, { 'luopan.owned': ['cathay-cube', 'ctbc-linepay'], 'luopan.game': consentedState({ xp: 60, quests: { q1: today, q2: today, q4: today, q5: today }, stats: { q: 1, days: 1, cond: 2, cmp: 1 } }) });
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(ASK_DELAY + 600);
+  let g = await game(page);
+  ok('已經勾過卡、已同意：一載入就把「告訴羅盤你有哪些卡」算完成（任務三、徽章、加 10），記在 fresh', g.quests.q3 === today && g.flags.wallet === 1 && g.badges['wallet-set'] === today && g.xp === 70 && g.onboard === 'done' && g.fresh.includes('quest:q3') && g.fresh.includes('badge:wallet-set'), g);
+  ok('補記是靜默的：沒有通知、沒有寫任何 live region；五項都完成，任務條不再出現', !(await toastShown(page)) && (await live(page)).length === 0 && (await stripState(page)).hidden);
+  await page.goto(base + '/me/', { waitUntil: 'networkidle' });
+  await page.waitForSelector('.g-cards');
+  const q3 = await page.evaluate(() => ({ state: document.querySelector('[data-quest="q3"] .g-state').textContent, isNew: !!document.querySelector('[data-quest="q3"] .g-new'), cards: document.querySelectorAll('.g-cards > li').length }));
+  ok('「我的羅盤」：任務三是已完成並標「新」，我的卡列出兩張', q3.state.startsWith('已完成') && q3.isNew && q3.cards === 2, q3);
+  await ctx.close();
+  // (2) 已同意、勾過卡、任務只做到第二項：任務條的下一步跳過任務三，不會把人帶到 me/#cards
+  const b = await fresh();
+  await seed(b.page, { 'luopan.owned': ['cathay-cube'], 'luopan.game': consentedState() });
+  await b.page.goto(base + '/', { waitUntil: 'networkidle' });
+  const st = await stripState(b.page);
+  ok('已經勾過卡：任務條顯示 3／5，下一步是換金額再比一次，連結不帶 #cards', st.mode === 'task' && st.text.includes('新手任務 3／5，下一步：換個金額或篩選條件再比一次') && !(await b.page.getAttribute('#g-strip-link', 'href')).includes('#cards'), st);
+  await b.ctx.close();
+  // (3) 先勾卡、換頁之後才按「好」的新訪客：同意的當下一起算
+  const c = await fresh();
+  await seed(c.page, { 'luopan.owned': ['cathay-cube'] });
+  await c.page.goto(base + '/', { waitUntil: 'networkidle' });
+  ok('先勾過卡但還沒同意：光是載入不寫入 luopan.game', (await rawGame(c.page)) === null);
+  await query(c.page, '全聯');
+  await waitAsk(c.page);
+  ok('先勾過卡但還沒同意：查詢之後、按「好」之前仍然沒有 luopan.game', (await rawGame(c.page)) === null);
+  await c.page.click('#g-ask-yes');
+  await c.page.waitForTimeout(200);
+  g = await game(c.page);
+  ok('先勾卡、後來才按「好」：同意時連同已經勾好的卡一起算（17＋任務三 10＝27）', g.xp === 27 && g.quests.q1 === today && g.quests.q3 === today && g.flags.wallet === 1 && g.badges['wallet-set'] === today, g);
+  const st2 = await stripState(c.page);
+  ok('先勾卡、後來才按「好」：任務條的下一步是打開結果卡的條件（2／5）', st2.mode === 'task' && st2.text.includes('新手任務 2／5，下一步：打開一張結果卡的條件'), st2);
+  await c.ctx.close();
+  // (4) 暫停中、或選了不記錄的人：不補記、不寫入
+  const d = await fresh();
+  const paused = consentedState({ on: false });
+  await seed(d.page, { 'luopan.owned': ['cathay-cube'], 'luopan.game': paused });
+  await d.page.goto(base + '/', { waitUntil: 'networkidle' });
+  await d.page.waitForTimeout(300);
+  ok('暫停中的人勾過卡：不補記，luopan.game 原封不動', (await rawGame(d.page)) === JSON.stringify(paused));
+  await d.ctx.close();
+  ok('已經勾過卡的流程沒有錯誤', errs.length === 0 && b.errs.length === 0 && c.errs.length === 0 && d.errs.length === 0, [...errs, ...b.errs, ...c.errs, ...d.errs].join('｜'));
+});
+
+// 這個瀏覽器不讓本站儲存（停用網站資料、空間已滿）：不可以說「已開始記錄」「不會記錄」卻什麼都沒存（查核 GF-2）
+const blockStorage = (mode) => {
+  if (mode === 'getter') { // 停用網站資料：光是存取 localStorage 就丟例外
+    for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, { get() { throw new DOMException('denied', 'SecurityError'); } });
+    return;
+  }
+  if (mode === 'late' && location.pathname.endsWith('favicon.svg')) return; // 先讓種子寫得進去，之後才滿
+  const orig = Storage.prototype.setItem;
+  Storage.prototype.setItem = function setItem(k, v) { // 空間已滿：寫入丟 QuotaExceededError（all：全部；其餘：只有 luopan.game）
+    if (mode === 'all' || k === 'luopan.game') throw new DOMException('full', 'QuotaExceededError');
+    return orig.call(this, k, v);
+  };
+};
+const stored = (page) => page.evaluate(() => { try { return localStorage.getItem('luopan.game'); } catch { return '(讀不到)'; } });
+await scenario('不能儲存：存取就丟例外', async () => {
+  const { ctx, page, errs } = await fresh();
+  await ctx.addInitScript(blockStorage, 'getter');
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  ok('存取 localStorage 就丟例外：首頁沒有任務條、主選單是「我的羅盤」', (await stripState(page)).hidden && (await navText(page)) === '我的羅盤');
+  await query(page, '全聯');
+  await page.locator('#results .result details.cond > summary').first().click();
+  await page.waitForTimeout(ASK_DELAY + 1500);
+  ok('存取就丟例外：查詢器照常可查，不詢問（問了也存不了）、不顯示等級', (await page.locator('#results .result').count()) > 0 && !(await toastShown(page)) && (await navText(page)) === '我的羅盤');
+  await page.goto(base + '/me/', { waitUntil: 'networkidle' });
+  await page.waitForSelector('#me-broken');
+  const v = await page.evaluate(() => ({ text: document.querySelector('#me-level').innerText, ask: !!document.querySelector('#me-ask-yes'), sections: [...document.querySelectorAll('#me-app section')].map((s) => s.id) }));
+  ok('存取就丟例外：「我的羅盤」照實說明這個瀏覽器不讓本站儲存，不出現詢問', v.text.includes('這個瀏覽器目前不讓本站儲存資料') && v.text.includes('查詢功能不受影響') && !v.ask && JSON.stringify(v.sections) === JSON.stringify(['me-level', 'cards', 'me-settings']), v);
+  await page.check('#me-on').catch(() => {});
+  await page.waitForTimeout(250);
+  const after = await page.evaluate(() => ({ checked: document.querySelector('#me-on').checked, status: document.querySelector('#me-settings .g-status')?.textContent || '', sections: document.querySelectorAll('#me-app section').length }));
+  ok('存取就丟例外：親手勾選開關也開不了，勾選框回到沒勾，並說明原因（不說「已開始記錄」）', !after.checked && after.status.includes('沒辦法開始記錄') && !after.status.includes('已開始記錄') && after.sections === 3, after);
+  ok('存取就丟例外：全程沒有錯誤', errs.length === 0, errs.join('｜'));
+  await ctx.close();
+});
+for (const mode of ['all', 'game']) {
+  const label = mode === 'all' ? '所有寫入都失敗' : '只有 luopan.game 寫不進去';
+  await scenario(`不能儲存：${label}`, async () => {
+    const { ctx, page, errs } = await fresh();
+    await ctx.addInitScript(blockStorage, mode);
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await query(page, '全聯');
+    await waitAsk(page);
+    await page.click('#g-ask-yes');
+    await page.waitForTimeout(250);
+    const t = await toastText(page);
+    ok(`${label}：按「好」之後不說「已開始記錄」，改說明這個瀏覽器存不了；主選單沒有等級、任務條收起；實際上什麼都沒存`, t.includes('沒辦法開始記錄') && t.includes('什麼都沒有存下來') && !t.includes('已開始記錄') && (await navText(page)) === '我的羅盤' && (await stripState(page)).hidden && (await stored(page)) === null, t);
+    await closeToast(page);
+    await query(page, '7-11');
+    await page.waitForTimeout(ASK_DELAY + 1500);
+    ok(`${label}：同一頁再查別的通路不會再問`, !(await toastShown(page)) && (await stored(page)) === null);
+    await page.goto(base + '/me/', { waitUntil: 'networkidle' });
+    await page.waitForSelector('#me-ask-no');
+    await page.click('#me-ask-no');
+    await page.waitForTimeout(250);
+    const v = await page.evaluate(() => ({ status: document.querySelector('#me-level .g-status')?.textContent || '', text: document.querySelector('#me-app').innerText }));
+    ok(`${label}：按「不用」之後不說「好，不會記錄。之後想用…」「已從這個瀏覽器清除」，改說明這個選擇存不下來`, v.status.includes('這個選擇存不下來') && v.status.includes('可能會再問一次') && !v.text.includes('之後想用，可以到「我的羅盤」打開') && !v.text.includes('已從這個瀏覽器清除') && v.text.includes('這個瀏覽器目前不讓本站儲存資料') && (await stored(page)) === null, v.status);
+    if (mode === 'game') {
+      // sessionStorage 還寫得進去：至少這個分頁記得住「不用」，換頁之後不再問
+      await page.goto(base + '/', { waitUntil: 'networkidle' });
+      ok(`${label}：按過「不用」之後回首頁，任務條不再是詢問`, (await stripState(page)).hidden && JSON.stringify(await sessionKeys(page)) === '["luopan.muted"]', await sessionKeys(page));
+      await query(page, '全聯');
+      await page.waitForTimeout(ASK_DELAY + 1500);
+      ok(`${label}：換頁之後查詢不再詢問`, !(await toastShown(page)) && (await stored(page)) === null);
+    }
+    ok(`${label}：全程沒有錯誤`, errs.length === 0, errs.join('｜'));
+    await ctx.close();
+  });
+}
+await scenario('不能儲存：記錄到一半空間滿了', async () => {
+  const { ctx, page, errs } = await fresh();
+  await ctx.addInitScript(blockStorage, 'late');
+  await seed(page, { 'luopan.game': consentedState() });
+  const before = await rawGame(page);
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  ok('記錄到一半空間滿了：載入時照存著的內容顯示（Lv 2）', (await navText(page)) === '我的羅盤 Lv 2');
+  await query(page, '7-11');
+  await waitToast(page, '存不下新的進度', 6000);
+  ok('記錄到一半空間滿了：新的進度存不下來時講一次、停止記錄，主選單不顯示沒存下來的等級，存著的內容沒有被改動', (await rawGame(page)) === before && (await navText(page)) === '我的羅盤' && (await stripState(page)).hidden && !(await toastText(page)).includes('拿到徽章'), await toastText(page));
+  await closeToast(page);
+  await query(page, '好市多');
+  await page.waitForTimeout(ASK_DELAY + 1500);
+  ok('記錄到一半空間滿了：同一頁之後不再重複講，也不再計分', !(await toastShown(page)) && (await rawGame(page)) === before);
+  ok('記錄到一半空間滿了：沒有錯誤', errs.length === 0, errs.join('｜'));
   await ctx.close();
 });
 

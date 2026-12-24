@@ -594,6 +594,62 @@ test('經驗值與等級不會因為任何事件減少；徽章、任務、方�
   assert.deepEqual(sanitize(JSON.parse(JSON.stringify(s)), s.day.d), s); // 存進去再讀回來是同一個狀態
 });
 
+// ----- 查核後補的 -----
+test('沒有變動的事件：任務或徽章不是照規則表順序取得時，重送同一事件仍然是 changed:false、回傳同一個物件', () => {
+  // 任務：先展開兩筆條件（q2、q5）再換條件比較（q4），取得順序和表上的 q2、q4、q5 不同
+  const a = run(fresh(), [cond('pxmart', 'cat-supermarket', 'card-a'), cond('pxmart', 'cat-supermarket', 'card-b'), cmp('pxmart', 'cat-supermarket')]).state;
+  assert.deepEqual(Object.keys(a.quests).sort(), ['q2', 'q4', 'q5']);
+  for (const ev of [cmp('pxmart', 'cat-supermarket'), cond('pxmart', 'cat-supermarket', 'card-a'), { type: 'owned', size: 0 }]) {
+    const r = award(a, ev, T);
+    assert.equal(r.changed, false, JSON.stringify(ev));
+    assert.equal(r.state, a, JSON.stringify(ev));
+    assert.equal(r.gained, 0);
+    assert.deepEqual(r.unlocked, []);
+  }
+  // 徽章：先選「沒有信用卡」（wallet-set）再查詢（first-query），和表上的順序相反
+  const b = run(fresh(), [{ type: 'nocard' }, q('pxmart', 'cat-supermarket')]).state;
+  for (const ev of [{ type: 'nocard' }, { type: 'owned', size: 0 }, { type: 'owned', size: 3 }, q('pxmart', 'cat-supermarket')]) {
+    const r = award(b, ev, T);
+    if (ev.type === 'owned' && ev.size > 0) { assert.equal(r.changed, true); continue; } // 這一個真的有變動：多了「勾選過自己的卡」
+    assert.equal(r.changed, false, JSON.stringify(ev));
+    assert.equal(r.state, b, JSON.stringify(ev));
+  }
+  // 手動把鍵的順序弄亂的狀態（例如舊版程式存的）：沒有變動的事件一樣不算變動
+  const shuffled = { ...a, quests: { q5: T, q4: T, q2: T }, badges: {} };
+  assert.equal(award(shuffled, cmp('pxmart', 'cat-supermarket'), T).changed, false);
+});
+
+test('存下來的內容不因取得的先後而不同：任務與徽章的鍵一律照規則表的順序', () => {
+  const a = run(fresh(), [cond('pxmart', 'cat-supermarket', 'card-a'), cond('pxmart', 'cat-supermarket', 'card-b'), cmp('pxmart', 'cat-supermarket'), { type: 'nocard' }, q('pxmart', 'cat-supermarket')]).state;
+  assert.deepEqual(Object.keys(a.quests), QUESTS.map((x) => x.id));
+  assert.deepEqual(Object.keys(a.badges), BADGES.filter((x) => a.badges[x.id]).map((x) => x.id));
+  // 每一步回傳的狀態，存進去再讀回來都是逐字相同的字串（不會因為重新清洗而換順序）
+  let s = fresh();
+  for (const ev of [{ type: 'nocard' }, cond('cpc', 'cat-fuel', 'card-a', { hasCap: true }), cmp('cpc', 'cat-fuel'), q('cpc', 'cat-fuel'), cond('cpc', 'cat-fuel', 'card-b')]) {
+    s = award(s, ev, T).state;
+    assert.equal(JSON.stringify(sanitize(JSON.parse(JSON.stringify(s)), T)), JSON.stringify(s), JSON.stringify(ev));
+  }
+});
+
+test('跨日仍然算變動：昨天的狀態收到不計分的事件，當天的紀錄照樣換成今天的空紀錄', () => {
+  const y = run({ ...defaults(YESTERDAY), notice: 1 }, [q('pxmart', 'cat-supermarket')], YESTERDAY).state;
+  assert.equal(y.day.seen.length, 1);
+  const r = award(y, { type: 'owned', size: 0 }, T);
+  assert.equal(r.changed, true);
+  assert.equal(r.gained, 0);
+  assert.equal(r.state.day.d, T);
+  assert.deepEqual(r.state.day.seen, []);
+  assert.equal(r.state.xp, y.xp);
+});
+
+test('等級稱號只描述有計入的行為：不用評價使用者省錢能力或成果的字眼', () => {
+  const titles = LEVELS.map((l) => l[1]);
+  assert.equal(new Set(titles).size, titles.length);
+  for (const t of titles) assert.ok(typeof t === 'string' && t.length >= 2 && t.length <= 6, t);
+  // 系統只計查詢、看條件、比較、整理自己的卡；量不到省了多少，也不評價理財能力
+  assert.ok(!/達人|高手|大師|專家|神|王|精打細算|省最多|最會省|理財|賺|富/.test(titles.join('｜')), titles.join('｜'));
+});
+
 test('game.js 的匯出只有契約凍結的那幾個', async () => {
   const mod = await import('../src/assets/game.js');
   assert.deepEqual(Object.keys(mod).sort(), ['ACTIONS', 'BADGES', 'LEVELS', 'ONCE', 'QUESTS', 'ROSE', 'VERSION', 'award', 'defaults', 'describe', 'levelOf', 'sanitize', 'zoneOf']);

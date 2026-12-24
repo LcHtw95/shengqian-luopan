@@ -12,6 +12,11 @@
 // - 按「不用」或「關閉並清除紀錄」：只存 { v:1, on:false, notice:1 }。「暫停」：on 改成 false，進度留著。
 // - 按過「清除這個瀏覽器裡本站的所有資料」之後，這次瀏覽不再記錄、不再詢問；為了讓一般版換頁之後也算數，
 //   在 sessionStorage 留一個 luopan.muted（關掉分頁就消失），「看看存了什麼」會照實列出來。
+// - 通知區的詢問被收起（按「先收起」、按 Esc、20 秒沒回應、點了「看完整說明」）之後，這個分頁不再用通知區問第二次：
+//   在 sessionStorage 留一個 luopan.asked（只有「問過了」這件事，沒有任何查詢內容；關掉分頁就消失），同樣會列在「看看存了什麼」。
+//   首頁任務條與「我的羅盤」頁的詢問是頁內的、不浮動，仍然在。
+// - 寫不進去就不可以說「已經記下」：每次寫入都回頭確認；這個瀏覽器不讓本站儲存時（broken），不問、不記、不顯示等級，並照實說明。
+// - 已經勾過的卡也算「告訴過羅盤你有哪些卡」：記錄中而且有勾選時補記一次（creditWallet），不然任務三會指向一個沒有東西可按的區塊。
 // 來自 localStorage 與事件的字串都當成不可信：畫面一律用 textContent 與 createElement 組，不用 innerHTML。
 // 文案不得出現催促字眼，清單見 scripts/check-dist.mjs 的 URGENCY_WORDS。
 
@@ -20,6 +25,7 @@ import { todayTaipei, fmtDate, fmtMoney, validity } from './engine.js';
 
 const KEY = 'luopan.game';
 const MUTE_KEY = 'luopan.muted'; // sessionStorage：這次瀏覽不記錄、不詢問
+const ASKED_KEY = 'luopan.asked'; // sessionStorage：這個分頁的通知區已經問過一次、沒有得到回答
 const PREFIX = 'luopan.';
 const OPT_OUT = { v: VERSION, on: false, notice: 1 };
 const EVENTS = ['query', 'compare', 'cond', 'owned', 'place'];
@@ -32,8 +38,13 @@ const NOTE_MAX = 40; // 一則通知最多幾個字
 const TICK = 250;
 
 const T = {
-  ask: '要不要讓省錢羅盤在這個瀏覽器裡記下你的查詢進度？會記下次數、查過哪些通路類別，以及當天查過的通路與看過條件的卡（只用來避免重複計算；隔天以後再開啟本站時才會清掉）；不記金額，也不記位置。用來顯示等級與徽章，沒有獎品，不能兌換任何東西。紀錄不會上傳，可以隨時關閉或清除。你按「好」之前，這些都不會存。',
-  stripAsk: '第一次來？五步學會「消費前先查」。要記進度的話，會在這個瀏覽器裡記下查詢次數、查過的通路類別，以及當天查過的通路與看過條件的卡（隔天以後再開啟本站時清掉）；不記金額與位置，不會上傳，沒有獎品。',
+  // 詢問的全文（「我的羅盤」頁、寬螢幕的通知區）。列的項目要和 luopan.game 實際存的一致：次數與天數（stats、day.n）、類別（rose）、
+  // 日期（since、badges、quests）、註記（flags）、當天的清單（day.seen）。hasGeo 為否的建置沒有附近清單，不提它。
+  ask: (geo) => `要不要讓省錢羅盤在這個瀏覽器裡記下你的查詢進度？會記下次數與有查詢的天數、查過哪些通路類別、開始記錄與取得徽章、完成任務的日期、你有沒有整理過自己的卡、看過有上限的條件${geo ? '、用過附近清單' : ''}，以及當天查過的通路與看過條件的卡、比較過的通路（只用來避免重複計算；隔天以後再開啟本站時才會清掉）；不記金額，也不記位置。用來顯示等級與徽章，沒有獎品，不能兌換任何東西。紀錄不會上傳，可以隨時關閉或清除。你按「好」之前，這些都不會存。`,
+  // 窄螢幕或矮螢幕的通知區用短版（全文太高，會蓋掉半個畫面）：講重點，後面接到全文的連結
+  askShort: '要在這個瀏覽器記下你的查詢進度嗎？會記次數、查過的類別、當天查過的通路與看過條件的卡等；不記金額，也不記位置，不會上傳，沒有獎品，可以隨時關閉或清除。',
+  askMore: '看完整說明',
+  stripAsk: '第一次來？五步學會「消費前先查」。要記進度的話，會在這個瀏覽器裡記下查詢次數與天數、查過的通路類別、取得徽章與完成任務的日期、有沒有整理過自己的卡這類註記，以及當天查過的通路與看過條件的卡（隔天以後再開啟本站時清掉）；不記金額與位置，不會上傳，沒有獎品。',
   yes: '好，開始記錄',
   no: '不用',
   later: '先收起，這次不回答',
@@ -55,6 +66,12 @@ const T = {
   cardsEmpty: '還沒有告訴羅盤你有哪些卡。有卡可以到「信用卡」頁勾選「我有這張」，查詢時就能只比較自己的卡；沒有卡或不想設定也完全可以。',
   toCards: '到信用卡頁勾選',
   noCard: '我目前沒有信用卡，或先不設定',
+  // 這個瀏覽器不讓本站儲存（停用網站資料、隱私設定、空間已滿）：照實講，不可以說「已開始記錄」「不會記錄」
+  broken: '這個瀏覽器目前不讓本站儲存資料（可能是停用了網站資料、隱私設定比較嚴，或儲存空間已滿），所以沒辦法記錄進度，也記不住你的選擇。查詢功能不受影響。',
+  cantSave: '沒辦法開始記錄：這個瀏覽器目前不讓本站儲存資料（可能是停用了網站資料、隱私設定比較嚴，或儲存空間已滿）。什麼都沒有存下來；查詢功能不受影響。',
+  cantSaveNo: '好，這次瀏覽不會記錄。不過這個瀏覽器目前不讓本站儲存資料，這個選擇存不下來，之後換頁或重新整理時可能會再問一次。',
+  cantSaveNow: '這個瀏覽器目前存不下新的進度（可能是儲存空間已滿，或停用了網站資料），所以先停止記錄。查詢功能不受影響。',
+  cantClear: '沒辦法清除：這個瀏覽器目前不讓本站改動儲存的資料。可以改用瀏覽器本身的「清除網站資料」。',
   noCardSaved: '已記下：先不設定。之後隨時可以到「信用卡」頁勾選。',
   noCardMem: '這次瀏覽先記著：先不設定。你按「好，開始記錄」之後才會存下來；之後隨時可以到「信用卡」頁勾選。',
   noCardOff: '好，先不設定。目前沒有在記錄進度，所以這個選擇不會存下來；之後隨時可以到「信用卡」頁勾選。',
@@ -71,8 +88,9 @@ const T = {
   clearAll: '清除這個瀏覽器裡本站的所有資料',
   clearAllAsk: '確定清除？這會一併清掉我的卡、查詢設定、地圖設定與深淺色設定。',
   clearAllAskKeep: '確定清除？這會一併清掉我的卡、查詢設定、地圖設定與深淺色設定；會保留「不記錄」這個選擇。',
-  clearAllDone: '已清除這個瀏覽器裡本站的所有資料。這次瀏覽不會再記錄；之後再查詢時，會先問你要不要記錄。',
+  clearAllDone: '已清除這個瀏覽器裡本站的所有資料。這次瀏覽不會再記錄；之後再查詢時，會先問你要不要記錄。為了這次瀏覽不再問你，這個分頁會暫時留一個「不記錄」的註記，關掉分頁就消失。',
   clearAllDoneKeep: '已清除。只保留了「不記錄」這個選擇。',
+  clearAllDoneNoKeep: '已清除這個瀏覽器裡本站的所有資料。不過這個瀏覽器目前不讓本站儲存資料，「不記錄」這個選擇存不回去，之後換頁或重新整理時可能會再問一次。',
   confirm: '確定清除',
 };
 
@@ -96,15 +114,21 @@ function h(tag, props, ...kids) {
 
 // ----- 狀態 -----
 let deps = null;
+const keep = (d) => { deps = d; }; // init(deps) 的參數名稱是契約（測試會對簽章），和這個模組變數同名，所以經這裡存起來
 let ready = false;
 let mem = null; // 目前的狀態（同意之前只在這裡）
 let consented = false; // localStorage 裡已經有回應過告知的紀錄
 let muted = false; // 這次瀏覽按過「清除所有資料」：不記錄、不詢問、不寫入
+let broken = false; // 這個瀏覽器不讓本站讀寫儲存空間：不問、不記、不顯示等級。寫入成功一次才解除
+let toldBroken = false; // 「存不下新的進度」這一句，同一次頁面載入只講一次
 let lastRaw = null; // 上次讀到或寫入的 luopan.game 原始字串：別的分頁改了就重新讀
 let cfgOff = false; // 建置設定 game.default 是 off：不問、不記，要使用者自己到「我的羅盤」打開
 let hasGeo = false;
 
-const getRaw = (k, area) => { try { return (area || localStorage).getItem(k); } catch { return null; } }; // 第二個參數給 sessionStorage 用
+/** 讀一個鍵的原始字串。第二個參數給 sessionStorage 用；傳了但拿不到那個儲存空間（null）就當成沒有，不退回去讀 localStorage。 */
+const getRaw = (k, area) => { try { const a = area === undefined ? localStorage : area; return a ? a.getItem(k) : null; } catch { return null; } };
+/** 讀得到 localStorage 嗎（停用網站資料時，光是存取就會丟例外）。只讀不寫。 */
+const readable = () => { try { localStorage.getItem(KEY); return true; } catch { return false; } };
 const parse = (raw) => { if (raw == null) return null; try { return JSON.parse(raw); } catch { return undefined; } };
 const session = () => { try { return sessionStorage; } catch { return null; } };
 const local = () => { try { return localStorage; } catch { return null; } };
@@ -117,10 +141,17 @@ function siteKeys(area) {
 function setMuted(on) {
   muted = on;
   try { if (on) session()?.setItem(MUTE_KEY, '1'); else session()?.removeItem(MUTE_KEY); } catch { /* 略過 */ }
+  if (on) setAsked(false); // 「不記錄、不詢問」已經涵蓋「不再用通知區問」：只留一個註記
+}
+/** 這個分頁的通知區已經問過、沒有得到回答：之後不再用通知區問（任務條與「我的羅盤」頁的詢問還在）。 */
+const askedBefore = () => getRaw(ASKED_KEY, session()) === '1';
+function setAsked(on) {
+  try { if (on) session()?.setItem(ASKED_KEY, '1'); else session()?.removeItem(ASKED_KEY); } catch { /* 略過：存不下來就退回「每次頁面載入問一次」 */ }
 }
 
 /** 從 localStorage 讀出狀態。沒有合格的「回應過告知」紀錄就當成全新的訪客（存著的怪東西不採用，也不去動它）。 */
 function load() {
+  if (!readable()) broken = true;
   lastRaw = getRaw(KEY);
   const raw = parse(lastRaw);
   const t = today();
@@ -130,11 +161,19 @@ function load() {
   muted = !consented && getRaw(MUTE_KEY, session()) === '1';
   if (!consented && !mem.readonly && cfgOff) mem.on = false;
   // 已同意的人：昨天的「當天查過什麼」清單一載入就清掉並寫回，不會無限期留在共用電腦上
-  if (consented && isObj(raw.day) && raw.day.d !== t) save();
+  let dirty = consented && isObj(raw.day) && raw.day.d !== t;
+  if (creditWallet()) dirty = true;
+  if (dirty) save();
 }
+/**
+ * 寫入 luopan.game，並回頭確認真的寫進去了（store.set 會吞掉例外：停用網站資料、空間已滿時畫面不可以照樣說「已記下」）。
+ * 回傳有沒有成功；失敗就記著這個瀏覽器存不了（broken），成功則解除。
+ */
 function save(value = mem) {
   deps.store.set(KEY, value);
   lastRaw = getRaw(KEY);
+  broken = lastRaw !== JSON.stringify(value);
+  return !broken;
 }
 /** 別的分頁（或使用者自己）改了 luopan.game：重新讀，免得拿舊狀態蓋掉人家剛做的關閉或清除。有變動回傳 true。 */
 function sync() {
@@ -142,7 +181,21 @@ function sync() {
   load();
   return true;
 }
-const recording = () => consented && mem.on && !mem.readonly;
+const recording = () => consented && mem.on && !mem.readonly && !broken;
+/** award() 的結果 → 新的狀態；這次新取得的項目先記在 fresh，到「我的羅盤」頁才標「新」。 */
+const withFresh = (r) => ({ ...r.state, fresh: [...r.state.fresh, ...r.unlocked.map((u) => `${u.kind}:${u.id}`)].filter((k, i, all) => all.indexOf(k) === i).slice(-20) });
+/**
+ * 已經勾過的卡也算「告訴過羅盤你有哪些卡」。功能上線前就勾過卡的人、或是先在信用卡頁勾卡後來才按「好」的人，
+ * 不會再有 luopan:owned 事件；不補記的話，任務三會把人帶到「我的卡」，那裡卻只有「取消勾選」可按。
+ * 只在記錄中、有勾選、還沒有這個註記時補一次；靜默（不通知、不播報）。有變動回傳 true，由呼叫端決定何時寫入。
+ */
+function creditWallet() {
+  if (!recording() || mem.flags.wallet || !deps.owned.size) return false;
+  const r = award(mem, { type: 'owned', size: deps.owned.size }, today());
+  if (!r.changed) return false;
+  mem = withFresh(r);
+  return true;
+}
 /** 這個（清洗過的）狀態有沒有任何進度：用來分辨「暫停，進度還在」與「已經清掉」。 */
 const hasProgress = (s) => s.xp > 0 || [s.stats, s.rose, s.flags].some((o) => Object.values(o).some((v) => v > 0))
   || Object.keys(s.badges).length > 0 || Object.keys(s.quests).length > 0;
@@ -159,8 +212,9 @@ function refreshEntry() {
 }
 
 // ----- 通知區（#g-toast：第一次詢問、回應後的確認、升級與徽章的通知共用） -----
-const toast = { kind: '', timer: 0, left: 0, hover: false, back: null, token: 0 };
-const ask = { state: 'idle', timer: 0 }; // idle → scheduled → shown → done（同一次頁面載入只跳一次）
+const toast = { kind: '', timer: 0, left: 0, stay: 0, hover: false, back: null, token: 0 };
+const ask = { state: 'idle', timer: 0 }; // idle → scheduled → shown → done（同一次頁面載入只跳一次；收起之後這個分頁也不再跳）
+let lastTap = { el: null, at: 0 }; // 使用者最後按下的元素（焦點不一定跟著移過去，例如觸控點在不能聚焦的地方）
 const notes = { pending: [], last: -Infinity, timer: 0, waiting: false };
 
 function stopToastTimer() { clearInterval(toast.timer); toast.timer = 0; }
@@ -186,10 +240,36 @@ function focusBack() {
   m.focus({ preventScroll: true });
 }
 /**
+ * 通知區剛出現時：使用者正在操作的元素（鍵盤焦點所在，或剛按下的按鈕、摘要、欄位）如果被它蓋住，把頁面往上捲到看得見。
+ * 剛點開的條件（details）連同展開的內容一起算：通知區佔掉多少原本看得到的部分，就捲多少；但不把操作的元素捲到黏頂的頁首後面。
+ * 只在「操作的元素本身」被蓋住時才動，所以重複呼叫不會一直捲。
+ */
+function uncover() {
+  const el = byId('g-toast');
+  if (!el || el.hidden || !toast.kind) return;
+  const a = document.activeElement;
+  let target = a instanceof Element && a !== document.body && a !== root && !el.contains(a) ? a : null;
+  if (!target && lastTap.el && lastTap.el.isConnected && !el.contains(lastTap.el) && Date.now() - lastTap.at < 6000) {
+    target = lastTap.el.closest('summary, button, a[href], input, select, textarea, label, [tabindex]');
+  }
+  if (!target) return;
+  const r = target.getBoundingClientRect();
+  const b = el.getBoundingClientRect();
+  if (!r.width || !r.height || r.height > innerHeight * 0.6) return; // 整個區塊拿到焦點（例如換頁後的主要內容）不算「正在操作」
+  if (!(r.bottom > b.top && r.top < b.bottom && r.right > b.left && r.left < b.right)) return;
+  const box = target.closest('details[open]');
+  const bottom = Math.min(box ? box.getBoundingClientRect().bottom : r.bottom, innerHeight);
+  const header = document.querySelector('.site-header');
+  const top = header && getComputedStyle(header).position === 'sticky' ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+  const dy = Math.min(Math.max(bottom, r.bottom) - b.top + 12, r.top - top - 8);
+  if (dy > 0) window.scrollBy({ top: dy, behavior: 'instant' });
+}
+/**
  * 顯示通知區。不搶焦點：只有使用者剛按的按鈕會因為這次更新而消失時（takeFocus），才把焦點移到新內容的第一顆按鈕。
  * 區塊原本是藏著的話先讓它出現、下一拍才放內容，螢幕閱讀器才會把它當成 role=status 的更新播報。
+ * tall：'tall'（詢問的全文）或 'mid'（詢問的短版）——出現期間頁面底部多留多少、捲到焦點時避開多高。
  */
-function openToast(kind, nodes, stay, takeFocus = false) {
+function openToast(kind, nodes, stay, takeFocus = false, tall = '') {
   const el = byId('g-toast');
   if (!el) return;
   stopToastTimer();
@@ -198,17 +278,23 @@ function openToast(kind, nodes, stay, takeFocus = false) {
   const inside = el.contains(document.activeElement);
   toast.kind = kind;
   toast.left = stay;
+  toast.stay = stay;
   toast.hover = false;
   el.textContent = '';
   el.classList.toggle('g-ask', kind === 'ask');
+  el.classList.toggle('g-ask-short', kind === 'ask' && tall === 'mid');
   el.classList.toggle('g-note', kind !== 'ask');
   el.hidden = false;
   root.classList.add('g-toast-on');
-  root.classList.toggle('g-toast-tall', kind === 'ask');
+  root.classList.toggle('g-toast-tall', tall === 'tall');
+  root.classList.toggle('g-toast-mid', tall === 'mid');
   const fill = () => {
     if (token !== toast.token) return;
     el.append(...nodes);
     if (takeFocus || inside) el.querySelector('button')?.focus({ preventScroll: true });
+    // 出現的當下就檢查有沒有蓋到正在操作的地方；頁面若還在捲（剛按的東西自己捲進畫面），停下來後再看一次
+    uncover();
+    setTimeout(() => { if (token === toast.token) uncover(); }, 300);
   };
   if (wasHidden && !takeFocus) setTimeout(fill, 40); else fill();
   toast.timer = setInterval(tick, TICK);
@@ -217,13 +303,18 @@ function closeToast() {
   const el = byId('g-toast');
   stopToastTimer();
   toast.token++;
-  if (toast.kind === 'ask') ask.state = 'done'; // 收起等於這次沒有回答：什麼都不寫，這次頁面載入也不再跳
+  if (toast.kind === 'ask') {
+    // 收起等於這次沒有回答：luopan.game 什麼都不寫，這次頁面載入不再跳。
+    // 沒有回答就收起的（先收起、Esc、放著 20 秒、去看完整說明）：這個分頁之後也不再用通知區問，免得每換一頁就被問一次
+    ask.state = 'done';
+    if (!consented && !muted) setAsked(true);
+  }
   toast.kind = '';
   if (!el) return;
   const inside = el.contains(document.activeElement);
   el.hidden = true;
   el.textContent = '';
-  root.classList.remove('g-toast-on', 'g-toast-tall');
+  root.classList.remove('g-toast-on', 'g-toast-tall', 'g-toast-mid');
   if (inside) focusBack();
   if (notes.pending.length) pumpLater(300);
 }
@@ -233,8 +324,19 @@ function initToast() {
   el.setAttribute('role', 'status');
   el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') toast.hover = true; });
   el.addEventListener('pointerleave', () => { toast.hover = false; });
+  // 觸控沒有「游標停留」：手指點到、捲動通知區的內容，都代表還在讀，從頭重新計時（滑鼠與觸控筆也一樣）
+  const again = () => { if (toast.kind) toast.left = toast.stay; };
+  el.addEventListener('pointerdown', again);
+  el.addEventListener('scroll', again, { passive: true });
   el.addEventListener('focusin', (e) => { if (e.relatedTarget && !el.contains(e.relatedTarget)) toast.back = e.relatedTarget; });
   el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && toast.kind) { e.stopPropagation(); closeToast(); } });
+  // 焦點不在通知區裡也能用 Esc 收起（不必先 Tab 回頁首再進來）。搜尋建議或手機選單開著時，這一下 Esc 留給它們
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !toast.kind || (e.target instanceof Node && el.contains(e.target))) return;
+    if (document.querySelector('#f-q[aria-expanded="true"], #f-none:not([hidden]), .nav-toggle[aria-expanded="true"]')) return;
+    closeToast();
+  }, true);
+  document.addEventListener('pointerdown', (e) => { if (e.target instanceof Element) lastTap = { el: e.target, at: Date.now() }; }, true);
   // 通知區浮在畫面下方：鍵盤焦點移到被它蓋住的元素時，把頁面往上捲到看得見。
   // 平常靠 html 的 scroll-padding-bottom（瀏覽器捲到焦點時會避開）；這裡是補救：等瀏覽器自己的捲動結束後再檢查一次。
   let coverTimer = 0;
@@ -266,20 +368,26 @@ function cancelAsk(closeOpen = true) {
   ask.state = 'done';
   if (closeOpen && toast.kind === 'ask') closeToast();
 }
+/** 通知區的詢問用不用短版：畫面窄（通知區橫跨整個畫面下緣）或矮的時候，全文會佔掉三到五成的畫面。和 style.css 的斷點一致。 */
+const shortAsk = () => !matchMedia('(min-width: 48rem) and (min-height: 43.75rem)').matches;
 function scheduleAsk() {
-  if (ask.state !== 'idle' || consented || muted || cfgOff || mem.readonly) return;
+  if (ask.state !== 'idle' || consented || muted || broken || cfgOff || mem.readonly) return;
   if (byId('me-app')) return; // 「我的羅盤」頁最上面就是同一段詢問，不另外跳
+  if (askedBefore()) { ask.state = 'done'; return; } // 這個分頁問過了、對方沒回答：不再跳（頁內的詢問還在）
   ask.state = 'scheduled';
   ask.timer = setTimeout(() => {
-    if (consented || muted || !mem.on || byId('me-app')) { ask.state = consented || muted ? 'done' : 'idle'; return; }
+    if (consented || muted || broken || !mem.on || byId('me-app')) { ask.state = consented || muted || broken ? 'done' : 'idle'; return; }
     ask.state = 'shown';
+    const brief = shortAsk();
     openToast('ask', [
-      h('p', { class: 'g-toast-text', id: 'g-toast-text' }, T.ask),
+      brief
+        ? h('p', { class: 'g-toast-text', id: 'g-toast-text' }, T.askShort, h('a', { id: 'g-ask-more', href: deps.href('me/'), onclick: closeToast }, T.askMore))
+        : h('p', { class: 'g-toast-text', id: 'g-toast-text' }, T.ask(hasGeo)),
       h('div', { class: 'g-actions', role: 'group', 'aria-label': T.askLabel },
         h('button', { type: 'button', class: 'btn-ghost', id: 'g-ask-yes', onclick: () => answer(true, 'toast') }, T.yes),
         h('button', { type: 'button', class: 'btn-ghost', id: 'g-ask-no', onclick: () => answer(false, 'toast') }, T.no),
         h('button', { type: 'button', class: 'btn-ghost g-later', id: 'g-ask-later', 'aria-label': T.later, title: T.later, onclick: closeToast }, '×')),
-    ], ASK_STAY);
+    ], ASK_STAY, false, brief ? 'mid' : 'tall');
   }, ASK_DELAY);
 }
 
@@ -330,19 +438,24 @@ function notify(unlocked) {
  */
 function handle(ev) {
   sync();
-  if (!mem.on || mem.readonly || muted) return null;
+  if (broken || !mem.on || mem.readonly || muted) return null;
   if (!consented && ev.auto) return null; // 還沒同意：頁面載入自動觸發的事件連記憶體都不記
   const r = award(mem, ev, today());
   if (!r.changed) return r;
-  // 新取得的項目先記著，到「我的羅盤」頁標「新」
-  const fresh = [...r.state.fresh, ...r.unlocked.map((u) => `${u.kind}:${u.id}`)].filter((k, i, all) => all.indexOf(k) === i).slice(-20);
-  mem = { ...r.state, fresh };
+  mem = withFresh(r);
+  if (consented && !save()) {
+    // 寫不進去（多半是空間滿了）：不可以讓畫面顯示沒存下來的進度。退回實際存著的內容、停止記錄，並講一次
+    load();
+    refreshEntry();
+    renderStrip();
+    if (byId('me-app')) renderMe();
+    if (!ev.auto && !toldBroken) { toldBroken = true; confirmToast(T.cantSaveNow); }
+    return null;
+  }
   refreshEntry();
   renderStrip();
-  if (consented) {
-    save();
-    if (!ev.auto) notify(r.unlocked); // 自動觸發的：靜默入帳，不通知、不寫任何 live region
-  } else scheduleAsk();
+  if (!consented) scheduleAsk();
+  else if (!ev.auto) notify(r.unlocked); // 自動觸發的：靜默入帳，不通知、不寫任何 live region
   return r;
 }
 function onEvent(type, detail) {
@@ -354,7 +467,10 @@ function onEvent(type, detail) {
 }
 
 // ----- 同意、拒絕、暫停、清除 -----
-/** 「好，開始記錄」或在設定裡親手勾選：這次瀏覽在記憶體累積的進度一起寫入。 */
+/**
+ * 「好，開始記錄」或在設定裡親手勾選：這次瀏覽在記憶體累積的進度一起寫入。
+ * 回傳有沒有真的存下來；存不下來（這個瀏覽器不讓本站儲存）時狀態退回實際存著的內容，呼叫端要照實講。
+ */
 function accept() {
   sync();
   if (mem.readonly) return false;
@@ -362,32 +478,39 @@ function accept() {
   const since = consented && hasProgress(mem) ? mem.since : t;
   mem = sanitize({ ...mem, on: true, notice: 1, since }, t);
   consented = true;
+  broken = false; // 使用者明確要開始：再試寫一次（先前失敗過也一樣）
+  creditWallet(); // 同意之前就勾好的卡
+  if (!save()) { load(); setAsked(true); return false; } // 存不下來：這個分頁不再用通知區問（問了也存不了）
   setMuted(false);
-  save();
+  setAsked(false);
   return true;
 }
-/** 關閉並清除：只留下「不記錄」這個選擇。 */
+/** 關閉並清除：只留下「不記錄」這個選擇。回傳有沒有真的存下來。 */
 function wipe() {
   mem = sanitize(OPT_OUT, today());
   consented = true;
+  if (!save(OPT_OUT)) { load(); return false; }
   setMuted(false);
-  save(OPT_OUT);
+  setAsked(false);
+  return true;
 }
-/** 暫停：不再記錄，進度留著。沒有任何進度可留時，存的就只是「不記錄」。 */
+/** 暫停：不再記錄，進度留著。沒有任何進度可留時，存的就只是「不記錄」。回傳有沒有真的存下來。 */
 function pause() {
   sync();
-  if (mem.readonly) return;
-  if (!consented || !hasProgress(mem)) { wipe(); return; }
+  if (mem.readonly) return false;
+  if (!consented || !hasProgress(mem)) return wipe();
   mem = { ...mem, on: false };
-  save();
+  if (!save()) { load(); return false; }
+  return true;
 }
 /** 「不用」：之後不再詢問、不再記錄。回傳確認文字。 */
 function decline() {
   sync();
   if (mem.readonly) return '';
-  if (consented && hasProgress(mem)) { pause(); return T.paused; } // 別的分頁已經開始記錄過：不替使用者刪進度
-  wipe();
-  return T.saidNo;
+  if (consented && hasProgress(mem)) return pause() ? T.paused : T.cantSaveNo; // 別的分頁已經開始記錄過：不替使用者刪進度
+  if (wipe()) return T.saidNo;
+  setMuted(true); // 選擇存不進 localStorage：至少這個分頁不再問（sessionStorage 也存不了的話，只有這次頁面載入有效）
+  return T.cantSaveNo;
 }
 /** 清除等級與徽章紀錄：重置成 { v, on:原本的值, notice:1 }。還沒同意時沒有東西可清，也不因此寫入。 */
 function clearGame() {
@@ -403,7 +526,7 @@ function clearGame() {
   const value = { v: VERSION, on, notice: 1 };
   mem = sanitize(value, t);
   consented = true;
-  save(value);
+  if (!save(value)) { load(); return T.cantClear; }
   return T.clearGameDone;
 }
 /** 清除這個瀏覽器裡本站的所有資料。原本是「不記錄」的話，清完把這個選擇寫回去，否則下次查詢又會被問。 */
@@ -414,14 +537,20 @@ function clearAll() {
     if (!area) continue;
     for (const k of siteKeys(area)) { try { area.removeItem(k); } catch { /* 略過 */ } }
   }
+  // 清完回頭看一眼：還有東西留著、或根本碰不到儲存空間（這個瀏覽器不讓本站改動）就不可以說「已清除」
+  if (!readable() || siteKeys(local()).length) { broken = true; load(); return T.cantClear; }
   deps.owned.clear();
   root.removeAttribute('data-theme');
   // app.js 手動切換深淺色時把兩個 theme-color 都改成同一個顏色：清掉之後填回目前配色的頁首底色
   const color = getComputedStyle(root).getPropertyValue('--surface').trim();
   if (color) for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.setAttribute('content', color);
-  lastRaw = null;
   notes.pending = [];
-  if (keep) { wipe(); return T.clearAllDoneKeep; }
+  lastRaw = null;
+  if (keep) {
+    if (wipe()) return T.clearAllDoneKeep;
+    setMuted(true); // 清掉了，但「不記錄」寫不回去：至少這次瀏覽不問、不記
+    return T.clearAllDoneNoKeep;
+  }
   mem = defaults(today());
   if (cfgOff) mem.on = false;
   consented = false;
@@ -435,7 +564,7 @@ function answer(yes, origin) {
   const host = origin === 'strip' ? byId('g-strip') : origin === 'toast' ? byId('g-toast') : byId('me-app');
   const inside = !!host && host.contains(active);
   let text;
-  if (yes) text = accept() ? T.saidYes : '';
+  if (yes) text = accept() ? T.saidYes : broken ? T.cantSave : '';
   else text = decline();
   cancelAsk(origin === 'me' || !text); // 其餘情況由下面的確認訊息直接取代開著的詢問（焦點才接得上）
   refreshEntry();
@@ -455,7 +584,7 @@ let wantCards = false; // 單頁版不能用 #cards 當錨點（那是信用卡�
 function renderStrip() {
   const el = byId('g-strip');
   if (!el) return;
-  const mode = cfgOff || muted || mem.readonly ? '' : !consented ? 'ask' : mem.on && mem.onboard === 'open' ? 'task' : '';
+  const mode = cfgOff || muted || broken || mem.readonly ? '' : !consented ? 'ask' : mem.on && mem.onboard === 'open' ? 'task' : '';
   if (!mode) {
     el.hidden = true;
     el.textContent = '';
@@ -465,7 +594,7 @@ function renderStrip() {
   if (mode === 'ask') {
     if (el.dataset.mode === 'ask') return;
     el.replaceChildren(
-      h('span', { class: 'g-strip-text' }, T.stripAsk),
+      h('span', { class: 'g-strip-text' }, T.stripAsk, h('a', { id: 'g-strip-more', href: deps.href('me/') }, T.askMore)),
       h('span', { class: 'g-actions', role: 'group', 'aria-label': T.askLabel },
         h('button', { type: 'button', class: 'btn-ghost', id: 'g-strip-yes', onclick: () => answer(true, 'strip') }, T.yes),
         h('button', { type: 'button', class: 'btn-ghost', id: 'g-strip-no', onclick: () => answer(false, 'strip') }, T.no)));
@@ -482,10 +611,10 @@ function renderStrip() {
           h('a', { id: 'g-strip-link', href, onclick: () => { wantCards = byId('g-strip-link')?.dataset.cards === '1'; } }, '看我的羅盤'),
           h('button', { type: 'button', class: 'btn-ghost', id: 'g-strip-off', onclick: () => {
             const inside = el.contains(document.activeElement);
-            pause();
+            const text = pause() ? T.paused : T.cantSaveNo;
             refreshEntry();
             renderStrip();
-            confirmToast(T.paused, inside);
+            confirmToast(text, inside);
           } }, '不用了')));
     }
     const span = byId('g-strip-text'), link = byId('g-strip-link');
@@ -541,7 +670,7 @@ function say(anchorId, text, announce = true) {
 
 function askBlock() {
   return [
-    h('p', {}, T.ask),
+    h('p', { id: 'me-ask-text' }, T.ask(hasGeo)),
     hasProgress(mem) && h('p', { class: 'muted' }, T.memNote),
     h('div', { class: 'g-actions', role: 'group', 'aria-label': T.askLabel },
       h('button', { type: 'button', class: 'btn-ghost', id: 'me-ask-yes', onclick: () => answer(true, 'me') }, T.yes),
@@ -551,6 +680,7 @@ function askBlock() {
 function levelSection() {
   const sec = h('section', { id: 'me-level', 'aria-labelledby': 'me-level-h' }, h('h2', { id: 'me-level-h', tabindex: '-1' }, '等級'));
   if (mem.readonly) sec.append(h('p', { class: 'hint' }, T.readonly));
+  else if (broken) sec.append(h('p', { class: 'hint', id: 'me-broken' }, T.broken));
   else if (muted) sec.append(h('p', { class: 'hint' }, T.mutedNote));
   else if (!consented) sec.append(...(cfgOff ? [h('p', { class: 'hint' }, T.offNever)] : askBlock().filter(Boolean)));
   else if (!mem.on) sec.append(h('p', { class: 'hint', id: 'me-off-note' }, hasProgress(mem) ? T.offKept : T.offCleared));
@@ -604,7 +734,7 @@ function uncheck(id, label) {
 }
 function pressNoCard() {
   handle({ type: 'nocard' });
-  const live = mem.on && !mem.readonly && !muted;
+  const live = mem.on && !mem.readonly && !muted && !broken;
   renderMe({ focus: 'me-cards-h', sayAt: 'me-cards-h', say: !live ? T.noCardOff : consented ? T.noCardSaved : T.noCardMem });
 }
 function cardsSection() {
@@ -612,8 +742,14 @@ function cardsSection() {
   const ids = [...deps.owned].filter((x) => typeof x === 'string');
   const cardsLink = (id) => h('a', { class: 'g-opt', id, href: deps.href('cards/') }, T.toCards);
   if (!ids.length) {
-    const noted = mem.flags.noCard && mem.on && !mem.readonly && !muted;
-    if (noted) sec.append(h('p', {}, consented ? T.noCardSaved : T.noCardMem), h('p', { class: 'g-pair' }, cardsLink('me-to-cards')));
+    const noted = mem.flags.noCard && mem.on && !mem.readonly && !muted && !broken;
+    if (noted) {
+      // 剛按完的那一下，同一句話已經在正上方的播報裡（role=status）：這裡不重複；之後再進這一頁才由這一段說明
+      const text = consented ? T.noCardSaved : T.noCardMem;
+      const echoed = !!ui.said && ui.said.anchorId === 'me-cards-h' && ui.said.text === text;
+      if (!echoed) sec.append(h('p', { id: 'me-nocard-note' }, text));
+      sec.append(h('p', { class: 'g-pair' }, cardsLink('me-to-cards')));
+    }
     else {
       sec.append(h('p', {}, T.cardsEmpty), h('div', { class: 'g-pair' },
         cardsLink('me-to-cards'),
@@ -705,7 +841,9 @@ function storedView() {
   if (extra.length) group('其他', '', line(`還有這些本站不認得的項目：${extra.map((k) => cut(k, 60)).join('、')}。按「${T.clearAll}」會一起清掉。`));
   const sess = session();
   const sessKeys = sess ? siteKeys(sess) : [];
-  if (sessKeys.includes(MUTE_KEY)) group('這個分頁的暫時註記', MUTE_KEY, line('你按過「清除所有資料」，所以這次瀏覽不記錄、也不詢問。這個註記只在這個分頁有效，關掉分頁就消失。'));
+  if (sessKeys.includes(MUTE_KEY)) group('這個分頁的暫時註記', MUTE_KEY, line('你按過「清除所有資料」（或選了「不用」但這個瀏覽器存不下這個選擇），所以這次瀏覽不記錄、也不詢問。這個註記只在這個分頁有效，關掉分頁就消失。'));
+  if (sessKeys.includes(ASKED_KEY)) group('這個分頁的暫時註記：已經問過', ASKED_KEY, line('畫面下方的通知已經問過你要不要記錄，你沒有回答（或按了「先收起」），所以這個分頁不會再跳出那則詢問；首頁與這一頁上方的詢問還在。只記了「問過了」這件事，沒有任何查詢內容；關掉分頁就消失。'));
+  if (broken) group('儲存狀態', '', line(T.broken));
 
   const dump = [
     ...localKeys.map((k) => `${cut(k, 60)}\n${cut(getRaw(k) ?? '', 4000)}`),
@@ -749,7 +887,12 @@ function settingsSection(open) {
   box.addEventListener('change', () => {
     if (!box.checked) { ui.pendingOff = true; ui.said = null; renderMe({ focus: 'me-off' }); return; }
     if (ui.pendingOff) { ui.pendingOff = false; renderMe({ focus: 'me-on' }); return; } // 親手勾回去等於取消
-    if (!accept()) { renderMe({ focus: 'me-on' }); return; }
+    if (!accept()) {
+      refreshEntry();
+      renderStrip();
+      renderMe(broken ? { focus: 'me-on', sayAt: 'me-on-row', say: T.cantSave } : { focus: 'me-on' });
+      return;
+    }
     cancelAsk();
     refreshEntry();
     renderStrip();
@@ -757,10 +900,10 @@ function settingsSection(open) {
   });
   const turnOff = (fn, text) => () => {
     ui.pendingOff = false;
-    fn();
+    const done = fn();
     refreshEntry();
     renderStrip();
-    renderMe({ focus: 'me-on', sayAt: 'me-on-row', say: text });
+    renderMe({ focus: 'me-on', sayAt: 'me-on-row', say: done ? text : T.cantSaveNo });
   };
   const row = h('div', { class: 'g-row', id: 'me-on-row' }, h('label', { class: 'g-check' }, box, T.toggle));
   if (ui.pendingOff) {
@@ -800,12 +943,13 @@ function renderMe(opts = {}) {
   ui.rawOpen = !!byId('me-raw')?.open;
   for (const k of mem.fresh) ui.fresh.add(k);
   const on = recording();
+  if (opts.say) ui.said = { anchorId: opts.sayAt, text: opts.say }; // 先記著：畫各區塊時要知道哪一句已經在播報裡，不重複顯示
   ui.status?.remove();
   app.replaceChildren(h('div', { class: 'g-me' },
     levelSection(), on && questsSection(), on && roseSection(), on && badgesSection(), cardsSection(), settingsSection(open)));
   if (mem.fresh.length && !mem.readonly) {
     mem = { ...mem, fresh: [] };
-    if (consented) save();
+    if (consented && !broken) save();
   }
   if (opts.say) say(opts.sayAt, opts.say);
   else if (ui.said && ui.status) say(ui.said.anchorId, ui.said.text, false); // 重畫（例如卡片名稱載入完成）時把剛才那句放回去，不重唸
@@ -828,9 +972,9 @@ function revealCards() {
 
 // ----- 對外 -----
 /** 只呼叫一次：讀狀態、註冊事件、更新主選單入口、取走暫存事件。 */
-export function init(d) {
+export function init(deps) {
   if (ready) return;
-  deps = d;
+  keep(deps);
   cfgOff = document.body.dataset.game === 'off';
   hasGeo = document.body.dataset.geo === '1';
   load();
@@ -839,7 +983,15 @@ export function init(d) {
   // 別的分頁改了這個鍵（或整個清掉）：跟上，畫面也重畫
   addEventListener('storage', (e) => {
     if (e.key !== null && e.key !== KEY) return;
-    try { if (sync()) { refreshEntry(); renderStrip(); renderMe(); } } catch (err) { console.error(err); }
+    try {
+      if (!sync()) return;
+      // 已經在別的分頁回答了：這個分頁開著的詢問收起來（不然按它的「好」會把另一邊剛選的「不用」改回去），排著的也取消
+      if (consented || muted) cancelAsk();
+      if (!recording()) notes.pending = [];
+      refreshEntry();
+      renderStrip();
+      renderMe();
+    } catch (err) { console.error(err); }
   });
   ready = true;
   refreshEntry();

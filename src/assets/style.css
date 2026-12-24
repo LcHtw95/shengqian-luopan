@@ -435,13 +435,17 @@ button.btn { font: inherit; font-weight: 600; border: 0; cursor: pointer; min-he
 .g-toast.g-note { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .g-toast .g-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 2.75rem; }
 .g-toast .g-later { padding: 0; font-size: 1.15rem; }
+/* 詢問短版（窄或矮的畫面）與任務條裡接到全文的連結 */
+.g-toast-text a, .g-strip-text a { margin-left: .4em; font-weight: 600; white-space: nowrap; }
 @keyframes g-in { from { opacity: 0; transform: translateY(.5rem); } }
 @media (min-width: 48rem) { .g-toast { left: auto; right: 1rem; margin-inline: 0; } }
 /* 通知區出現期間：捲到某個元素、鍵盤移動焦點時避開它佔的高度；頁尾多留一段，最後幾個連結才捲得出來 */
 html.g-toast-on { scroll-padding-bottom: 7rem; }
 html.g-toast-on body { padding-bottom: 6rem; }
-html.g-toast-tall { scroll-padding-bottom: 21rem; }
-html.g-toast-tall body { padding-bottom: 20rem; }
+html.g-toast-mid { scroll-padding-bottom: 15rem; }
+html.g-toast-mid body { padding-bottom: 14rem; }
+html.g-toast-tall { scroll-padding-bottom: 23rem; }
+html.g-toast-tall body { padding-bottom: 22rem; }
 
 /* 「我的羅盤」頁 */
 .g-me > section > h2 { margin-top: 1.8em; }

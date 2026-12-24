@@ -18,8 +18,11 @@ export const ACTIONS = {
 };
 /** 一次性的經驗值：每項新手任務、羅盤每個新點亮的位元。 */
 export const ONCE = { quest: 10, rose: 5 };
-/** 等級門檻與稱號：[經驗值下限, 稱號]。 */
-export const LEVELS = [[0, '新手上路'], [30, '先查再付'], [80, '條件看得懂'], [150, '精打細算'], [250, '比較熟手'], [380, '省錢達人'], [540, '羅盤領航員'], [740, '掌舵人']];
+/**
+ * 等級門檻與稱號：[經驗值下限, 稱號]。
+ * 稱號只描述「查、看條件、比較」這些有計入的行為；系統量不到省了多少、理財能力好不好，所以不用「達人」「精打細算」這類評價使用者的字眼。
+ */
+export const LEVELS = [[0, '新手上路'], [30, '先查再付'], [80, '條件看得懂'], [150, '查得仔細'], [250, '比較熟手'], [380, '查詢熟手'], [540, '羅盤領航員'], [740, '掌舵人']];
 
 /**
  * 羅盤方位：每區兩個位元——1 是查過這個類別的任一通路，2 是看過這個類別某筆回饋的條件。
@@ -204,6 +207,9 @@ export function award(state, ev, today) {
   if (type === 'cond' && !owner) return same;
 
   const s = sanitize(state, today); // 複本；頁面開著跨日的話，當天的紀錄在這裡換成今天的空紀錄
+  // 「有沒有變動」的比較基準：同一份狀態用同一套清洗（鍵的順序、白名單都一樣），但日期留著傳進來的那一天——
+  // 這樣跨日造成的重置算變動，而任務或徽章不是照規則表順序取得（清洗會把鍵排回表上的順序）不算。
+  const before = JSON.stringify(sanitize(state, isObj(state.day) && isDate(state.day.d) ? state.day.d : today));
   const xpBefore = s.xp;
   const levelBefore = levelOf(s.xp).level;
   const unlocked = [];
@@ -256,7 +262,10 @@ export function award(state, ev, today) {
   const level = levelOf(s.xp).level;
   if (level > levelBefore) unlocked.push({ kind: 'level', id: level });
 
-  if (JSON.stringify(s) === JSON.stringify(state)) return same;
+  // 新取得的任務與徽章是加在最後面的：排回規則表的順序，存下來的內容才不會因為取得的先後而長得不一樣
+  s.quests = dated(s.quests, QUESTS);
+  s.badges = dated(s.badges, BADGES);
+  if (JSON.stringify(s) === before) return same;
   return { state: s, gained: s.xp - xpBefore, unlocked, changed: true };
 }
 
