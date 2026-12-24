@@ -307,6 +307,7 @@ test('固定資料的設定檔：開著、6 個自動對照加 3 個不收錄，
   assert.deepEqual(cfg.fresh, root.fresh);
   for (const b of cfg.brands) {
     const r = promoBrand(root, b.channel);
+    if (b.tier === 'auto' && r.tier === 'off') continue; // 站主把這個品牌改成不自動讀取了，固定資料照舊
     assert.deepEqual({ ...b, note: null }, { ...r, note: null }, b.channel);
   }
 });
@@ -505,7 +506,7 @@ test('官網存檔（raw/）：清單和檔案一致，只有自動對照的品�
   assert.ok(total <= 3 * 1024 * 1024, `raw/ 共 ${total} 位元組`);
   const manifest = json(join(RAW, 'manifest.json'));
   assert.deepEqual(manifest.files.map((f) => f.file).sort(), files.map((f) => relative(RAW, f)).filter((f) => f !== 'manifest.json').sort());
-  const cfg = rootConfig();
+  const cfg = fixConfig(); // 固定資料的設定：站主之後把某個品牌改成不自動讀取，存檔照樣有效
   for (const f of manifest.files) {
     const brand = promoBrand(cfg, f.channel);
     assert.ok(brand && brand.tier === 'auto', f.file);
