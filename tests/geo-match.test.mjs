@@ -9,13 +9,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  BATCH_IDS, BRANCH_RE, cleanBranch, dedupe, dropReason, gate, matchElement, norm, osmRef, serialize, serializeMeta, toPlaces,
-  validateBrands, validateMeta, validateOverrides, validatePlacesDoc,
+  BAD_ROW_LIMIT, BATCH_IDS, checkBrands, cleanBranch, dedupe, dropReason, gate, matchElement, norm, osmRef, scrubBranches, serialize, serializeMeta, toPlaces,
+  validAreaName, validateAreas, validateBrands, validateMeta, validateOverrides, validatePlaces, validatePlacesDoc,
 } from '../scripts/geo-match.mjs';
 import {
   AREA, BATCHES, batchSelects, batchStatements, buildQuery, buildReport, fetchAll, fetchBatch, main, parseUrls, readBatchesFromDir, requestOverpass, userAgent,
 } from '../scripts/fetch-places.mjs';
-import { inTaiwan } from '../src/assets/geo.js';
+import { inTaiwan, norm as geoNorm, validBranch } from '../src/assets/geo.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FIX = join(root, 'tests/fixtures/overpass');
@@ -43,6 +43,8 @@ test('norm：全形、大小寫、臺與台、空白與連字號', () => {
   assert.equal(norm('7－11'), '711');
   assert.equal(norm('７－ＥＬＥＶＥＮ'), '7eleven');
   assert.equal(norm('臺灣中油'), '台灣中油');
+  assert.equal(norm('Hi-Life'), 'hilife');
+  assert.equal(norm, geoNorm, '和 geo.js 的 norm 是同一個函式（validBranch 檢查禁用字樣用的也是它）');
   assert.equal(norm(' Family Mart '), 'familymart');
   assert.equal(norm("McDonald's"), 'mcdonalds');
   assert.equal(norm('MOS·Burger'), 'mosburger');
@@ -114,7 +116,27 @@ test('matchElement：改名與併入的品牌（萬家福、樂家康歸家樂�
   assert.equal(matchElement(el('w64566862'), brands).channel, 'taipei101', '台北101購物中心是 shop=mall');
 });
 
-test('cleanBranch：去品牌字首、全名尾巴、括號；不合字元規則或沒有漢字就清空', () => {
+test('matchElement：match 設成 contains 時，帶地名或母品牌前綴的百貨名稱比對得到；prefix 比對不到', () => {
+  const dept = (name, tags = {}) => node(1, { shop: 'department_store', name, ...tags });
+  const cases = [['feds', '台中大遠百'], ['feds', '板橋大遠百'], ['uni-ustyle', '統一夢時代購物中心'], ['sogo', '新竹SOGO'], ['skm', '台南新光三越']];
+  for (const [id, name] of cases) {
+    const b = brand(id);
+    assert.ok(b.match === undefined || b.match === 'prefix', `${id} 目前在對照表裡是 prefix`);
+    assert.equal(matchElement(dept(name), [{ ...b, match: 'prefix' }]), null, `${name}：prefix 比對不到`);
+    assert.equal(matchElement(dept(name), [b]), null, `${name}：省略 match 就是 prefix`);
+    const m = matchElement(dept(name), [{ ...b, match: 'contains' }]);
+    assert.deepEqual([m.channel, m.by], [id, 'name'], `${name}：contains 比對得到`);
+    assert.equal(matchElement(dept('某某百貨', { 'brand:zh': name }), [{ ...b, match: 'contains' }]).by, 'brand', 'brand 系列也用 contains');
+  }
+  // contains 仍然看類型白名單與 exclude
+  assert.equal(matchElement(node(1, { amenity: 'parking', name: '台中大遠百停車場' }), [{ ...brand('feds'), match: 'contains' }]), null, '類型不在白名單');
+  assert.equal(matchElement(dept('廣三SOGO'), [{ ...brand('sogo'), match: 'contains' }]), null, 'exclude 照樣擋');
+  // 同時符合兩個 contains 的通路：取對照表前面的，另一個記在 also
+  const both = matchElement(dept('遠東SOGO 大遠百館'), [{ ...brand('sogo'), match: 'contains' }, { ...brand('feds'), match: 'contains', exclude: [] }]);
+  assert.deepEqual([both.channel, both.also], ['sogo', ['feds']]);
+});
+
+test('cleanBranch：去品牌字首、全名尾巴、括號；不過 validBranch() 的回空字串', () => {
   const f = brand('familymart');
   const c = (tags, b = f) => cleanBranch({ tags }, b);
   assert.equal(c({ name: '全家便利商店 松高店' }), '松高店');
@@ -137,8 +159,22 @@ test('cleanBranch：去品牌字首、全名尾巴、括號；不合字元規則
   assert.equal(c({ name: '7－11 松高門市' }, brand('seven-eleven')), '松高門市');
   assert.equal(c({ name: '新光三越 信義新天地A8館' }, brand('skm')), '信義新天地A8館');
   assert.equal(c({ name: '好市多 Costco (內湖店)' }, brand('costco')), '內湖店');
-  for (const s of ['松高店', '信義新天地A8館', '內湖店 (二樓)', '林口A9門市']) assert.ok(BRANCH_RE.test(s), s);
-  for (const s of ['', 'a<b', '店"', "店'", '店&', '店/二', 'x'.repeat(25), '店\n二']) assert.ok(!BRANCH_RE.test(s), JSON.stringify(s));
+  // 第二版：門市名採正面表列（geo.js 的 validBranch）。沒有結尾字、帶招攬字樣、像電話號碼的一律清空
+  assert.equal(c({ name: '全家便利商店', branch: '松高' }), '', '沒有結尾字');
+  assert.equal(c({ name: '全家便利商店 松高' }), '');
+  assert.equal(c({ name: '7-ELEVEN 松高門市', branch: '松高' }, brand('seven-eleven')), '松高門市', 'branch 欄位不合規則而 name 合規則時用 name');
+  assert.equal(c({ name: '7-ELEVEN 忠孝門市', branch: '松高門市' }, brand('seven-eleven')), '松高門市', '兩個都合規則時 branch 欄位優先');
+  assert.equal(c({ name: '全家便利商店', branch: '刷卡回饋5成加賴abc123' }), '');
+  assert.equal(c({ name: '全家 加我line領優惠店' }), '');
+  assert.equal(c({ name: '全家 0912345678店' }), '');
+  assert.equal(c({ name: '全家 賴厝店' }), '', '寧可錯殺');
+  assert.equal(c({ name: '肯德基 台北承德餐廳' }, brand('kfc')), '', '「餐廳」不在結尾字清單裡');
+  assert.equal(c({ name: '台灣中油 大同站' }, brand('cpc')), '大同站');
+  assert.equal(c({ name: '全家便利商店 松高店 (二樓)' }), '松高店 (二樓)');
+  for (const tags of [{ name: '全家便利商店 松高店' }, { branch: ' 松高店 ' }, { name: '全家', branch: '松高' }, { name: '全家 <b>店' }]) {
+    const s = c(tags);
+    assert.ok(s === '' || (validBranch(s) && s === s.trim()), JSON.stringify(tags));
+  }
 });
 
 test('dropReason：歇業、廢棄、已過的結束日、不對外', () => {
@@ -167,7 +203,16 @@ test('toPlaces：示範資料的整體結果', () => {
   const at = (ref) => r.places.find((p) => p[1] === ref);
   const droppedWhy = (ref) => (r.dropped.find((d) => d.osm === ref) || {}).reason;
   assert.equal(r.places.length, 121);
-  assert.deepEqual(validatePlacesDoc({ v: 1, fixture: true, license: 'ODbL-1.0', attribution: '© OpenStreetMap contributors', generatedAt: TODAY, osmBase: null, places: r.places }, { channelIds: brands.map((b) => b.channel) }), []);
+  const checked = validatePlaces({ v: 1, fixture: true, license: 'none', attribution: '示範用的虛構店點', generatedAt: TODAY, osmBase: null, places: r.places }, { channels });
+  assert.deepEqual([checked.errors, checked.warnings, checked.unusable, checked.places.length], [[], [], false, 121], '輸出通過 validatePlaces()');
+  assert.ok(r.places.every((p) => p.length === 5 && (p[4] === '' || validBranch(p[4]))), '每一筆都是五欄，門市名不是空白就是通過正面表列');
+  // 被 validBranch() 清空的：各通路的筆數與樣本（樣本是外部文字，只給報告用）
+  assert.deepEqual(r.blankedCount, { breeze: 1, familymart: 1, kfc: 1, mitsui: 1, poya: 1, 'seven-eleven': 1 });
+  assert.deepEqual(r.blanked.get('kfc'), ['台北承德餐廳']);
+  assert.deepEqual(r.blanked.get('familymart'), ['<script>alert(1)</script>']);
+  assert.ok([...r.blanked.values()].every((list) => list.length >= 1 && list.length <= 5 && list.every((s) => typeof s === 'string' && s.length <= 60)));
+  assert.ok(Object.values(r.blankedCount).reduce((a, b) => a + b, 0) <= r.places.filter((p) => p[4] === '').length, '被清空的一定是門市名空白的列');
+  for (const [ch, list] of r.blanked) assert.ok(r.blankedCount[ch] >= list.length, ch);
   // 全形名稱、標籤名稱
   assert.deepEqual(at('n99000000000001'), ['seven-eleven', 'n99000000000001', 2504601, 12151712, '測試門市']);
   assert.equal(at('n99000000000003')[4], '', '帶 <script> 的名稱：店點留著、門市名清空');
@@ -220,9 +265,12 @@ test('toPlaces：示範資料的整體結果', () => {
 
 test('toPlaces：overrides 的 exclude、assign、add', () => {
   const els = [node(11, { shop: 'convenience', name: '7-ELEVEN 甲門市' }), node(12, { shop: 'convenience', name: '全家 乙店' }, 25.05, 121.52), node(13, { tourism: 'attraction', name: '觀景台' }, 25.0336, 121.5648)];
-  const ov = { v: 1, exclude: [{ osm: 'n11', reason: '測試' }], assign: [{ osm: 'n13', channel: 'taipei101', branch: '觀景台', reason: '測試' }], add: [{ channel: 'costco', lat: 25.06, lng: 121.58, branch: '手動店', reason: '測試' }, { channel: 'costco', lat: 24.48, lng: 118.09, reason: '廈門，應該被擋' }, { channel: 'no-such', lat: 25, lng: 121.5, reason: '通路不存在' }] };
+  const ov = { v: 1, exclude: [{ osm: 'n11', reason: '測試' }], assign: [{ osm: 'n13', channel: 'taipei101', branch: '購物中心', reason: '測試' }], add: [{ channel: 'costco', lat: 25.06, lng: 121.58, branch: '手動店', reason: '測試' }, { channel: 'costco', lat: 24.48, lng: 118.09, reason: '廈門，應該被擋' }, { channel: 'no-such', lat: 25, lng: 121.5, reason: '通路不存在' }] };
   const r = toPlaces(els, brands, ov, { today: TODAY });
-  assert.deepEqual(r.places, [['costco', 'x1', 2506000, 12158000, '手動店'], ['familymart', 'n12', 2505000, 12152000, '乙店'], ['taipei101', 'n13', 2503360, 12156480, '觀景台']]);
+  assert.deepEqual(r.places, [['costco', 'x1', 2506000, 12158000, '手動店'], ['familymart', 'n12', 2505000, 12152000, '乙店'], ['taipei101', 'n13', 2503360, 12156480, '購物中心']]);
+  // 人工指定與人工新增的 branch 也要過 validBranch()：不過就改用元素自己的名稱（assign）或留空白（add）
+  const loose = { v: 1, exclude: [], assign: [{ osm: 'n12', channel: 'familymart', branch: '觀景台', reason: '測試' }, { osm: 'n13', channel: 'taipei101', branch: '加我line店', reason: '測試' }], add: [{ channel: 'costco', lat: 25.06, lng: 121.58, branch: '手動', reason: '測試' }] };
+  assert.deepEqual(toPlaces(els.slice(1), brands, loose, { today: TODAY }).places, [['costco', 'x1', 2506000, 12158000, ''], ['familymart', 'n12', 2505000, 12152000, '乙店'], ['taipei101', 'n13', 2503360, 12156480, '']]);
   assert.equal(r.dropped.filter((d) => d.reason.startsWith('人工')).length, 3);
   // 不合規則的輸入不會讓它丟例外
   assert.deepEqual(toPlaces([null, 1, 'x', {}, { type: 'node', id: -1 }, { type: 'node', id: 5, tags: 'x' }, { type: 'area', id: 5, tags: { shop: 'convenience' } }], brands, {}).places, []);
@@ -249,6 +297,19 @@ test('dedupe：同通路 25 公尺內留一筆（有門市名、節點、編號�
   assert.equal(dedupe([['d', 'w1', lat, 12151700, 'A8館'], ['d', 'w2', lat + 100, 12151700, 'A9館']], b).length, 2);
   assert.equal(dedupe([['d', 'w1', lat, 12151700, 'A8館'], ['d', 'w2', lat + 100, 12151700, 'A8館']], b).length, 1);
   assert.deepEqual(dedupe([['d', 'w1', lat, 12151700, ''], ['d', 'n2', lat + 100, 12151700, 'A8館']], b).map((p) => p[1]), ['n2']);
+  // 第六欄是比較用的名稱（toPlaces 內部用）：輸出的門市名是空白，仍然分得出是不是同一家
+  assert.equal(dedupe([['d', 'w1', lat, 12151700, '', '信義新天地A8'], ['d', 'w2', lat + 100, 12151700, '', '信義新天地A9']], b).length, 2);
+  assert.equal(dedupe([['d', 'w1', lat, 12151700, '', '信義新天地A8'], ['d', 'w2', lat + 100, 12151700, '', '信義新天地A8']], b).length, 1);
+  assert.equal(dedupe([['d', 'w1', lat, 12151700, '', ''], ['d', 'w2', lat + 100, 12151700, '', '信義新天地A8']], b).length, 1);
+  assert.deepEqual(dedupe([['a', 'n1', lat, 12151700, '', '甲'], ['a', 'n2', lat + 10, 12151700, '甲店', '甲店'], ['a', 'n3', lat + 12, 12151700, '', '']], b).map((p) => p[1]), ['n2'], '有合格門市名的優先，其次是有比較用名稱的');
+  assert.deepEqual(dedupe([['a', 'n3', lat + 12, 12151700, '', ''], ['a', 'n1', lat, 12151700, '', '甲']], b).map((p) => p[1]), ['n1']);
+  // toPlaces：兩棟相鄰、名稱不合正面表列（沒有結尾字）的百貨不會被併成一筆，輸出的門市名是空白
+  const twin = toPlaces([
+    { type: 'way', id: 71, center: { lat: 25.0383, lon: 121.5668 }, tags: { shop: 'department_store', name: '新光三越 信義新天地A8' } },
+    { type: 'way', id: 72, center: { lat: 25.0366, lon: 121.5667 }, tags: { shop: 'department_store', name: '新光三越 信義新天地A9' } },
+  ], brands, {}, { today: TODAY });
+  assert.deepEqual(twin.places.map((p) => [p[1], p[4], p.length]), [['w71', '', 5], ['w72', '', 5]]);
+  assert.deepEqual(twin.blankedCount, { skm: 2 });
   // 結果與輸入順序無關
   const many = [];
   for (let i = 0; i < 60; i++) many.push(['a', `n${i + 1}`, lat + ((i * 37) % 200), 12151700 + ((i * 53) % 200), i % 3 ? '' : `店${i}`]);
@@ -358,7 +419,7 @@ test('gate：總量低於上一份的 85% 整次放棄；0 筆整次放棄', () 
 
 // ---- 輸出格式與設定檔 ----
 
-test('serialize：一筆一行、固定排序、來回一致；validatePlacesDoc 抓得到各種錯誤', () => {
+test('serialize：一筆一行、固定排序、來回一致；過渡期的 validatePlacesDoc 抓得到各種錯誤', () => {
   const places = [['b', 'w2', 2500000, 12150000, ''], ['a', 'n10', 2500001, 12150001, '乙店'], ['a', 'n9', 2500002, 12150002, ''], ['a', 'w1', 2500003, 12150003, '']];
   const text = serialize({ fixture: false, generatedAt: TODAY, osmBase: '2026-12-23T00:00:00Z', places });
   const doc = JSON.parse(text);
@@ -368,6 +429,13 @@ test('serialize：一筆一行、固定排序、來回一致；validatePlacesDoc
   assert.equal(doc.attribution, '© OpenStreetMap contributors');
   assert.equal(serialize({ ...doc, places: [...places].reverse() }), text);
   assert.deepEqual(validatePlacesDoc(doc), []);
+  assert.deepEqual(validatePlaces(doc).errors, []);
+  // 示範資料不掛 OpenStreetMap 的名字：license 是 none，出處是「示範用的虛構店點」（由 fixture 決定，不看 doc 上寫什麼）
+  const demo = JSON.parse(serialize({ fixture: true, license: 'ODbL-1.0', attribution: '© OpenStreetMap contributors', generatedAt: TODAY, places }));
+  assert.deepEqual([demo.fixture, demo.license, demo.attribution, demo.osmBase], [true, 'none', '示範用的虛構店點', null]);
+  assert.ok(!serialize({ fixture: true, generatedAt: TODAY, places }).includes('OpenStreetMap'));
+  assert.deepEqual(validatePlaces(demo).errors, []);
+  assert.deepEqual(validatePlacesDoc(demo), []);
   assert.equal(JSON.parse(serialize({ fixture: true, generatedAt: TODAY, places: [] })).osmBase, null);
   const bad = (patch, places2) => validatePlacesDoc({ ...doc, ...patch, places: places2 || doc.places }).length > 0;
   assert.ok(bad({ license: 'MIT' }));
@@ -414,6 +482,42 @@ test('brands.json：27 個通路、格式正確、expect 涵蓋 2026-12-24 的�
   assert.ok(validateBrands({ v: 1, brands: [brands[0], brands[0]] }, channels).length > 0, '重複');
 });
 
+test('checkBrands：格式問題是 errors；通路不在通路表或是純線上只是 warnings', () => {
+  assert.deepEqual(checkBrands(brandsDoc, channels), { errors: [], warnings: [] });
+  assert.deepEqual(checkBrands(brandsDoc), { errors: [], warnings: [] }, '沒給通路表就只檢查格式');
+  const one = (patch) => checkBrands({ v: 1, brands: [{ ...brands[0], ...patch }] }, channels);
+  // 政策性：通路表每天會重新合併，通路被拿掉或變成純線上不算對照表寫錯
+  const gone = one({ channel: 'no-such-channel' });
+  assert.deepEqual([gone.errors, gone.warnings.length], [[], 1]);
+  assert.match(gone.warnings[0], /no-such-channel.*不在通路表/);
+  const online = one({ channel: 'momo' });
+  assert.deepEqual([online.errors, online.warnings.length], [[], 1]);
+  assert.match(online.warnings[0], /純線上/);
+  assert.deepEqual(checkBrands({ v: 1, brands: [brands[0]] }, channels.filter((c) => c.id !== brands[0].channel)).errors, []);
+  // 格式：人工維護的檔，錯了要修
+  const broken = (patch) => { const r = one(patch); return r.errors.length > 0 && r.warnings.length === 0; };
+  assert.ok(broken({ names: ['7-ELEVEN'] }), 'names 沒有正規化');
+  assert.ok(broken({ exclude: ['蝦 皮'] }), 'exclude 沒有正規化');
+  assert.ok(broken({ abbr: '太長的縮寫' }));
+  assert.ok(broken({ abbr: '7 11' }));
+  assert.ok(broken({ note: '<b>粗體</b>' }));
+  assert.ok(broken({ note: '字'.repeat(61) }));
+  assert.ok(broken({ expect: [10, 5] }), 'expect 要遞增');
+  assert.ok(broken({ expect: [-1, 5] }));
+  assert.ok(broken({ expect: [1.5, 5] }));
+  assert.ok(broken({ match: 'regex' }), 'match 只能是 prefix 或 contains');
+  assert.ok(broken({ match: '' }));
+  assert.ok(broken({ batch: 'Z' }));
+  assert.ok(broken({ types: ['convenience'] }));
+  assert.ok(broken({ wikidata: ['259340'] }));
+  for (const match of ['prefix', 'contains']) assert.deepEqual(one({ match }), { errors: [], warnings: [] }, match);
+  assert.ok(checkBrands({ v: 1, brands: [brands[0], brands[0]] }, channels).errors.length > 0, '重複');
+  assert.ok(checkBrands({ v: 2, brands: [] }).errors.length > 0);
+  assert.ok(checkBrands(null).errors.length > 0);
+  // 過渡期的 validateBrands 把兩類合在一起回傳（管線目前仍把通路對不上當成設定錯誤）
+  assert.equal(validateBrands({ v: 1, brands: [{ ...brands[0], channel: 'momo' }] }, channels).length, 1);
+});
+
 test('overrides.json：格式正確，每一筆都有 reason', () => {
   assert.deepEqual(validateOverrides(overrides, brands), []);
   assert.ok(validateOverrides({ v: 1, exclude: [{ osm: 'n1' }], assign: [], add: [] }, brands).length > 0, '缺 reason');
@@ -421,6 +525,202 @@ test('overrides.json：格式正確，每一筆都有 reason', () => {
   assert.ok(validateOverrides({ v: 1, exclude: [], assign: [], add: [{ channel: 'costco', lat: 24.48, lng: 118.09, reason: '廈門' }] }, brands).length > 0);
   assert.ok(validateOverrides({ v: 1, exclude: [{ osm: 'x1', reason: 'x' }], assign: [], add: [] }, brands).length > 0);
   assert.ok(validateOverrides({ v: 1, exclude: [] }, brands).length > 0);
+  // branch（選填）要過 validBranch()
+  const withBranch = (branch) => validateOverrides({ v: 1, exclude: [], assign: [{ osm: 'w456', channel: 'breeze', branch, reason: '名稱比對不到' }], add: [{ channel: 'taipei101', lat: 25.034, lng: 121.5645, branch, reason: '大樓本體不是商場標記' }] }, brands);
+  assert.deepEqual(withBranch('台北車站店'), []);
+  assert.deepEqual(withBranch('購物中心'), []);
+  assert.equal(withBranch('松高').length, 2, '沒有結尾字：assign 與 add 各一則');
+  assert.equal(withBranch('加我line店').length, 2);
+  assert.equal(withBranch(123).length, 2);
+  assert.equal(withBranch('').length, 2, '不要門市名就省略 branch，不是給空字串');
+  assert.deepEqual(validateOverrides({ v: 1, exclude: [], assign: [], add: [{ channel: 'taipei101', lat: 25.034, lng: 121.5645, reason: '沒有 branch 也可以' }] }, brands), []);
+  assert.deepEqual(validateOverrides({ v: 1, exclude: [{ osm: 'n123', reason: '已歇業' }], assign: [], add: [] }), [], '沒給對照表就不檢查通路');
+});
+
+// ---- validatePlaces：完整性與政策性兩類 ----
+
+const CH = [{ id: 'a', kind: 'physical' }, { id: 'b', kind: 'both' }, { id: 'shop', kind: 'online' }, { id: 'quiet', kind: 'physical' }];
+const rowsOf = (ch, n, start = 0) => Array.from({ length: n }, (_, i) => [ch, `n${start + i + 1}`, 2500000 + i, 12150000 + i, i % 2 ? '測試一店' : '']);
+const docOf = (places, patch = {}) => ({ v: 1, fixture: false, license: 'ODbL-1.0', attribution: '© OpenStreetMap contributors', generatedAt: TODAY, osmBase: '2026-12-23T00:00:00Z', places, ...patch });
+
+test('validatePlaces：乾淨的快照沒有 errors、warnings，places 原樣回傳', () => {
+  const places = [...rowsOf('a', 150), ...rowsOf('b', 50, 500)];
+  const r = validatePlaces(docOf(places), { channels: CH, emptyIds: new Set() });
+  assert.deepEqual(Object.keys(r).sort(), ['badRows', 'errors', 'places', 'skipChannels', 'structural', 'total', 'unusable', 'warnings']);
+  assert.deepEqual([r.errors, r.warnings, [...r.skipChannels], r.structural, r.badRows, r.total, r.unusable], [[], [], [], false, [], 200, false]);
+  assert.deepEqual(r.places, places);
+  assert.ok(r.skipChannels instanceof Set);
+  // 第二個參數可以直接給通路表陣列（規格 4.2 的寫法），也可以省略（不做通路表的過濾）
+  assert.deepEqual(validatePlaces(docOf(places), CH).warnings, []);
+  assert.deepEqual(validatePlaces(docOf([...places, ['zzz', 'n9999', 2500000, 12150000, '']])).warnings, []);
+  assert.equal(validatePlaces(docOf(places), null).unusable, false);
+  assert.equal(BAD_ROW_LIMIT, 0.01);
+});
+
+test('validatePlaces：通路不在表裡、是 online、在 emptyIds → 只有 warnings 與 skipChannels，errors 是空的', () => {
+  const places = [...rowsOf('a', 100), ...rowsOf('gone', 30, 200), ...rowsOf('quiet', 40, 300), ...rowsOf('shop', 50, 400)];
+  for (const emptyIds of [new Set(['quiet']), ['quiet']]) {
+    const r = validatePlaces(docOf(places), { channels: CH, emptyIds });
+    assert.deepEqual(r.errors, []);
+    assert.deepEqual([...r.skipChannels].sort(), ['gone', 'quiet', 'shop']);
+    assert.equal(r.warnings.length, 3, '每個被略過的通路一則');
+    assert.match(r.warnings.find((w) => w.includes(' gone ')), /不在通路表裡.*30 筆/);
+    assert.match(r.warnings.find((w) => w.includes(' shop ')), /純線上.*50 筆/);
+    assert.match(r.warnings.find((w) => w.includes(' quiet ')), /沒有任何回饋資料.*40 筆/);
+    assert.deepEqual([r.structural, r.badRows, r.unusable, r.total], [false, [], false, 220], '政策性過濾不算錯誤，也不計入 1%');
+    assert.deepEqual(r.places, rowsOf('a', 100), '整個通路略過，其他通路照常');
+  }
+  // 全部通路都被略過：仍然不是錯誤，可用的列是 0 筆（建置當成沒有店點資料）
+  const none = validatePlaces(docOf(rowsOf('gone', 5)), { channels: CH });
+  assert.deepEqual([none.errors, none.unusable, none.places], [[], false, []]);
+  // 沒給通路表時只看 emptyIds
+  assert.deepEqual([...validatePlaces(docOf(places), { emptyIds: ['a'] }).skipChannels], ['a']);
+});
+
+test('validatePlaces：座標在廈門、門市名不合規則等壞資料 → errors，每筆一則；超過 1% 整份不可用', () => {
+  const good = rowsOf('a', 297);
+  const xiamen = ['a', 'n9001', 2448000, 11809000, ''];
+  const spam = ['a', 'n9002', 2500000, 12150000, '刷卡回饋5成加賴abc123'];
+  const noSuffix = ['a', 'n9003', 2500000, 12150000, '松高'];
+  // 300 筆裡 3 筆壞的：正好 1%，還能用；丟掉那 3 筆
+  const r = validatePlaces(docOf([...good, xiamen, spam, noSuffix]), { channels: CH });
+  assert.deepEqual([r.structural, r.badRows, r.total, r.unusable], [false, [297, 298, 299], 300, false]);
+  assert.equal(r.errors.length, 3, '每筆一則');
+  assert.match(r.errors[0], /第 298 筆（a n9001）座標不在台灣/);
+  assert.match(r.errors[1], /第 299 筆（a n9002）門市名不合規則/);
+  assert.ok(!r.errors.join('\n').includes('加賴'), '訊息不帶出門市名這種外部文字');
+  assert.deepEqual(r.places, good);
+  assert.deepEqual(r.warnings, []);
+  // 299 筆裡 3 筆壞的：超過 1%，整份不可用，places 是空的
+  const over = validatePlaces(docOf([...good.slice(0, 296), xiamen, spam, noSuffix]), { channels: CH });
+  assert.deepEqual([over.structural, over.badRows.length, over.total, over.unusable, over.places], [false, 3, 299, true, []]);
+  // 「正好 1%」用整數比較，不受浮點誤差影響
+  for (const n of [100, 700, 1100, 2900, 5700]) {
+    const rows = rowsOf('a', n);
+    const dirty = (k) => validatePlaces(docOf(rows.map((p, i) => (i < k ? [p[0], p[1], p[2], p[3], '松高'] : p)))).unusable;
+    assert.deepEqual([dirty(n / 100), dirty(n / 100 + 1)], [false, true], `${n} 筆`);
+  }
+  // 規格的 geo-bad 示範：40 筆裡 2 筆在廈門、1 筆是招攬文字
+  const bad40 = validatePlaces(docOf([...rowsOf('a', 37), ['a', 'n9001', 2448000, 11809000, ''], spam, ['a', 'n9004', 2448000, 11809000, '']], { fixture: true, license: 'none', attribution: '示範用的虛構店點' }), { channels: CH });
+  assert.deepEqual([bad40.structural, bad40.badRows.length, bad40.unusable], [false, 3, true]);
+  // 各種壞掉的列；一筆有好幾個問題也只算一則
+  const one = (row) => validatePlaces(docOf([...rowsOf('a', 299), row]));
+  const kinds = {
+    欄位數: ['a', 'n9001', 2500000, 12150000], 多一欄: ['a', 'n9001', 2500000, 12150000, '', 1], 不是陣列: { ch: 'a' }, 通路格式: ['A', 'n9001', 2500000, 12150000, ''],
+    來源元素格式: ['a', 'q1', 2500000, 12150000, ''], 座標不是整數: ['a', 'n9001', 25.0, 121.5, ''], 座標是字串: ['a', 'n9001', '2500000', '12150000', ''],
+    門市名不是字串: ['a', 'n9001', 2500000, 12150000, null], 門市名帶標籤: ['a', 'n9001', 2500000, 12150000, '<b>店'], 門市名前後有空白: ['a', 'n9001', 2500000, 12150000, ' 松高店 '],
+    來源元素重複: ['a', 'n299', 2500000, 12150000, ''], 好幾個問題: ['a', 'n9001', 2448000, 11809000, '加我line店'],
+  };
+  for (const [name, row] of Object.entries(kinds)) {
+    const k = one(row);
+    assert.deepEqual([k.errors.length, k.badRows, k.structural, k.unusable, k.places.length], [1, [299], false, false, 299], name);
+  }
+  assert.match(one(kinds.好幾個問題).errors[0], /座標不在台灣、門市名不合規則/);
+  // 同一來源元素出現在兩個通路也算重複（一個元素只會屬於一個通路）
+  const twice = validatePlaces(docOf([...rowsOf('a', 300), ['b', 'n1', 2500000, 12150000, '']]));
+  assert.deepEqual([twice.badRows, twice.structural], [[300], false]);
+  assert.match(twice.errors[0], /來源元素重複/);
+  // 人工新增的點（x 開頭）是合法的來源元素
+  assert.deepEqual(validatePlaces(docOf([['taipei101', 'x1', 2503400, 12156450, '購物中心']])).errors, []);
+});
+
+test('validatePlaces：v、排序、筆數不符等結構性錯誤 → 整份不可用', () => {
+  const places = rowsOf('a', 200);
+  const st = (doc, ctx) => { const r = validatePlaces(doc, ctx); assert.equal(r.unusable, true); assert.deepEqual(r.places, []); return r; };
+  assert.equal(st(docOf(places, { v: 2 })).structural, true);
+  assert.match(st(docOf(places, { v: 2 })).errors[0], /v 必須是 1/);
+  // 排序：只報一次，而且不算進壞掉的列
+  const swapped = [...places.slice(0, 50), places[51], places[50], ...places.slice(52)];
+  const order = st(docOf(swapped));
+  assert.deepEqual([order.structural, order.badRows, order.errors.length], [true, [], 1]);
+  assert.match(order.errors[0], /排序不對/);
+  assert.equal(st(docOf([...places].reverse())).errors.length, 1);
+  assert.equal(st(docOf([...rowsOf('b', 3), ...rowsOf('a', 3, 10)])).structural, true, '通路 id 也要升冪');
+  // meta.total 與筆數不符（有給 meta 才檢查）
+  assert.equal(validatePlaces(docOf(places), { meta: { v: 1, total: 200 } }).unusable, false);
+  assert.match(st(docOf(places), { meta: { v: 1, total: 199 } }).errors[0], /total（199）.*200 筆不符/);
+  assert.equal(st(docOf(places), { meta: null }).structural, true);
+  assert.equal(st(docOf(places), { meta: {} }).structural, true);
+  // 檔頭
+  for (const patch of [{ fixture: 'no' }, { license: 'MIT' }, { attribution: '某某圖資' }, { generatedAt: '2026/12/24' }, { generatedAt: '2026-13-45' }, { osmBase: 'yesterday' }, { places: 'x' }, { places: undefined }]) {
+    assert.equal(st(docOf(places, patch)).structural, true, JSON.stringify(patch));
+  }
+  // 示範資料不可以掛 OpenStreetMap 的名字；真實資料不可以沒有授權與出處
+  assert.equal(st(docOf(places, { fixture: true })).structural, true);
+  assert.equal(st(docOf(places, { fixture: true, license: 'none' })).structural, true);
+  assert.equal(st(docOf(places, { license: 'none', attribution: '示範用的虛構店點' })).structural, true);
+  assert.equal(validatePlaces(docOf(places, { fixture: true, license: 'none', attribution: '示範用的虛構店點', osmBase: null })).unusable, false);
+  for (const doc of [null, undefined, [], 'x', 42]) assert.deepEqual([st(doc).structural, st(doc).total], [true, 0]);
+  // 結構性錯誤排在前面，之後才是每筆壞資料
+  const mixed = validatePlaces(docOf([...places, ['a', 'n9001', 2448000, 11809000, '']], { v: 3 }));
+  assert.match(mixed.errors[0], /v 必須是 1/);
+  assert.match(mixed.errors[1], /第 201 筆/);
+  assert.deepEqual([mixed.badRows, mixed.structural, mixed.unusable], [[200], true, true]);
+  // 政策性過濾照樣回報（建置在嚴格模式中止前仍然印得出通路的狀況）
+  assert.deepEqual([...validatePlaces(docOf(rowsOf('gone', 3), { v: 2 }), { channels: CH }).skipChannels], ['gone']);
+});
+
+test('validatePlaces 與 validatePlacesDoc：第一版管線寫出的門市名（沒有結尾字）只有過渡期的舊介面讀得進去', () => {
+  const v1 = docOf([['a', 'n1', 2500000, 12150000, '松高'], ['a', 'n2', 2500001, 12150001, '景美店'], ['a', 'n3', 2500002, 12150002, '台中永福餐廳']]);
+  assert.deepEqual(validatePlacesDoc(v1), []);
+  const strict = validatePlaces(v1);
+  assert.deepEqual([strict.badRows, strict.unusable], [[0, 2], true]);
+  // scrubBranches：把不合正面表列的門市名清成空字串，座標與通路不動，不改動輸入
+  const before = JSON.stringify(v1.places);
+  const s = scrubBranches(v1.places);
+  assert.equal(s.blanked, 2);
+  assert.deepEqual(s.places, [['a', 'n1', 2500000, 12150000, ''], ['a', 'n2', 2500001, 12150001, '景美店'], ['a', 'n3', 2500002, 12150002, '']]);
+  assert.equal(JSON.stringify(v1.places), before);
+  assert.deepEqual(validatePlaces(docOf(s.places)).errors, []);
+  assert.equal(serialize(docOf(s.places)), serialize(docOf(scrubBranches(s.places).places)), '再清一次不會變');
+  assert.deepEqual(scrubBranches([['a', 'n1', 1, 2, ' 松高店 '], ['a', 'n2', 1, 2, null]]), { places: [['a', 'n1', 1, 2, ''], ['a', 'n2', 1, 2, '']], blanked: 2 });
+  assert.deepEqual(scrubBranches(undefined), { places: [], blanked: 0 });
+});
+
+test('validateMeta：第二版的 pending 與 areasChecked 是選填，有出現才檢查格式', () => {
+  const doc = docOf(rowsOf('a', 3));
+  const meta = { v: 1, generatedAt: TODAY, osmBase: null, total: 3, channels: { a: { count: 3, fetchedAt: TODAY, carried: false } } };
+  assert.deepEqual(validateMeta(meta, doc), []);
+  assert.deepEqual(validateMeta({ ...meta, areasChecked: true, pending: [] }, doc), []);
+  assert.deepEqual(validateMeta({ ...meta, areasChecked: false, pending: [['familymart', 'n222', 2503500, 12156600, '市府二店', '2026-12-28'], ['a', 'w5', 2503500, 12156600, '', TODAY]] }, doc), []);
+  assert.ok(validateMeta({ ...meta, areasChecked: 'yes' }, doc).length > 0);
+  assert.ok(validateMeta({ ...meta, pending: {} }, doc).length > 0);
+  for (const row of [['a', 'n1', 2503500, 12156600, '市府二店'], ['a', 'n1', 2503500, 12156600, '市府二店', '12/28'], ['a', 'n1', 2448000, 11809000, '', TODAY], ['a', 'n1', 2503500, 12156600, '加我line店', TODAY], ['a', 'q1', 2503500, 12156600, '', TODAY]]) {
+    assert.equal(validateMeta({ ...meta, pending: [row] }, doc).length, 1, JSON.stringify(row));
+  }
+});
+
+test('validateAreas 與 validAreaName：種子與管線產生的地名表', () => {
+  const seed = { v: 1, src: 'seed', areas: [
+    { id: 'taipei-main-station', name: '台北車站', group: '台北市', lat: 25.05, lng: 121.52, kind: 'station' },
+    { id: 'kaohsiung-city', name: '高雄市政府', group: '高雄市', lat: 22.62, lng: 120.31, kind: 'city' },
+    { id: 'hsr-zuoying', name: '高鐵左營站', group: '高雄市', lat: 22.69, lng: 120.31, kind: 'station' },
+    { id: 'lienchiang-county', name: '連江縣政府（南竿）', group: '連江縣', lat: 26.16, lng: 119.95, kind: 'city' },
+  ] };
+  assert.deepEqual(validateAreas(seed, { label: 'areas.seed.json' }), []);
+  const osm = { v: 1, src: 'osm', areas: [...seed.areas, { id: 'd-123', name: '板橋區', group: '新北市', lat: 25.011, lng: 121.462, kind: 'district' }, { id: 'd-124', name: '東區', group: '台中市', lat: 24.137, lng: 120.697, kind: 'district' }] };
+  assert.deepEqual(validateAreas(osm), []);
+  const bad = (doc, re) => { const e = validateAreas(doc); assert.ok(e.length > 0, JSON.stringify(doc).slice(0, 80)); if (re) assert.match(e.join('\n'), re); };
+  const withArea = (a, src = 'seed') => ({ v: 1, src, areas: [seed.areas[0], a] });
+  bad({ v: 1, src: 'seed', areas: seed.areas.slice(1) }, /必須包含 taipei-main-station/);
+  bad({ v: 1, src: 'seed', areas: [seed.areas[0], seed.areas[0]] }, /id 重複/);
+  bad(withArea({ ...seed.areas[1], id: 'Kaohsiung' }), /id 格式錯誤/);
+  bad(withArea({ ...seed.areas[1], kind: 'village' }), /kind/);
+  bad(withArea({ ...seed.areas[1], group: '高雄' }), /group/);
+  bad(withArea({ ...seed.areas[1], lat: 24.48, lng: 118.09 }), /座標不在台灣/);
+  bad(withArea({ ...seed.areas[1], lat: '22.62' }), /座標不在台灣/);
+  bad(withArea({ ...seed.areas[1], name: '<b>高雄</b>' }), /name/);
+  bad(withArea({ ...seed.areas[1], name: '加我line領優惠' }), /name/);
+  bad(withArea({ id: 'd-1', name: '某某商圈', group: '台北市', lat: 25.05, lng: 121.52, kind: 'district' }, 'osm'), /鄉鎮市區地名/);
+  bad(withArea({ id: 'd-1', name: '賴厝區', group: '台北市', lat: 25.05, lng: 121.52, kind: 'district' }, 'osm'), /鄉鎮市區地名/);
+  bad({ v: 1, src: 'web', areas: seed.areas }, /src/);
+  bad({ v: 2, src: 'seed', areas: seed.areas }, /v 必須是 1/);
+  bad({ v: 1, src: 'seed', areas: 'x' }, /areas 必須是陣列/);
+  bad(null);
+  assert.match(validateAreas({ v: 1, src: 'seed', areas: [] }, { label: 'areas.seed.json' })[0], /^areas\.seed\.json: /);
+  // 鄉鎮市區的名稱規則
+  for (const s of ['板橋區', '中正區', '東區', '太麻里鄉', '竹北市', '阿里山鄉', '那瑪夏區', '三地門鄉', '頭份市', '羅東鎮']) assert.equal(validAreaName(s), true, s);
+  for (const s of ['板橋', '區', 'Banqiao區', '板橋 區', '台北車站', '優惠鎮', '賴厝鄉', '一二三四五六區', '', null, 42]) assert.equal(validAreaName(s), false, String(s));
 });
 
 // ---- 查詢 ----
@@ -503,6 +803,10 @@ test('--from-dir：示範資料跑得出快照；跑兩次逐位元相同；fixt
     const doc = JSON.parse(text);
     const meta = JSON.parse(metaText);
     assert.equal(doc.fixture, true);
+    assert.deepEqual([doc.license, doc.attribution], ['none', '示範用的虛構店點'], '示範資料不掛 OpenStreetMap 的名字');
+    assert.ok(!text.includes('OpenStreetMap'));
+    const strict = validatePlaces(doc, { channels, meta });
+    assert.deepEqual([strict.errors, strict.warnings, strict.unusable, strict.places.length], [[], [], false, 121], '輸出通過 validatePlaces()');
     assert.equal(doc.generatedAt, TODAY);
     assert.equal(doc.osmBase, '2026-12-24T02:58:17Z');
     assert.equal(doc.places.length, 121);

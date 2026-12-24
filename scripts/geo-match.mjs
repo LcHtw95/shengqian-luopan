@@ -2,11 +2,18 @@
 // 不連網路、不讀寫檔（那些在 fetch-places.mjs）。資料格式見 docs/DATA_SCHEMA.md 與 data/geo/README.md。
 //
 // Overpass 回傳的內容（名稱、品牌等標記）是任何人都能編輯的外部資料：
-// 這裡只拿來和對照表比對；會寫進快照的只有通路 id、元素編號、座標，以及通過字元白名單的門市名。
-import { inTaiwan, distanceM, toE5 } from '../src/assets/geo.js';
+// 這裡只拿來和對照表比對；會寫進快照的只有通路 id、元素編號、座標，以及通過正面表列（geo.js 的 validBranch()）的門市名。
+import { inTaiwan, distanceM, toE5, validBranch, hasBannedWord, norm } from '../src/assets/geo.js';
 
-/** 門市名的字元白名單（去頭尾空白後）：漢字、各語言字母、數字、空白、連字號與括號，1 到 24 個字。 */
-export const BRANCH_RE = /^[\p{Script=Han}\p{L}\p{N} \-()（）]{1,24}$/u;
+/**
+ * 正規化：NFKC → 小寫 →「臺」改「台」→ 去掉空白與 -－‐·・.'’_。例：'7-ELEVEN' → '7eleven'、'7－11' → '711'。
+ * 實作在 src/assets/geo.js（validBranch() 檢查禁用字樣也要用，而瀏覽器端不能匯入 scripts/ 底下的檔）。
+ */
+export { norm };
+
+// 第一版的門市名字元規則。現在只用在兩個地方：去重時判斷「是不是同一個門市名」（不輸出），
+// 以及過渡期的 validatePlacesDoc()。會寫進快照的門市名一律要過 validBranch()。
+const LEGACY_BRANCH_RE = /^[\p{Script=Han}\p{L}\p{N} \-()（）]{1,24}$/u;
 const ID_RE = /^[a-z0-9][a-z0-9-]*$/;
 const OSM_RE = /^(?:[nwr][1-9]\d{0,17}|x[1-9]\d{0,5})$/;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -15,11 +22,6 @@ const TYPE_RE = /^[a-z_]+=[a-z0-9_]+$/;
 const WIKIDATA_RE = /^Q[1-9]\d*$/;
 /** 查詢批次的代號。對照表的 batch 必須是其中之一，或 null（不靠查詢、只由 overrides.json 指定的通路）。 */
 export const BATCH_IDS = ['A', 'B', 'C', 'D', 'E', 'F'];
-
-/** 正規化：NFKC → 小寫 →「臺」改「台」→ 去掉空白與 -－‐·・.'’_。例：'7-ELEVEN' → '7eleven'、'7－11' → '711'。 */
-export function norm(s) {
-  return String(s ?? '').normalize('NFKC').toLowerCase().replace(/臺/g, '台').replace(/[\s\-－‐·・.'’_]/g, '');
-}
 
 const BRAND_FIELDS = ['brand', 'brand:zh', 'brand:en'];
 const NAME_FIELDS = ['name', 'name:zh', 'name:en', 'official_name'];
@@ -51,11 +53,13 @@ function matchOne(el, brand, kinds) {
   const opVals = brand.operator ? [norm(tags.operator)].filter(Boolean) : [];
   const all = [...brandVals, ...nameVals, ...opVals];
   if ((brand.exclude || []).some((x) => x && all.some((v) => v.includes(x)))) return null;
-  const starts = (vals) => (brand.names || []).some((n) => n && vals.some((v) => v.startsWith(n)));
+  // match：'prefix'（預設）是「以 names 之一開頭」，'contains' 是「包含 names 之一」（名稱常帶地名前綴的百貨用）
+  const hit = brand.match === 'contains' ? (v, n) => v.includes(n) : (v, n) => v.startsWith(n);
+  const has = (vals) => (brand.names || []).some((n) => n && vals.some((v) => hit(v, n)));
   if (str(tags['brand:wikidata']) && (brand.wikidata || []).includes(tags['brand:wikidata'])) return 'wikidata';
-  if (starts(brandVals)) return 'brand';
-  if (starts(nameVals)) return 'name';
-  if (starts(opVals)) return 'operator';
+  if (has(brandVals)) return 'brand';
+  if (has(nameVals)) return 'name';
+  if (has(opVals)) return 'operator';
   return null;
 }
 
@@ -63,6 +67,8 @@ const BY_RANK = { wikidata: 0, brand: 1, name: 2, operator: 3 };
 
 /**
  * 元素屬於哪個通路。
+ * 每個通路的比對方式看它的 match：'prefix'（預設）是 brand／name 系列欄位正規化後以 names 之一開頭，
+ * 'contains' 是包含 names 之一（名稱常帶地名或母品牌前綴的百貨用）。元素的類型要在通路的 types 裡，exclude 命中就不算。
  * 證據強的優先：brand:wikidata → brand 系列 → name 系列 → operator；同一層級有多個通路符合時取 brands 陣列前面的。
  * （實測有 name 與 brand 互相矛盾的元素，例如 name:zh 寫全家、brand 與 brand:wikidata 都是 OK 超商：以 brand 為準。）
  * 同時符合的其他通路記在 also。
@@ -110,16 +116,35 @@ function stripBrandPrefix(raw, brand) {
 }
 
 /**
- * 門市名：優先 branch 欄位，否則 name 去掉品牌字首。
- * 不符合 BRANCH_RE（帶標籤、網址、特殊符號或超過 24 個字）、或沒有任何漢字的（'Reserve'、'petrol station'
- * 這類不是門市名的英文字），一律回空字串。
+ * 門市名的三種結果：
+ *   branch：會寫進快照的門市名。依序試 branch 欄位、name 去掉品牌字首，取第一個通過 validBranch() 的；都不過是 ''。
+ *   label：去重時用來判斷「是不是同一個門市名」的字串（第一版的字元規則，不要求結尾字，不輸出）。
+ *          這樣「信義新天地A8」「信義新天地A9」雖然不合正面表列、輸出是空白，去重時仍然知道是兩棟不同的建築。
+ *   rejected：有候選名稱卻沒有任何一個通過 validBranch() 時，第一個候選（外部文字，只給報告當樣本，使用前要過濾）。
+ */
+function branchInfo(el, brand) {
+  const tags = tagsOf(el);
+  const sources = [str(tags.branch).trim(), str(tags.name).trim()].filter(Boolean);
+  let branch = '';
+  let rejected = '';
+  let label = '';
+  sources.forEach((src, i) => {
+    const s = stripBrandPrefix(src, brand || {});
+    if (!s) return;
+    if (i === 0 && LEGACY_BRANCH_RE.test(s) && /\p{Script=Han}/u.test(s)) label = s;
+    if (branch) return;
+    if (validBranch(s)) branch = s;
+    else if (!rejected) rejected = s;
+  });
+  return { branch, label: label || branch, rejected: branch ? '' : rejected.slice(0, 60) };
+}
+
+/**
+ * 門市名：優先 branch 欄位，否則 name 去掉品牌字首；不過 validBranch()（geo.js 的正面表列）就回空字串。
+ * branch 欄位不過而 name 去掉品牌字首後會過時，用後者（例：branch 是「松高」、name 是「7-ELEVEN 松高門市」）。
  */
 export function cleanBranch(el, brand) {
-  const tags = tagsOf(el);
-  const src = str(tags.branch).trim() || str(tags.name).trim();
-  if (!src) return '';
-  const s = stripBrandPrefix(src, brand || {});
-  return s && BRANCH_RE.test(s) && /\p{Script=Han}/u.test(s) ? s : '';
+  return branchInfo(el, brand).branch;
 }
 
 const LIFECYCLE = ['disused', 'abandoned', 'demolished', 'removed', 'razed'];
@@ -171,6 +196,8 @@ function labelOf(el) {
  *   outside: [{ osm, channel, lat, lng, name }], // 被 inTaiwan() 擋掉
  *   dropped: [{ osm, channel, reason }],        // 歇業、沒有座標、人工排除、去重
  *   by: { 通路: { wikidata, brand, name, operator, assign, add } },
+ *   blanked: Map<通路, 樣本[]>,        // 門市名被 validBranch() 清空的樣本，每個通路最多 5 個（外部文字，寫進報告前要過濾）
+ *   blankedCount: { 通路: 筆數 },      // 留在 places 裡、門市名被清空的筆數
  * }
  */
 export function toPlaces(elements, brands, overrides = {}, opts = {}) {
@@ -179,7 +206,8 @@ export function toPlaces(elements, brands, overrides = {}, opts = {}) {
   const brandOf = new Map(brands.map((b) => [b.channel, b]));
   const excluded = new Map((overrides.exclude || []).map((o) => [o.osm, o]));
   const assigned = new Map((overrides.assign || []).map((o) => [o.osm, o]));
-  const out = { places: [], unmatched: new Map(), unmatchedByType: new Map(), dual: [], outside: [], dropped: [], by: {} };
+  const out = { places: [], unmatched: new Map(), unmatchedByType: new Map(), dual: [], outside: [], dropped: [], by: {}, blanked: new Map(), blankedCount: {} };
+  const rejectedOf = new Map(); // 來源元素 → 沒通過 validBranch() 的候選門市名
   const count = (channel, by) => { (out.by[channel] ||= {})[by] = (out.by[channel][by] || 0) + 1; };
   const seen = new Set();
   let raw = [];
@@ -189,10 +217,11 @@ export function toPlaces(elements, brands, overrides = {}, opts = {}) {
     seen.add(osm);
     if (excluded.has(osm)) { out.dropped.push({ osm, channel: '', reason: '人工排除（overrides.json）' }); continue; }
     let res = null;
+    let forcedBranch = ''; // 人工指定時給的門市名（要過 validBranch()）
     const forced = assigned.get(osm);
     if (forced && brandOf.has(forced.channel)) {
-      const branch = typeof forced.branch === 'string' && BRANCH_RE.test(forced.branch.trim()) ? forced.branch.trim() : cleanBranch(el, brandOf.get(forced.channel));
-      res = { channel: forced.channel, branch, by: 'assign', also: [] };
+      forcedBranch = validBranch(forced.branch) ? forced.branch.trim() : '';
+      res = { channel: forced.channel, branch: forcedBranch, by: 'assign', also: [] };
     } else {
       const kinds = typesOf(el);
       if (!kinds.some((k) => whitelist.has(k))) continue;
@@ -216,21 +245,32 @@ export function toPlaces(elements, brands, overrides = {}, opts = {}) {
     if (why) { out.dropped.push({ osm, channel: res.channel, reason: why }); continue; }
     if (!inTaiwan(pos[0], pos[1])) { out.outside.push({ osm, channel: res.channel, lat: pos[0], lng: pos[1], name: labelOf(el) }); continue; }
     if (res.also.length) out.dual.push({ osm, channel: res.channel, also: res.also, name: labelOf(el) });
+    // 人工指定而且給了合格的門市名就用它；其餘情況都從元素自己的標記清理出來
+    const info = forcedBranch ? { branch: forcedBranch, label: forcedBranch, rejected: '' } : branchInfo(el, brandOf.get(res.channel));
+    res.branch = info.branch;
+    if (info.rejected) rejectedOf.set(osm, info.rejected);
     if (opts.onMatch) opts.onMatch(el, res);
-    raw.push({ row: [res.channel, osm, toE5(pos[0]), toE5(pos[1]), res.branch], by: res.by });
+    raw.push({ row: [res.channel, osm, toE5(pos[0]), toE5(pos[1]), info.branch, info.label], by: res.by });
   }
   (overrides.add || []).forEach((a, i) => {
     if (!a || !brandOf.has(a.channel) || !Number.isFinite(a.lat) || !Number.isFinite(a.lng) || !inTaiwan(a.lat, a.lng)) {
       out.dropped.push({ osm: `x${i + 1}`, channel: str(a && a.channel), reason: '人工新增的資料不合規則（通路不在對照表或座標不在台灣）' });
       return;
     }
-    const branch = typeof a.branch === 'string' && BRANCH_RE.test(a.branch.trim()) ? a.branch.trim() : '';
-    raw.push({ row: [a.channel, `x${i + 1}`, toE5(a.lat), toE5(a.lng), branch], by: 'add' });
+    const branch = validBranch(a.branch) ? a.branch.trim() : '';
+    raw.push({ row: [a.channel, `x${i + 1}`, toE5(a.lat), toE5(a.lng), branch, branch], by: 'add' });
   });
   const byOf = new Map(raw.map((r) => [r.row[1], r.by]));
   const kept = dedupe(raw.map((r) => r.row), brands, (gone, keep) => out.dropped.push({ osm: gone[1], channel: gone[0], reason: `與 ${keep[1]} 重複` }));
-  for (const p of kept) count(p[0], byOf.get(p[1]));
-  out.places = kept;
+  for (const p of kept) {
+    count(p[0], byOf.get(p[1]));
+    const sample = rejectedOf.get(p[1]);
+    if (sample === undefined) continue;
+    out.blankedCount[p[0]] = (out.blankedCount[p[0]] || 0) + 1;
+    if (!out.blanked.has(p[0])) out.blanked.set(p[0], []);
+    if (out.blanked.get(p[0]).length < 5) out.blanked.get(p[0]).push(sample);
+  }
+  out.places = kept.map((p) => p.slice(0, 5)); // 第六欄（去重用的名稱）不輸出
   return out;
 }
 
@@ -238,11 +278,14 @@ export function toPlaces(elements, brands, overrides = {}, opts = {}) {
  * 去重：同一個通路在 dedupeM 公尺內只留一筆（優先留有門市名的、節點、編號小的）。
  * dedupeSameBranch 為真的通路（百貨）只有在門市名相同、或其中一筆沒有門市名時才合併：
  * 信義新天地 A4、A8、A9、A11 是不同建築，不能因為靠得近就併成一筆。
- * 回傳已排序的陣列。onDrop(被丟掉的, 留下的) 選填。
+ * 每一列可以多帶第六欄「比較用的名稱」（toPlaces() 內部使用：不合正面表列、輸出是空白的名稱，
+ * 去重時仍然拿來分辨是不是同一家）；沒有第六欄就用門市名。
+ * 回傳已排序的陣列（原本的列，不複製）。onDrop(被丟掉的, 留下的) 選填。
  */
 export function dedupe(places, brands, onDrop) {
   const brandOf = new Map(brands.map((b) => [b.channel, b]));
-  const order = (p) => [p[4] ? 0 : 1, p[1][0] === 'n' ? 0 : p[1][0] === 'x' ? 1 : 2];
+  const dedupeName = (p) => (typeof p[5] === 'string' ? p[5] : p[4]);
+  const order = (p) => [p[4] ? 0 : dedupeName(p) ? 1 : 2, p[1][0] === 'n' ? 0 : p[1][0] === 'x' ? 1 : 2];
   const sorted = [...places].sort((a, b) => {
     const [a1, a2] = order(a);
     const [b1, b2] = order(b);
@@ -264,7 +307,7 @@ export function dedupe(places, brands, onDrop) {
     for (let x = gx - 1; x <= gx + 1 && !dup; x++) {
       for (let y = gy - 1; y <= gy + 1 && !dup; y++) {
         for (const q of grid.get(`${x}_${y}`) || []) {
-          if (sameBranchOnly && q[4] !== p[4] && q[4] && p[4]) continue;
+          if (sameBranchOnly && dedupeName(q) !== dedupeName(p) && dedupeName(q) && dedupeName(p)) continue;
           if (distanceM(p[2] / 1e5, p[3] / 1e5, q[2] / 1e5, q[3] / 1e5) <= limit) { dup = q; break; }
         }
       }
@@ -359,9 +402,20 @@ export function gate(prev, next, brands, { failedBatches = [], acceptDrop = [] }
   return { places, meta, carried, rejected, abort, reasons };
 }
 
-/** 快照的文字內容：固定欄位順序、依 comparePlaces 排序、一筆一行。同一份輸入逐位元相同。 */
+// 授權與出處跟著 fixture 走：示範資料是虛構的，不掛 OpenStreetMap 的名字。
+const LICENSE_REAL = 'ODbL-1.0';
+const ATTRIBUTION_REAL = '© OpenStreetMap contributors';
+const LICENSE_FIXTURE = 'none';
+const ATTRIBUTION_FIXTURE = '示範用的虛構店點';
+
+/**
+ * 快照的文字內容：固定欄位順序、依 comparePlaces 排序、一筆一行。同一份輸入逐位元相同。
+ * doc：{ fixture, generatedAt, osmBase, places }。license 與 attribution 由 fixture 決定，不看 doc 上的值：
+ * 真實資料是 ODbL-1.0／© OpenStreetMap contributors；示範資料是 none／示範用的虛構店點。
+ */
 export function serialize(doc) {
-  const head = `{"v":1,"fixture":${doc.fixture ? 'true' : 'false'},"license":"ODbL-1.0","attribution":"© OpenStreetMap contributors",\n`
+  const fixture = !!doc.fixture;
+  const head = `{"v":1,"fixture":${fixture ? 'true' : 'false'},"license":${JSON.stringify(fixture ? LICENSE_FIXTURE : LICENSE_REAL)},"attribution":${JSON.stringify(fixture ? ATTRIBUTION_FIXTURE : ATTRIBUTION_REAL)},\n`
     + `"generatedAt":${JSON.stringify(doc.generatedAt)},"osmBase":${JSON.stringify(doc.osmBase ?? null)},"places":[\n`;
   const rows = [...doc.places].sort(comparePlaces).map((p) => JSON.stringify([p[0], p[1], p[2], p[3], p[4]]));
   return `${head}${rows.join(',\n')}\n]}\n`;
@@ -374,49 +428,176 @@ export function serializeMeta(meta) {
 }
 
 /**
- * 檢查快照的格式（寫檔前的自我檢查、單元測試與資料驗證共用）。
- * channelIds：選填，允許的通路 id（Set 或陣列）。回傳錯誤訊息陣列，沒有錯誤是空陣列。
+ * 把不合正面表列的門市名清成空字串（座標與通路不動）。
+ * 用途：validBranch() 的規則變嚴之後，舊快照裡會有現在不合規則的門市名；
+ * 管線讀上一份快照當比較基準、或站方要先把現有快照整理成合格的內容時用。
+ * 回傳 { places: 新陣列（不改動輸入）, blanked: 被清空的筆數 }。
+ */
+export function scrubBranches(places) {
+  let blanked = 0;
+  const out = (Array.isArray(places) ? places : []).map((p) => {
+    if (!Array.isArray(p) || p[4] === '' || (typeof p[4] === 'string' && validBranch(p[4]) && p[4] === p[4].trim())) return p;
+    blanked++;
+    return [p[0], p[1], p[2], p[3], '', ...p.slice(5)];
+  });
+  return { places: out, blanked };
+}
+
+/** 壞掉的筆數超過總數的這個比例（1%），整份快照視為不可用。正好 1% 還算可用。 */
+export const BAD_ROW_LIMIT = 0.01;
+
+// validatePlaces() 與過渡期的 validatePlacesDoc() 共用的核心。
+// rule.branchOk：門市名（非空字串）合不合規則；rule.dupKey：判斷「同一來源元素重複」用的鍵。
+function checkPlaces(doc, ctx, rule) {
+  const res = { errors: [], warnings: [], skipChannels: new Set(), structural: false, badRows: [], total: 0, unusable: true, places: [] };
+  const fatal = [];
+  const rowErrors = [];
+  const finish = () => {
+    res.errors = [...fatal, ...rowErrors];
+    res.structural = fatal.length > 0;
+    res.unusable = res.structural || res.badRows.length * Math.round(1 / BAD_ROW_LIMIT) > res.total; // 用整數比較，避開浮點誤差
+    return res;
+  };
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) { fatal.push('places.json: 必須是物件'); return finish(); }
+  if (doc.v !== 1) fatal.push('places.json: v 必須是 1');
+  if (typeof doc.fixture !== 'boolean') fatal.push('places.json: fixture 必須是布林值');
+  else if (doc.fixture) {
+    if (doc.license !== LICENSE_FIXTURE) fatal.push(`places.json: 示範資料（fixture 為真）的 license 必須是 ${LICENSE_FIXTURE}`);
+    if (doc.attribution !== ATTRIBUTION_FIXTURE) fatal.push(`places.json: 示範資料（fixture 為真）的 attribution 必須是「${ATTRIBUTION_FIXTURE}」，不可以掛 OpenStreetMap 的名字`);
+  } else {
+    if (doc.license !== LICENSE_REAL) fatal.push(`places.json: license 必須是 ${LICENSE_REAL}`);
+    if (typeof doc.attribution !== 'string' || !doc.attribution.includes('OpenStreetMap')) fatal.push('places.json: attribution 必須標示 OpenStreetMap');
+  }
+  if (typeof doc.generatedAt !== 'string' || !DAY_RE.test(doc.generatedAt) || Number.isNaN(Date.parse(doc.generatedAt))) fatal.push('places.json: generatedAt 必須是 YYYY-MM-DD');
+  if (doc.osmBase !== null && (typeof doc.osmBase !== 'string' || Number.isNaN(Date.parse(doc.osmBase)))) fatal.push('places.json: osmBase 必須是時間字串或 null');
+  if (!Array.isArray(doc.places)) { fatal.push('places.json: places 必須是陣列'); return finish(); }
+  res.total = doc.places.length;
+
+  const bad = new Set();
+  const counts = new Map(); // 通路 id（格式正確的）→ 筆數
+  const seen = new Set();
+  let prev = null;
+  let unsorted = false;
+  for (const [i, p] of doc.places.entries()) {
+    const why = [];
+    let ch = null;
+    let osm = null;
+    if (!Array.isArray(p) || p.length !== 5) why.push('必須是 5 個欄位的陣列');
+    else {
+      const [c, o, lat, lng, branch] = p;
+      if (typeof c !== 'string' || !ID_RE.test(c)) why.push('通路 id 格式錯誤'); else ch = c;
+      if (typeof o !== 'string' || !OSM_RE.test(o)) why.push('來源元素格式錯誤'); else osm = o;
+      if (!Number.isInteger(lat) || !Number.isInteger(lng)) why.push('座標不是整數');
+      else if (!inTaiwan(lat / 1e5, lng / 1e5)) why.push('座標不在台灣');
+      if (typeof branch !== 'string') why.push('門市名必須是字串');
+      else if (branch !== '' && (branch !== branch.trim() || !rule.branchOk(branch))) why.push('門市名不合規則');
+      if (ch) counts.set(ch, (counts.get(ch) || 0) + 1);
+      if (ch && osm) {
+        const key = rule.dupKey(ch, osm);
+        if (seen.has(key)) why.push('來源元素重複');
+        seen.add(key);
+        if (prev && !unsorted && comparePlaces(prev, p) > 0) { unsorted = true; fatal.push(`places.json: 排序不對（第 ${i + 1} 筆應該排在前一筆之前；要依通路 id、來源元素升冪）`); }
+        prev = p;
+      }
+    }
+    if (why.length) {
+      bad.add(i);
+      rowErrors.push(`places.json: 第 ${i + 1} 筆${ch && osm ? `（${ch} ${osm}）` : ''}${why.join('、')}`);
+    }
+  }
+  res.badRows = [...bad];
+  if (ctx.meta !== undefined) {
+    const t = ctx.meta && typeof ctx.meta === 'object' ? ctx.meta.total : undefined;
+    if (t !== res.total) fatal.push(`places.json: meta.json 的 total（${Number.isInteger(t) ? t : '沒有或不是整數'}）和快照的 ${res.total} 筆不符`);
+  }
+
+  // 政策性過濾：整個通路略過，不算錯誤
+  const table = Array.isArray(ctx.channels) ? new Map(ctx.channels.filter((c) => c && typeof c.id === 'string').map((c) => [c.id, c])) : null;
+  const empty = new Set(ctx.emptyIds || []);
+  for (const ch of [...counts.keys()].sort(cmpStr)) {
+    let why = '';
+    if (table && !table.has(ch)) why = '不在通路表裡';
+    else if (table && table.get(ch).kind === 'online') why = '是純線上通路';
+    else if (empty.has(ch)) why = '目前沒有任何回饋資料';
+    if (!why) continue;
+    res.skipChannels.add(ch);
+    res.warnings.push(`places.json: 通路 ${ch} ${why}，略過它的 ${counts.get(ch)} 筆店點`);
+  }
+  finish();
+  if (!res.unusable) res.places = doc.places.filter((p, i) => !bad.has(i) && !res.skipChannels.has(p[0]));
+  return res;
+}
+
+/**
+ * 檢查店點快照，把問題分成兩類。管線寫檔前、validate-site-data.mjs、build.mjs 共用這一份邏輯。
+ *
+ * doc：places.json 解析後的物件。
+ * ctx（都選填；直接給陣列時當成 channels）：
+ *   channels：通路表（data/site/channels.json 的 channels 陣列，每筆至少有 id 與 kind）。沒給就不做通路表的過濾。
+ *   emptyIds：沒有任何回饋資料的通路 id（Set 或陣列；只有建置知道）。
+ *   meta：meta.json 解析後的物件。有給就檢查 meta.total 和快照筆數相符（不符是結構性錯誤）。
+ *
+ * 回傳 {
+ *   errors,        // 資料完整性問題的訊息：結構性錯誤在前，之後每筆壞資料一則（訊息不含門市名等外部文字）
+ *   warnings,      // 政策性過濾的訊息：每個被略過的通路一則
+ *   skipChannels,  // Set<通路 id>：通路不在通路表裡、是純線上（kind 為 online）、或在 emptyIds 裡。整個通路略過，不算錯誤、不計入 1%
+ *   structural,    // 有結構性錯誤：不是物件、v 不是 1、fixture／license／attribution／generatedAt／osmBase 不對、
+ *                  // places 不是陣列、排序不對、meta.total 與筆數不符
+ *   badRows,       // 壞掉的列在 doc.places 裡的位置（0 起算，升冪）：欄位數或型別不對、通路 id 或來源元素格式不對、
+ *                  // 座標不是整數或 inTaiwan() 為否、門市名不過 validBranch()（空字串可以）、同一來源元素重複
+ *   total,         // doc.places 的筆數
+ *   unusable,      // 這份快照不可用：structural 為真，或壞掉的筆數超過總數的 1%（BAD_ROW_LIMIT）
+ *   places,        // 可以用的列：去掉 badRows 與 skipChannels 的通路之後的 doc.places（順序不變）；unusable 時是空陣列
+ * }
+ *
+ * 呼叫端的處理（規格 4.7）：warnings 印出來、建置照常；unusable 時這次建置不輸出地圖（GEO_STRICT=1 才中止）；
+ * 否則用 places，badRows.length 大於 0 時印出丟掉幾筆。
+ */
+export function validatePlaces(doc, ctx = {}) {
+  const c = Array.isArray(ctx) ? { channels: ctx } : (ctx && typeof ctx === 'object' ? ctx : {});
+  return checkPlaces(doc, c, { branchOk: validBranch, dupKey: (ch, osm) => osm });
+}
+
+/**
+ * 過渡期保留給 fetch-places.mjs 的舊介面，管線升級到第二版後移除。新的呼叫端請用 validatePlaces()。
+ * 和 validatePlaces() 的差別：門市名只檢查第一版的字元規則（所以讀得進第一版管線寫出的快照）、
+ * 「重複」以通路加來源元素判斷、channelIds 有給時通路不在清單裡算錯誤。回傳錯誤訊息陣列。
+ * @deprecated
  */
 export function validatePlacesDoc(doc, { channelIds } = {}) {
-  const errors = [];
-  const allow = channelIds ? new Set(channelIds) : null;
-  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return ['places.json: 必須是物件'];
-  if (doc.v !== 1) errors.push('places.json: v 必須是 1');
-  if (typeof doc.fixture !== 'boolean') errors.push('places.json: fixture 必須是布林值');
-  if (doc.license !== 'ODbL-1.0') errors.push('places.json: license 必須是 ODbL-1.0');
-  if (typeof doc.attribution !== 'string' || !doc.attribution.includes('OpenStreetMap')) errors.push('places.json: attribution 必須標示 OpenStreetMap');
-  if (typeof doc.generatedAt !== 'string' || !DAY_RE.test(doc.generatedAt) || Number.isNaN(Date.parse(doc.generatedAt))) errors.push('places.json: generatedAt 必須是 YYYY-MM-DD');
-  if (doc.osmBase !== null && (typeof doc.osmBase !== 'string' || Number.isNaN(Date.parse(doc.osmBase)))) errors.push('places.json: osmBase 必須是時間字串或 null');
-  if (!Array.isArray(doc.places)) return [...errors, 'places.json: places 必須是陣列'];
-  let prev = null;
-  const seen = new Set();
-  for (const [i, p] of doc.places.entries()) {
-    const at = `places.json: 第 ${i + 1} 筆`;
-    if (!Array.isArray(p) || p.length !== 5) { errors.push(`${at} 必須是 5 個欄位的陣列`); continue; }
-    const [ch, osm, lat, lng, branch] = p;
-    if (typeof ch !== 'string' || !ID_RE.test(ch)) errors.push(`${at} 通路 id 格式錯誤`);
-    else if (allow && !allow.has(ch)) errors.push(`${at} 通路不在允許的清單：${ch}`);
-    if (typeof osm !== 'string' || !OSM_RE.test(osm)) errors.push(`${at} 來源元素格式錯誤`);
-    if (!Number.isInteger(lat) || !Number.isInteger(lng) || !inTaiwan(lat / 1e5, lng / 1e5)) errors.push(`${at} 座標不是整數或不在台灣`);
-    if (typeof branch !== 'string' || (branch !== '' && (!BRANCH_RE.test(branch) || branch !== branch.trim()))) errors.push(`${at} 門市名不合字元規則`);
-    if (typeof ch === 'string' && typeof osm === 'string' && OSM_RE.test(osm)) {
-      const key = `${ch}|${osm}`;
-      if (seen.has(key)) errors.push(`${at} 重複`);
-      seen.add(key);
-      if (prev && comparePlaces(prev, p) > 0) errors.push(`${at} 排序不對`);
-      prev = p;
+  const r = checkPlaces(doc, {}, { branchOk: (s) => LEGACY_BRANCH_RE.test(s), dupKey: (ch, osm) => `${ch}|${osm}` });
+  const errors = [...r.errors];
+  if (channelIds && doc && Array.isArray(doc.places)) {
+    const allow = new Set(channelIds);
+    for (const [i, p] of doc.places.entries()) {
+      if (Array.isArray(p) && typeof p[0] === 'string' && ID_RE.test(p[0]) && !allow.has(p[0])) errors.push(`places.json: 第 ${i + 1} 筆通路不在允許的清單：${p[0]}`);
     }
-    if (errors.length > 50) break;
   }
   return errors;
 }
 
-/** 檢查 meta.json 與快照是否一致。 */
+/**
+ * 檢查 meta.json；有給快照（placesDoc）就一併檢查兩邊一致。回傳錯誤訊息陣列。
+ * 第二版新增的兩個欄位都是選填：pending（待觀察的新元素，每筆是快照的五欄加「第一次看到的日期」）
+ * 與 areasChecked（布林值）。有出現才檢查格式。
+ */
 export function validateMeta(meta, placesDoc) {
   const errors = [];
   if (!meta || typeof meta !== 'object' || meta.v !== 1) return ['meta.json: v 必須是 1'];
   if (typeof meta.generatedAt !== 'string' || !DAY_RE.test(meta.generatedAt)) errors.push('meta.json: generatedAt 必須是 YYYY-MM-DD');
   if (!Number.isInteger(meta.total) || meta.total < 0) errors.push('meta.json: total 必須是非負整數');
+  if (meta.areasChecked !== undefined && typeof meta.areasChecked !== 'boolean') errors.push('meta.json: areasChecked 必須是布林值');
+  if (meta.pending !== undefined) {
+    if (!Array.isArray(meta.pending)) errors.push('meta.json: pending 必須是陣列');
+    else {
+      for (const [i, p] of meta.pending.entries()) {
+        const ok = Array.isArray(p) && p.length === 6 && typeof p[0] === 'string' && ID_RE.test(p[0]) && typeof p[1] === 'string' && OSM_RE.test(p[1])
+          && Number.isInteger(p[2]) && Number.isInteger(p[3]) && inTaiwan(p[2] / 1e5, p[3] / 1e5)
+          && typeof p[4] === 'string' && (p[4] === '' || (validBranch(p[4]) && p[4] === p[4].trim())) && typeof p[5] === 'string' && DAY_RE.test(p[5]);
+        if (!ok) { errors.push(`meta.json: pending 第 ${i + 1} 筆格式不對（要是快照的五個欄位加第一次看到的日期）`); if (errors.length > 20) break; }
+      }
+    }
+  }
   if (!meta.channels || typeof meta.channels !== 'object') return [...errors, 'meta.json: channels 必須是物件'];
   let sum = 0;
   for (const [ch, v] of Object.entries(meta.channels)) {
@@ -436,46 +617,67 @@ export function validateMeta(meta, placesDoc) {
 }
 
 /**
- * 檢查品牌對照表。channels：data/channels.json 的 channels 陣列（選填，有給就檢查通路存在而且不是純線上）。
+ * 檢查品牌對照表，把問題分成兩類（validate-site-data.mjs 用）。
+ * channels：通路表的 channels 陣列（選填；有給才檢查通路存在而且不是純線上）。
+ * 回傳 { errors, warnings }：
+ *   errors：格式問題（人工維護的檔，錯了要修）——channel、abbr、batch、types、match、wikidata、names 與 exclude
+ *           沒有正規化（norm(x) !== x）、operator、expect、dedupeM、dedupeSameBranch、note、channel 重複。
+ *   warnings：通路不在通路表裡、或是純線上通路（通路表每天會重新合併，這不算對照表寫錯）。
  */
-export function validateBrands(doc, channels) {
+export function checkBrands(doc, channels) {
   const errors = [];
-  if (!doc || doc.v !== 1 || !Array.isArray(doc.brands)) return ['brands.json: 必須是 { v: 1, brands: [...] }'];
-  const kind = channels ? new Map(channels.map((c) => [c.id, c.kind])) : null;
+  const warnings = [];
+  if (!doc || doc.v !== 1 || !Array.isArray(doc.brands)) return { errors: ['brands.json: 必須是 { v: 1, brands: [...] }'], warnings };
+  const kind = Array.isArray(channels) ? new Map(channels.filter((c) => c && typeof c.id === 'string').map((c) => [c.id, c.kind])) : null;
   const seen = new Set();
   for (const [i, b] of doc.brands.entries()) {
-    const at = `brands.json: 第 ${i + 1} 筆${b && typeof b.channel === 'string' ? `（${b.channel}）` : ''}`;
+    const at = `brands.json: 第 ${i + 1} 筆${b && typeof b.channel === 'string' && ID_RE.test(b.channel) ? `（${b.channel}）` : ''}`;
     if (!b || typeof b !== 'object') { errors.push(`${at} 必須是物件`); continue; }
     if (typeof b.channel !== 'string' || !ID_RE.test(b.channel)) { errors.push(`${at} channel 格式錯誤`); continue; }
     if (seen.has(b.channel)) errors.push(`${at} channel 重複`);
     seen.add(b.channel);
     if (kind) {
-      if (!kind.has(b.channel)) errors.push(`${at} 通路不在 data/channels.json`);
-      else if (kind.get(b.channel) === 'online') errors.push(`${at} 是純線上通路，不上地圖`);
+      if (!kind.has(b.channel)) warnings.push(`${at} 通路不在通路表裡`);
+      else if (kind.get(b.channel) === 'online') warnings.push(`${at} 是純線上通路，不上地圖`);
     }
     if (typeof b.abbr !== 'string' || !ABBR_RE.test(b.abbr)) errors.push(`${at} abbr 必須是 1 到 4 個字（字母、數字、連字號）`);
     if (b.batch !== null && !BATCH_IDS.includes(b.batch)) errors.push(`${at} batch 必須是 A 到 F 或 null`);
     if (!Array.isArray(b.types) || !b.types.every((t) => typeof t === 'string' && TYPE_RE.test(t))) errors.push(`${at} types 必須是 key=value 字串的陣列`);
     else if (b.batch !== null && !b.types.length) errors.push(`${at} 有查詢批次就必須有 types`);
+    if (b.match !== undefined && b.match !== 'prefix' && b.match !== 'contains') errors.push(`${at} match 必須是 prefix 或 contains（省略就是 prefix）`);
     if (!Array.isArray(b.wikidata) || !b.wikidata.every((w) => typeof w === 'string' && WIKIDATA_RE.test(w))) errors.push(`${at} wikidata 必須是 Q 開頭代號的陣列`);
     for (const f of ['names', 'exclude']) {
       if (!Array.isArray(b[f]) || !b[f].every((s) => typeof s === 'string' && s && s === norm(s))) errors.push(`${at} ${f} 必須是已正規化的非空字串陣列`);
     }
     if (typeof b.operator !== 'boolean') errors.push(`${at} operator 必須是布林值`);
-    if (!Array.isArray(b.expect) || b.expect.length !== 2 || !b.expect.every((n) => Number.isInteger(n) && n >= 0) || b.expect[0] > b.expect[1]) errors.push(`${at} expect 必須是 [下限, 上限]`);
+    if (!Array.isArray(b.expect) || b.expect.length !== 2 || !b.expect.every((n) => Number.isInteger(n) && n >= 0) || b.expect[0] > b.expect[1]) errors.push(`${at} expect 必須是 [下限, 上限]（非負整數，下限不大於上限）`);
     if (!Number.isFinite(b.dedupeM) || b.dedupeM < 0 || b.dedupeM > 500) errors.push(`${at} dedupeM 必須是 0 到 500 的數字`);
     if (b.dedupeSameBranch !== undefined && typeof b.dedupeSameBranch !== 'boolean') errors.push(`${at} dedupeSameBranch 必須是布林值`);
     if (b.note !== undefined && (typeof b.note !== 'string' || [...b.note].length > 60 || /[<>&"'`]/.test(b.note))) errors.push(`${at} note 必須是 60 字內的純文字`);
   }
-  return errors;
+  return { errors, warnings };
 }
 
-/** 檢查人工覆寫檔。brands：選填，有給就檢查通路在對照表裡。 */
+/**
+ * 過渡期保留給 fetch-places.mjs 的舊介面：把 checkBrands() 的 errors 與 warnings 合成一個陣列回傳
+ * （通路不在通路表或是純線上，在這裡仍然算錯誤）。新的呼叫端請用 checkBrands()。
+ * @deprecated
+ */
+export function validateBrands(doc, channels) {
+  const r = checkBrands(doc, channels);
+  return [...r.errors, ...r.warnings];
+}
+
+/**
+ * 檢查人工覆寫檔。brands：選填（brands.json 的 brands 陣列），有給就檢查通路在對照表裡。回傳錯誤訊息陣列。
+ * 每筆必填 reason；add 的座標要 inTaiwan()；assign 與 add 的 branch（選填）要過 validBranch()。
+ */
 export function validateOverrides(doc, brands) {
   const errors = [];
   if (!doc || doc.v !== 1) return ['overrides.json: v 必須是 1'];
   const known = brands ? new Set(brands.map((b) => b.channel)) : null;
   const reason = (o, at) => { if (!o || typeof o.reason !== 'string' || !o.reason.trim()) errors.push(`${at} 必須填 reason`); };
+  const branch = (o, at) => { if (o && o.branch !== undefined && !validBranch(o.branch)) errors.push(`${at} branch 不合門市名的規則（結尾要是店、門市、館、站等，見 geo.js 的 validBranch）`); };
   for (const k of ['exclude', 'assign', 'add']) if (!Array.isArray(doc[k])) errors.push(`overrides.json: ${k} 必須是陣列`);
   for (const [i, o] of (Array.isArray(doc.exclude) ? doc.exclude : []).entries()) {
     const at = `overrides.json: exclude 第 ${i + 1} 筆`;
@@ -487,14 +689,59 @@ export function validateOverrides(doc, brands) {
     reason(o, at);
     if (!o || typeof o.osm !== 'string' || !/^[nwr][1-9]\d*$/.test(o.osm)) errors.push(`${at} osm 格式錯誤`);
     if (!o || typeof o.channel !== 'string' || (known && !known.has(o.channel))) errors.push(`${at} channel 不在對照表`);
-    if (o && o.branch !== undefined && (typeof o.branch !== 'string' || !BRANCH_RE.test(o.branch))) errors.push(`${at} branch 不合字元規則`);
+    branch(o, at);
   }
   for (const [i, o] of (Array.isArray(doc.add) ? doc.add : []).entries()) {
     const at = `overrides.json: add 第 ${i + 1} 筆`;
     reason(o, at);
     if (!o || typeof o.channel !== 'string' || (known && !known.has(o.channel))) errors.push(`${at} channel 不在對照表`);
     if (!o || !Number.isFinite(o.lat) || !Number.isFinite(o.lng) || !inTaiwan(o.lat, o.lng)) errors.push(`${at} 座標不在台灣`);
-    if (o && o.branch !== undefined && (typeof o.branch !== 'string' || !BRANCH_RE.test(o.branch))) errors.push(`${at} branch 不合字元規則`);
+    branch(o, at);
   }
+  return errors;
+}
+
+const AREA_KINDS = ['city', 'district', 'station'];
+const DISTRICT_RE = /^[\p{Script=Han}]{1,5}[區鄉鎮市]$/u;
+const AREA_GROUP_RE = /^[\p{Script=Han}]{2,3}[縣市]$/u;
+const AREA_NAME_RE = /^[\p{Script=Han}A-Za-z0-9 ()（）]{1,20}$/u;
+
+/**
+ * 管線從 OpenStreetMap 產生的鄉鎮市區地名合不合規則：一到五個漢字加「區、鄉、鎮、市」，而且不含禁用字樣。
+ * （規格寫的是二到五個漢字；台中、台南、新竹、嘉義有東區、南區、西區、北區、中區，實測 12 筆，所以放寬成一到五個。）
+ */
+export function validAreaName(s) {
+  return typeof s === 'string' && DISTRICT_RE.test(s) && !hasBannedWord(s);
+}
+
+/**
+ * 檢查地名表（data/geo/areas.seed.json 或管線產生的 areas.json）。回傳錯誤訊息陣列。
+ * 格式：{ v: 1, src: 'seed' | 'osm', areas: [{ id, name, group, lat, lng, kind }] }
+ *   id 符合 ^[a-z0-9][a-z0-9-]*$ 而且不重複；kind 是 city、district、station 之一；group 是縣市名；
+ *   座標要 inTaiwan()；一定要有 taipei-main-station（「先用台北車站示範」按鈕用）。
+ *   name：kind 是 district 而且 src 是 osm 的（來自 OpenStreetMap）要過 validAreaName()；
+ *         其餘（站方自編的縣市中心與車站）是 1 到 20 個字的漢字、英數、空白與括號，不含禁用字樣。
+ * label：訊息開頭的檔名，預設 'areas.json'。
+ */
+export function validateAreas(doc, { label = 'areas.json' } = {}) {
+  const errors = [];
+  if (!doc || typeof doc !== 'object' || doc.v !== 1) return [`${label}: v 必須是 1`];
+  if (doc.src !== 'seed' && doc.src !== 'osm') errors.push(`${label}: src 必須是 seed 或 osm`);
+  if (!Array.isArray(doc.areas)) return [...errors, `${label}: areas 必須是陣列`];
+  const seen = new Set();
+  for (const [i, a] of doc.areas.entries()) {
+    const at = `${label}: 第 ${i + 1} 筆${a && typeof a.id === 'string' && ID_RE.test(a.id) ? `（${a.id}）` : ''}`;
+    if (!a || typeof a !== 'object') { errors.push(`${at} 必須是物件`); continue; }
+    if (typeof a.id !== 'string' || !ID_RE.test(a.id) || a.id.length > 60) errors.push(`${at} id 格式錯誤`);
+    else if (seen.has(a.id)) errors.push(`${at} id 重複`);
+    else seen.add(a.id);
+    if (!AREA_KINDS.includes(a.kind)) errors.push(`${at} kind 必須是 city、district 或 station`);
+    if (typeof a.group !== 'string' || !AREA_GROUP_RE.test(a.group)) errors.push(`${at} group 必須是縣市名`);
+    if (a.kind === 'district' && doc.src === 'osm') { if (!validAreaName(a.name)) errors.push(`${at} name 不合鄉鎮市區地名的規則`); }
+    else if (typeof a.name !== 'string' || !AREA_NAME_RE.test(a.name) || a.name !== a.name.trim() || hasBannedWord(a.name)) errors.push(`${at} name 必須是 1 到 20 個字的純文字`);
+    if (!Number.isFinite(a.lat) || !Number.isFinite(a.lng) || !inTaiwan(a.lat, a.lng)) errors.push(`${at} 座標不在台灣`);
+    if (errors.length > 50) break;
+  }
+  if (!seen.has('taipei-main-station')) errors.push(`${label}: 必須包含 taipei-main-station`);
   return errors;
 }
