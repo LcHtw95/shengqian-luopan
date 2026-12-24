@@ -352,6 +352,23 @@ test('G2 與 vanished：消失的紀錄先由人確認；人清掉 review 之後
   assert.deepEqual(rules(cleared, pr(cleared)), []);
 });
 
+test('G10 與 partial：公告還在清單上、只有這一筆被拿掉的，光是清單看得到不能恢復，要今天重讀過；也不能只從 partial 拿掉', () => {
+  const four = main({ starbucks: [A(), B(), C(), P('n1004')] });
+  const ids = four.files.starbucks.slice(0, 3).map((p) => p.id);
+  const cleared = clone(four);
+  Object.assign(cleared.state.brands.starbucks, { review: false, vanished: ids, partial: ids });
+  const set = (v, p) => (s) => { const b = s.brands.starbucks; delete b.vanished; delete b.partial; if (v) b.vanished = v; if (p) b.partial = p; };
+  // 清單上今天都看得到（seen.last 是今天），但沒有重讀
+  assert.deepEqual(rules(cleared, pr(cleared, null, set())), ['G10 [starbucks]', 'G10 [starbucks]', 'G10 [starbucks]']);
+  assert.deepEqual(rules(cleared, pr(cleared, null, set(ids, ids))), []);
+  assert.deepEqual(rules(cleared, pr(cleared, null, set(ids, ids.slice(1)))), ['G10 [starbucks]']);
+  // 重讀過的那一筆可以恢復；正式下架也放行
+  assert.deepEqual(rules(cleared, pr(cleared, (f) => { reread(f.starbucks[0], () => {}); }, set(ids.slice(1), ids.slice(1)))), []);
+  assert.deepEqual(rules(cleared, pr(cleared, (f) => { for (const p of f.starbucks.slice(0, 3)) p.withdrawnAt = T; }, set())), []);
+  // partial 一定要同時在 vanished 裡
+  assert.deepEqual(rules(cleared, pr(cleared, null, set(ids.slice(1), ids))), ['G0 [全站]']);
+});
+
 test('P49 G3：已上架的 id，期間只能變嚴', () => {
   const base = BASE3();
   blocked({ base, head: pr(base, (f) => { reread(f.starbucks[0], (p) => { p.validUntil = '2027-01-10'; p.period.text = '2026/12/2–2027/1/10'; }); }) }, 'G3', 'starbucks', /starbucks-20261202-n1001：已上架的紀錄期間只能變嚴（validUntil 從 2026-12-31 改成 2027-01-10）/);

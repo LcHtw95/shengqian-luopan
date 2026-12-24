@@ -134,6 +134,21 @@ test('議題已經開著時，新出現的狀況要另外留言；同樣的狀�
   h.docs.starbucks.push(rec('starbucks-20261220-n9', 'starbucks', { validFrom: null, validUntil: null, hold: { reason: 'image-unclear', since: '2026-12-20', note: 'x' } }));
   assert.equal(note(h, day2), null);
   assert.match(md(h), /H5　不成立/);
+  // H6：已經有一筆超過 10 天，又多一筆 → 只留新的那一筆；同樣的兩筆不再留
+  const late = (n) => { const x = good(); x.docs.starbucks.filter((r) => !r.hold && !r.withdrawnAt).slice(0, n).forEach((r) => { r.source.verifiedAt = '2026-12-10'; }); return x; };
+  const lateIds = late(2).docs.starbucks.filter((r) => r.source.verifiedAt === '2026-12-10').map((r) => r.id);
+  assert.equal(lateIds.length, 2);
+  const more = note(late(2), md(late(1)));
+  assert.ok(more.includes(lateIds[1]) && !more.includes(lateIds[0]), more);
+  assert.equal(note(late(2), md(late(2))), null);
+  // H8：昨天只是沒有重建，今天整站讀不到、內容不對、檔案不見，都是新的狀況；同一種原因不重複留
+  const site = (over) => { const x = good(); Object.assign(x.site, over); return x; };
+  const states = { stale: site({ body: good().site.body.replace(`"builtFor":"${TODAY}"`, '"builtFor":"2026-12-23"') }), down: site({ status: 500, body: '' }), missing: site({ status: 404, body: '' }), content: site({ body: '<html>' }) };
+  for (const [a1, x] of Object.entries(states)) for (const [b1, y] of Object.entries(states)) {
+    if (a1 === b1) assert.equal(note(y, md(x)), null, a1);
+    else assert.match(note(y, md(x)), /H8　/, `${a1} → ${b1}`);
+  }
+  assert.equal(note(site({ status: 0, error: '連不上（curl 結束碼 6）' }), md(states.down)), null, '都是整站讀不到');
   // 舊格式的議題、被人改掉代號的議題：寧可多留一次
   assert.match(note(b, '以前的內文'), /mos：shrunk/);
   // 流程：先留言再改內文，兩份檔都由程式產生

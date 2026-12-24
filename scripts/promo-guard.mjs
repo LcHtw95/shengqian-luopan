@@ -122,7 +122,7 @@ export function guardCheck({ config, base, head, committed = [], uncommitted = [
   if (freshTotal > GUARD_NEW_TOTAL) add('G1', null, `全部品牌合計新增 ${freshTotal} 則公告的上架紀錄，超過上限 ${GUARD_NEW_TOTAL} 則（由多到少：${freshCount.map(([ch, n]) => `${ch} ${n}`).join('、')}）`);
 
   // G2：大量消失。只看主線上「還會繼續」的上架紀錄：最後適用日在 run.date 當天或隔天的本來就要結束，不計。
-  // 唯一不用再等人確認的：主線的狀態檔已經把它列在 vanished（從官方清單消失），而且主線上這個品牌的 review 是 false。
+  // 唯一不用再等人確認的：主線的狀態檔已經把它列在 vanished（從官網拿掉了），而且主線上這個品牌的 review 是 false。
   // vanished 只能在 review 是 true 的時候寫進去（見下面的 G8），review 又只有人能改回 false，所以走到這裡代表人已經確認過了
   for (const ch of brands) {
     const agreed = new Set(baseState.brands?.[ch]?.review === true ? [] : baseState.brands?.[ch]?.vanished || []);
@@ -289,8 +289,17 @@ export function guardCheck({ config, base, head, committed = [], uncommitted = [
     const had = new Set(was?.vanished || []);
     const more = (now?.vanished || []).filter((id) => !had.has(id));
     if (more.length && now?.review !== true) add('G8', ch, `vanished 多了 ${more.slice(0, 6).join('、')}，但 review 不是 true；要先由人確認的消失紀錄只能和 review 一起寫入`);
+    // 公告還在清單上、只有這一筆被拿掉的（partial）：光是清單上看得到那則公告不算數，要今天重讀過、確認還在才能恢復；
+    // 也不能只把它從 partial 拿掉、留在 vanished（那樣下次清單上一看到就會直接恢復）
+    const cut = new Set(was?.partial || []);
     for (const id of had) {
       const x = H.get(id);
+      const still = (now?.vanished || []).includes(id);
+      if (cut.has(id)) {
+        if (still && !(now?.partial || []).includes(id)) add('G10', ch, `${id}：不能只從 partial 拿掉；它是公告還在、只有這一筆被拿掉的，要重讀過才能恢復`);
+        if (!still && x && listed(x.p) && !(x.p.source?.verifiedAt === runDate && attested(x.p) && !same(B.get(id)?.p, x.p))) add('G10', ch, `${id}：從 vanished 拿掉等於重新上架，但這一筆 ${runDate} 沒有重讀過（source.verifiedAt 與核對憑據）`);
+        continue;
+      }
       if (!(now?.vanished || []).includes(id) && x && listed(x.p) && state.seen[ch]?.[x.p.sourceKey]?.last !== runDate) add('G10', ch, `${id}：從 vanished 拿掉等於重新上架，但清單上 ${runDate} 沒有看到這一項（seen.last）`);
     }
   }

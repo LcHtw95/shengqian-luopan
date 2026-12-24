@@ -100,12 +100,12 @@ export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Da
   for (const id of autos) {
     for (const r of docs[id] || []) {
       if (r.hold && !r.withdrawnAt && notEnded(r, today) && isDate(r.hold.since) && daysBetween(r.hold.since, today) > HELD_MAX_DAYS) (r.hold.reason === 'manual' ? manual : held).push(`${r.id}（${r.hold.reason}，從 ${r.hold.since} 起）`);
-      if (isLive(r, today) && daysBetween(r.source.verifiedAt, today) > VERIFIED_MAX_DAYS) old.push(`${r.id}（上次查核 ${r.source.verifiedAt}）`);
+      if (isLive(r, today) && daysBetween(r.source.verifiedAt, today) > VERIFIED_MAX_DAYS) old.push([r.id, `　${r.id}（上次查核 ${r.source.verifiedAt}）`]);
     }
   }
   add('H5', `沒有保留超過 ${HELD_MAX_DAYS} 天的紀錄`, held.length ? [`保留超過 ${HELD_MAX_DAYS} 天、還沒補齊的紀錄有 ${held.length} 筆：`, ...held.map((x) => `　${x}`)] : [],
     manual.length ? [`另有 ${manual.length} 筆人工保留（站主自己設的，不算在這一項裡；要解除請改品牌檔）：${manual.join('、')}`] : []);
-  add('H6', `已上架的紀錄都在 ${VERIFIED_MAX_DAYS} 天內查核過`, old.length ? [`已上架而超過 ${VERIFIED_MAX_DAYS} 天沒有重新查核的紀錄有 ${old.length} 筆（重讀排不到，或內頁一直讀不到）：`, ...old.map((x) => `　${x}`)] : []);
+  add('H6', `已上架的紀錄都在 ${VERIFIED_MAX_DAYS} 天內查核過`, old.length ? [`已上架而超過 ${VERIFIED_MAX_DAYS} 天沒有重新查核的紀錄有 ${old.length} 筆（重讀排不到，或內頁一直讀不到）：`, ...old] : []);
 
   // H7
   add('H7', '沒有時好時壞的品牌', autos.flatMap((id) => {
@@ -116,13 +116,13 @@ export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Da
 
   // H8（全站暫停時正式站本來就沒有店家活動，和開關關著一樣改看首頁；見 siteTarget）
   const h8 = [];
-  if (!site || site.error || site.status !== 200) h8.push(`讀不到正式站${site?.url ? `（${site.url}）` : ''}：${site?.error || (site ? `HTTP ${site.status}` : '沒有執行')}。${siteOpen(cfg, state) && site?.status === 404 ? '店家活動已經打開，正式站卻沒有 data/promos.json（建置可能退回「不輸出店家活動」了）。' : ''}`);
+  if (!site || site.error || site.status !== 200) h8.push([siteOpen(cfg, state) && site?.status === 404 ? 'missing' : 'down', `讀不到正式站${site?.url ? `（${site.url}）` : ''}：${site?.error || (site ? `HTTP ${site.status}` : '沒有執行')}。${siteOpen(cfg, state) && site?.status === 404 ? '店家活動已經打開，正式站卻沒有 data/promos.json（建置可能退回「不輸出店家活動」了）。' : ''}`]);
   else if (siteOpen(cfg, state)) {
     let data = null;
     try { data = JSON.parse(site.body); } catch { /* 下面一起報 */ }
-    if (!data || data.kind !== 'promos' || !Array.isArray(data.brands)) h8.push(`正式站的 data/promos.json 不是預期的內容（${site.url}）。`);
+    if (!data || data.kind !== 'promos' || !Array.isArray(data.brands)) h8.push(['content', `正式站的 data/promos.json 不是預期的內容（${site.url}）。`]);
     else {
-      if (data.builtFor !== today) h8.push(`正式站是 ${data.builtFor || '（沒寫）'} 建置的，不是今天（${today}）：半夜的重建或今天的部署沒有成功。`);
+      if (data.builtFor !== today) h8.push(['stale-build', `正式站是 ${data.builtFor || '（沒寫）'} 建置的，不是今天（${today}）：半夜的重建或今天的部署沒有成功。`]);
       for (const id of autos) {
         const main = brand(id)?.reconciledAt;
         const live = data.brands.find((b) => b.channel === id)?.reconciledAt || null;
@@ -131,13 +131,13 @@ export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Da
     }
   } else {
     const built = (String(site.body).match(/<body\b[^>]*\sdata-built="(\d{4}-\d{2}-\d{2})"/) || [])[1];
-    if (built !== today) h8.push(`正式站首頁是 ${built || '（讀不到 data-built）'} 建置的，不是今天（${today}）：半夜的重建沒有成功。`);
+    if (built !== today) h8.push([built ? 'stale-build' : 'content', `正式站首頁是 ${built || '（讀不到 data-built）'} 建置的，不是今天（${today}）：半夜的重建沒有成功。`]);
   }
   add('H8', '正式站今天有重建', h8);
 
   // H9
   add('H9', '沒有等人確認的品牌', autos.filter((id) => brand(id)?.review === true)
-    .map((id) => [id, `${id}：review 是 true（護欄擋下過大量消失，整個品牌先收起來了）。${brand(id).vanished?.length ? `已經從官方清單消失的是：${brand(id).vanished.join('、')}。` : ''}請對照官網確認後，在 GitHub 網頁上把 data/promo-state.json 裡這個品牌的 review 改回 false，vanished 那一行不要動：真的下架的不會再顯示，清單讀錯的隔天會自己恢復。`]));
+    .map((id) => [id, `${id}：review 是 true（護欄擋下過大量消失，整個品牌先收起來了）。${brand(id).vanished?.length ? `已經從官網拿掉的是：${brand(id).vanished.join('、')}。` : ''}請對照官網確認後，在 GitHub 網頁上把 data/promo-state.json 裡這個品牌的 review 改回 false，vanished 與 partial 那兩行不要動：真的下架的不會再顯示，讀錯的之後會由每日更新恢復。`]));
 
   // H10
   add('H10', '新公告沒有連續三天整理不完', autos.flatMap((id) => {

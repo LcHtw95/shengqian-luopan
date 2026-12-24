@@ -1066,6 +1066,65 @@ test('大量消失的多日演練：被護欄擋下後收起來等人確認，�
   assert.deepEqual([back.d.probe.brands.starbucks.diff.gone, back.rules, stateOf(dir).brands.starbucks.vanished], [[], [], undefined]);
 });
 
+test('同一則公告只剩一部分的多日演練：公告還在清單上，被拿掉的那幾筆在站主清掉 review 之後不會重新上架，隔天正式下架；讀錯的要重讀過才恢復', async () => {
+  const dir = makeRoot();
+  const tails = ['a', 'b', 'c', 'd'];
+  const live = tails.map((t) => { const r = rec(`starbucks-20261202-n5542-${t}`, 'n5542', {}); r.firstSeenAt = '2026-12-23'; r.source.verifiedAt = '2026-12-23'; return r; });
+  const cut = live.slice(1).map((r) => r.id);
+  const ids = () => docOf(dir, 'starbucks').filter((r) => !r.withdrawnAt).map((r) => r.id);
+  setDoc(dir, 'starbucks', live);
+  // 主線的指紋和今天的清單不同：這一則是 changed，不是 gone
+  writeFileSync(join(dir, 'data/promo-state.json'), JSON.stringify({ ...emptyPromoState(),
+    attest: Object.fromEntries(live.map((r) => [r.id, { at: '2026-12-23', kind: 'text', h: promoAttestHash(r), reads: 1 }])),
+    seen: { starbucks: { n5542: { fp: '0123456789abcdef', dh: null, first: '2026-12-23', last: '2026-12-23', cls: 'promo' } } },
+    brands: { starbucks: brandState({ checkedAt: '2026-12-23', reconciledAt: '2026-12-23', recent: '1', listed: 10 }) } }));
+  const world = () => ({ state: structuredClone(stateOf(dir)), files: { starbucks: structuredClone(docOf(dir, 'starbucks')) } });
+  const guard = (before) => guardCheck({ config: CFG, base: before, head: world(), committed: ['data/promo-state.json'], uncommitted: [], today: stateOf(dir).run.date }).violations.map((v) => v.rule);
+  const brand = () => stateOf(dir).brands.starbucks;
+  const clear = () => { const s = stateOf(dir); s.brands.starbucks.review = false; writeFileSync(join(dir, 'data/promo-state.json'), JSON.stringify(s)); };
+  // keep：今天重讀後還在的那幾筆；其他的設下架
+  const day = async (today, keep) => {
+    const before = world();
+    const d = await probeDay(dir, { today });
+    assert.deepEqual([d.probe.brands.starbucks.diff.changed, d.probe.brands.starbucks.diff.gone], [['n5542'], []]);
+    await d.fetch('starbucks', ['n5542']);
+    setDoc(dir, 'starbucks', docOf(dir, 'starbucks').map((r) => (keep.includes(r.id) ? { ...r, source: { ...r.source, verifiedAt: today } } : { ...r, withdrawnAt: today })));
+    assert.deepEqual(codes(d.apply()), []);
+    return { d, before, rules: guard(before) };
+  };
+  const first = await day(TODAY, [live[0].id]);
+  assert.deepEqual(first.rules, ['G2']);
+  setDoc(dir, 'starbucks', first.before.files.starbucks);
+  // 還原後先不帶參數跑一次、再加 --review、之後又漏寫：結果都一樣
+  first.d.apply();
+  for (const review of ['starbucks', null]) {
+    first.d.apply(review);
+    assert.deepEqual([brand().review, brand().vanished, brand().partial], [true, cut, cut]);
+  }
+  assert.deepEqual([guard(first.before), validatePromoState(stateOf(dir))], [[], []]);
+  const parked = world();
+  // 站主還沒確認：隔天一樣被擋、一樣記著
+  const wait = await day('2026-12-25', [live[0].id]);
+  assert.deepEqual(wait.rules, ['G2']);
+  setDoc(dir, 'starbucks', wait.before.files.starbucks);
+  wait.d.apply('starbucks');
+  assert.deepEqual([guard(wait.before), brand().vanished, brand().partial], [[], cut, cut]);
+  // 站主清掉 review：隔天正式下架，不再被擋
+  clear();
+  assert.deepEqual((await day('2026-12-26', [live[0].id])).rules, []);
+  assert.deepEqual([ids(), brand().review, brand().vanished, brand().partial, brand().reconciledAt], [[live[0].id], false, undefined, undefined, '2026-12-26']);
+  // 另一種結局：第一天讀錯了，b 其實還在 → 重讀過的恢復，其他照樣下架
+  const restart = () => { setDoc(dir, 'starbucks', parked.files.starbucks); writeFileSync(join(dir, 'data/promo-state.json'), JSON.stringify(parked.state)); clear(); };
+  restart();
+  assert.deepEqual((await day('2026-12-25', [live[0].id, live[1].id])).rules, []);
+  assert.deepEqual([ids(), brand().vanished], [[live[0].id, live[1].id], undefined]);
+  // 清單上看得到那則公告、但今天沒有處理：那幾筆仍然不恢復
+  restart();
+  const idle = world();
+  (await probeDay(dir, { today: '2026-12-25' })).apply();
+  assert.deepEqual([guard(idle), brand().vanished, brand().partial], [[], cut, cut]);
+});
+
 test('改了已上架紀錄看得到的內容卻沒有今天重讀過：--apply 列為問題', async () => {
   const dir = makeRoot();
   const id = 'starbucks-20261202-n5542';
@@ -1102,7 +1161,34 @@ test('上架總數快到上限：--out 只給剩下的名額；超過時 --apply
   assert.ok(!codes(d.apply()).some((c) => c.startsWith('total-cap')), '剛好 5 筆');
   setDoc(dir, 'starbucks', [rec('starbucks-20261202-n5542', 'n5542', {}), rec('starbucks-20261202-n5542-b', 'n5542', {})]);
   const over = d.apply().problems.find((p) => p.code === 'total-cap');
-  assert.match(over.text, /上架紀錄共 6 筆，超過上限 5 筆.*starbucks 2 筆、mos 4 筆.*今天新寫的：starbucks（starbucks-20261202-n5542、starbucks-20261202-n5542-b）/);
+  assert.match(over.text, /上架紀錄共 6 筆，超過上限 5 筆.*starbucks 2 筆、mos 4 筆.*今天新寫的公告，同一則的幾筆要一起刪掉[^：]*：starbucks n5542（多 2 筆：starbucks-20261202-n5542、starbucks-20261202-n5542-b）/);
+  assert.ok(!over.text.includes('還原成主線的樣子'));
+  // 照做整則刪掉：那則留在待辦，隔天還是新的
+  setDoc(dir, 'starbucks', []);
+  assert.ok(!codes(d.apply()).some((c) => c.startsWith('total-cap')));
+  assert.ok((await probeDay(dir, { today: '2026-12-25' })).probe.brands.starbucks.diff.new.includes('n5542'));
+});
+
+test('total-cap：先前下架、今天重新上架的紀錄不叫人刪掉，寫明還原成主線的樣子', async () => {
+  const cfg = structuredClone(CFG);
+  cfg.limits.totalPublished = 1;
+  const dir = makeRoot();
+  writeFileSync(join(dir, 'promos.config.json'), JSON.stringify(cfg));
+  const old = rec('starbucks-20261202-n5542', 'n5542', {});
+  Object.assign(old, { firstSeenAt: '2026-12-22', withdrawnAt: '2026-12-23' });
+  old.source.verifiedAt = '2026-12-22';
+  const other = rec('mos-20261202-id1', 'id1', {});
+  other.firstSeenAt = '2026-12-23'; other.source.verifiedAt = '2026-12-23';
+  setDoc(dir, 'starbucks', [old]);
+  setDoc(dir, 'mos', [other]);
+  const d = await probeDay(dir);
+  await d.fetch('starbucks', ['n5542']);
+  setDoc(dir, 'starbucks', [{ ...old, withdrawnAt: null, source: { ...old.source, verifiedAt: TODAY } }]);
+  const text = d.apply().problems.find((p) => p.code === 'total-cap').text;
+  assert.match(text, /不可以刪掉原本的紀錄，把那則的紀錄全部還原成主線的樣子[^：]*：starbucks n5542（多 1 筆：starbucks-20261202-n5542）/);
+  assert.ok(!text.includes('今天新寫的公告'));
+  setDoc(dir, 'starbucks', [old]);
+  assert.ok(!codes(d.apply()).some((c) => c.startsWith('total-cap')));
 });
 
 test('P48 --today：全部對照成功而且沒有待辦 → 今天已完成；否則 → 需要執行與品牌清單', () => {
@@ -1854,7 +1940,10 @@ test('P51 手冊、附錄與欄位說明跟著程式走：固定句子逐字相�
   const book = readFileSync(join(root, 'docs/PROMOS_RUNBOOK.md'), 'utf8');
   // 流程與排程指示兩邊都要寫到：用程式找舊請求、G5 的處理、一次指定好幾個品牌；而且不能再教人用標題找請求、手動取回分支
   const [flow, prompt] = book.split('```text');
-  for (const part of [flow, prompt]) for (const re of [/scripts\/promo-prs\.mjs --out=/, /G5（上架總數超過上限）/, /--review=mos,starbucks/, /`total-cap`/, /不能改寫成「另外付費」/, /標題、說明、留言/]) assert.match(part, re);
+  for (const part of [flow, prompt]) for (const re of [/scripts\/promo-prs\.mjs --out=/, /G5（上架總數超過上限）/, /--review=mos,starbucks/, /`total-cap`/, /不能改寫成「另外付費」/, /標題、說明、留言/,
+    // 雲端的 gh 只有 gh api 能用；拿不到清單不算程式錯誤；草稿與已經開好的請求怎麼辦；一則公告的幾筆一起刪
+    /gh api "repos\/[^"]+\/pulls\?state=all&per_page=100" --paginate/, /結束碼 3/, /ccr\/ready_for_review/, /不要另開/, /以公告為單位/]) assert.match(part, re);
+  assert.doesNotMatch(book, /gh (?:pr|issue) (?:list|create|close|comment|edit)/);
   assert.doesNotMatch(book, /git fetch origin <那個分支>/);
   for (const code of ['changed-unverified', 'total-cap']) assert.ok(flow.includes(`| \`${code}\` |`), code);
   const schema = readFileSync(join(root, 'docs/DATA_SCHEMA.md'), 'utf8');

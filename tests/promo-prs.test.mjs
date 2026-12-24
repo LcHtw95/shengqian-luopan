@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pickPrs, runPrs } from '../scripts/promo-prs.mjs';
+import { ListError, checkList, fetchPrs, pickPrs, repoOf, runPrs } from '../scripts/promo-prs.mjs';
 import { emptyPromoState } from '../scripts/promo-config.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -68,6 +68,39 @@ test('取回今天稍早的狀態檔；分叉的請求擋不住讀圖、不會�
   assert.match(runPrs({ today: TODAY, outDir: out, root: work, list: [pr(1, { headRefOid: '0'.repeat(40) })] }).at(-1), /接不到：#1/);
 });
 
+const restPr = (number, over = {}) => ({ number, title: `店家活動更新 ${TODAY}`, state: 'open', created_at: `${TODAY}T03:30:00Z`, merged_at: null, head: { ref: 'a', sha: '', repo: { full_name: 'o/r' } }, base: { ref: 'main', repo: { full_name: 'o/r' } }, ...over });
+
+test('預設用 gh api 的 REST 讀清單（雲端的 gh pr 走 GraphQL，一律 403）：repo 從 origin 的網址取，一頁一頁讀完', () => {
+  for (const url of ['https://github.com/o-1/r.x', 'https://github.com/o-1/r.x.git', 'https://tok@github.com/o-1/r.x', 'git@github.com:o-1/r.x.git', 'ssh://git@github.com/o-1/r.x.git', 'http://p@127.0.0.1:41729/git/o-1/r.x\n']) assert.equal(repoOf(url), 'o-1/r.x', url);
+  for (const url of ['', null, '/tmp/x/y', 'https://github.com.evil.example/o/r', 'https://github.com/o/r/pulls', 'https://github.com/o/..', 'https://github.com/o/r?x=1', '--help']) assert.equal(repoOf(url), null, String(url));
+  const calls = [];
+  const run = (cmd, args) => {
+    calls.push([cmd, ...args].join(' '));
+    if (cmd === 'git') return 'https://github.com/o/r.git\n';
+    const page = Number(args.at(-1).match(/&page=(\d+)$/)[1]);
+    return JSON.stringify(page < 3 ? Array.from({ length: 100 }, (_, i) => restPr(page * 1000 + i, { title: '其他' })) : [restPr(7)]);
+  };
+  const list = fetchPrs({ root: '/x', run });
+  assert.equal(list.length, 201);
+  assert.deepEqual(pickPrs(checkList(list), TODAY).close, [7]);
+  assert.deepEqual(calls.slice(1), [1, 2, 3].map((n) => `gh api --method GET repos/o/r/pulls?state=all&per_page=100&page=${n}`));
+  assert.ok(!/'gh', \['pr'/.test(readFileSync(join(root, 'scripts/promo-prs.mjs'), 'utf8')));
+  const boom = (over) => () => fetchPrs({ root: '/x', run: (cmd) => { if (cmd === 'git') return over.origin || 'https://github.com/o/r'; if (over.err) throw Object.assign(new Error('Command failed'), over.err); return over.out; } });
+  assert.throws(boom({ origin: '/tmp/repo' }), ListError);
+  assert.throws(boom({ err: { stderr: 'HTTP 403: 不行\n第二行' } }), (e) => e instanceof ListError && /HTTP 403: 不行/.test(e.message) && !/第二行/.test(e.message));
+  assert.throws(boom({ err: { code: 'ENOENT' } }), /沒有 gh/);
+  assert.throws(boom({ out: '{"message":"Not Found"}' }), ListError);
+});
+
+test('清單的欄位不齊就報出來，不會默默當成沒有舊請求；巢狀的分頁會攤平', () => {
+  assert.deepEqual(checkList([[restPr(1)], [restPr(2)]]).map((p) => p.number), [1, 2]);
+  assert.deepEqual(checkList([pr(1), restPr(2, { head: { repo: null } }), { number: 3, title: '別的請求' }]).length, 3, '分叉已經刪掉、不相干的請求不擋');
+  for (const [bad, re] of [[{}, /要是陣列/], [[null], /不是合併請求的資料/], [[[[restPr(1)]]], /少了 number/], [[{ ...restPr(1), number: 'x' }], /少了 number/], [[{ number: 1 }], /#1）少了 title/],
+    [[restPr(1, { head: { ref: 'a' } })], /#1）少了 head\.repo\.full_name/], [[restPr(1, { base: { ref: 'main' } })], /少了 base\.repo\.full_name/], [[restPr(1, { state: undefined })], /少了 state/], [[restPr(1, { created_at: undefined })], /少了 created_at/]]) {
+    assert.throws(() => checkList(bad), (e) => e instanceof ListError && re.test(e.message), JSON.stringify(bad).slice(0, 80));
+  }
+});
+
 test('指令列：清單檔、暫存資料夾的位置、看不懂的參數；不印標題', () => {
   const dir = tmp('luopan-prs-cli-');
   const file = join(dir, 'prs.json');
@@ -80,4 +113,11 @@ test('指令列：清單檔、暫存資料夾的位置、看不懂的參數；�
   assert.equal(cli(`--prs=${file}`).status, 1);
   assert.equal(cli(`--out=${join(root, 'x')}`, `--prs=${file}`).status, 1);
   assert.equal(cli('--fork').status, 1);
+  // 資料不完整或不是 JSON：結束碼 3，說明換一種方法列，不當成程式錯誤
+  for (const text of [JSON.stringify([restPr(9, { head: {} })]), '[1][2]']) {
+    writeFileSync(file, text);
+    const bad = cli(`--out=${dir}/run`, `--prs=${file}`);
+    assert.deepEqual([bad.status, bad.stdout], [3, '']);
+    assert.match(bad.stderr, /拿不到完整的合併請求清單[\s\S]*不用開議題[\s\S]*gh api[\s\S]*不要加 --images/);
+  }
 });
