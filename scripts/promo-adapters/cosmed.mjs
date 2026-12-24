@@ -1,0 +1,65 @@
+// 省錢羅盤｜店家活動轉接器：康是美（規格附錄 C）
+// 公告清單一頁約 50 到 60 項；標題是數字字元實體，要先解碼；項目的 li 有四種樣式類別（list--1 到 list--4），都收。
+// - 清單上的日期是公告日（listedAt）；活動日期寫在標題開頭、沒有年份（回報成 dateText）。已結束的項目仍掛在清單上。
+// - 官方會沿用同一個內頁編號換新一輪的標題與日期，靠指紋發現。
+// - 連到別的網站（網購、短網址）的項目不回報。
+import { abs, countSections, decode, getList, onHost, textOf, uniq } from './_util.mjs';
+
+export const id = 'cosmed';
+const HOST = 'www.cosmed.com.tw';
+const LIST_URL = `https://${HOST}/news.aspx?c=1`;
+const DEFAULT_PIC = /\/images\/idx_news_default\./i;
+// 標題開頭的月日（「12/25-12/27」「10/1~12/31」「12/15、12/22、12/29」）
+const LEAD_DATES = /^\s*(\d{1,2}\/\d{1,2}(?:\s*[-~～–、]\s*\d{1,2}\/\d{1,2})*)/;
+
+/** 解析清單頁（純函式）。 */
+export function parseList(html, baseUrl = LIST_URL) {
+  const items = [];
+  const seen = new Set();
+  for (const m of String(html).matchAll(/<li\s+class="(list--[1-4])"[^>]*>([\s\S]*?)<\/li>/gi)) {
+    const b = m[2];
+    const href = (b.match(/<a\s+href="([^"]*)"/i) || [])[1];
+    const url = href ? abs(href, baseUrl) : null;
+    const n = url && onHost(url, HOST) ? (url.match(/\/news_detail\.aspx\?id=(\d+)$/i) || [])[1] : null;
+    if (!n || seen.has(n)) continue;
+    const title = textOf((b.match(/<p[^>]*>([\s\S]*?)<\/p>/i) || [])[1] || '');
+    if (!title) continue;
+    seen.add(n);
+    const posted = textOf((b.match(/<span[^>]*>([\s\S]*?)<\/span>/i) || [])[1] || '');
+    const pic = (b.match(/\spicurl="([^"]+)"/i) || [])[1];
+    const picUrl = pic && !DEFAULT_PIC.test(pic) ? abs(decode(pic), baseUrl) : null;
+    items.push({
+      key: `id${n}`, title, dateText: (title.match(LEAD_DATES) || [])[1] || null,
+      listedAt: /^\d{4}-\d{2}-\d{2}$/.test(posted) && !Number.isNaN(Date.parse(posted)) ? posted : null,
+      url: `https://${HOST}/news_detail.aspx?id=${n}`, assets: picUrl && onHost(picUrl, HOST) ? [picUrl] : [],
+      section: 'news', group: m[1],
+    });
+  }
+  return { items, sections: countSections(items, ['news']), notices: [] };
+}
+
+export async function list(request, { today } = {}) {
+  const res = await getList(request, LIST_URL);
+  return parseList(res.text(), res.finalUrl || LIST_URL);
+}
+
+/** 內頁：最終網址還是 news_detail，而且有內文區塊。 */
+export function isDetail(res) {
+  if (!res || res.status !== 200) return false;
+  if (!/\/news_detail\.aspx\?id=\d+/i.test(String(res.finalUrl || ''))) return false;
+  return /id="ContentPlaceHolder1_lblContent"/.test(res.text());
+}
+
+/** 內文裡的活動圖與文件。 */
+export function detailAssets(html, baseUrl) {
+  const s = String(html);
+  const start = s.indexOf('id="ContentPlaceHolder1_lblContent"');
+  if (start < 0) return [];
+  const end = s.search(/<footer|class="footer/i);
+  const block = s.slice(start, end > start ? end : s.length);
+  const found = [
+    ...[...block.matchAll(/<img[^>]*\ssrc\s*=\s*['"]([^'"]+)['"]/gi)].map((m) => m[1]),
+    ...[...block.matchAll(/<a[^>]*\shref\s*=\s*['"]([^'"]+\.pdf(?:\?[^'"]*)?)['"]/gi)].map((m) => m[1]),
+  ];
+  return uniq(found.map((u) => abs(decode(u), baseUrl))).filter((u) => onHost(u, HOST)).slice(0, 12);
+}

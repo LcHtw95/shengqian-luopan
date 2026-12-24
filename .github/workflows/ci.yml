@@ -12,10 +12,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/validate-research.mjs data/catalog/*.json
+      # PROMOS_STRICT=1：店家活動的資料有問題時直接失敗（平常只印警告，並把店家活動當成關閉）
+      - run: PROMOS_STRICT=1 node scripts/validate-research.mjs data/catalog/*.json
       - run: node scripts/merge-research.mjs
       - run: node --test tests/*.test.mjs
       # GEO_STRICT=1：店點快照或地圖用的設定有問題時直接失敗（平常的建置只會印警告並拿掉地圖）
-      - run: GEO_STRICT=1 node scripts/validate-site-data.mjs
+      - run: GEO_STRICT=1 PROMOS_STRICT=1 node scripts/validate-site-data.mjs
       - run: GEO_STRICT=1 node build.mjs
       - run: node scripts/check-dist.mjs
+      # 店家活動的開關還沒打開時，也用真實資料建一次「打開的樣子」並檢查產物
+      - run: PROMOS_PREVIEW=1 OUT_DIR=dist-preview node build.mjs
+      - run: node scripts/check-dist.mjs dist-preview
+      # 上面是 repo 現況（開關照設定檔）。再用固定資料把開關打開，整組單元測試跑第二輪
+      - name: 單元測試（店家活動打開）
+        env:
+          PROMO_CONFIG: tests/fixtures/promos/promos.config.json
+          PROMO_STATE: tests/fixtures/promos/promo-state.json
+        run: node --test tests/*.test.mjs

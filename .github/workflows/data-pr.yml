@@ -23,16 +23,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # 取出的是合併提交；深度 2 才拿得到它的第一個上代（這個請求對應的主線），店家活動的護欄拿它當比較基準
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/validate-research.mjs data/catalog/*.json
+      # 下面這組指令和 package.json 的 promos:precheck 是同一組（每日店家活動流程送出前先在本機跑過），
+      # 只差護欄的比較基準；改這裡要一起改那邊，tests/promo-probe.test.mjs 會對照兩邊。
+      # PROMOS_STRICT=1：店家活動的資料有問題時直接失敗（平常只印警告）
+      - run: PROMOS_STRICT=1 node scripts/validate-research.mjs data/catalog/*.json
       - run: node scripts/merge-research.mjs
-      - run: node scripts/validate-site-data.mjs
+      - run: PROMOS_STRICT=1 node scripts/validate-site-data.mjs
+      # 店家活動的護欄：和主線比，暴增、大量消失、把期限改晚、沒有核對憑據都擋下（沒動到店家活動的請求直接通過）
+      - run: node scripts/promo-guard.mjs --base=HEAD^1
+      - run: node scripts/promo-render-check.mjs
       - run: node --test tests/*.test.mjs
-      - run: node build.mjs
-      - run: node scripts/check-dist.mjs
+      - run: node build.mjs && node scripts/check-dist.mjs
+      # 開關還沒打開時，也用真實資料建一次「打開的樣子」並檢查產物
+      - run: PROMOS_PREVIEW=1 OUT_DIR=dist-precheck node build.mjs && node scripts/check-dist.mjs dist-precheck
   # 不取出程式碼、不執行合併請求裡的任何東西；只合併「剛才檢查過的那個 commit」
   merge:
     needs: check

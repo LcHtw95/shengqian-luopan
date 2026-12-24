@@ -1,0 +1,296 @@
+#!/usr/bin/env node
+// 省錢羅盤｜店家活動的看門狗（H1 到 H10）與每週一的抽查樣本（規格 7.7）
+//
+//   node scripts/promo-health.mjs [--prs=<檔>] [--out=<檔>] [--audit-out=<檔>]
+//     --prs        開著的合併請求清單（gh pr list --state open --json number,title,createdAt,url 的輸出），給 H4 用
+//     --out        看門狗議題的內文寫到這個檔（預設 promo-health.md）
+//     --audit-out  每週一的抽查樣本寫到這個檔（預設 promo-audit.md；不是週一不寫）
+//
+// 讀主線的設定檔、狀態檔與品牌檔，再對「本站自己的正式網址」發一個請求（H8）。
+// 這支程式不發任何請求到品牌官網：唯一會連的主機是 scripts/site-url.mjs 算出來的本站網址，
+// 而且那個主機如果出現在任何品牌的白名單裡，程式直接拒絕執行。
+// 輸出的第一行是「要開議題」或「要關議題」；在 GitHub Actions 裡另外寫出 health=open|close 與 audit=yes|no。
+// 結束碼永遠是 0（有狀況是「要開議題」，不是工作失敗）；程式自己出錯才是 1。
+import { execFile } from 'node:child_process';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadPromoConfig, loadPromoState } from './promo-config.mjs';
+import { resolveSiteUrl } from './site-url.mjs';
+import { NO_DAY, addDays, daysBetween, effectiveUntil, isDate, isoWeekday } from '../src/assets/promo-core.js';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const taiwanDate = (ms = Date.now()) => new Date(ms + 8 * 3600000).toISOString().slice(0, 10);
+
+/** 當天就要報的品牌狀態（其餘的失敗等 failStreak 達 2 才報）。 */
+export const URGENT_STATUS = ['proxy-blocked', 'robots-denied', 'redirect-out', 'structure', 'shrunk'];
+const STATUS_TEXT = {
+  'proxy-blocked': '更新環境的網路規則擋下了連線（不是官網擋的），要站主檢查環境的網域設定',
+  'robots-denied': '官網的 robots.txt 不允許讀取，或 robots.txt 讀不到',
+  'redirect-out': '官網把請求轉到白名單以外的主機',
+  structure: '清單解析出來的筆數不對（太少，或某個分區是 0），多半是官網改版',
+  shrunk: '清單比上次少了一半以上',
+  'http-403': '官網拒絕讀取（403）', 'http-429': '官網回應請求太頻繁（429）', 'http-5xx': '官網伺服器錯誤', timeout: '連線逾時',
+  quota: '當天的請求或圖片額度用完', ok: '正常',
+};
+export const PR_TITLE_PREFIX = '店家活動更新';
+const PR_MAX_HOURS = 3;
+const HELD_MAX_DAYS = 3;
+const VERIFIED_MAX_DAYS = 10;
+const AUDIT_SIZE = 5;
+const AUDIT_IMAGES = 3;
+
+const isLive = (r, today) => { if (r.hold || r.withdrawnAt) return false; const d = effectiveUntil(r); return d === null || (d !== NO_DAY && d >= today); };
+const notEnded = (r, today) => { const d = effectiveUntil(r); return d === null || d === NO_DAY || d >= today; };
+const periodOf = (r) => (r.ongoing ? `${r.validFrom || '即日'} 起（官方沒寫結束日）` : `${r.validFrom || '即日起'} 到 ${r.validUntil || '（沒寫）'}`);
+
+/**
+ * 看門狗本體（純函式）。
+ *   cfg、state：設定檔與主線狀態檔；docs：{ 通路 id: 活動紀錄陣列 }；today：台灣日期
+ *   prs：開著的合併請求 [{ number, title, createdAt, url }]；nowMs：現在時間（毫秒）
+ *   site：讀正式站的結果 { url, status, body, error }（H8）
+ *   history：[昨天的狀態檔, 前天的狀態檔]（主線在那一天結束時的內容；讀不到給 null）
+ * 回傳 { ok, checks: [{ id, ok, title, lines }] }。
+ */
+export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Date.now(), site = null, history = [] }) {
+  const autos = cfg.brands.filter((b) => b.tier === 'auto').map((b) => b.channel);
+  const brand = (id) => state.brands?.[id] || null;
+  const checks = [];
+  const add = (id, title, lines) => checks.push({ id, ok: lines.length === 0, title, lines });
+
+  // H1
+  add('H1', '今天有寫回', state.run?.date === today ? [] : [`狀態檔的 run.date 是 ${state.run?.date || '（沒有）'}，不是今天（${today}）：今天的兩次排程都沒有把結果合併進主線。`]);
+
+  // H2
+  add('H2', '每個自動更新的品牌都在兩天內對照過', autos.flatMap((id) => {
+    const at = brand(id)?.reconciledAt;
+    if (!isDate(at)) return [`${id}：還沒有對照成功過。`];
+    const gap = daysBetween(at, today);
+    return gap < 2 ? [] : [`${id}：上次對照成功是 ${at}（${gap} 天前）。`];
+  }));
+
+  // H3
+  const h3 = [];
+  if (state.run?.date === today && state.run.brandsOk === 0) h3.push('今天沒有任何一個品牌對照成功。');
+  for (const id of autos) {
+    const b = brand(id);
+    if (!b) continue;
+    if (URGENT_STATUS.includes(b.status)) h3.push(`${id}：${b.status}（${STATUS_TEXT[b.status]}）。`);
+    else if (b.failStreak >= 2) h3.push(`${id}：連續 ${b.failStreak} 次讀不到清單，最近一次是 ${b.status}（${STATUS_TEXT[b.status] || b.status}）。`);
+  }
+  add('H3', '清單讀得到、結構正常', h3);
+
+  // H4
+  add('H4', '沒有卡住的店家活動合併請求', prs
+    .filter((p) => typeof p?.title === 'string' && p.title.startsWith(PR_TITLE_PREFIX) && Number.isFinite(Date.parse(p.createdAt)) && nowMs - Date.parse(p.createdAt) > PR_MAX_HOURS * 3600000)
+    .map((p) => `#${p.number}「${p.title}」開著超過 ${PR_MAX_HOURS} 小時沒有合併（檢查沒過或有衝突）${p.url ? `：${p.url}` : ''}`));
+
+  // H5、H6
+  const held = [];
+  const old = [];
+  for (const id of autos) {
+    for (const r of docs[id] || []) {
+      if (r.hold && !r.withdrawnAt && notEnded(r, today) && isDate(r.hold.since) && daysBetween(r.hold.since, today) > HELD_MAX_DAYS) held.push(`${r.id}（${r.hold.reason}，從 ${r.hold.since} 起）`);
+      if (isLive(r, today) && daysBetween(r.source.verifiedAt, today) > VERIFIED_MAX_DAYS) old.push(`${r.id}（上次查核 ${r.source.verifiedAt}）`);
+    }
+  }
+  add('H5', `沒有保留超過 ${HELD_MAX_DAYS} 天的紀錄`, held.length ? [`保留超過 ${HELD_MAX_DAYS} 天、還沒補齊的紀錄有 ${held.length} 筆：`, ...held.map((x) => `　${x}`)] : []);
+  add('H6', `已上架的紀錄都在 ${VERIFIED_MAX_DAYS} 天內查核過`, old.length ? [`已上架而超過 ${VERIFIED_MAX_DAYS} 天沒有重新查核的紀錄有 ${old.length} 筆（重讀排不到，或內頁一直讀不到）：`, ...old.map((x) => `　${x}`)] : []);
+
+  // H7
+  add('H7', '沒有時好時壞的品牌', autos.flatMap((id) => {
+    const recent = brand(id)?.recent || '';
+    const okCount = [...recent].filter((c) => c === '1').length;
+    return recent.length >= 7 && okCount < 5 ? [`${id}：最近 7 次只有 ${okCount} 次對照成功（${recent}）。建議把它在 promos.config.json 改成 off（要人改設定檔，不會自動合併）。`] : [];
+  }));
+
+  // H8
+  const h8 = [];
+  if (!site || site.error || site.status !== 200) h8.push(`讀不到正式站${site?.url ? `（${site.url}）` : ''}：${site?.error || (site ? `HTTP ${site.status}` : '沒有執行')}。${cfg.enabled && site?.status === 404 ? '店家活動已經打開，正式站卻沒有 data/promos.json（建置可能退回「不輸出店家活動」了）。' : ''}`);
+  else if (cfg.enabled) {
+    let data = null;
+    try { data = JSON.parse(site.body); } catch { /* 下面一起報 */ }
+    if (!data || data.kind !== 'promos' || !Array.isArray(data.brands)) h8.push(`正式站的 data/promos.json 不是預期的內容（${site.url}）。`);
+    else {
+      if (data.builtFor !== today) h8.push(`正式站是 ${data.builtFor || '（沒寫）'} 建置的，不是今天（${today}）：半夜的重建或今天的部署沒有成功。`);
+      for (const id of autos) {
+        const main = brand(id)?.reconciledAt;
+        const live = data.brands.find((b) => b.channel === id)?.reconciledAt || null;
+        if (isDate(main) && (!isDate(live) || live < main)) h8.push(`${id}：正式站的對照日是 ${live || '（沒有）'}，比主線的 ${main} 舊（資料合併了但還沒部署上去）。`);
+      }
+    }
+  } else {
+    const built = (String(site.body).match(/<body\b[^>]*\sdata-built="(\d{4}-\d{2}-\d{2})"/) || [])[1];
+    if (built !== today) h8.push(`正式站首頁是 ${built || '（讀不到 data-built）'} 建置的，不是今天（${today}）：半夜的重建沒有成功。`);
+  }
+  add('H8', '正式站今天有重建', h8);
+
+  // H9
+  add('H9', '沒有等人確認的品牌', autos.filter((id) => brand(id)?.review === true)
+    .map((id) => `${id}：review 是 true（護欄擋下過大量消失，整個品牌先收起來了）。請對照官網確認後，在 GitHub 網頁上把 data/promo-state.json 裡這個品牌的 review 改回 false。`));
+
+  // H10
+  add('H10', '新公告沒有連續三天整理不完', autos.flatMap((id) => {
+    const days = [state, history[0], history[1]].map((s) => s?.brands?.[id]?.backlog);
+    return days.every((n) => Number.isInteger(n) && n > 0) ? [`${id}：連續 3 天都有沒整理的新公告（今天 ${days[0]} 則、昨天 ${days[1]} 則、前天 ${days[2]} 則）。`] : [];
+  }));
+
+  return { ok: checks.every((c) => c.ok), checks };
+}
+
+/** 看門狗議題的內文（每天覆蓋）。 */
+export function healthMarkdown(result, { today, enabled, siteUrl }) {
+  const bad = result.checks.filter((c) => !c.ok);
+  const lines = [
+    `店家活動看門狗｜${today}（台灣日期）`,
+    '',
+    result.ok ? '全部正常。' : `有 ${bad.length} 項不成立：${bad.map((c) => c.id).join('、')}。每一項代表什麼、該怎麼處理，見 docs/PROMOS_RUNBOOK.md 的「看門狗議題」一節。`,
+    enabled ? '' : '（店家活動目前是關閉的影子期：照樣檢查，正式站那一項改看首頁的建置日期。）',
+    '',
+  ];
+  for (const c of result.checks) {
+    lines.push(`### ${c.id}　${c.ok ? '正常' : '不成立'}：${c.title}`);
+    for (const l of c.lines) lines.push(`- ${l}`);
+    lines.push('');
+  }
+  lines.push(`這張議題由 promos-daily.yml 的 health 工作每天覆蓋；全部正常時自動關閉。檢查的正式站：${siteUrl || '（沒有）'}。這個工作不讀任何品牌官網。`);
+  return lines.filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n') + '\n';
+}
+
+// 用日期當種子的亂數：同一天重跑抽到同一批，方便對照
+function seeded(seedText) {
+  let h = 2166136261;
+  for (const ch of seedText) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
+  return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const shuffle = (list, rand) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/**
+ * 每週一的抽查樣本：從已上架的紀錄裡抽 5 筆，圖片來源至少 3 筆（不足就全抽）。不是週一回傳 null。
+ */
+export function auditSample({ cfg, docs = {}, today, force = false }) {
+  if (!force && isoWeekday(today) !== 1) return null;
+  const autos = cfg.brands.filter((b) => b.tier === 'auto').map((b) => b.channel);
+  const live = autos.flatMap((id) => (docs[id] || []).filter((r) => isLive(r, today)).map((r) => ({ ...r, channel: id })));
+  const rand = seeded(`promo-audit ${today}`);
+  const images = shuffle(live.filter((r) => r.source.method === 'image'), rand).slice(0, AUDIT_IMAGES);
+  const rest = shuffle(live.filter((r) => !images.some((x) => x.id === r.id)), rand).slice(0, AUDIT_SIZE - images.length);
+  return [...images, ...rest];
+}
+
+/** 抽查議題的內文。 */
+export function auditMarkdown(sample, { today }) {
+  const lines = [
+    `店家活動每週抽查｜${today}（台灣日期）`,
+    '',
+    sample.length ? `請點開官方連結，核對下面 ${sample.length} 筆的期間、價格與主要條件，把結果留言在這張議題。` : '目前沒有已上架的紀錄，這週沒有東西可以抽查。',
+    '連續兩週發現圖片來源有錯，請把 promos.config.json 的 imageSources 改成 off（那個改動不會自動合併）。',
+    '',
+  ];
+  for (const r of sample) {
+    lines.push(`- [ ] \`${r.id}\`（${r.channel}${r.source.method === 'image' ? '，圖片來源' : ''}）`);
+    lines.push(`  - 本站寫的期間：${periodOf(r)}（官方原文：「${r.period?.text || ''}」）`);
+    lines.push(`  - 摘要：${r.title}｜${r.summary}`);
+    lines.push(`  - 官方連結：${r.source.url}${r.source.image ? `（活動圖：${r.source.image}）` : ''}`);
+  }
+  return lines.join('\n') + '\n';
+}
+
+// ---------- 讀檔、讀正式站、讀前幾天的狀態檔 ----------
+
+const run = (cmd, args, opts = {}) => new Promise((done) => {
+  execFile(cmd, args, { maxBuffer: 16 * 1024 * 1024, ...opts }, (err, stdout, stderr) => done({ code: err ? (typeof err.code === 'number' ? err.code : 1) : 0, stdout: String(stdout || ''), stderr: String(stderr || '') }));
+});
+
+/** 對本站自己的正式網址發一個請求（比照 check-sources.mjs，用 curl）。 */
+export async function curlSite(url) {
+  const r = await run('curl', ['-sS', '--proto', '=https', '--max-time', '30', '--max-filesize', String(5 * 1024 * 1024), '--compressed',
+    '-A', 'shengqian-luopan-health/1.0', '-o', '-', '-w', '\n%{http_code}', '--', url]);
+  if (r.code !== 0) return { url, status: 0, body: '', error: `連不上（curl 結束碼 ${r.code}）` };
+  const cut = r.stdout.lastIndexOf('\n');
+  return { url, status: Number(r.stdout.slice(cut + 1)) || 0, body: r.stdout.slice(0, cut), error: null };
+}
+
+/** H8 要讀的網址；主機出現在任何品牌的白名單裡就拒絕（這支程式不讀品牌官網）。 */
+export function siteTarget(cfg, env = process.env) {
+  const { url } = resolveSiteUrl(env);
+  const host = new URL(url).hostname;
+  if (cfg.brands.some((b) => (b.hosts || []).includes(host))) throw new Error(`本站網址的主機 ${host} 出現在品牌白名單裡，看門狗不讀品牌官網`);
+  return { siteUrl: url, target: cfg.enabled ? `${url}/data/promos.json` : `${url}/` };
+}
+
+/** 主線在某個台灣日期結束時的狀態檔（從 git 歷史讀；讀不到回 null）。 */
+export async function stateOn(root, date) {
+  const before = `${addDays(date, 0)}T23:59:59+08:00`;
+  const log = await run('git', ['-C', root, 'log', '-1', '--format=%H', `--before=${before}`, '--', 'data/promo-state.json']);
+  const sha = log.stdout.trim();
+  if (log.code !== 0 || !/^[0-9a-f]{40}$/.test(sha)) return null;
+  const show = await run('git', ['-C', root, 'show', `${sha}:data/promo-state.json`]);
+  if (show.code !== 0) return null;
+  try { return JSON.parse(show.stdout); } catch { return null; }
+}
+
+export function loadDocs(root, cfg) {
+  const docs = {};
+  for (const b of cfg.brands) {
+    const file = join(root, 'data/catalog', `promos-${b.channel}.json`);
+    if (!existsSync(file)) continue;
+    const doc = JSON.parse(readFileSync(file, 'utf8'));
+    docs[b.channel] = Array.isArray(doc?.promos) ? doc.promos : [];
+  }
+  return docs;
+}
+
+/**
+ * 整個流程（讀檔 → 檢查 → 產生議題內文）。deps 可以換掉對外的部分（測試用）：
+ *   fetchSite(url) → { url, status, body, error }；stateOn(date) → 狀態檔或 null；now() → 毫秒
+ */
+export async function runHealth({ root = ROOT, env = process.env, prs = [], deps = {} } = {}) {
+  const cfg = loadPromoConfig(root, env);
+  if (!cfg) throw new Error('缺少 promos.config.json');
+  const state = loadPromoState(root, env);
+  const now = deps.now ? deps.now() : Date.now();
+  const today = env.BUILD_DATE && isDate(env.BUILD_DATE) ? env.BUILD_DATE : taiwanDate(now);
+  const docs = loadDocs(root, cfg);
+  const { siteUrl, target } = siteTarget(cfg, env);
+  const site = await (deps.fetchSite || curlSite)(target);
+  const past = deps.stateOn || ((date) => stateOn(root, date));
+  const history = [await past(addDays(today, -1)), await past(addDays(today, -2))];
+  const result = checkHealth({ cfg, state, docs, today, prs, nowMs: now, site, history });
+  const sample = auditSample({ cfg, docs, today });
+  // 印給人看的摘要：第一行是結論
+  const output = [result.ok ? '要關議題' : '要開議題'];
+  for (const c of result.checks) {
+    output.push(`${c.id} ${c.ok ? '正常' : '不成立'}：${c.title}`);
+    for (const l of c.lines) output.push(`  ${l}`);
+  }
+  if (sample) output.push(`今天是週一：抽查樣本 ${sample.length} 筆（圖片來源 ${sample.filter((x) => x.source.method === 'image').length} 筆）`);
+  return {
+    today, result, sample, output, siteUrl, target,
+    markdown: healthMarkdown(result, { today, enabled: cfg.enabled, siteUrl }),
+    auditMarkdown: sample ? auditMarkdown(sample, { today }) : null,
+  };
+}
+
+async function main(argv) {
+  const args = {};
+  for (const a of argv) {
+    const m = a.match(/^--(prs|out|audit-out)=(.+)$/);
+    if (!m) throw new Error(`看不懂的參數：${a}`);
+    args[m[1]] = m[2];
+  }
+  let prs = [];
+  if (args.prs) {
+    prs = JSON.parse(readFileSync(args.prs, 'utf8'));
+    if (!Array.isArray(prs)) throw new Error('--prs 的檔案內容要是陣列');
+  }
+  const r = await runHealth({ prs });
+  writeFileSync(args.out || 'promo-health.md', r.markdown);
+  if (r.auditMarkdown) writeFileSync(args['audit-out'] || 'promo-audit.md', r.auditMarkdown);
+  console.log(r.output.join('\n'));
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `health=${r.result.ok ? 'close' : 'open'}\naudit=${r.sample ? 'yes' : 'no'}\n`);
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2)).catch((err) => { console.error(`promo-health 出錯：${err.message}`); process.exitCode = 1; });
+}

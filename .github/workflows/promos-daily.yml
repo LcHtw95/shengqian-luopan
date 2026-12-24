@@ -1,0 +1,107 @@
+# 店家活動的兩個每日工作（都不讀任何品牌官網）：
+#   台灣 00:12 rebuild：觸發一次重新部署，讓昨天結束的活動從靜態頁消失。
+#   台灣 16:37 health：看門狗。檢查今天有沒有寫回、正式站今天有沒有重建；有狀況就開（或更新）promo-health 議題，
+#                      全部正常而議題還開著就關掉。每週一另外更新 promo-audit 議題的抽查樣本。
+# 手動執行預設跑 health；要手動重建就在 job 填 rebuild。每一項檢查代表什麼見 docs/PROMOS_RUNBOOK.md。
+name: Promos daily
+on:
+  schedule:
+    - cron: '12 16 * * *'   # 台灣 00:12：重建
+    - cron: '37 8 * * *'    # 台灣 16:37：看門狗
+  workflow_dispatch:
+    inputs:
+      job: { description: 'health 或 rebuild', default: 'health' }
+permissions: { contents: read, issues: write, pull-requests: read }
+jobs:
+  # 半夜重建。有設定 DEPLOY_HOOK_URL 就呼叫代管平台的 Deploy Hook；
+  # 沒有設定時改成在 main 提交一個日期戳記檔（data/rebuild-stamp.json），靠推送觸發代管平台重新部署。
+  # 所以這個工作不依賴任何密鑰：沒設定不會失敗，也不會安靜略過。
+  rebuild:
+    if: github.event.schedule == '12 16 * * *' || (github.event_name == 'workflow_dispatch' && github.event.inputs.job == 'rebuild')
+    runs-on: ubuntu-latest
+    concurrency: { group: promos-rebuild, cancel-in-progress: false }
+    permissions:
+      contents: write   # 只有這個工作需要寫入：沒有 Deploy Hook 時要推送日期戳記
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: 觸發重新部署
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$DEPLOY_HOOK_URL" ]; then
+            curl -fsS --proto =https --max-time 30 -X POST -o /dev/null "$DEPLOY_HOOK_URL"
+            echo "已呼叫 Deploy Hook"
+            exit 0
+          fi
+          echo "沒有設定 DEPLOY_HOOK_URL，改用日期戳記觸發重新部署"
+          today=$(TZ=Asia/Taipei date +%F)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # 同一時間 main 可能有別的推送：每次都先接上最新的再寫，推不上去就重來，最多三次
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            if [ -f data/rebuild-stamp.json ] && grep -q "\"date\":\"$today\"" data/rebuild-stamp.json; then
+              echo "今天（$today）的戳記已經在 main 上，不再提交"
+              exit 0
+            fi
+            printf '{"date":"%s"}\n' "$today" > data/rebuild-stamp.json
+            git add data/rebuild-stamp.json
+            git commit -m "半夜重建：日期戳記 $today"
+            if git push origin HEAD:main; then echo "已推送 $today 的日期戳記"; exit 0; fi
+            echo "第 $attempt 次推送沒有成功，重新接上 main 再試"
+            sleep 5
+          done
+          echo "三次都推不上去"; exit 1
+
+  # 看門狗。只讀 repo 與本站自己的正式網址（scripts/site-url.mjs 的結果；網域不同時設 repo 變數 SITE_URL）。
+  health:
+    if: github.event.schedule == '37 8 * * *' || (github.event_name == 'workflow_dispatch' && github.event.inputs.job != 'rebuild')
+    runs-on: ubuntu-latest
+    concurrency: { group: promos-health, cancel-in-progress: false }
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0              # H10 要讀前兩天的狀態檔，需要歷史
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 列出開著的合併請求（H4 用）
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr list --state open --limit 100 --json number,title,createdAt,url > "$RUNNER_TEMP/promo-prs.json"
+      - id: health
+        name: 檢查 H1 到 H10
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: node scripts/promo-health.mjs --prs="$RUNNER_TEMP/promo-prs.json" --out="$RUNNER_TEMP/promo-health.md" --audit-out="$RUNNER_TEMP/promo-audit.md"
+      - name: 開立、更新或關閉看門狗議題
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEALTH: ${{ steps.health.outputs.health }}
+        run: |
+          gh label create promo-health --description "店家活動看門狗（自動產生，每天覆蓋）" --color D93F0B 2>/dev/null || true
+          n=$(gh issue list --label promo-health --state open --json number --jq '.[0].number // empty')
+          if [ "$HEALTH" = "open" ]; then
+            if [ -n "$n" ]; then gh issue edit "$n" --body-file "$RUNNER_TEMP/promo-health.md"
+            else gh issue create --title "店家活動看門狗（自動產生，每天覆蓋）" --label promo-health --body-file "$RUNNER_TEMP/promo-health.md"; fi
+          elif [ -n "$n" ]; then
+            gh issue close "$n" --comment "今天的檢查全部正常，自動關閉。"
+          fi
+      - name: 每週一更新抽查樣本
+        if: steps.health.outputs.audit == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create promo-audit --description "店家活動每週抽查（請站主對照官方頁）" --color 0E8A16 2>/dev/null || true
+          n=$(gh issue list --label promo-audit --state open --json number --jq '.[0].number // empty')
+          if [ -n "$n" ]; then gh issue edit "$n" --body-file "$RUNNER_TEMP/promo-audit.md"
+          else gh issue create --title "店家活動每週抽查（每週一更新樣本，結果請留言）" --label promo-audit --body-file "$RUNNER_TEMP/promo-audit.md"; fi
