@@ -1,25 +1,20 @@
-# 暫時性：抓一份 OpenStreetMap 台灣店點資料供校正品牌對照表，只在 claude/osm-probe 分支執行。
-name: OSM probe
+# 暫時性：從 GitHub 的網路環境確認正式站不用登入就讀得到。只在 claude/osm-probe 分支執行。
+name: Public access check
 on:
   push:
     branches: [claude/osm-probe]
-    paths: ['scripts/osm-probe.mjs', '.github/workflows/osm-probe.yml']
+    paths: ['.github/workflows/osm-probe.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
-  probe:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: node scripts/osm-probe.mjs
-      - name: 提交結果
+      - name: 以匿名訪客讀取正式站
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add probe
-          git commit -m "OSM 店點探查結果" || exit 0
-          git push
+          for p in / /cards/ /me/ /data/site-data.json /robots.txt; do
+            curl -sS -o /tmp/body -w "$p → %{http_code} %{content_type} %{size_download}B\n" "https://shengqian-luopan.vercel.app$p" || true
+          done
+          curl -sS https://shengqian-luopan.vercel.app/ | grep -o '<title>[^<]*</title>' | head -1
+          curl -sSI https://shengqian-luopan.vercel.app/ | grep -i -E '^(content-security-policy|permissions-policy|x-robots-tag|x-vercel-id|server):' | cut -c1-200
