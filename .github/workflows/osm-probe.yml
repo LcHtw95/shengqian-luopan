@@ -3,7 +3,7 @@ name: OSM areas probe
 on:
   push:
     branches: [claude/osm-probe]
-    paths: ['scripts/osm-areas-probe.mjs']
+    paths: ['scripts/osm-areas-probe.mjs', '.github/workflows/osm-probe.yml']
 permissions:
   contents: write
 jobs:
@@ -17,6 +17,7 @@ jobs:
           node-version: 22
       - run: node scripts/osm-areas-probe.mjs
       - name: 提交結果
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

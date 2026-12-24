@@ -3,7 +3,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 const URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 const UA = 'shengqian-luopan-poi-probe/1.0 (+https://github.com/LcHtw95/shengqian-luopan)';
 async function q(query) {
-  for (let i = 1; i <= 4; i++) {
+  for (let i = 1; i <= 8; i++) {
     try {
       const URL_ = URLS[(i - 1) % URLS.length]; console.log('try', URL_);
       const res = await fetch(URL_, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': UA }, body: 'data=' + encodeURIComponent(query), signal: AbortSignal.timeout(400_000) });
@@ -11,7 +11,7 @@ async function q(query) {
       const j = await res.json();
       if (j.remark) throw new Error('remark: ' + j.remark);
       return j.elements;
-    } catch (e) { console.log('retry', i, String(e.message || e), String(e.cause?.code || e.cause?.message || '')); await new Promise((r) => setTimeout(r, 30_000 * i)); }
+    } catch (e) { console.log('retry', i, String(e.message || e), String(e.cause?.code || e.cause?.message || '')); await new Promise((r) => setTimeout(r, 45_000)); }
   }
   throw new Error('failed');
 }
