@@ -11,7 +11,7 @@
 //       內容在圖上、非讀圖不可時才加 --images（或 --images=<k1> 只切其中幾項）。
 //   node scripts/promo-probe.mjs --fetch=<品牌> --keys=<k> --links=<1,2> --out=<dir>
 //       已經取回的那一項，內容裡有連到同品牌的頁面或文件時，讀 fetch.json 的 links 列出的第幾個（只能選編號，不能給網址）。
-//   node scripts/promo-probe.mjs --apply --out=<dir> [--review=<品牌>]
+//   node scripts/promo-probe.mjs --apply --out=<dir> [--review=<品牌,…>]
 //       核對今天寫的紀錄、更新狀態檔、做規則裡列出的機械修改。有問題要處理時結束碼是 2。
 //   --today 與 --apply 可以加 --root=<專案資料夾>（測試用，預設是這支程式所在的專案）。會連網的 --out 與 --fetch 不接受 --root，
 //   也不理會環境變數 PROMO_CONFIG、PROMO_STATE、BUILD_DATE：白名單、上限、今天用掉的量與今天的日期，都不能從環境變數換掉。

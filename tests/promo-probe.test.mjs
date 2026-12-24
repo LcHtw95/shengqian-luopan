@@ -1852,6 +1852,11 @@ test('路易莎：清單的圖片網址和內頁的寫法一致，指紋照原�
 
 test('P51 手冊、附錄與欄位說明跟著程式走：固定句子逐字相同、新參數與看門狗編號都寫到、範例沒有空的 ack', () => {
   const book = readFileSync(join(root, 'docs/PROMOS_RUNBOOK.md'), 'utf8');
+  // 流程與排程指示兩邊都要寫到：用程式找舊請求、G5 的處理、一次指定好幾個品牌；而且不能再教人用標題找請求、手動取回分支
+  const [flow, prompt] = book.split('```text');
+  for (const part of [flow, prompt]) for (const re of [/scripts\/promo-prs\.mjs --out=/, /G5（上架總數超過上限）/, /--review=mos,starbucks/, /`total-cap`/, /不能改寫成「另外付費」/, /標題、說明、留言/]) assert.match(part, re);
+  assert.doesNotMatch(book, /git fetch origin <那個分支>/);
+  for (const code of ['changed-unverified', 'total-cap']) assert.ok(flow.includes(`| \`${code}\` |`), code);
   const schema = readFileSync(join(root, 'docs/DATA_SCHEMA.md'), 'utf8');
   const appendix = book.slice(book.indexOf('## 附錄：'));
   for (const k of ['payLimit', 'memberNote', 'condition']) assert.ok(book.includes(`\`${PROMO_CARD_UNSTATED[k]}\``), k);

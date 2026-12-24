@@ -95,7 +95,7 @@ node tests/make-geo-osm.mjs && GEO_DIR=tests/.tmp/geo-osm OUT_DIR=dist-map-osm n
 | `src/assets/theme.js` | 在畫面出現前套用深淺色與 `js` 標記（獨立檔案，頁面裡沒有行內指令） |
 | `src/assets/og.png` | 分享預覽圖（`scripts/make-og.mjs` 產生） |
 | `build.mjs` | 靜態網站產生器 |
-| `scripts/` | 驗證、合併、檢查、讀取官方動態頁面的工具；`site-url.mjs` 決定正式網址；`site-config.mjs` 檢查兩個設定檔與聯絡管道；`fetch-places.mjs`、`geo-match.mjs` 是店點管線（取得、比對、把關）；`promo-*.mjs` 與 `promo-adapters/` 是店家活動的讀取、護欄、看門狗與總開關 |
+| `scripts/` | 驗證、合併、檢查、讀取官方動態頁面的工具；`site-url.mjs` 決定正式網址；`site-config.mjs` 檢查兩個設定檔與聯絡管道；`fetch-places.mjs`、`geo-match.mjs` 是店點管線（取得、比對、把關）；`promo-*.mjs` 與 `promo-adapters/` 是店家活動的讀取、護欄、看門狗、總開關與「找出自己之前的合併請求」 |
 | `tests/` | 單元測試與實機驗收 |
 
 ## 版面與無障礙的慣例
