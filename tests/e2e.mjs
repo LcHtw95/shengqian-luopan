@@ -10,6 +10,20 @@ if (shots) mkdirSync(shots, { recursive: true });
 const results = [];
 const ok = (name, cond, extra = '') => { results.push({ name, pass: !!cond, extra }); };
 const browser = await chromium.launch();
+// 既有情境一律從「已經選了不記錄」開始：遊戲化的詢問與通知會落在「只播報一次」「載入時不播報」這些斷言的時間窗裡。
+// 遊戲化開著的行為由 tests/e2e-game.mjs 另外驗。
+const newCtx = async (options) => {
+  const ctx = await browser.newContext(options);
+  await ctx.addInitScript(() => { try { if (localStorage.getItem('luopan.game') === null) localStorage.setItem('luopan.game', '{"v":1,"on":false,"notice":1}'); } catch { /* 不能用 localStorage 的頁面（例如 about:blank） */ } });
+  return ctx;
+};
+// 手機寬度的首頁把通路下拉選單與三個勾選框收進「更多選項」：要操作它們之前先展開（已展開、桌機寬度、沒有這顆按鈕時不做事）
+const openMore = async (page) => {
+  const btn = page.locator('#f-more');
+  if (!(await btn.count()) || !(await btn.isVisible())) return;
+  if (await page.evaluate(() => document.querySelector('#finder')?.classList.contains('more-open'))) return;
+  await btn.click();
+};
 // 在頁面裡算兩個 CSS 顏色的對比
 const CONTRAST = `(a, b) => { const lum = (c) => { const [r, g, bl] = c.match(/[\\d.]+/g).slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; }; const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); }`;
 // 把寫進 live region（role=status／aria-live）的文字量記在 window.__live，用來確認沒有把整份排行播報出去
@@ -27,7 +41,7 @@ const watchLive = () => {
   }).observe(document.documentElement, { childList: true, subtree: true, characterData: true }));
 };
 for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile', width: 390, height: 844 }]) {
-  const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1, locale: 'zh-TW' });
+  const ctx = await newCtx({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1, locale: 'zh-TW' });
   const page = await ctx.newPage();
   await page.addInitScript(watchLive);
   const errs = [];
@@ -111,6 +125,7 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
   ok(`${vp.name} 估算最高只標一張`, (await page.locator('#results .results').first().locator('.pick').count()) === 1 && (await page.locator('#results details.more .pick').count()) === 0 && (await page.locator('#results details.more .result.top').count()) === 0);
   // 重畫後保留使用者展開的項目
   await page.locator('#results .result details.cond > summary').nth(2).click();
+  await openMore(page);
   await page.check('#f-nocond'); await page.uncheck('#f-nocond');
   ok(`${vp.name} 重新估算後保留已展開的項目`, await page.evaluate(() => document.querySelector('#results details.more').open && document.querySelectorAll('#results .result details.cond')[2].open));
   await noOverflow('首頁結果'); await snap('home-results');
@@ -264,6 +279,7 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
   // 首頁：金額欄不合理時換通路，結果區要跟著換成新通路，而且不捲走錯誤訊息
   await page.evaluate(() => localStorage.removeItem('luopan.finder'));
   await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await openMore(page);
   await page.fill('#f-amount', ''); await page.waitForTimeout(400);
   await page.selectOption('#f-channel', 'pxmart'); await page.waitForTimeout(900);
   const bad1 = await page.evaluate(() => { const e = document.querySelector('#f-amount-err').getBoundingClientRect(); return { h2: document.querySelector('#results h2')?.textContent || '', note: document.querySelector('#results .muted')?.textContent.slice(0, 16) || '', errIn: !document.querySelector('#f-amount-err').hidden && e.top >= 0 && e.bottom <= innerHeight, scrollY: Math.round(scrollY) }; });
@@ -282,6 +298,7 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
   await page.evaluate(() => localStorage.removeItem('luopan.finder'));
   // 首頁搜尋類別名稱：相關程度相同時，查得到回饋的通路排前面，按 Enter 不會落在沒有資料的通路
   await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await openMore(page);
   for (const kw of ['繳稅', '稅']) {
     await page.fill('#f-q', kw); await page.waitForSelector('#f-suggest [role="option"]');
     const first = await page.locator('#f-suggest li').first().getAttribute('data-id');
@@ -381,7 +398,7 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
 }
 // 內容安全政策（meta）：平常瀏覽沒有任何違規；被塞進頁面的行內指令、事件屬性、javascript: 連結都不會執行
 {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-TW' });
+  const ctx = await newCtx({ viewport: { width: 1280, height: 900 }, locale: 'zh-TW' });
   const page = await ctx.newPage();
   await page.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI)); });
   const seen = [];
@@ -417,10 +434,11 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
 }
 // 沒有整類適用回饋的類別：搜尋直接給底下的通路，不出現「整個類別」選項，也沒有空的類別頁
 {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-TW' });
+  const ctx = await newCtx({ viewport: { width: 1280, height: 900 }, locale: 'zh-TW' });
   const page = await ctx.newPage();
   const data = await (await page.request.get(base + '/data/site-data.json')).json();
   await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await openMore(page);
   const opts = await page.$$eval('#f-channel option', (els) => els.map((e) => e.value));
   ok('空類別不列在通路清單', data.emptyCats.length > 0 && data.emptyCats.every((id) => !opts.includes(id)), data.emptyCats.join('、'));
   const one = data.noPage[0];
@@ -456,7 +474,7 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
 }
 // 換期日（頁面是舊的、系統時間已到新的一期）：各頁依當天日期改標、收起已到期的項目並提醒
 {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-TW' });
+  const ctx = await newCtx({ viewport: { width: 1280, height: 900 }, locale: 'zh-TW' });
   const page = await ctx.newPage();
   const data = await (await page.request.get(base + '/data/site-data.json')).json();
   const day = '2027-01-02';
@@ -506,7 +524,7 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
 }
 // 到期邏輯：把系統時間調到一年後，全部有期限的資料應顯示已過期並出現過期提醒
 {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-TW' });
+  const ctx = await newCtx({ viewport: { width: 1280, height: 900 }, locale: 'zh-TW' });
   const page = await ctx.newPage();
   await page.clock.install({ time: new Date('2028-03-01T04:00:00Z') });
   await page.goto(base + '/channels/cat-general/', { waitUntil: 'networkidle' });
@@ -520,7 +538,7 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
 }
 // 已過期的項目不用透明度弱化：文字對比在淺色與深色都要有 4.5
 for (const scheme of ['light', 'dark']) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'zh-TW', colorScheme: scheme });
+  const ctx = await newCtx({ viewport: { width: 390, height: 844 }, locale: 'zh-TW', colorScheme: scheme });
   const page = await ctx.newPage();
   await page.clock.install({ time: new Date('2028-03-01T04:00:00Z') });
   const card = await (await ctx.request.get(base + '/data/site-data.json')).json().then((d) => d.cards.find((c) => c.rewards.some((r) => r.validUntil)).id);
@@ -540,14 +558,16 @@ for (const scheme of ['light', 'dark']) {
   await ctx.close();
 }
 // localStorage 的內容型別不對（被改壞或舊格式）時，網站照常運作
-for (const [k, v] of [['luopan.owned', '5'], ['luopan.owned', '{"a":1}'], ['luopan.finder', 'null'], ['luopan.finder', '{"amount":"x","owned":"yes"}'], ['luopan.finder', '[1]']]) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-TW' });
+for (const [k, v] of [['luopan.owned', '5'], ['luopan.owned', '{"a":1}'], ['luopan.finder', 'null'], ['luopan.finder', '{"amount":"x","owned":"yes"}'], ['luopan.finder', '[1]'],
+  ['luopan.game', '"x"'], ['luopan.game', '[]'], ['luopan.game', '{"v":1,"xp":"a"}'], ['luopan.game', '{"v":99}'], ['luopan.nearby', '"x"'], ['luopan.nearby', '[]'], ['luopan.nearby', '{"v":1,"radius":"big","tiles":7}'], ['luopan.nearby', '{"v":99}']]) {
+  const ctx = await newCtx({ viewport: { width: 1280, height: 900 }, locale: 'zh-TW' });
   const page = await ctx.newPage();
   const errs = [];
   page.on('pageerror', (e) => errs.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [k, v]);
   await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await openMore(page);
   await page.selectOption('#f-channel', 'pxmart');
   await page.waitForSelector('#results .result', { timeout: 3000 }).catch(() => {});
   const n = await page.locator('#results .result').count();
@@ -556,7 +576,7 @@ for (const [k, v] of [['luopan.owned', '5'], ['luopan.owned', '{"a":1}'], ['luop
 }
 // 資料檔載入失敗：說清楚、停用欄位，不留下「改了沒反應」的輸入框
 {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'zh-TW' });
+  const ctx = await newCtx({ viewport: { width: 390, height: 844 }, locale: 'zh-TW' });
   const page = await ctx.newPage();
   await page.route('**/data/site-data.json', (r) => r.abort());
   await page.goto(base + '/channels/pxmart/', { waitUntil: 'networkidle' }); await page.waitForTimeout(300);
@@ -571,7 +591,7 @@ for (const [k, v] of [['luopan.owned', '5'], ['luopan.owned', '{"a":1}'], ['luop
 }
 // 沒有 JavaScript：主選單直接展開、主要內容照常可讀，只靠指令運作的元件不顯示
 {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'zh-TW', javaScriptEnabled: false });
+  const ctx = await newCtx({ viewport: { width: 390, height: 844 }, locale: 'zh-TW', javaScriptEnabled: false });
   const page = await ctx.newPage();
   await page.goto(base + '/', { waitUntil: 'networkidle' });
   const vis = (sel) => page.locator(sel).first().isVisible();
@@ -595,7 +615,7 @@ for (const [k, v] of [['luopan.owned', '5'], ['luopan.owned', '{"a":1}'], ['luop
 }
 // 有 JavaScript、但主要的模組（或它匯入的模組）沒有載入成功：版面退回沒有 JavaScript 的樣子，不留下按了沒反應的元件
 for (const broken of ['app', 'engine', 'render']) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'zh-TW' });
+  const ctx = await newCtx({ viewport: { width: 390, height: 844 }, locale: 'zh-TW' });
   const page = await ctx.newPage();
   await page.route(new RegExp(`/assets/${broken}[^/]*\\.js`), (r) => r.abort());
   const vis = (sel) => page.locator(sel).first().isVisible();
@@ -610,7 +630,7 @@ for (const broken of ['app', 'engine', 'render']) {
 }
 {
   // 正常載入時 js 標記留著（不會被收回）
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'zh-TW' });
+  const ctx = await newCtx({ viewport: { width: 390, height: 844 }, locale: 'zh-TW' });
   const page = await ctx.newPage();
   await page.goto(base + '/', { waitUntil: 'networkidle' });
   ok('模組正常載入時保留 js 標記，說明文字不顯示', await page.evaluate(() => document.documentElement.classList.contains('js') && document.documentElement.dataset.app === '1' && document.querySelector('#results .no-js-only').offsetParent === null));
@@ -618,7 +638,7 @@ for (const broken of ['app', 'engine', 'render']) {
 }
 // 深色主題下列印：改用淺色配色，收合的內容也印出來
 {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-TW' });
+  const ctx = await newCtx({ viewport: { width: 1280, height: 900 }, locale: 'zh-TW' });
   const page = await ctx.newPage();
   await page.addInitScript(() => localStorage.setItem('luopan.theme', 'dark'));
   await page.goto(base + '/channels/momo/', { waitUntil: 'networkidle' });
@@ -639,6 +659,7 @@ for (const broken of ['app', 'engine', 'render']) {
   }, CONTRAST);
   await page.goto(base + '/', { waitUntil: 'networkidle' });
   await page.emulateMedia({ media: 'screen' });
+  await openMore(page);
   await page.selectOption('#f-channel', 'momo'); await page.waitForSelector('#results .btn');
   await page.emulateMedia({ media: 'print' });
   const btn = await page.evaluate((src) => { const cr = eval(src); const c = getComputedStyle(document.querySelector('#results .btn')); return { sel: '.btn', contrast: Math.round(cr(c.color, 'rgb(255, 255, 255)') * 10) / 10, bg: c.backgroundColor }; }, CONTRAST);
@@ -653,7 +674,7 @@ for (const broken of ['app', 'engine', 'render']) {
 }
 // 極窄畫面（320px，以及放大到 400% 時的 195px）不出現橫向捲動
 for (const width of [320, 195]) {
-  const ctx = await browser.newContext({ viewport: { width, height: 640 }, locale: 'zh-TW' });
+  const ctx = await newCtx({ viewport: { width, height: 640 }, locale: 'zh-TW' });
   const page = await ctx.newPage();
   const over = [];
   // 通路頁另外挑答案分兩列（「不需資格或登錄，估算最高」這種長標籤）的頁面，以及標籤最長的幾種

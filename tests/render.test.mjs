@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildIndex, rank, headlineTier, headlineRate } from '../src/assets/engine.js';
-import { resultsList, matchLabel, answerLine, isPick, isFree, bestFree, pickNote, scopeNote, pendingText, safeUrl, sourceLine, rewardRow, rateCell, tierRange, rewardDetail } from '../src/assets/render.js';
+import { resultsList, matchLabel, answerLine, isPick, isFree, bestFree, pickNote, scopeNote, pendingText, safeUrl, sourceLine, rewardRow, rateCell, tierRange, rewardDetail, placeSummary, hasCap } from '../src/assets/render.js';
 
 const T = '2026-12-24';
 const src = { url: 'https://example.com/a', title: '官方頁', verifiedAt: '2026-12-23', confidence: 'high', method: 'page' };
@@ -217,4 +217,80 @@ test('帳戶：最高利率的級距與它的適用條件', () => {
   assert.equal(rateCell(null), '—');
   assert.equal(tierRange({ from: 100001, upTo: 200000 }), 'NT$100,001–NT$200,000');
   assert.equal(tierRange({ from: 300000, upTo: null }), 'NT$300,000 以上');
+});
+
+// ---------- 附近清單用到的寫法（地圖與遊戲化共用的契約） ----------
+const capReward = { type: 'reward', amount: 300, period: 'month' };
+const capSpend = { type: 'spend', amount: 10000, period: 'month' };
+
+test('answerLine：link:false 不輸出頁內連結；amount:false 不寫金額，改在回饋率後面接上限', () => {
+  const target = idx.get('momo');
+  const list = rank([card('a', [R({ channels: ['momo'], rate: 5, cap: capReward })]), card('b', [R({ rate: 1 })])], target, { today: T, amount: 10000 });
+  const full = answerLine(list, ctxFor(target, { amount: 10000 }));
+  assert.ok(full.includes('<a href="#r-cards">看排行與條件</a>') && full.includes('消費 NT$10,000 約回饋') && full.includes('（已達上限）'));
+  const noLink = answerLine(list, ctxFor(target, { amount: 10000, link: false }));
+  assert.ok(!noLink.includes('<a ') && noLink.includes('消費 NT$10,000 約回饋'));
+  assert.equal(noLink, full.replace(' <a href="#r-cards">看排行與條件</a>', ''));
+  const noAmount = answerLine(list, ctxFor(target, { amount: false }));
+  assert.equal(noAmount, '<span class="answer-k">估算最高</span><strong>測試銀行 a 卡</strong> 5%，每月回饋上限 300 <a href="#r-cards">看排行與條件</a>');
+  assert.ok(!/消費|約回饋|已達上限|NT\$/.test(noAmount));
+  // 沒有上限就不接；適用消費上限照結果卡上的同一段文字
+  const plain = rank([card('c', [R({ channels: ['momo'], rate: 3 })])], target, { today: T, amount: 1000 });
+  assert.equal(answerLine(plain, ctxFor(target, { amount: false, link: false })), '<span class="answer-k">估算最高</span><strong>測試銀行 c 卡</strong> 3%');
+  const spend = rank([card('d', [R({ channels: ['momo'], rate: 3, cap: capSpend })])], target, { today: T, amount: 1000 });
+  assert.equal(answerLine(spend, ctxFor(target, { amount: false, link: false })), '<span class="answer-k">估算最高</span><strong>測試銀行 d 卡</strong> 3%，每月適用消費上限 NT$10,000');
+  // 第一名要登錄、另有不需登錄的：兩列都不寫金額，條件標籤照舊
+  const two = rank([card('e', [R({ channels: ['momo'], rate: 8, needRegistration: true, cap: capReward })]), card('f', [R({ channels: ['momo'], rate: 2 })])], target, { today: T, amount: 1000 });
+  const both = answerLine(two, ctxFor(target, { amount: false, link: false }));
+  assert.ok(both.includes('<span class="answer-k">不需資格或登錄，估算最高</span><strong>測試銀行 f 卡</strong> 2%</span>'));
+  assert.ok(both.includes('<span class="answer-k alt">登錄後最高</span><strong>測試銀行 e 卡</strong> 8%，每月回饋上限 300 '));
+  assert.ok(!/約 NT\$|約回饋|<a /.test(both));
+  // 沒有可當首選的資料時照舊回傳空字串
+  const low = rank([card('g', [R({ channels: ['momo'], source: { ...src, confidence: 'low' } })])], target, { today: T, amount: 1000 });
+  assert.equal(answerLine(low, ctxFor(target, { amount: false, link: false })), '');
+});
+
+test('placeSummary：四種情況，輸出不含金額', () => {
+  const target = idx.get('momo');
+  const ctx = ctxFor(target);
+  // 一、有可當首選的資料：回饋率、上限、比對層級
+  const named = rank([card('a', [R({ channels: ['momo'], rate: 5, cap: capReward })]), card('b', [R({ rate: 1 })])], target, { today: T, amount: 1000 });
+  const html = placeSummary(named, ctx);
+  assert.equal(html, '<p class="n-sum"><span class="answer-k">估算最高</span><strong>測試銀行 a 卡</strong> 5%，每月回饋上限 300 <span class="n-level">指名此通路</span></p>');
+  assert.ok(!html.includes('消費') && !html.includes('約回饋') && !html.includes('NT$') && !html.includes('<a '));
+  const cat = placeSummary(rank([card('c', [R({ channels: ['cat-online'], rate: 3 })])], target, { today: T, amount: 1000 }), ctx);
+  assert.equal(cat, '<p class="n-sum"><span class="answer-k">估算最高</span><strong>測試銀行 c 卡</strong> 3% <span class="n-level">網購類別適用</span></p>');
+  // 第一名只命中一般消費：外層多 only-general
+  const general = placeSummary(rank([card('d', [R({ rate: 1.5 })])], target, { today: T, amount: 1000 }), ctx);
+  assert.equal(general, '<p class="n-sum only-general"><span class="answer-k">估算最高</span><strong>測試銀行 d 卡</strong> 1.5% <span class="n-level">一般消費回饋</span></p>');
+  assert.ok(!general.includes('約回饋') && !/消費 NT\$/.test(general));
+  // 二、有資料但沒有可當首選的
+  const low = rank([card('e', [R({ channels: ['momo'], source: { ...src, confidence: 'low' } })])], target, { today: T, amount: 1000 });
+  assert.equal(placeSummary(low, ctx), '<p class="n-sum none">沒有可列為首選的資料。</p>');
+  // 三、沒有資料；四、只看自己的卡而沒有資料
+  assert.equal(placeSummary([], ctx), '<p class="n-sum none">目前沒有查到適用的現行回饋資料。</p>');
+  assert.equal(placeSummary(null, ctx), '<p class="n-sum none">目前沒有查到適用的現行回饋資料。</p>');
+  assert.equal(placeSummary([], { ...ctx, ownedOnly: true }), '<p class="n-sum none">你勾選的卡在這裡沒有查到現行回饋資料。</p>');
+  // 傳進來的 ctx 帶著金額也一樣不寫金額
+  for (const out of [html, cat, general]) assert.ok(!/約回饋|已達上限|消費 NT\$|href=/.test(out));
+});
+
+test('結果卡：標題層級預設 h3、可以指定成 h6；回饋有上限時帶 data-cap', () => {
+  const target = idx.get('momo');
+  const list = rank([card('a', [R({ channels: ['momo'], rate: 5, cap: capReward })]), card('b', [R({ channels: ['momo'], rate: 4, cap: capSpend })]), card('c', [R({ channels: ['momo'], rate: 3 })]), card('d', [R({ channels: ['momo'], rate: 2, cap: { type: 'unknown' } })])], target, { today: T, amount: 1000 });
+  const h3 = resultsList(list, ctxFor(target));
+  assert.equal(count(h3, /<h3>/g), 4);
+  assert.equal(count(h3, /<h6>/g), 0);
+  const h6 = resultsList(list, ctxFor(target, { heading: 'h6' }));
+  assert.equal(count(h6, /<h6>/g), 4);
+  assert.equal(count(h6, /<\/h6>/g), 4);
+  assert.equal(count(h6, /<h3>/g), 0);
+  assert.equal(h6.replace(/<(\/?)h6>/g, '<$1h3>'), h3, '只有標籤名稱不同');
+  // 不是 h2 到 h6 的值一律當成 h3（不讓外面傳進來的字串變成標籤）
+  for (const bad of ['h1', 'script', 'h3 onclick=x', '']) assert.equal(resultsList(list, ctxFor(target, { heading: bad })), h3);
+  assert.match(h3, /<li class="result top" data-owner="a" data-cap="1">/);
+  assert.match(h3, /<li class="result" data-owner="b" data-cap="1">/);
+  assert.match(h3, /<li class="result" data-owner="c">/);
+  assert.match(h3, /<li class="result" data-owner="d">/);
+  assert.deepEqual([capReward, capSpend, { type: 'none' }, { type: 'unknown' }, null].map((cap) => hasCap({ cap })), [true, true, false, false, false]);
 });

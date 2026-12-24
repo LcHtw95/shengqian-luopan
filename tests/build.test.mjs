@@ -13,7 +13,7 @@ import { resolveSiteUrl, DEFAULT_SITE_URL } from '../scripts/site-url.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // 不讓外面的環境變數（CI 平台的網址、其他測試的設定）影響這裡的建置；BUILD_DATE 保留，方便用指定日期（例如換期日）跑同一組測試
-const baseEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(SITE_URL|REPO_URL|OUT_DIR|DATA_DIR|LINK_STYLE|SPA|CI|GITHUB_ACTIONS|VERCEL.*|CF_PAGES.*)$/.test(k)));
+const baseEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(SITE_URL|REPO_URL|OUT_DIR|DATA_DIR|LINK_STYLE|SPA|CI|GITHUB_ACTIONS|VERCEL.*|CF_PAGES.*|GEO_DIR|MAP_CONFIG|GAME_CONFIG|GEO_STRICT|CONTACT_URL|SITE_OPERATOR|HOSTING_NAME)$/.test(k)));
 const made = [];
 after(() => { for (const p of made) rmSync(p, { recursive: true, force: true }); });
 
@@ -153,7 +153,8 @@ test('通路頁的下拉選單只先放目前這一個選項（其餘由瀏覽�
 });
 
 test('內容安全政策：每頁有不含 unsafe-inline 的 meta、沒有行內指令；vercel.json 的標頭一致', () => {
-  const want = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'";
+  // img-src 多出來的那個網域是 map.config.json 設定的街道底圖來源（使用者同意後才載入）；其餘指令不變
+  const want = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'";
   for (const f of pagesOf(main.dir)) {
     const html = readFileSync(f, 'utf8');
     const csp = (html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)"/) || [])[1];
@@ -165,6 +166,8 @@ test('內容安全政策：每頁有不含 unsafe-inline 的 meta、沒有行內
   const headers = Object.fromEntries(vercel.headers[0].headers.map((h) => [h.key, h.value]));
   assert.equal(headers['Content-Security-Policy'], `${want}; frame-ancestors 'none'`);
   assert.ok(!/interest-cohort/.test(headers['Permissions-Policy']));
+  // 定位只開放給本站自己（首頁的「用我的位置找附近」），相機與麥克風照舊關閉
+  assert.equal(headers['Permissions-Policy'], 'camera=(), microphone=(), geolocation=(self)');
   // Vercel 每次部署都重新合併（依當天日期剔除過期資料）、驗證、建置、檢查
   assert.equal(vercel.buildCommand, 'node scripts/merge-research.mjs && node scripts/validate-site-data.mjs && node build.mjs && node scripts/check-dist.mjs');
 });
@@ -310,6 +313,9 @@ test('sitemap：lastmod 用各頁資料的查核、生效或到期日，沒有�
     const rel = f.slice(main.dir.length + 1).replace(/index\.html$/, '');
     if (/<meta name="robots" content="noindex">/.test(readFileSync(f, 'utf8'))) assert.ok(!xml.includes(`<loc>${DEFAULT_SITE_URL}/${rel}</loc>`), rel);
   }
+  // 「我的羅盤」只是這個瀏覽器的個人紀錄頁：頁面存在、不給搜尋引擎、不列入 sitemap
+  assert.match(read(main.dir, 'me/index.html'), /<meta name="robots" content="noindex">/);
+  assert.ok(!xml.includes('/me/'));
 });
 
 test('靜態資產帶版本：內容變了網址就變，模組之間的 import 也用同一個版本', () => {
@@ -320,6 +326,9 @@ test('靜態資產帶版本：內容變了網址就變，模組之間的 import 
   assert.ok(read(main.dir, 'assets/app.js').includes(`from './engine.js?v=${v}'`) && read(main.dir, 'assets/app.js').includes(`from './render.js?v=${v}'`));
   assert.ok(read(main.dir, 'assets/render.js').includes(`from './engine.js?v=${v}'`));
   assert.ok(!/from '\.\/[a-z]+\.js'/.test(read(main.dir, 'assets/app.js')));
+  // 動態匯入（附近店點、我的羅盤）也帶同一個版本
+  assert.ok(read(main.dir, 'assets/app.js').includes(`import('./nearby.js?v=${v}')`) && read(main.dir, 'assets/app.js').includes(`import('./game-ui.js?v=${v}')`));
+  assert.ok(!/import\(\s*'\.\/[a-z-]+\.js'\s*\)/.test(read(main.dir, 'assets/app.js')));
   const cache = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8')).headers.find((h) => h.source === '/assets/(.*)').headers[0].value;
   assert.match(cache, /^public, max-age=\d+$/);
 });
