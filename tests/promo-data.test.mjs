@@ -1,4 +1,4 @@
-// 店家活動的資料驗證（V1 到 V23）、合併（B1 到 B11）與合併輸出的檢查。
+// 店家活動的資料驗證（V1 到 V24）、合併（B1 到 B11）與合併輸出的檢查。
 // 一律用 tests/fixtures/promos/ 的固定資料與固定設定檔，不連網路，也不依賴 repo 根目錄 promos.config.json 的現況。
 // 合併腳本在暫存目錄的專案副本上執行，不動到 repo 的 data/。
 import { test } from 'node:test';
@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateDoc, validatePromoSite, promoIdInfo, wordingIssues } from '../scripts/validate-research.mjs';
+import { PROMO_CARD_UNSTATED } from '../scripts/promo-config.mjs';
 import { promoStatus, nextDay } from '../src/assets/promo-core.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -938,4 +939,32 @@ test('repo 的資料：自動對照的品牌各有一個活動檔、有狀態檔
   // 既有的指令不變
   assert.equal(scripts.validate, 'node scripts/validate-research.mjs data/catalog/*.json && node scripts/validate-site-data.mjs');
   assert.equal(scripts.merge, 'node scripts/merge-research.mjs');
+});
+
+test('V24 全聯「憑卡」「卡友」：官網沒說是哪一種卡時只能用固定的寫法，條件要全部成立，不能拿來當成「不知道就寫未說明」的後門', () => {
+  const U = PROMO_CARD_UNSTATED;
+  const card = (edit) => {
+    const p = rec('pxmart-20261218-bb-20261218-7c20de');
+    Object.assign(p, { title: '指定商品買一送一', summary: '憑卡同品項買兩件，只收一件的錢。', payLimit: U.payLimit, needsMembership: true, memberNote: U.memberNote, conditions: [U.condition, '要同品項一次買兩件'] });
+    Object.assign(p.source, { title: '憑卡買一送一', quote: '2026/12/18-12/30 憑卡買一送一', confidence: 'medium' });
+    if (edit) edit(p);
+    return p;
+  };
+  mustPass(check('pxmart', [card()]));
+  mustPass(check('pxmart', [card((p) => { p.source.title = '卡友特惠價'; p.source.quote = '2026/12/18-12/30 卡友特惠價'; })]));
+  const cases = [
+    [(p) => { p.source.title = '本檔必買'; p.source.quote = '2026/12/18-12/30 買一送一'; }, /只能用在官方原文寫「憑卡」或「卡友」/],
+    [(p) => { p.source.quote = '2026/12/18-12/30 憑玉山聯名卡買一送一'; p.source.title = '憑卡買一送一'; }, /官方原文寫了「玉山聯名卡」/],
+    [(p) => { p.needsMembership = null; p.memberNote = null; }, /memberNote 必須是/],
+    [(p) => { p.memberNote = '限福利卡'; }, /memberNote 必須是/],
+    [(p) => { p.conditions.reverse(); }, /conditions\[0\]: .*第一條必須是/],
+    [(p) => { p.source.confidence = 'high'; }, /最高只能 medium/],
+    [(p) => { p.payLimit = '限指定卡，官網未說明'; }, /只能用固定的寫法/],
+    [(p) => { p.payLimit = '卡別不明'; }, /只能用固定的寫法/],
+    // 不寫限制、改用 ack 放行：這兩個詞不行
+    [(p) => { p.payLimit = null; p.source.ack = ['pay', 'member']; p.source.note = '不構成限制'; }, /payLimit: 官方原文寫了「憑卡」.*不能用 source\.ack 放行/],
+  ];
+  for (const [edit, re] of cases) mustFail(check('pxmart', [card(edit)]), re);
+  // 其他品牌不能用
+  mustFail(check('starbucks', [good((p) => { p.payLimit = U.payLimit; p.needsMembership = true; p.memberNote = U.memberNote; p.conditions = [U.condition]; p.source.quote = '憑卡套餐組合199元'; p.source.confidence = 'medium'; })]), /只給 pxmart 用/);
 });

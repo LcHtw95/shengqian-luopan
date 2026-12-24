@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   loadPromoConfig, promoBrand, URGENCY_WORDS, PROMO_HYPE, RELATIVE_DAY_WORDS,
   PROMO_MECHANICS, PROMO_PERIOD_BASES, PROMO_HOLD_REASONS, PROMO_STORE_SCOPES, PROMO_METHODS, PROMO_ACKS,
-  PROMO_TIERS, PROMO_OFF_REASONS, PROMO_BRAND_STATES,
+  PROMO_TIERS, PROMO_OFF_REASONS, PROMO_BRAND_STATES, PROMO_CARD_UNSTATED,
 } from './promo-config.mjs';
 import { parsePeriod, resolvePeriod, parseListedDates, NO_YEAR } from './promo-dates.mjs';
 import { effectiveUntil, contentFreshness, brandFreshness, daysBetween, addDays, NO_DAY } from '../src/assets/promo-core.js';
@@ -79,6 +79,8 @@ const HOME_FILE = /^\/(?:index|default|home)(?:\.[a-z0-9]{1,5})?$/;
 // 比對前一律先正規化（全形轉半形、去掉零寬字元），所以下面的樣式只寫半形。詞表寧可多抓：誤判用 source.ack 放行。
 const fold = (v) => v.normalize('NFKC').replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, '');
 const PAY_WORDS = /聯名卡|信用卡|刷卡|簽帳|pay|支付|icash|悠遊|一卡通|卡友|持卡|刷[^,;，。；、\s]{0,6}卡|街口|儲值|隨行卡|錢包/i;
+// 官方原文裡看得出是哪一種卡的寫法（V24 用）：有寫卡名就不能說「未說明是哪一種卡」
+const NAMED_CARD = /聯名卡|信用卡|金融卡|簽帳|會員卡|福利卡|悠遊|一卡通|icash|pay|敬老|愛心|銀行|(?:中信|玉山|國泰|台新|星展|富邦|永豐|元大|聯邦|兆豐|華南|第一)[^,;，。；、\s]{0,6}卡/i;
 // App 只抓「要用 App 才有」的寫法：條件裡順帶提到（例：綁在 App 付款不算）不算會員限制
 const MEMBER_WORDS = /會員|金卡|黑卡|福利卡|星禮程|報手機|報電話|貴賓|(?<![a-z])vip(?![a-z])|openpoint|登入|帳號|點數|(?:限|須|需|請|透過|使用|下載|開啟|出示)[^,;，。；、]{0,8}(?<![a-z])app(?![a-z])|(?<![a-z])app\s*(?:限定|專屬|獨享|獨家|才有)/i;
 /** timeText、howLimit 一律不得出現的星期用語（沒有 ack 可以放行，所以只收不會誤判的）。 */
@@ -237,7 +239,7 @@ function promoPeriodIssues(p) {
 }
 
 /**
- * 一筆活動紀錄的檢查（V2 到 V14、V16 到 V22）。err(路徑, 訊息)。
+ * 一筆活動紀錄的檢查（V2 到 V14、V16 到 V22、V24）。err(路徑, 訊息)。
  * ctx.channelId：所屬品牌；ctx.brand：設定檔裡那個品牌（沒給就不檢查主機與清單入口）；
  * ctx.maxPeriodDays：期間長度上限（沒給就不檢查 V17）；ctx.site：合併輸出的紀錄（沒有 supersedes，不檢查它和修訂尾碼的關係）。
  * 回傳 promoIdInfo() 的結果。
@@ -428,6 +430,25 @@ function checkPromoRecord(p, q, err, ctx) {
   const mention = (re, list) => { for (const [k, v] of list) { const m = v.match(re); if (m) return `${k} 提到「${m[0]}」`; } return null; };
   const pay = mention(PAY_WORDS, fields('memberNote', 'timeText'));
   if (pay && p.payLimit === null && !ack.includes('pay')) err(`${q}.payLimit`, `${pay}，限定付款方式時必填；確認這個字不構成限制的話，在 source.ack 列 pay 並在 source.note 寫理由`);
+  // V24：官網只寫「憑卡」「卡友」、沒有說是哪一種卡。payLimit 只有這一句固定的寫法可以說「不知道是哪一種卡」，
+  // 而且條件要全部成立：設定允許的品牌、官方原文真的有這兩個詞之一、原文裡沒有寫出卡名、三個欄位照固定的句子寫、條件排第一、信心最高 medium。
+  // payLimit 有值，所以這一筆照舊不會被當成「沒有付款限制」算進首頁與附近清單。
+  const U = PROMO_CARD_UNSTATED;
+  const src = fold(official.map(([, v]) => (typeof v === 'string' ? v : '')).join(' '));
+  if (p.payLimit === null && U.brands.includes(ctx.channelId) && /憑卡|卡友/.test(src) && !(p.needsMembership === true && NAMED_CARD.test(src))) {
+    err(`${q}.payLimit`, `官方原文寫了「${src.match(/憑卡|卡友/)[0]}」，payLimit 必填（這兩個詞不能用 source.ack 放行）：寫出是哪一種卡；官網沒說明時用固定的寫法「${U.payLimit}」`);
+  }
+  if (typeof p.payLimit === 'string') {
+    if (p.payLimit === U.payLimit) {
+      if (!U.brands.includes(ctx.channelId)) err(`${q}.payLimit`, `「${U.payLimit}」只給 ${U.brands.join('、')} 用；其他品牌請寫出是哪一種卡，寫不出來就不收`);
+      if (!/憑卡|卡友/.test(src)) err(`${q}.payLimit`, `「${U.payLimit}」只能用在官方原文寫「憑卡」或「卡友」的活動（source.title 或 source.quote 要抄到那個詞）`);
+      const named = src.match(NAMED_CARD);
+      if (named) err(`${q}.payLimit`, `官方原文寫了「${named[0]}」，payLimit 要照寫是哪一種卡，不能寫未說明`);
+      if (p.needsMembership !== true || p.memberNote !== U.memberNote) err(`${q}.memberNote`, `payLimit 是「${U.payLimit}」時，needsMembership 必須是 true、memberNote 必須是「${U.memberNote}」`);
+      if (conditions[0] !== U.condition) err(`${q}.conditions[0]`, `payLimit 是「${U.payLimit}」時，第一條必須是「${U.condition}」`);
+      if (s && s.confidence === 'high') err(`${q}.source.confidence`, '官網沒有說明是哪一種卡時最高只能 medium');
+    } else if (/未說明|沒有?(?:說明|寫明|寫)|未寫明|不明|不清楚|不確定/.test(p.payLimit)) err(`${q}.payLimit`, `要寫出是哪一種付款方式；官網只寫憑卡或卡友時，只能用固定的寫法「${U.payLimit}」`);
+  }
   const member = mention(MEMBER_WORDS, fields('payLimit', 'timeText'));
   if (member && p.needsMembership !== true && !ack.includes('member')) err(`${q}.needsMembership`, `${member}，限會員時填 true；確認這個字不構成限制的話，在 source.ack 列 member 並在 source.note 寫理由`);
   if ((p.needsMembership === true) !== (p.memberNote !== null && p.memberNote !== undefined)) err(`${q}.memberNote`, 'needsMembership 是 true 時必填（寫是哪一種會員），其他情況必須是 null');
@@ -523,7 +544,7 @@ function promoConfigOf(injected) {
   return promoConfigCache;
 }
 
-/** promos 檔的檢查（V1 到 V23）。 */
+/** promos 檔的檢查（V1 到 V24）。 */
 function checkPromosDoc(doc, file, err, injected) {
   const { cfg, error } = promoConfigOf(injected);
   if (error) { err('promos', error); return; }
