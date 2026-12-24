@@ -1,6 +1,6 @@
 // 暫時性的探查腳本：向 Overpass 取得台灣連鎖通路相關的店點，壓成精簡的 TSV，供校正品牌對照表使用。
 // 只在 claude/osm-probe 分支執行，不屬於正式建置流程。
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, mkdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
 const ENDPOINTS = [
@@ -41,6 +41,7 @@ for (let round = 0; round < 3 && !data; round++) {
 }
 if (!data) { console.error('所有 Overpass 端點都失敗'); process.exit(1); }
 
+mkdirSync('probe', { recursive: true });
 const COLS = ['name', 'name:zh', 'name:en', 'brand', 'brand:zh', 'brand:en', 'brand:wikidata', 'operator', 'branch', 'shop', 'amenity', 'tourism'];
 const clean = (v) => String(v ?? '').replace(/[\t\r\n]+/g, ' ').trim();
 const rows = [['type', 'id', 'lat', 'lon', ...COLS].join('\t')];
