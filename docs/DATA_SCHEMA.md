@@ -220,7 +220,7 @@
 | `promos.config.json`（repo 根目錄） | 人 | 品牌分級、網域白名單、上限、總開關。不在 `data/` 下，所以不會被自動合併 |
 | `data/catalog/promos-<channelId>.json` | 每日複查、人 | 活動紀錄，一個品牌一個檔 |
 | `data/promo-state.json` | `scripts/promo-probe.mjs --apply`；站主只改 `paused`、清掉 `review` | 每個品牌的清單對照日、清單指紋、核對憑據、執行紀錄 |
-| `data/site/promos.json` | `scripts/merge-research.mjs` | 合併後、已套用下架規則的結果。檔案不存在時一律當成關閉 |
+| `data/site/promos.json` | `scripts/merge-research.mjs` | 合併後、已套用下架規則的結果。**不進版控**（列在 `.gitignore`）：每個建置流程都會先合併，依當天日期重新產生。檔案不存在時一律當成關閉 |
 
 ### `data/catalog/promos-<channelId>.json`
 
@@ -373,7 +373,7 @@ V18 到 V21 是用關鍵字抓的，詞表寧可多抓，會有誤判（例如�
 
 既有的用語檢查（內部用語、非台灣用語）照樣適用；`source`、`period`、`sourceKey`、`hold`、`supersedes` 不顯示，不檢查。
 
-`npm run validate` 遇到店家活動檔的問題**只印警告**，不影響其他資料；設了 `PROMOS_STRICT=1` 才會失敗（每日流程與 `npm run promos:precheck` 都有設）。
+`npm run validate` 遇到店家活動檔的問題**只印警告**，不影響其他資料；設了 `PROMOS_STRICT=1` 才會失敗（CI、資料合併請求的檢查與 `npm run promos:precheck` 都有設）。
 
 ### `promos.config.json`（repo 根目錄）
 
@@ -395,7 +395,7 @@ V18 到 V21 是用關鍵字抓的，詞表寧可多抓，會有誤判（例如�
 }
 ```
 
-- `enabled`：`false` 時資料照常驗證與合併，但建置不輸出任何店家活動的畫面。
+- `enabled`：總開關。`false` 時資料照常驗證與合併，但建置不輸出任何店家活動的畫面。用 `node scripts/promo-switch.mjs --set=on|off` 改；打開與回復的步驟見 PROMOS_RUNBOOK 第 8 節。
 - `imageSources`：`on` 或 `off`。`off` 時合併不輸出任何圖片來源的紀錄。
 - `userAgent`：每日流程讀官網時用的用戶端名稱。**這是可以改的設定**，預設不帶網站名稱與網址；不可以偽裝成一般瀏覽器（含 `Chrome/`、`Safari/`、`Firefox/` 這類字樣會被擋下）。
 - `fresh`：清單對照日與內容查核日隔幾天要加註、隔幾天整個收起。
@@ -463,6 +463,7 @@ V18 到 V21 是用關鍵字抓的，詞表寧可多抓，會有誤判（例如�
 
 - `promos[]` 的每一筆多三個欄位：`channelId`、算好的 `effectiveUntil`、`confirmed`（頁面文字來源一律 `true`；圖片來源要狀態檔有這一筆的圖片憑據（`kind` 是 `image`）、`h` 和紀錄現況相符、而且 `reads` 達 2 才是 `true`；憑據對不上或還沒複核的照常輸出，但 `confirmed` 是 `false`）。不含 `hold`、`withdrawnAt`、`supersedes`。
 - `brands[].state` 同時符合好幾種時，取排在前面的：`off`、`paused`、`review`、`stale`、`suspect`、`ok`。只有 `ok` 與 `suspect` 的品牌有輸出的紀錄。
+- 狀態是 `suspect` 的品牌另外帶 `checkedAt`：哪一天讀到的清單不對勁，畫面的說明用它（其他狀態不帶）。
 - `brands[].count` 是這個品牌輸出的筆數；`held`、`overflow`、`backlog` 讓畫面照實說「另有幾項」。
 - 沒有 `promos.config.json`、或沒有任何 `promos-*.json` 時，輸出 `enabled: false`、`brands` 與 `promos` 都是空陣列，其他合併結果不受影響。
 - 店家活動的檔、設定檔或狀態檔有問題時：**只印警告，店家活動整個當成關閉，其他資料照常合併**；`PROMOS_STRICT=1` 時改成失敗。問題清單寫在 `merge-report.json` 的 `promos.problems`。`promos-*.json` 的內容不是物件（`null`、陣列、字串），或合併店家活動的過程自己出錯（例如 `BUILD_DATE` 不是日期），也照這一條處理，卡片、帳戶與支付照常寫出來。
