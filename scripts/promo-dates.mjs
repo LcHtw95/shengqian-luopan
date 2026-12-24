@@ -37,6 +37,10 @@ const MONTHS = new RegExp(`(\\d{4})[.](\\d{1,2})\\s*${SEP}\\s*(\\d{4})[.](\\d{1,
 const UNTIL = new RegExp(`(?:即日起)?\\s*(?:至|到)\\s*${YMD}`, 'g');
 const FROM = new RegExp(`${YMD}${WD}\\s*起`, 'g');
 const SINGLE = new RegExp(`${YMD}${WD}`, 'g');
+// 完整的 ISO 日期「2026-12-18」（全聯頁面的寫法）：先換成「2026/12/18」再解析。只認年份四位、月日各兩位都寫齊的，
+// 前後不得再接數字；「2026-12」「12-18」「2026-1-2」仍然不認，避免把編號、電話或區間看成日期。
+const ISO_YMD = /(?<!\d)(20\d{2})-(\d{2})-(\d{2})(?![\dT])/g;
+const unIso = (s) => s.replace(ISO_YMD, '$1/$2/$3');
 // 解析完還剩下像日期的東西（「兌換至 12/30」「或 12/31」）就不能算數
 const DATEISH = /\d{1,2}\s*[/.月]\s*\d{1,2}/;
 // 單一日期後面緊接分隔符號與數字（「2026/12/24-26」）：結束日只寫了日，不能當成單日活動。
@@ -52,7 +56,7 @@ const DANGLING = new RegExp(`^\\s*${SEP}\\s*\\d{1,2}(?![\\d:：])`);
  *   rolled：結束日沒寫年份、月日又比起始日小，所以算成隔年。
  */
 export function parsePeriod(text, { refYear } = {}) {
-  const s = String(text ?? '');
+  const s = unIso(String(text ?? ''));
   const out = [];
   let used = s;
 
@@ -170,7 +174,7 @@ const SEP_ONLY = new RegExp(`^\\s*(?:[（(][一二三四五六日][）)])?\\s*${
  * 任何一個日期不存在、日期沒有遞增、兩個日期之間是起訖分隔符號（那是期間，不是清單），都回傳 null。
  */
 export function parseListedDates(text, firstSeenAt) {
-  const s = String(text ?? '');
+  const s = unIso(String(text ?? ''));
   const ms = [...s.matchAll(LISTED)];
   if (!ms.length) return null;
   for (let i = 1; i < ms.length; i++) {
