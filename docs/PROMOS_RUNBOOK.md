@@ -194,7 +194,7 @@ id 的格式是 `<品牌>-<日期段>-<sourceKey>[-<短尾>][-r<n>]`：日期段
 - **關掉圖片來源**：每週抽查連續兩週發現圖片來源有錯，把 `promos.config.json` 的 `imageSources` 改成 `off`。
 - **改用戶端名稱**：`promos.config.json` 的 `userAgent`。預設值不帶網站名稱與網址；要不要帶聯絡方式由站主決定。
 - **半夜的重建**：`promos-daily.yml` 的 `rebuild`。有設定 repo secret `DEPLOY_HOOK_URL` 就呼叫它；沒有就在 `main` 提交 `data/rebuild-stamp.json` 觸發重新部署。兩條路都不用人管；要手動重建就執行這個工作流程、`job` 填 `rebuild`。
-- **人工保留一筆**：在那筆紀錄加 `hold: { "reason": "manual", "since": "<日期>", "note": "<原因>" }`。程式與代理都不會解除或清掉人工保留。
+- **人工保留一筆**：在那筆紀錄加 `hold: { "reason": "manual", "since": "<日期>", "note": "<原因>" }`。程式與代理都不會解除或清掉人工保留。人工保留的紀錄過期、下架多久都不會被清理，也不會出現在 `gone`、`missing` 裡；要拿掉請站主自己刪那筆紀錄或把 `hold` 改回 `null`。
 
 ## 9. 看門狗議題每一項代表什麼
 
