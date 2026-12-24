@@ -4,47 +4,14 @@
   "records": 441,
   "sources": 199,
   "watchedByFingerprint": 136,
-  "changed": 2,
+  "changed": 0,
   "unreachable": 0,
   "expiring": 167,
   "stale": 0
  },
  "oldestVerifiedAt": "2026-12-23",
  "newestVerifiedAt": "2026-12-24",
- "changed": [
-  {
-   "url": "https://www.cbc.gov.tw/tw/cp-302-197347-b0c83-1.html",
-   "changedAt": "2026-12-24",
-   "lastVerified": "2026-12-23",
-   "items": [
-    {
-     "section": "invest",
-     "owner": "中央銀行政策利率（重貼現率）",
-     "id": "cbc-policy-rate#413",
-     "title": "重貼現率"
-    }
-   ]
-  },
-  {
-   "url": "https://www.cbc.gov.tw/tw/lp-370-1.html",
-   "changedAt": "2026-12-24",
-   "lastVerified": "2026-12-23",
-   "items": [
-    {
-     "section": "invest",
-     "owner": "中央銀行政策利率（重貼現率）",
-     "id": "cbc-policy-rate#414",
-     "title": "擔保放款融通利率／短期融通利率"
-    },
-    {
-     "section": "invest",
-     "owner": "中央銀行政策利率（重貼現率）",
-     "id": "cbc-policy-rate#415",
-     "title": "前一次調整"
-    }
-   ]
-  }
- ],
+ "changed": [],
  "unreachable": [],
  "expiring": [
   {
@@ -1480,7 +1447,8 @@
   },
   {
    "section": "merchants",
-   "id": "undefined#292",
+   "owner": "momo 購物網",
+   "id": "momo#292",
    "title": "刷 momo 聯名卡在 momo 通路最高回饋 3% mo 幣（官方活動期間 2026/7/1～12/31）。每期帳單有回饋上限，正附卡合併計算：2026 年 10 月～2027 年 1 月結帳帳單的上限為 2,000 mo 幣（先前為 1,000 mo 幣）。大額採購可分散到不同帳單期。momo 旅遊商品只算一般消費 1%；精選品牌加碼活動則註明分期訂單不計回饋。",
    "validUntil": "2026-12-31",
    "daysLeft": 7,
@@ -1488,7 +1456,8 @@
   },
   {
    "section": "merchants",
-   "id": "undefined#333",
+   "owner": "保費",
+   "id": "insurance-premium#333",
    "title": "保費回饋率常與一般消費不同，且要先選權益：以富邦 momo 卡為例，保費是「0.5% 現金回饋」或「分期 0 利率」二選一（一般消費為 1%），沒設定就預設拿回饋。繳保費前先到網銀或 App 確認設定。",
    "validUntil": "2026-12-31",
    "daysLeft": 7,
@@ -1496,7 +1465,8 @@
   },
   {
    "section": "merchants",
-   "id": "undefined#334",
+   "owner": "保費",
+   "id": "insurance-premium#334",
    "title": "保費加碼活動多半要「登錄」且有險種限制：以玉山為例，限新臺幣計價的壽險首、續期保費，躉繳與投資型保單不適用。已登錄分期 0 利率者不能再登錄回饋活動，而且每年要重新登錄。",
    "validUntil": "2026-12-31",
    "daysLeft": 7,
@@ -1504,7 +1474,8 @@
   },
   {
    "section": "merchants",
-   "id": "undefined#354",
+   "owner": "7-ELEVEN",
+   "id": "seven-eleven#354",
    "title": "icash Pay 綁指定銀行信用卡，在 7-ELEVEN 單筆滿 150 元享 10% OPENPOINT，每戶每月上限 100 點（等於每月前 1,000 元消費有加碼）。官網表列的有國泰 icash 聯名卡、元大、滙豐、兆豐、一銀 icash 聯名卡、合庫、陽信，其中滙豐、兆豐、合庫不含商務卡。各銀行另有每月總回饋上限，額滿為止。",
    "validUntil": "2026-12-31",
    "daysLeft": 7,
@@ -1512,7 +1483,8 @@
   },
   {
    "section": "merchants",
-   "id": "undefined#362",
+   "owner": "全聯福利中心",
+   "id": "pxmart#362",
    "title": "2026 年 12 月卡友日：週六、日在全聯以 PX Pay 或全支付綁定指定銀行信用卡，單筆全額付款滿 1,200 元贈 360 點福利點（可折 36 元，約 3%）。每家銀行在活動期間每個 App 會員只送一次，份數限量、送完為止。單日單筆只送一次，也不與其他贈點活動併計。某家銀行已領過或額滿時，官方建議改用其他銀行的卡。",
    "validUntil": "2026-12-31",
    "daysLeft": 7,
@@ -1520,7 +1492,8 @@
   },
   {
    "section": "merchants",
-   "id": "undefined#363",
+   "owner": "全聯福利中心",
+   "id": "pxmart#363",
    "title": "指定卡的固定日：每週三用玉山 Unicard 綁 PX Pay 或全支付，在全聯、大全聯實體門市單筆滿 1,000 元，先在玉山 Wallet 領券可得 100 點玉山 e point（每歸戶每週三上限 100 點）。另外，玉山或元大悠遊聯名卡以悠遊卡功能單筆滿 300 元贈 200 點福利點，每張福利卡每日限一份，數量有限。",
    "validUntil": "2026-12-31",
    "daysLeft": 7,
@@ -1528,7 +1501,8 @@
   },
   {
    "section": "merchants",
-   "id": "undefined#370",
+   "owner": "屈臣氏",
+   "id": "watsons#370",
    "title": "結帳出示寵 i 會員卡，每 1 元累 1 點、300 點折 1 元；當年累的點數隔年 11/30 歸零，記得在到期前折抵。",
    "validUntil": "2026-12-31",
    "daysLeft": 7,
@@ -1536,7 +1510,8 @@
   },
   {
    "section": "merchants",
-   "id": "undefined#371",
+   "owner": "屈臣氏",
+   "id": "watsons#371",
    "title": "週日消費享點數 7 倍（實體門市、官網、App 等通路）。週四折抵 3,000 點可折 20 元（原本折 10 元，再加回饋 10 元），每人每週限一次，門市與官網／App 擇一，且扣點後的消費金額要超過 20 元。大筆採買排週日累點、週四折點較划算。",
    "validUntil": "2026-12-31",
    "daysLeft": 7,

@@ -39,10 +39,16 @@ function walk(node, ctx) {
   }
   for (const [k, v] of Object.entries(node)) if (k !== 'source' && v && typeof v === 'object') walk(v, ctx);
 }
+const channelName = new Map();
+try { for (const c of JSON.parse(readFileSync(join(root, 'data/channels.json'), 'utf8')).channels || []) channelName.set(c.id, c.name); } catch { /* 沒有通路表時只顯示 id */ }
 for (const section of SECTIONS) {
   const file = join(root, 'data/site', `${section}.json`);
   if (!existsSync(file)) continue;
-  for (const owner of JSON.parse(readFileSync(file, 'utf8'))) walk(owner, { section, ownerId: owner.id, owner: owner.name || owner.title || owner.id });
+  for (const owner of JSON.parse(readFileSync(file, 'utf8'))) {
+    // 商家攻略以通路為單位，沒有自己的 id 與名稱：用通路 id 與通路名稱
+    const ownerId = owner.id || owner.channelId || section;
+    walk(owner, { section, ownerId, owner: owner.name || owner.title || channelName.get(owner.channelId) || ownerId });
+  }
 }
 
 // ---- 2. 讀官方頁面，比對內容指紋 ----
