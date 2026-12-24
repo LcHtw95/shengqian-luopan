@@ -11,6 +11,20 @@ export function daysBetween(a, b) {
   return Math.round((Date.parse(b) - Date.parse(a)) / DAY);
 }
 
+/** YYYY-MM-DD 加上 n 天。 */
+export function addDays(date, n) {
+  return new Date(Date.parse(date) + n * DAY).toISOString().slice(0, 10);
+}
+
+/** YYYY-MM-DD 加上 n 個月；目標月份沒有那一天時取該月最後一天（1/31 加 1 個月是 2 月底）。 */
+export function addMonths(date, n) {
+  const [y, m, d] = date.split('-').map(Number);
+  const first = new Date(Date.UTC(y, m - 1 + n, 1));
+  const lastDay = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  first.setUTCDate(Math.min(d, lastDay));
+  return first.toISOString().slice(0, 10);
+}
+
 /**
  * 有效期間狀態。
  * active：現行有效；ending：14 天內到期；upcoming：尚未生效；expired：已過期。
@@ -54,7 +68,13 @@ export function matchLevel(reward, target) {
   return best;
 }
 
-/** 估算單筆消費的回饋金額（元或等值點數）。 */
+/**
+ * 估算單筆消費的回饋金額（元或等值點數）。
+ * 回饋上限（cap.type = reward）分兩種：
+ * - scope = bonus：上限只限加碼部分（rate − baseRate），基本回饋不受限。
+ *   回饋＝金額×基本回饋率＋min(金額×加碼率, 上限)。每筆固定加碼的活動也用這種寫法（上限＝每筆加碼金額）。
+ * - scope = total（或未填）：上限含基本回饋。先以總回饋率算到上限為止，超出的消費只剩基本回饋。
+ */
 export function estimate(reward, amount) {
   const rate = reward.rate / 100;
   const base = (reward.baseRate ?? 0) / 100;
@@ -64,11 +84,14 @@ export function estimate(reward, amount) {
   let value = amount * rate;
   let capped = false;
   const cap = reward.cap || { type: 'unknown' };
-  if (cap.type === 'reward' && typeof cap.amount === 'number' && value > cap.amount) {
-    // 加碼部分達上限後，超出的消費只剩基本回饋
-    const spendAtCap = cap.amount / rate;
-    value = cap.amount + Math.max(0, amount - spendAtCap) * base;
-    capped = true;
+  if (cap.type === 'reward' && typeof cap.amount === 'number') {
+    const bonusOnly = cap.scope === 'bonus' && reward.rate > (reward.baseRate ?? 0);
+    // 以百分比相減再換算，避免 0.03 − 0.01 這類浮點誤差讓「剛好達上限」被判成超過
+    const cappedPart = bonusOnly ? (amount * (reward.rate - (reward.baseRate ?? 0))) / 100 : value;
+    if (cappedPart > cap.amount + 1e-9) {
+      value = bonusOnly ? amount * base + cap.amount : cap.amount + (amount - cap.amount / rate) * base;
+      capped = true;
+    }
   } else if (cap.type === 'spend' && typeof cap.amount === 'number' && amount > cap.amount) {
     value = cap.amount * rate + (amount - cap.amount) * base;
     capped = true;
@@ -133,17 +156,40 @@ export function upcoming(owners, target, today) {
   return out.sort((a, b) => b.reward.rate - a.reward.rate);
 }
 
-/** 活存利息試算：依級距計算一年利息（稅前、單利估算）。 */
+/**
+ * 活存利息試算：今天存入、放滿一年的利息（稅前、單利估算），逐月計算。
+ * - 一般級距只在自己的有效期間內計入：到期後不再計，已收錄的下一期級距從生效日起接續；
+ *   月中到期或生效時，該月依天數比例拆開計算。
+ * - 短期優惠（durationMonths）的 validUntil 是申請期限而非計息期限：今天申請得到就計入前 N 個月，不受 validUntil 截斷。
+ * - 某段期間沒有任何收錄的利率時，那段期間不計息，並以 uncoveredFrom 回報最早的日期，供畫面註明。
+ * 回傳 { interest, effective, uncoveredFrom }。
+ */
 export function accountInterest(account, balance, today, { includeNew = true } = {}) {
-  const live = (account.tiers || []).filter((t) => isLive(t, today) && (includeNew || t.audience !== 'new'));
-  if (!live.length || !(balance > 0)) return { interest: 0, effective: 0 };
-  // 短期優惠（durationMonths）只計入優惠月數，其餘月份改用沒有月數限制的級距
+  const none = { interest: 0, effective: 0, uncoveredFrom: null };
+  const pool = (account.tiers || []).filter((t) => includeNew || t.audience !== 'new');
+  if (!pool.some((t) => isLive(t, today)) || !(balance > 0)) return none;
+  const liveOn = (t, d) => !(t.validFrom && t.validFrom > d) && !(t.validUntil && t.validUntil < d);
   let total = 0;
+  let uncoveredFrom = null;
   for (let m = 1; m <= 12; m++) {
-    total += annualByTiers(live.filter((t) => !t.durationMonths || m <= t.durationMonths), balance) / 12;
+    const start = addMonths(today, m - 1);
+    const end = addMonths(today, m); // 這個月涵蓋 start（含）到 end（不含）
+    const days = daysBetween(start, end);
+    // 這個月內有級距生效或到期時，在那一天切開
+    const cuts = new Set([start]);
+    for (const t of pool) {
+      if (t.durationMonths) continue;
+      if (t.validFrom && t.validFrom > start && t.validFrom < end) cuts.add(t.validFrom);
+      if (t.validUntil && t.validUntil >= start && addDays(t.validUntil, 1) < end) cuts.add(addDays(t.validUntil, 1));
+    }
+    const xs = [...cuts].sort();
+    xs.forEach((d, i) => {
+      const ok = pool.filter((t) => (t.durationMonths ? liveOn(t, today) && m <= t.durationMonths : liveOn(t, d)));
+      if (!ok.length && !uncoveredFrom) uncoveredFrom = d;
+      total += (annualByTiers(ok, balance) / 12) * (daysBetween(d, xs[i + 1] || end) / days);
+    });
   }
-  const interest = Math.round(total);
-  return { interest, effective: Math.round((total / balance) * 10000) / 100 };
+  return { interest: Math.round(total), effective: Math.round((total / balance) * 10000) / 100, uncoveredFrom };
 }
 
 function annualByTiers(tiers, balance) {
@@ -189,10 +235,28 @@ export function fmtDate(d) {
   return `${y}/${m}/${dd}`;
 }
 
-/** 通路搜尋：名稱與別名的不分大小寫子字串比對。 */
+/**
+ * 通路搜尋：名稱與別名的不分大小寫子字串比對，依相關程度排序
+ * （名稱完全相同＞別名完全相同＞名稱開頭＞別名開頭＞名稱包含＞別名包含；同分維持原本順序）。
+ */
 export function searchChannels(index, q) {
   const s = q.trim().toLowerCase();
   const all = [...index.values()];
   if (!s) return all;
-  return all.filter((c) => [c.name, ...(c.aliases || [])].some((t) => t.toLowerCase().includes(s)));
+  const score = (c) => {
+    const name = c.name.toLowerCase();
+    const aliases = (c.aliases || []).map((t) => t.toLowerCase());
+    if (name === s) return 0;
+    if (aliases.includes(s)) return 1;
+    if (name.startsWith(s)) return 2;
+    if (aliases.some((t) => t.startsWith(s))) return 3;
+    if (name.includes(s)) return 4;
+    if (aliases.some((t) => t.includes(s))) return 5;
+    return -1;
+  };
+  return all
+    .map((c, i) => ({ c, i, score: score(c) }))
+    .filter((x) => x.score >= 0)
+    .sort((a, b) => a.score - b.score || a.i - b.i)
+    .map((x) => x.c);
 }

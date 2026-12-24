@@ -105,6 +105,7 @@
      "baseRate": 1,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 400,
       "period": "statement",
       "text": "加碼 2.5% 部分每月帳單週期上限 400 元（國內外合併），超過後回到基本 1%"
@@ -143,6 +144,7 @@
      "baseRate": 2,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 400,
       "period": "statement",
       "text": "加碼 2.5% 部分每月帳單週期上限 400 元（國內外合併），超過後回到基本 2%"
@@ -185,6 +187,7 @@
      "baseRate": 1,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 1000,
       "period": "statement",
       "text": "加碼 4% 部分每月帳單週期上限 1,000 元（國內外合併）"
@@ -223,6 +226,7 @@
      "baseRate": 2,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 1000,
       "period": "statement",
       "text": "加碼 4% 部分每月帳單週期上限 1,000 元（國內外合併）"
@@ -261,6 +265,7 @@
      "baseRate": 0,
      "cap": {
       "type": "reward",
+      "scope": "total",
       "amount": 100,
       "period": "statement",
       "text": "每月帳單週期回饋上限 100 元"
@@ -299,6 +304,7 @@
      "baseRate": 0,
      "cap": {
       "type": "reward",
+      "scope": "total",
       "amount": 500,
       "period": "statement",
       "text": "每月帳單週期回饋上限 500 元"
@@ -410,6 +416,7 @@
      "baseRate": 1,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 400,
       "period": "statement",
       "text": "加碼 2.5% 部分每月帳單週期上限 400 元（國內外合併），超過後回到基本 1%"
@@ -448,6 +455,7 @@
      "baseRate": 2,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 400,
       "period": "statement",
       "text": "加碼 2.5% 部分每月帳單週期上限 400 元（國內外合併），超過後回到基本 2%"
@@ -490,6 +498,7 @@
      "baseRate": 1,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 1000,
       "period": "statement",
       "text": "加碼 4% 部分每月帳單週期上限 1,000 元（國內外合併）"
@@ -528,6 +537,7 @@
      "baseRate": 2,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 1000,
       "period": "statement",
       "text": "加碼 4% 部分每月帳單週期上限 1,000 元（國內外合併）"
@@ -566,6 +576,7 @@
      "baseRate": 0,
      "cap": {
       "type": "reward",
+      "scope": "total",
       "amount": 100,
       "period": "statement",
       "text": "每月帳單週期回饋上限 100 元"
@@ -604,6 +615,7 @@
      "baseRate": 0,
      "cap": {
       "type": "reward",
+      "scope": "total",
       "amount": 500,
       "period": "statement",
       "text": "每月帳單週期回饋上限 500 元"
@@ -735,6 +747,7 @@
      "baseRate": 0.5,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 300,
       "period": "statement",
       "text": "LINE Pay 加碼 1.5% 部分每帳單週期上限 300 點"
@@ -772,6 +785,7 @@
      "baseRate": 0.5,
      "cap": {
       "type": "reward",
+      "scope": "total",
       "amount": 800,
       "period": "statement",
       "text": "LINE Pay 加碼 1.5% 每帳單週期上限 300 點＋新戶再加碼 6% 上限 500 點（約每期 8,333 元消費即達新戶加碼上限）"
@@ -796,7 +810,7 @@
       "verifiedAt": "2026-12-23",
       "confidence": "high",
       "quote": "升等DAWAY  GO等級，一般消費綁定LINE Pay國內最高享LINE POINTS 8%；國外最高享 LINE POINTS 10%",
-      "note": "8%＝基礎 0.5%＋LINE Pay 加碼 1.5%＋新戶再加碼 6%；新戶限 2026/7/1–12/31 申請並核卡，回饋只算到 2026/12/31 消費。"
+      "note": "8%＝基礎 0.5%＋LINE Pay 加碼 1.5%＋新戶再加碼 6%；新戶限 2026/7/1–12/31 申請並核卡，回饋只算到 2026/12/31 消費。 兩層加碼各有上限（300 點＋500 點），單一上限無法精確表示：cap.amount 取兩者合計 800，scope 以 total 保守估算。"
      }
     }
    ]
@@ -912,7 +926,7 @@
       "設定本人永豐帳戶自動扣繳永豐信用卡款"
      ],
      "needRegistration": false,
-     "paymentNote": "須直接刷本卡且帳單明細顯示該商店名稱；經 LINE Pay、街口支付等第三方支付或商城串接的交易可能不計（官網未載明本期的刷卡方式限制，此處參照 2027 上半年辦法）",
+     "paymentNote": "須直接刷本卡且帳單明細顯示該商店名稱；官方未載明本期是否限制支付方式，經 LINE Pay、街口支付等第三方支付或商城串接的交易可能不計，請以官方公告為準",
      "exclusions": "分期交易不計；App Store 不含 Apple 直營店／官網的硬體消費，Google Play 限應用程式商店",
      "audience": "condition",
      "validFrom": "2026-07-01",
@@ -923,9 +937,9 @@
       "type": "official",
       "method": "page",
       "verifiedAt": "2026-12-23",
-      "confidence": "medium",
+      "confidence": "low",
       "quote": "現行 Green 卡精選國內綠色通路最高5%現金回饋活動期間為 2026/7/1~2026/12/31。",
-      "note": "本頁只就現行期別載明「活動期間 2026/7/1~2026/12/31」與 2026/9/1 新增的電競類通路，故只對應 App Store、Google Play、Steam 等；任務條件、刷卡方式限制係依同頁 2027 上半年辦法推定，現行期別的回饋上限頁面未載明。"
+      "note": "本頁只就現行期別載明「活動期間 2026/7/1~2026/12/31」與 2026/9/1 新增的電競類通路，故只對應 App Store、Google Play、Steam 等；任務條件、刷卡方式限制係依同頁 2027 上半年辦法推定，現行期別的回饋上限頁面未載明。 本期的回饋上限與支付方式限制官方頁面都未載明，依規格（上限沒把握即降為 low）列為待確認。"
      }
     },
     {
@@ -1017,6 +1031,7 @@
      "baseRate": 1,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 300,
       "period": "statement",
       "text": "加碼 4% 部分每卡戶每期帳單上限 300 元（約每期 7,500 元消費），超過後只剩基本回饋"
@@ -1187,6 +1202,7 @@
      "baseRate": 1,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 300,
       "period": "statement",
       "text": "特選通路加碼 3% 部分每卡戶每期帳單上限 300 元（各特選通路合併；2026/12 與 2027/1 消費併入 2027/1 月帳單計算）"
@@ -1232,6 +1248,7 @@
      "baseRate": 1,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 300,
       "period": "statement",
       "text": "特選通路加碼 3% 部分每卡戶每期帳單上限 300 元（各特選通路合併；2026/12 與 2027/1 消費併入 2027/1 月帳單計算）"
@@ -1347,6 +1364,7 @@
      "baseRate": 1,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 300,
       "period": "statement",
       "text": "特選通路加碼 3% 部分每卡戶每期帳單上限 300 元（與日本、淘寶等特選通路合併，約每期 10,000 元消費）"
@@ -1392,6 +1410,7 @@
      "baseRate": 1,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 300,
       "period": "statement",
       "text": "特選通路加碼 3% 部分每卡戶每期帳單上限 300 元（與日本、淘寶等特選通路合併，約每期 10,000 元消費）"
@@ -1430,6 +1449,7 @@
      "baseRate": 2,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 300,
       "period": "statement",
       "text": "特選通路加碼 3% 部分每卡戶每期帳單上限 300 元（與國內特選通路合併，約每期 10,000 元消費）"
@@ -1594,6 +1614,7 @@
      "baseRate": 2,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 800,
       "period": "statement",
       "text": "精選通路加碼 4% 部分每帳單週期上限 800 元（各精選通路、正附卡與三種幣別合併，約每期 20,000 元消費）"
@@ -1642,6 +1663,7 @@
      "baseRate": 1,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 800,
       "period": "statement",
       "text": "精選通路加碼 4% 部分每帳單週期上限 800 元（各精選通路、正附卡與三種幣別合併，約每期 20,000 元消費）"
@@ -1677,7 +1699,7 @@
    "networks": [
     "JCB"
    ],
-   "annualFee": "正卡 1,000 元；首年免年費，使用電子化帳單或年消費滿 1 萬元／消費 10 次可免次年年費（搜尋摘要，待複核）。",
+   "annualFee": "正卡 1,000 元；首年免年費，使用電子化帳單或年消費滿 1 萬元／消費 10 次可免次年年費。年費減免條件尚未對照官方頁面原文，請以聯邦銀行官網公告為準。",
    "rewardCurrency": "刷卡金回饋（折抵帳單消費）",
    "summary": "日本旅遊取向，日幣消費 2.5% 無上限",
    "officialUrl": "https://activity.ubot.com.tw/2026JiHoCard/index.htm",
@@ -1768,6 +1790,7 @@
      "baseRate": 2.5,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 600,
       "period": "month",
       "text": "登錄加碼 1.5% 部分每月歸戶上限 600 元"
@@ -1800,7 +1823,7 @@
    "issuer": "聯邦銀行",
    "name": "賴點卡",
    "networks": [],
-   "annualFee": "正卡 2,000 元、附卡 1,000 元；首年免年費，使用電子化帳單期間或年消費滿 6 萬元可免次年年費（搜尋摘要，待複核）。",
+   "annualFee": "正卡 2,000 元、附卡 1,000 元；首年免年費，使用電子化帳單期間或年消費滿 6 萬元可免次年年費。年費減免條件尚未對照官方頁面原文，請以聯邦銀行官網公告為準。",
    "rewardCurrency": "LINE POINTS（1 點折 1 元）",
    "summary": "回饋 LINE POINTS，國內 1%、國外 3% 無上限",
    "officialUrl": "https://activity.ubot.com.tw/2026LaiDianCard/index.htm",
@@ -1895,6 +1918,7 @@
      "baseRate": 1,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 200,
       "period": "month",
       "text": "LINE Pay 加碼 1% 部分每月歸戶上限 200 點"

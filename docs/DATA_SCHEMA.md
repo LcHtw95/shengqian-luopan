@@ -62,7 +62,7 @@
           "channels": ["momo", "shopee", "cat-streaming"],
           "rate": 3.0,
           "baseRate": 0.3,
-          "cap": {"type": "reward | spend | none | unknown", "amount": 500, "period": "month | quarter | half | year | campaign | statement", "text": "每月回饋上限 500 點（自寫）"},
+          "cap": {"type": "reward | spend | none | unknown", "scope": "bonus | total", "amount": 500, "period": "month | quarter | half | year | campaign | statement | transaction", "text": "加碼 2.7% 部分每月上限 500 點；基本 0.3% 無上限（自寫）"},
           "minSpend": null,
           "requirements": ["需在 App 切換到該方案"],
           "needRegistration": false,
@@ -83,6 +83,12 @@
 ```
 
 - `cap.type`：`reward`＝回饋金額／點數上限；`spend`＝可享優惠的消費金額上限；`none`＝官方明載無上限；`unknown`＝沒寫或查不到。`amount` 是數字（元或點）。
+- `cap.scope`（`type` 為 `reward` 時填；有 `baseRate` 時必填）說明這個上限管到哪裡，試算結果會差很多，請對照條款原文判斷：
+  - `bonus`：上限**只限加碼部分**（`rate − baseRate`），基本回饋沒有上限。條款常見寫法：「加碼 2% 部分每月上限 500 點」「基本 1% 無上限」。試算為 `金額 × baseRate ＋ min(金額 × (rate − baseRate), amount)`。`rate` 必須大於 `baseRate`，而且 `rate − baseRate` 要等於條款所說的加碼比率（上限以外的回饋都算進 `baseRate`）。
+  - `total`：上限**含基本回饋**的合計上限。條款常見寫法：「3%（含基本 1%）每期合計上限 2,000 點」。試算為先以 `rate` 算到 `amount` 為止，超出的消費只剩 `baseRate`。
+  - 條款看不出來、或同一筆有兩層各自的加碼上限而無法用單一數字表示時，填 `total`（寧可低估），並在 `cap.text` 把實際規則寫清楚。
+  - **每筆固定加碼**（例：單筆滿 1,000 元每筆加碼 45 點）：`rate` 填剛好達門檻時的總回饋率、`minSpend` 填門檻、`cap` 填 `{"type": "reward", "scope": "bonus", "amount": 45, "period": "transaction"}`，每月筆數限制寫在 `cap.text`。這樣金額再高也只會算一次固定加碼。
+- `cap.period`：上限的計算週期；`transaction`＝每筆交易。
 - `audience`：`all` 所有持卡人；`new` 限新戶；`condition` 需達成特定條件（帳戶自扣、指定等級等，條件寫在 `requirements`）。
 - 每張卡至少要有一筆 `cat-general` 的基本回饋；有海外回饋的卡加一筆 `cat-overseas`。
 - 每家銀行只收「主流、現行可申辦」的卡，寧少勿錯。停發卡不收。
@@ -197,5 +203,7 @@
 ## 補充欄位（整理階段加入）
 
 - reward 的 `excludeChannels`（選填，通路或類別 id 陣列）：條款**明確寫出不適用**的通路或類別。查詢器遇到被排除的通路時，這筆回饋不會出現（即使它是以 `cat-general` 回退適用）。只在官方文字明確排除時才填；同一個 id 不可同時出現在 `channels`。
-- account tier 的 `durationMonths`（選填，整數）：優惠只給開戶或達成條件後的前幾個月時填寫。利息試算只會把這個利率計入這幾個月。合併腳本會嘗試從 `condition` 文字推得，明確填寫者優先。
-- 所有會顯示給讀者的文字（title、summary、cap.text、requirements、paymentNote、exclusions、condition、notes、tips、body）不得出現資料欄位名稱或整理過程的說明，這類說明請寫在 `source.note`。
+- account tier 的 `durationMonths`（選填，正整數或 `null`）：優惠只給開戶或達成條件後的前幾個月時填寫。這時 `validUntil` 代表申請期限，利息試算會把這個利率計入前幾個月，不受 `validUntil` 截斷。**有月數限制就請明填**；確定沒有月數限制但條件文字裡有「N 個月」字樣時填 `null`。完全沒填時合併腳本才會從 `condition` 文字推測（「N 個月內完成」這類期限不算），推得的結果列在 `data/site/merge-report.json` 的 `inferredDurations`，合併與驗證時會提醒補填。
+- 利息試算（「放一年估算利息」）逐月計算：沒有 `durationMonths` 的級距只在 `validFrom`～`validUntil` 之間計入，到期後改用已收錄的下一期級距（另一筆 `validFrom` 較晚的 tier）或沒有期限的牌告利率級距。到期後沒有任何級距可接續時，那段期間不計息，頁面會註明從哪一天起未計入。所以官方已公告下一期利率時請另外新增一筆 tier，也盡量收錄牌告利率。
+- 所有會顯示給讀者的文字（title、summary、annualFee、cap.text、requirements、paymentNote、exclusions、condition、notes、tips、body）不得出現資料欄位名稱或整理過程的說明，這類說明請寫在 `source.note`（不顯示）。用語以台灣慣用說法為準（例：實體通路，不寫「線下」）。驗證會擋下這些字眼：本筆、同上、待複核、未能讀取、此處參照、低信心、搜尋摘要、搜尋結果摘要、線下（清單在 `scripts/validate-research.mjs` 的 `BANNED_WORDING`）。
+- 同一個 id 不可出現在兩個檔案。合併時若遇到重複，會保留已查核檔案（`verified` 不是 `false`）的那一筆，其次取檔名在前者，並在合併報告與檢查輸出中提醒。

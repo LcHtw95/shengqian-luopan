@@ -63,7 +63,9 @@ node scripts/check-sources.mjs --report=freshness-report.md   # 在 GitHub Actio
 3. 有不同：修改 `data/catalog/<領域>.json` 裡那一筆，並把 `source.verifiedAt` 改成今天（台灣時間）。
 4. 沒有不同：只把 `source.verifiedAt` 改成今天。
 5. 條款明寫排除的通路，填進 `excludeChannels`（例如一般消費不含超商、全聯）。
-6. 顯示給使用者看的文字（`title`、`exclusions`、`paymentNote`、`requirements`、`notes`）不可出現欄位名稱或內部用語。
+6. 顯示給使用者看的文字（`title`、`exclusions`、`paymentNote`、`requirements`、`notes`、`condition`）不可出現欄位名稱或內部用語，用語以台灣慣用說法為準；查核過程的說明寫在 `source.note`。
+7. 有回饋上限（`cap.type` 為 `reward`）時，對照條款填 `cap.scope`：上限只限加碼部分填 `bonus`，含基本回饋的合計上限填 `total`，看不出來填 `total`。每筆固定加碼的寫法見 DATA_SCHEMA.md。
+8. 帳戶利率有「只給前 N 個月」的限制時明填 `durationMonths`；官方已公告下一期利率時另外新增一筆級距，利息試算才接得上。
 
 ### 4. 驗證
 

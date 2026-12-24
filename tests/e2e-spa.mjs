@@ -18,6 +18,12 @@ ok('首頁載入', (await page.locator('h1').innerText()).includes('消費前先
 await page.selectOption('#f-channel', 'pxmart');
 await page.waitForSelector('#results .result');
 ok('首頁查詢', (await page.locator('#results .result').count()) > 0);
+// 搜尋依相關程度排序：輸入 line 按 Enter 應選到 LINE Pay
+await page.fill('#f-q', 'line');
+await page.waitForSelector('#f-suggest li[data-id]');
+await page.keyboard.press('Enter');
+await page.waitForFunction(() => document.querySelector('#results h2')?.textContent.includes('LINE Pay'), null, { timeout: 3000 }).catch(() => {});
+ok('搜尋 line 首選 LINE Pay', (await page.locator('#results h2').first().innerText()).includes('LINE Pay'));
 
 for (const [hash, text] of [['channels', '依通路'], ['cards', '資料庫'], ['accounts', '數位帳戶'], ['payments', '行動支付'], ['guides', '攻略'], ['invest', '理財'], ['deadlines', '到期'], ['about', '關於']]) {
   await page.click('.nav-toggle');
@@ -50,6 +56,10 @@ ok('上一頁可返回', true);
 await page.goto(base + '/index.html#accounts', { waitUntil: 'networkidle' });
 await page.waitForFunction(() => document.querySelector('[data-cell="interest"]')?.textContent.includes('NT$'));
 ok('帳戶試算', true);
+const acctNote = await page.locator('#acct-calc ~ .small').first().innerText();
+ok('帳戶頁估算說明', acctNote.includes('逐月') && acctNote.includes('不計息') && !acctNote.includes('到期後利率不變'), acctNote.slice(0, 40));
+const gapCells = await page.evaluate(() => [...document.querySelectorAll('[data-cell="interest"]')].map((c) => [c.textContent, !!c.querySelector('.gap')]));
+ok('帳戶利息儲存格格式', gapCells.length > 0 && gapCells.every(([t, gap]) => t === '—' || (/^NT\$[\d,]+約 [\d.]+%/.test(t) && gap === t.includes('未計入'))), gapCells.filter(([, g]) => g).length + ' 個帳戶標示未收錄期間');
 // 頁內錨點不觸發路由
 await page.goto(base + '/index.html#about', { waitUntil: 'networkidle' });
 await page.waitForSelector('#privacy');

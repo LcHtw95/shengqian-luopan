@@ -200,6 +200,7 @@ th, td { text-align: left; vertical-align: top; padding: .75rem .8rem; border-bo
 tr:last-child > * { border-bottom: 0; }
 thead th { background: var(--surface-2); font-size: .85rem; white-space: nowrap; }
 .num { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.num .gap { display: block; min-width: 8.5em; max-width: 11em; margin-top: .2rem; white-space: normal; font-weight: 400; color: var(--muted); }
 .accounts tbody th { font-weight: 400; min-width: 9rem; }
 .accounts td:last-child { min-width: 19rem; }
 .factable th { width: 34%; font-weight: 600; background: var(--surface-2); }

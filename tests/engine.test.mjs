@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validity, estimate, buildIndex, matchLevel, rank, accountInterest, headlineRate, searchChannels, todayTaipei, upcoming } from '../src/assets/engine.js';
+import { validity, estimate, buildIndex, matchLevel, rank, accountInterest, headlineRate, searchChannels, todayTaipei, upcoming, addMonths, addDays } from '../src/assets/engine.js';
 
 const T = '2026-12-24';
 const src = { confidence: 'high', method: 'page' };
@@ -35,10 +35,43 @@ test('todayTaipei：UTC 16:00 之後已是台灣隔天', () => {
 test('estimate：無上限', () => {
   assert.deepEqual(estimate(R({ rate: 2 }), 1000), { value: 20, effective: 2, capped: false, belowMin: false });
 });
-test('estimate：回饋上限，超出部分回到基本回饋', () => {
-  const e = estimate(R({ rate: 5, baseRate: 1, cap: { type: 'reward', amount: 100 } }), 5000);
+test('estimate：合計上限（scope=total，含基本回饋），超出部分回到基本回饋', () => {
+  const e = estimate(R({ rate: 5, baseRate: 1, cap: { type: 'reward', scope: 'total', amount: 100 } }), 5000);
   // 前 2000 元拿滿 100，其餘 3000 元拿 1% = 30
   assert.equal(e.value, 130); assert.equal(e.capped, true); assert.equal(e.effective, 2.6);
+  // 沒填 scope 時比照 total（保守估算）
+  assert.equal(estimate(R({ rate: 5, baseRate: 1, cap: { type: 'reward', amount: 100 } }), 5000).value, 130);
+  // 指定通路 3%（含基本 1%）合計上限 2,000：未達上限不受影響，超過後以 1% 計
+  const total = R({ rate: 3, baseRate: 1, cap: { type: 'reward', scope: 'total', amount: 2000 } });
+  assert.deepEqual(estimate(total, 60000), { value: 1800, effective: 3, capped: false, belowMin: false });
+  assert.equal(estimate(total, 100000).value, 2333.33);
+});
+test('estimate：加碼上限（scope=bonus），基本回饋不受上限影響', () => {
+  // 3%＝基本 1%＋加碼 2%，加碼部分每月上限 1,000（約 5 萬元消費）
+  const r = R({ rate: 3, baseRate: 1, cap: { type: 'reward', scope: 'bonus', amount: 1000 } });
+  assert.deepEqual(estimate(r, 40000), { value: 1200, effective: 3, capped: false, belowMin: false });
+  // 剛好達上限：拿滿但不算超過
+  assert.deepEqual(estimate(r, 50000), { value: 1500, effective: 3, capped: false, belowMin: false });
+  // 超過後：基本 1% 照算＋加碼封頂 1,000
+  assert.deepEqual(estimate(r, 60000), { value: 1600, effective: 2.67, capped: true, belowMin: false });
+  // 同樣的數字若是合計上限，4 萬元就已封頂
+  const asTotal = estimate(R({ rate: 3, baseRate: 1, cap: { type: 'reward', scope: 'total', amount: 1000 } }), 40000);
+  assert.equal(asTotal.value, 1066.67); assert.equal(asTotal.capped, true);
+  // 小數回饋率在剛好達上限時不因浮點誤差誤判（2.15%＝0.15%＋2%，上限 20）
+  const coupon = R({ rate: 2.15, baseRate: 0.15, minSpend: 1000, cap: { type: 'reward', scope: 'bonus', amount: 20 } });
+  assert.deepEqual(estimate(coupon, 1000), { value: 21.5, effective: 2.15, capped: false, belowMin: false });
+  assert.equal(estimate(coupon, 5000).value, 27.5);
+  // 沒有基本回饋時 bonus 與 total 結果相同
+  assert.equal(estimate(R({ rate: 3, cap: { type: 'reward', scope: 'bonus', amount: 300 } }), 20000).value, 300);
+  assert.equal(estimate(R({ rate: 3, baseRate: 0, cap: { type: 'reward', scope: 'total', amount: 300 } }), 20000).value, 300);
+});
+test('estimate：每筆固定加碼（單筆滿 1,000 元加碼 45 點、基本 0.5%）不隨金額放大', () => {
+  const r = R({ rate: 5, baseRate: 0.5, minSpend: 1000, cap: { type: 'reward', scope: 'bonus', amount: 45, period: 'transaction' } });
+  assert.equal(estimate(r, 999).belowMin, true);
+  assert.equal(estimate(r, 1000).value, 50);
+  assert.equal(estimate(r, 3000).value, 60);
+  assert.equal(estimate(r, 4500).value, 67.5);
+  assert.equal(estimate(r, 10000).value, 95);
 });
 test('estimate：消費上限', () => {
   const e = estimate(R({ rate: 10, cap: { type: 'spend', amount: 1000 } }), 3000);
@@ -131,8 +164,83 @@ test('accountInterest：短期優惠只計入優惠月數，起點 100001 的級
   assert.equal(accountInterest(acct, 100000, T, { includeNew: false }).interest, 1200);
 });
 
+test('addMonths／addDays：月底與跨年', () => {
+  assert.equal(addMonths('2026-12-24', 1), '2027-01-24');
+  assert.equal(addMonths('2026-12-24', 12), '2027-12-24');
+  assert.equal(addMonths('2027-01-31', 1), '2027-02-28');
+  assert.equal(addMonths('2028-01-31', 1), '2028-02-29');
+  assert.equal(addDays('2026-12-31', 1), '2027-01-01');
+});
+
+test('accountInterest：到期的利率不算滿一年，改用牌告利率或已收錄的下一期', () => {
+  // 10% 活動再 8 天（12/24～12/31）到期，之後回到 1%
+  const promo = { tiers: [
+    { rate: 10, from: 0, upTo: 100000, audience: 'all', validFrom: null, validUntil: '2026-12-31' },
+    { rate: 1, from: 0, upTo: null, audience: 'all', validFrom: null, validUntil: null },
+  ] };
+  const r = accountInterest(promo, 100000, T);
+  // 第 1 個月（31 天）：8 天 10%、23 天 1%；其餘 11 個月 1%
+  assert.equal(r.interest, Math.round((10000 / 12) * (8 / 31) + (1000 / 12) * (23 / 31) + (1000 * 11) / 12));
+  assert.equal(r.interest, 1194);
+  assert.equal(r.uncoveredFrom, null);
+  // 已收錄 2027 年的接續級距（額度從 12 萬變 15 萬）：全年都有 2%
+  const next = { tiers: [
+    { rate: 2, from: 0, upTo: 120000, audience: 'all', validFrom: null, validUntil: '2026-12-31' },
+    { rate: 2, from: 0, upTo: 150000, audience: 'all', validFrom: '2027-01-01', validUntil: '2027-12-31' },
+  ] };
+  assert.equal(accountInterest(next, 100000, T).interest, 2000);
+  assert.equal(accountInterest(next, 100000, T).uncoveredFrom, null);
+  // 15 萬：前 8 天只有 12 萬有息，之後 15 萬都有 2%
+  assert.equal(accountInterest(next, 150000, T).interest, Math.round((2400 / 12) * (8 / 31) + (3000 / 12) * (23 / 31) + (3000 * 11) / 12));
+  // 今天沒有任何現行利率（只有未生效的級距）就不估算
+  assert.equal(accountInterest({ tiers: [next.tiers[1]] }, 100000, T).interest, 0);
+});
+test('accountInterest：到期後沒有收錄後續利率時不計息，並回報從哪一天起未計入', () => {
+  const acct = { tiers: [{ rate: 1.5, from: 0, upTo: 120000, audience: 'all', validFrom: '2026-01-01', validUntil: '2026-12-31' }] };
+  const r = accountInterest(acct, 100000, T);
+  assert.equal(r.interest, Math.round((1500 / 12) * (8 / 31)));
+  assert.equal(r.uncoveredFrom, '2027-01-01');
+  // 有效期間涵蓋整年就沒有缺口
+  assert.equal(accountInterest({ tiers: [{ ...acct.tiers[0], validUntil: '2027-12-31' }] }, 100000, T).uncoveredFrom, null);
+});
+test('accountInterest：有優惠月數的級距以申請當下為準，不受 validUntil（申請期限）截斷', () => {
+  const acct = { tiers: [
+    { rate: 2.6, from: 0, upTo: 50000, audience: 'condition', durationMonths: 6, validFrom: null, validUntil: '2026-12-31' },
+    // 下一期的短期優惠是給之後才申請的人，今天存入的人用不到
+    { rate: 9, from: 0, upTo: 50000, audience: 'condition', durationMonths: 6, validFrom: '2027-01-01', validUntil: '2027-12-31' },
+    { rate: 1, from: 0, upTo: null, audience: 'all', validFrom: null, validUntil: null },
+  ] };
+  // 5 萬：前 6 個月 2.6%（650 元）＋後 6 個月 1%（250 元）
+  assert.equal(accountInterest(acct, 50000, T).interest, 900);
+  // 沒有牌告利率可接：6 個月後不計息，回報缺口起始日
+  const only = accountInterest({ tiers: [acct.tiers[0]] }, 50000, T);
+  assert.equal(only.interest, 650); assert.equal(only.uncoveredFrom, '2027-06-24');
+});
+
 test('searchChannels：名稱與別名、不分大小寫', () => {
   assert.equal(searchChannels(idx, 'px mart')[0].id, 'pxmart');
   assert.equal(searchChannels(idx, '福利')[0].id, 'pxmart');
   assert.equal(searchChannels(idx, 'zzz').length, 0);
+});
+test('searchChannels：依相關程度排序，名稱開頭優先於別名或名稱中間命中', () => {
+  const ix = buildIndex({
+    categories: [{ id: 'cat-general', name: '一般消費', fallback: [] }, { id: 'cat-pay', name: '行動支付', fallback: [] }],
+    channels: [
+      { id: 'taxi', name: '計程車（55688 等）', category: 'cat-general', aliases: ['台灣大車隊', 'LINE TAXI', 'yoxi'] },
+      { id: 'familymart', name: '全家便利商店', category: 'cat-general', aliases: ['FamilyMart', '全家'] },
+      { id: 'linepay', name: 'LINE Pay 付款', category: 'cat-pay', aliases: ['LINE Pay'] },
+      { id: 'pxpay-plus', name: '全支付付款', category: 'cat-pay', aliases: ['全支付', 'PX Pay Plus'] },
+      { id: 'apple-pay', name: 'Apple Pay／Google Pay 感應', category: 'cat-pay', aliases: [] },
+    ],
+  });
+  const ids = (q) => searchChannels(ix, q).map((c) => c.id);
+  // 原本照索引順序回傳，「line」的第一筆是別名含 LINE TAXI 的計程車
+  assert.deepEqual(ids('line'), ['linepay', 'taxi']);
+  // 別名完全相同＞名稱開頭
+  assert.deepEqual(ids('全家'), ['familymart']);
+  assert.deepEqual(ids('全支付'), ['pxpay-plus']);
+  // 名稱開頭＞名稱中間＞別名中間；同分維持原順序
+  assert.deepEqual(ids('pay'), ['linepay', 'apple-pay', 'pxpay-plus']);
+  assert.deepEqual(ids('a').slice(0, 1), ['apple-pay']);
+  assert.equal(searchChannels(ix, '  ').length, ix.size);
 });

@@ -42,6 +42,24 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
   ok(`${vp.name} 下拉選通路`, (await page.locator('#results h2').first().innerText()).includes('日本'));
   // 新戶勾選不報錯
   await page.check('#f-new'); await page.waitForTimeout(100);
+  // 搜尋依相關程度排序：輸入 line 按 Enter 應選到 LINE Pay，而不是別名含 LINE 的其他通路
+  await page.fill('#f-q', 'line');
+  await page.waitForSelector('#f-suggest li[data-id]');
+  const sug1 = await page.locator('#f-suggest li[data-id]').first().innerText();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('#results h2')?.textContent.includes('LINE Pay'), null, { timeout: 3000 }).catch(() => {});
+  ok(`${vp.name} 搜尋 line 首選 LINE Pay`, sug1.includes('LINE Pay') && (await page.locator('#results h2').first().innerText()).includes('LINE Pay'), sug1.replace(/\n/g, ' '));
+  // 上線的試算引擎：加碼上限不吃掉基本回饋、每筆固定加碼不隨金額放大、合計上限維持原算法
+  const est = await page.evaluate(async () => {
+    const E = await import(new URL('assets/engine.js', document.baseURI).href);
+    const R = (o) => ({ rate: 3, baseRate: 1, cap: { type: 'reward', amount: 1000 }, ...o });
+    return [
+      E.estimate(R({ cap: { type: 'reward', scope: 'bonus', amount: 1000 } }), 40000),
+      E.estimate(R({ cap: { type: 'reward', scope: 'total', amount: 1000 } }), 40000),
+      E.estimate(R({ rate: 5, baseRate: 0.5, minSpend: 1000, cap: { type: 'reward', scope: 'bonus', amount: 45 } }), 3000),
+    ].map((e) => `${e.value}${e.capped ? '*' : ''}`).join(' ');
+  });
+  ok(`${vp.name} 回饋上限分加碼與合計`, est === '1200 1066.67* 60*', est);
 
   // 通路頁：靜態結果在 JS 之前就有，並可互動
   await page.goto(base + '/channels/seven-eleven/', { waitUntil: 'networkidle' });
@@ -77,6 +95,26 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
   await page.fill('#a-balance', '1000000'); await page.waitForTimeout(150);
   const i2 = await page.locator('[data-cell="interest"]').first().innerText();
   ok(`${vp.name} 帳戶利息試算`, i1 !== i2, `${i1.replace(/\n/g, ' ')} → ${i2.replace(/\n/g, ' ')}`);
+  // 每一列的利息都要等於引擎逐月計算的結果；到期後沒有後續利率的帳戶要註明從哪一天起未計入
+  const acct = await page.evaluate(async () => {
+    const E = await import(new URL('../assets/engine.js', document.baseURI).href);
+    const data = await (await fetch(new URL('../data/site-data.json', document.baseURI))).json();
+    const today = E.todayTaipei();
+    const rows = [...document.querySelectorAll('#acct-table tr[data-account]')];
+    const bad = []; let gaps = 0; let prev = Infinity; let sorted = true;
+    for (const tr of rows) {
+      const res = E.accountInterest(data.accounts.find((a) => a.id === tr.dataset.account), 1000000, today);
+      const cell = tr.querySelector('[data-cell="interest"]');
+      const gap = cell.querySelector('.gap');
+      if (res.interest > prev) sorted = false; prev = res.interest;
+      if (res.uncoveredFrom) gaps++;
+      const want = res.interest > 0 ? E.fmtMoney(res.interest) + '約 ' + E.fmtRate(res.effective) : '—';
+      if (!cell.textContent.startsWith(want) || !!gap !== !!(res.interest > 0 && res.uncoveredFrom) || (gap && !gap.textContent.includes(E.fmtDate(res.uncoveredFrom)))) bad.push(`${tr.dataset.account}:${cell.textContent}≠${want}/${res.uncoveredFrom}`);
+    }
+    return { n: rows.length, bad, gaps, sorted, note: document.querySelector('#acct-calc ~ .small')?.textContent || '' };
+  });
+  ok(`${vp.name} 帳戶利息逐月計算並標示未收錄期間`, acct.n > 0 && acct.bad.length === 0 && acct.sorted, `${acct.n} 個帳戶、${acct.gaps} 個有未收錄期間${acct.bad.length ? '；不符：' + acct.bad.join(' | ') : ''}`);
+  ok(`${vp.name} 帳戶頁估算說明`, acct.note.includes('逐月') && acct.note.includes('不計息') && !acct.note.includes('到期後利率不變'), acct.note.slice(0, 40));
   await noOverflow('帳戶'); await snap('accounts');
 
   for (const p of ['payments/', 'guides/', 'invest/', 'deadlines/', 'about/', 'channels/']) {

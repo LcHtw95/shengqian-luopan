@@ -1,6 +1,6 @@
 // 省錢羅盤｜瀏覽器端互動（查詢器、到期標示、我的卡、帳戶試算）
 import { buildIndex, rank, validity, todayTaipei, daysBetween, fmtDate, fmtMoney, fmtRate, searchChannels, accountInterest, headlineRate } from './engine.js';
-import { esc, resultsList } from './render.js';
+import { esc, resultsList, interestCell } from './render.js';
 
 const body = document.body;
 const BASE = body.dataset.base || './';
@@ -197,7 +197,7 @@ function startCalc() {
       const res = a ? accountInterest(a, balance, TODAY, { includeNew }) : { interest: 0, effective: 0 };
       const head = a ? headlineRate(a, TODAY, { includeNew }) : 0;
       $('[data-cell="rate"]', tr).textContent = head ? fmtRate(head) : '—';
-      $('[data-cell="interest"]', tr).innerHTML = balance > 0 && res.interest > 0 ? `${esc(fmtMoney(res.interest))}<br><small>約 ${esc(fmtRate(res.effective))}</small>` : '—';
+      $('[data-cell="interest"]', tr).innerHTML = interestCell(res);
       return { tr, interest: res.interest, head };
     });
     rows.sort((x, y) => y.interest - x.interest || y.head - x.head).forEach((r) => tbody.appendChild(r.tr));

@@ -13,7 +13,7 @@ npm run merge      # data/catalog/*.json → data/site/*.json（合併、去除�
 npm run validate   # 驗證 data/catalog 是否符合 docs/DATA_SCHEMA.md
 npm run freshness  # 比對官方來源頁面，列出有變動、即將到期、查核過久的資料
 npm run refresh    # 合併 → 驗證 → 測試 → 建置 → 檢查，一次跑完
-npm test           # 回饋試算引擎的單元測試
+npm test           # 單元測試：回饋試算引擎、合併腳本與資料驗證
 npm run build      # 產生 dist/
 npm run check      # 檢查 dist/ 的連結、必要標記、無外部資源與追蹤碼
 node scripts/serve.mjs dist 4173        # 本機預覽

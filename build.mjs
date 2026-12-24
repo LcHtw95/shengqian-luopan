@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } fr
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildIndex, rank, upcoming, validity, isLive, todayTaipei, fmtDate, fmtRate, fmtMoney, headlineRate, daysBetween, accountInterest } from './src/assets/engine.js';
-import { esc, resultsList, rewardRow, sourceLine, validityBadge, confidenceLabel } from './src/assets/render.js';
+import { esc, resultsList, rewardRow, sourceLine, validityBadge, confidenceLabel, interestCell } from './src/assets/render.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, process.env.OUT_DIR || 'dist');
@@ -340,13 +340,13 @@ ${c.notes?.length ? `<h2>注意事項</h2><ul class="plain">${c.notes.map((n) =>
   <label><input id="a-new" type="checkbox" checked> 包含新戶限定利率</label>
 </form>
 <p class="muted" id="acct-note">依存入 ${fmtMoney(100000)} 放一年估算稅前利息。</p>
-<p class="muted small">估算方式：短期優惠只計入優惠月數，其餘月份改用該帳戶其他現行利率；假設任務條件都有達成、活動到期後利率不變。實際利息以銀行計算為準。</p>
+<p class="muted small">估算方式：假設今天存入並放滿一年，逐月計算。每個利率只在自己的有效期間內計入，到期後改用已收錄的下一期利率或牌告利率；標示「限前 N 個月」的短期優惠只計入那幾個月。到期後如果沒有收錄後續利率，那段期間不計息，金額下方會註明從哪一天起未計入。假設任務條件都有達成；實際利息以銀行計算為準。</p>
 <div class="table-wrap"><table class="accounts" id="acct-table">
 <thead><tr><th scope="col">帳戶</th><th scope="col">最高年利率</th><th scope="col">估算一年利息</th><th scope="col">利率級距與條件</th></tr></thead>
 <tbody>${sorted.map((a) => `<tr data-account="${a.id}">
   <th scope="row"><strong>${esc(a.bank)}</strong><br>${esc(a.name)}<br><a href="${esc(a.officialUrl)}" target="_blank" rel="noopener nofollow">官方頁 ↗</a></th>
   <td class="num" data-cell="rate">${esc(fmtRate(headlineRate(a, TODAY)))}</td>
-  <td class="num" data-cell="interest">${(() => { const r = accountInterest(a, 100000, TODAY); return r.interest ? `${esc(fmtMoney(r.interest))}<br><small>約 ${esc(fmtRate(r.effective))}</small>` : '—'; })()}</td>
+  <td class="num" data-cell="interest">${interestCell(accountInterest(a, 100000, TODAY))}</td>
   <td><ul class="tiers">${a.tiers.map((t) => `<li data-reward><b>${esc(fmtRate(t.rate))}</b>　${esc(tierRange(t))}${t.audience === 'new' ? ' <span class="chip warn">限新戶</span>' : ''}${t.audience === 'condition' ? ' <span class="chip">需達成條件</span>' : ''}${t.durationMonths ? ` <span class="chip warn">限前 ${t.durationMonths} 個月</span>` : ''} ${validityBadge(t, TODAY)}${t.condition ? `<br><span class="muted">${esc(t.condition)}</span>` : ''}${sourceLine(t)}</li>`).join('')}</ul>
   ${perks(a)}</td>
 </tr>`).join('')}</tbody></table></div>

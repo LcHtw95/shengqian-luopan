@@ -100,6 +100,7 @@
      "baseRate": 0.7,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 300,
       "period": "month",
       "text": "加碼 3.3% 的部分每月上限 300 點（每月 1 日至月底），0.7% 基本回饋不受此限"
@@ -326,6 +327,7 @@
      "baseRate": 0.5,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 200,
       "period": "statement",
       "text": "加碼 3.5% 每期帳單每戶最高 200 元（約 5,714 元消費額度）"
@@ -373,6 +375,7 @@
      "baseRate": 0.5,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 200,
       "period": "statement",
       "text": "加碼 3.5% 每期帳單每戶最高 200 元（約 5,714 元消費額度）"
@@ -417,6 +420,7 @@
      "baseRate": 0.5,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 400,
       "period": "month",
       "text": "加碼 9.5% 每戶每月最高 400 元（約 4,210 元消費額度）"
@@ -454,6 +458,7 @@
      "baseRate": 2.5,
      "cap": {
       "type": "reward",
+      "scope": "bonus",
       "amount": 600,
       "period": "month",
       "text": "每月每戶加碼最高 600 元"
@@ -557,6 +562,7 @@
      "baseRate": null,
      "cap": {
       "type": "reward",
+      "scope": "total",
       "amount": 300,
       "period": "month",
       "text": "每月每戶回饋上限 300 元（固定金額）"
@@ -596,6 +602,7 @@
      "baseRate": null,
      "cap": {
       "type": "reward",
+      "scope": "total",
       "amount": 6000,
       "period": "month",
       "text": "每月每戶回饋上限 6,000 元"
@@ -637,6 +644,7 @@
      "baseRate": null,
      "cap": {
       "type": "reward",
+      "scope": "total",
       "amount": 200,
       "period": "month",
       "text": "每月每戶上限 200 元（約 6,667 元消費額度）"
@@ -832,9 +840,10 @@
      "baseRate": 0.5,
      "cap": {
       "type": "reward",
-      "amount": 225,
-      "period": "month",
-      "text": "加碼每人每月上限 225 N 點（等於 5 筆）"
+      "scope": "bonus",
+      "amount": 45,
+      "period": "transaction",
+      "text": "每筆固定加碼 45 N 點，金額再高也是 45 點；每人每月加碼上限 225 N 點（等於 5 筆）。基本 0.5% 不受此限"
      },
      "minSpend": 1000,
      "requirements": [

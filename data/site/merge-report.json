@@ -138,6 +138,7 @@
   }
  ],
  "dropped": [],
+ "inferredDurations": [],
  "blockedHosts": [
   "24h.pchome.com.tw",
   "activity.ubot.com.tw",

@@ -298,6 +298,7 @@
      "baseRate": 1,
      "cap": {
       "type": "reward",
+      "scope": "total",
       "amount": 2000,
       "period": "statement",
       "text": "指定通路 3%（含基本 1%）每期帳單合計上限 2,000 點，約當期消費 66,666 元；超過部分以 1% 計"

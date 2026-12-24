@@ -59,6 +59,7 @@
     "baseRate": null,
     "cap": {
      "type": "reward",
+     "scope": "total",
      "amount": 100,
      "period": "month",
      "text": "每一用戶每月回饋上限 100 點（各指定銀行分別計算）；另有各銀行每月總贈點上限，額滿為止"
@@ -100,6 +101,7 @@
     "baseRate": null,
     "cap": {
      "type": "reward",
+     "scope": "total",
      "amount": 200,
      "period": "month",
      "text": "每月每戶回饋上限 200 點；活動每月總贈點上限 100 萬點，額滿為止"
@@ -140,6 +142,7 @@
     "baseRate": null,
     "cap": {
      "type": "reward",
+     "scope": "total",
      "amount": 200,
      "period": "month",
      "text": "每戶每月回饋上限 200 點；活動每月總回饋上限 50 萬點，額滿為止"
@@ -179,6 +182,7 @@
     "baseRate": null,
     "cap": {
      "type": "reward",
+     "scope": "total",
      "amount": 100,
      "period": "campaign",
      "text": "活動期間每戶上限 100 點；總回饋上限 8 萬點，送完為止"
@@ -235,6 +239,7 @@
     "baseRate": null,
     "cap": {
      "type": "reward",
+     "scope": "total",
      "amount": 1000,
      "period": "campaign",
      "text": "每日每會員回饋上限 100 元（活動共 10 天，合計最多 1,000 元）；活動每日總回饋 45 萬元，額滿為止"
@@ -374,6 +379,7 @@
     "baseRate": null,
     "cap": {
      "type": "reward",
+     "scope": "total",
      "amount": 36,
      "period": "campaign",
      "text": "活動期間每位全支付會員限贈一次 36 全點；份數限量，送完為止"

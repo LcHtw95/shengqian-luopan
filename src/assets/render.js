@@ -5,7 +5,7 @@ export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-const PERIOD = { month: '每月', quarter: '每季', half: '每半年', year: '每年', campaign: '活動期間', statement: '每期帳單' };
+const PERIOD = { month: '每月', quarter: '每季', half: '每半年', year: '每年', campaign: '活動期間', statement: '每期帳單', transaction: '每筆' };
 
 export function capText(cap) {
   if (!cap) return '上限：官方未載明';
@@ -13,7 +13,16 @@ export function capText(cap) {
   if (cap.type === 'none') return '無回饋上限';
   if (cap.type === 'unknown') return '上限：官方未載明';
   const p = PERIOD[cap.period] || '';
-  return cap.type === 'reward' ? `${p}回饋上限 ${cap.amount.toLocaleString('en-US')}` : `${p}適用消費上限 ${fmtMoney(cap.amount)}`;
+  if (cap.type === 'spend') return `${p}適用消費上限 ${fmtMoney(cap.amount)}`;
+  const n = cap.amount.toLocaleString('en-US');
+  return cap.scope === 'bonus' ? `${p}加碼回饋上限 ${n}（基本回饋不受此限）` : `${p}回饋上限 ${n}`;
+}
+
+/** 帳戶「估算一年利息」儲存格（建置與瀏覽器共用）。res 是 accountInterest 的結果。 */
+export function interestCell(res) {
+  if (!(res.interest > 0)) return '—';
+  const gap = res.uncoveredFrom ? `<small class="gap">${esc(fmtDate(res.uncoveredFrom))} 起的利率尚未收錄，未計入</small>` : '';
+  return `${esc(fmtMoney(res.interest))}<br><small>約 ${esc(fmtRate(res.effective))}</small>${gap}`;
 }
 
 export function confidenceLabel(src) {
