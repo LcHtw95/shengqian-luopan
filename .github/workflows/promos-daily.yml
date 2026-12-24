@@ -1,5 +1,5 @@
 # 店家活動的兩個每日工作（都不讀任何品牌官網）：
-#   台灣 00:12 rebuild：觸發一次重新部署，讓昨天結束的活動從靜態頁消失。
+#   台灣 00:12 rebuild：觸發一次重新部署，讓昨天結束的活動從靜態頁消失。店家活動的總開關關著時什麼都不做。
 #   台灣 16:37 health：看門狗。檢查今天有沒有寫回、正式站今天有沒有重建；有狀況就開（或更新）promo-health 議題，
 #                      全部正常而議題還開著就關掉。每週一另外更新 promo-audit 議題的抽查樣本。
 # 手動執行預設跑 health；要手動重建就在 job 填 rebuild。每一項檢查代表什麼見 docs/PROMOS_RUNBOOK.md。
@@ -29,7 +29,14 @@ jobs:
       - name: 觸發重新部署
         env:
           DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+          EVENT: ${{ github.event_name }}
         run: |
+          # 總開關（promos.config.json 的 enabled）關著時，網站上沒有店家活動，半夜重建沒有意義：不提交戳記，也不呼叫 Deploy Hook。
+          # 其他資料的每日重建由 watch.yml 負責，不受影響。人自己手動執行時照做
+          if [ "$EVENT" = "schedule" ] && [ "$(jq -r '.enabled' promos.config.json)" != "true" ]; then
+            echo "店家活動的總開關關著，今天不需要半夜重建"
+            exit 0
+          fi
           if [ -n "$DEPLOY_HOOK_URL" ]; then
             curl -fsS --proto =https --max-time 30 -X POST -o /dev/null "$DEPLOY_HOOK_URL"
             echo "已呼叫 Deploy Hook"
@@ -79,7 +86,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh pr list --state open --limit 100 --json number,title,createdAt,url > "$RUNNER_TEMP/promo-prs.json"
       - id: health
-        name: 檢查 H1 到 H10
+        name: 檢查 H1 到 H12
         env:
           SITE_URL: ${{ vars.SITE_URL }}
         run: node scripts/promo-health.mjs --prs="$RUNNER_TEMP/promo-prs.json" --out="$RUNNER_TEMP/promo-health.md" --audit-out="$RUNNER_TEMP/promo-audit.md"

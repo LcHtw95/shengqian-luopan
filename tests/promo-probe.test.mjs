@@ -1034,8 +1034,13 @@ test('P51 ci.yml 開與關各跑一輪；promos-daily.yml 的排程、權限與�
   assert.match(ci, /PROMOS_STRICT=1 node scripts\/validate-site-data\.mjs/);
   assert.match(ci, /PROMOS_PREVIEW=1 OUT_DIR=dist-preview node build\.mjs/);
   assert.match(ci, /node scripts\/check-dist\.mjs dist-preview/);
-  assert.match(ci, /PROMO_CONFIG: tests\/fixtures\/promos\/promos\.config\.json\n\s+PROMO_STATE: tests\/fixtures\/promos\/promo-state\.json\n\s+run: node --test tests\/\*\.test\.mjs/);
-  assert.equal(ci.match(/node --test tests\/\*\.test\.mjs/g).length, 2);
+  // 第一輪照設定檔的現況，第二輪把總開關反過來、從合併開始重跑，所以開與關一定各一次
+  const [first, second] = ci.split('node scripts/promo-switch.mjs --set=flip');
+  assert.ok(second, '要有把總開關反過來的那一步');
+  for (const [name, part] of [['第一輪', first], ['第二輪', second]]) {
+    for (const c of ['node scripts/merge-research.mjs', 'PROMOS_STRICT=1 node scripts/validate-site-data.mjs', 'node --test tests/*.test.mjs', 'PROMOS_STRICT=1 node build.mjs', 'node scripts/check-dist.mjs', 'node scripts/promo-switch.mjs --verify'])
+      assert.ok(part.includes(c), `${name}少了：${c}`);
+  }
 
   const daily = readFileSync(join(root, '.github/workflows/promos-daily.yml'), 'utf8');
   assert.match(daily, /- cron: '12 16 \* \* \*'/);
@@ -1046,6 +1051,9 @@ test('P51 ci.yml 開與關各跑一輪；promos-daily.yml 的排程、權限與�
   // 重建：有 Deploy Hook 就呼叫；沒有就提交日期戳記。沒有設定密鑰不會失敗
   assert.match(rebuild, /curl -fsS --proto =https --max-time 30 -X POST -o \/dev\/null "\$DEPLOY_HOOK_URL"/);
   assert.match(rebuild, /data\/rebuild-stamp\.json/);
+  // 總開關關著的排程執行什麼都不做：判斷要在 Deploy Hook 與戳記之前
+  const guard = rebuild.indexOf(`if [ "$EVENT" = "schedule" ] && [ "$(jq -r '.enabled' promos.config.json)" != "true" ]; then`);
+  assert.ok(guard > 0 && guard < rebuild.indexOf('if [ -n "$DEPLOY_HOOK_URL" ]') && guard < rebuild.indexOf('git commit'));
   assert.match(rebuild, /TZ=Asia\/Taipei date \+%F/);
   assert.match(rebuild, /printf '\{"date":"%s"\}\\n' "\$today" > data\/rebuild-stamp\.json/);
   assert.match(rebuild, /git fetch origin main\n\s+git reset --hard origin\/main/, '寫戳記前先接上最新的 main');

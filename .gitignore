@@ -4,6 +4,9 @@ node_modules/
 .vercel/
 .DS_Store
 tests/.tmp/
+# 店家活動的合併輸出：每次合併都依當天日期重新產生，每個建置流程都會先合併，所以不進版控。
+# 放進版控的話，每日更新店家活動的人在本機合併後很容易把它一起提交，會被護欄 G12 擋下
+data/site/promos.json
 geo-raw/
 geo-report.md
 geo-names.txt

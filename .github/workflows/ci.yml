@@ -27,14 +27,20 @@ jobs:
           [ -z "$missing" ]
       # GEO_STRICT=1：店點快照或地圖用的設定有問題時直接失敗（平常的建置只會印警告並拿掉地圖）
       - run: GEO_STRICT=1 PROMOS_STRICT=1 node scripts/validate-site-data.mjs
-      - run: GEO_STRICT=1 node build.mjs
+      - run: GEO_STRICT=1 PROMOS_STRICT=1 node build.mjs
       - run: node scripts/check-dist.mjs
+      - run: node scripts/promo-switch.mjs --verify
       # 店家活動的開關還沒打開時，也用真實資料建一次「打開的樣子」並檢查產物
       - run: PROMOS_PREVIEW=1 OUT_DIR=dist-preview node build.mjs
       - run: node scripts/check-dist.mjs dist-preview
-      # 上面是 repo 現況（開關照設定檔）。再用固定資料把開關打開，整組單元測試跑第二輪
-      - name: 單元測試（店家活動打開）
-        env:
-          PROMO_CONFIG: tests/fixtures/promos/promos.config.json
-          PROMO_STATE: tests/fixtures/promos/promo-state.json
+      # 上面是 repo 現況（總開關照設定檔）。下面把總開關反過來，用同一份真實資料從合併開始再跑一輪，
+      # 所以不管設定檔現在是開還是關，「關」與「開」兩種狀態都各測過一次；改開關的合併請求不會到合併後才發現問題。
+      # 只改這台機器上的檔案，不會提交。（環境變數 PROMO_CONFIG 打不開既有測試裡的建置，所以直接改設定檔。）
+      - name: 第二輪：把店家活動的總開關反過來
+        run: node scripts/promo-switch.mjs --set=flip
+      - name: 第二輪：合併與檢查
+        run: node scripts/merge-research.mjs && GEO_STRICT=1 PROMOS_STRICT=1 node scripts/validate-site-data.mjs
+      - name: 第二輪：單元測試
         run: node --test tests/*.test.mjs
+      - name: 第二輪：建置與產物檢查
+        run: GEO_STRICT=1 PROMOS_STRICT=1 node build.mjs && node scripts/check-dist.mjs && node scripts/promo-switch.mjs --verify
