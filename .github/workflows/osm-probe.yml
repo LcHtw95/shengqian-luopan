@@ -1,0 +1,25 @@
+# 暫時性：抓一份 OpenStreetMap 台灣店點資料供校正品牌對照表，只在 claude/osm-probe 分支執行。
+name: OSM probe
+on:
+  push:
+    branches: [claude/osm-probe]
+    paths: ['scripts/osm-probe.mjs', '.github/workflows/osm-probe.yml']
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/osm-probe.mjs
+      - name: 提交結果
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add probe
+          git commit -m "OSM 店點探查結果" || exit 0
+          git push
