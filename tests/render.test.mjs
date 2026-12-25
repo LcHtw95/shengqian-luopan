@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildIndex, rank, headlineTier, headlineRate } from '../src/assets/engine.js';
-import { resultsList, matchLabel, answerLine, isPick, isFree, bestFree, pickNote, scopeNote, pendingText, safeUrl, sourceLine, rewardRow, rateCell, tierRange, rewardDetail, placeSummary, hasCap, capText, capBrief, capUnit, CAP_BRIEF_MAX } from '../src/assets/render.js';
+import { resultsList, matchLabel, answerLine, isPick, isFree, bestFree, pickNote, scopeNote, pendingText, safeUrl, sourceLine, rewardRow, rateCell, tierRange, rewardDetail, placeSummary, interestCell, textItem, untilText, hasCap, capText, capBrief, capUnit, CAP_BRIEF_MAX } from '../src/assets/render.js';
 
 const T = '2026-12-24';
 const src = { url: 'https://example.com/a', title: '官方頁', verifiedAt: '2026-12-23', confidence: 'high', method: 'page' };
@@ -216,8 +216,31 @@ test('帳戶：最高利率的級距與它的適用條件', () => {
   assert.equal(text(rateCell(acct.tiers[2])), '2%NT$50,000 以內・需達成條件・至 2027/06/30 止');
   assert.equal(text(rateCell(acct.tiers[0])), '1.5%不限金額・官方未載明期限');
   assert.equal(rateCell(null), '—');
+  // 優利已到期的說明另起一行；待確認的級距在外層就標出來
+  assert.equal(text(rateCell(acct.tiers[0], '2026-12-31')), '1.5%不限金額・官方未載明期限優利已於 2026/12/31 到期，本站尚未收錄新一期');
+  assert.equal(text(rateCell({ ...acct.tiers[2], source: { confidence: 'low' } })), '2%NT$50,000 以內・需達成條件・至 2027/06/30 止・待確認');
+  assert.ok(!rateCell({ ...acct.tiers[2], source: { confidence: 'medium' } }).includes('待確認'));
   assert.equal(tierRange({ from: 100001, upTo: 200000 }), 'NT$100,001–NT$200,000');
   assert.equal(tierRange({ from: 300000, upTo: null }), 'NT$300,000 以上');
+});
+
+test('帳戶：利息儲存格註明沒有收錄利率的金額與期間', () => {
+  const text = (html) => html.replace(/<[^>]+>/g, '');
+  const res = { interest: 3000, effective: 0.3, uncoveredFrom: null, uncoveredAbove: null, uncoveredPartial: false };
+  assert.equal(text(interestCell(res)), 'NT$3,000約 0.3%');
+  assert.equal(text(interestCell({ ...res, uncoveredAbove: 150000 })), 'NT$3,000約 0.3%超過 NT$150,000 的部分利率未收錄，未計入');
+  assert.equal(text(interestCell({ ...res, uncoveredAbove: 120000, uncoveredPartial: true })), 'NT$3,000約 0.3%超過 NT$120,000 的部分，全年或部分期間的利率未收錄，未計入');
+  assert.equal(text(interestCell({ ...res, uncoveredFrom: '2027-07-01', uncoveredAbove: 300000 })), 'NT$3,000約 0.3%2027/07/01 起的利率尚未收錄，未計入超過 NT$300,000 的部分利率未收錄，未計入');
+});
+
+test('權益與說明文字：純文字照舊；有期限的寫出到期日，過期後標示已到期', () => {
+  assert.equal(textItem('跨行轉帳 <5 次>', T), '<li>跨行轉帳 &lt;5 次&gt;</li>');
+  assert.equal(textItem({ text: '長期權益', validUntil: null }, T), '<li>長期權益</li>');
+  const n = { text: '跨行轉帳 5 次', validUntil: '2026-12-31' };
+  assert.equal(textItem(n, '2026-12-31'), '<li>跨行轉帳 5 次<span class="text-until" data-text-until="2026-12-31">（至 2026/12/31 止）</span></li>');
+  assert.equal(textItem(n, '2027-01-01'), '<li>跨行轉帳 5 次<span class="text-until ended" data-text-until="2026-12-31">（已於 2026/12/31 到期）</span></li>');
+  // 瀏覽器在舊頁面上改寫時用的是同一個函式
+  assert.equal(untilText('2026-12-31', '2027-01-02'), '（已於 2026/12/31 到期）');
 });
 
 // ---------- 附近清單用到的寫法（地圖與遊戲化共用的契約） ----------

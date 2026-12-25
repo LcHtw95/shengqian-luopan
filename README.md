@@ -27,6 +27,7 @@ node scripts/make-og.mjs                # 重新產生分享預覽圖 src/assets
 node tests/e2e.mjs http://localhost:4173 # 桌機與手機的實機驗收（需 Playwright）
 SPA=1 OUT_DIR=dist-spa node build.mjs && node tests/e2e-spa.mjs http://localhost:4174 # 單頁版（只用 #hash 路由）的實機驗收，需先用 serve.mjs 服務 dist-spa
 node tests/e2e-game.mjs http://localhost:4173 # 「我的羅盤」的實機驗收（約七分鐘；會自己另外建置「預設關閉」與單頁版兩份來驗）
+node tests/e2e-rollover.mjs <舊頁面網址> <重建版網址> # 換期日的實機驗收：還沒重建的舊頁面、當天重建的版本、開著跨日的分頁要說同樣的話
 node tests/e2e-promos.mjs               # 店家活動的實機驗收（自己用固定資料建置與預覽，不需要先開伺服器）
 # 地圖的實機驗收用示範店點（tests/fixtures/geo，虛構的門市），不依賴 repo 裡的真實快照，也不連外部圖磚：
 GEO_DIR=tests/fixtures/geo OUT_DIR=dist-map node build.mjs && node scripts/serve.mjs dist-map 4175 &
@@ -133,6 +134,7 @@ node tests/make-geo-osm.mjs && GEO_DIR=tests/.tmp/geo-osm OUT_DIR=dist-map-osm n
 
 - **收哪些品牌**：星巴克、路易莎、7-ELEVEN、摩斯漢堡、全聯、康是美，共 6 個。只在 App、LINE 或社群公告的，要累積才能換的集點，單一門市或外送限定的都不收。
 - **不收哪些品牌**：萊爾富、全家、家樂福、肯德基、麥當勞、OK 超商、屈臣氏、寶雅、好市多。原因是官網擋下自動讀取、活動內容在更新環境連不到的網域，或使用條款禁止；本站不繞過防護。每個品牌的原因寫在 `promos.config.json` 的 `offReason` 與 `note`，網站的店家活動頁也會列出來並附官方入口。
+- **首頁區塊**：列今天在活動期間內、不限付款方式的活動，每個品牌最多 2 筆、總共最多 6 筆。窄螢幕（單欄，寬度不到 48rem）只先列 2 筆，優先取不同品牌，並寫明收起幾筆、連到店家活動頁；留下的每一筆內容都完整。沒有 JavaScript 時整段不出現，改顯示連到店家活動頁的一句話。
 - **每天的節奏**（台灣時間）：11:23 對照各品牌官網的活動清單，沒完成的 15:07 補一次；00:12 重建網站，讓前一天結束的活動消失；16:37 看門狗檢查，有狀況就開議題。對照與補跑是 repo 以外的排程代理，**沒有另外建立就不會發生**；品牌四天沒有對照成功，網站會自動把它收起來。
 - **怎麼打開與關掉**：總開關是 `promos.config.json` 的 `enabled`。改這一個值、開合併請求、CI 通過後合併，就會打開或關掉。這個檔不會自動合併。
 - **出事時怎麼回復**：最快的是在 GitHub 網頁上把 `data/promo-state.json` 的 `paused` 改成 `true`。如果是程式問題影響到其他頁面，先把總開關關掉：關著時瀏覽器不下載店家活動的程式；關掉後還是不正常，再還原那次合併。

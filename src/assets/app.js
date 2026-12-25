@@ -1,6 +1,6 @@
 // 省錢羅盤｜瀏覽器端互動（查詢器、到期標示、我的卡、帳戶試算；附近店點與「我的羅盤」是另外動態載入的模組）
-import { buildIndex, rank, validity, todayTaipei, daysBetween, fmtDate, fmtMoney, searchChannels, accountInterest, headlineTier } from './engine.js';
-import { esc, resultsList, interestCell, answerLine, rateCell, isPick, bestFree, pickNote, scopeNote, pendingText, TOP_N, MAX_AMOUNT } from './render.js';
+import { buildIndex, rank, validity, todayTaipei, daysBetween, fmtDate, fmtMoney, searchChannels, accountInterest, headlineTier, endedPromoDate, windowItems, allExpired, pendingStats } from './engine.js';
+import { esc, resultsList, interestCell, answerLine, rateCell, isPick, bestFree, pickNote, scopeNote, pendingText, untilText, TOP_N, MAX_AMOUNT, pendingBrief, pendingListText, nextChip, ownGoneNote } from './render.js';
 
 // 這個模組（連同它匯入的 engine.js、render.js）載入成功的記號。theme.js 在 DOMContentLoaded 時看不到這個記號，
 // 就把 <html> 的 js 類別拿掉，版面退回「沒有 JavaScript」的樣子（選單展開、只靠指令運作的元件不顯示）。
@@ -9,7 +9,7 @@ document.documentElement.dataset.app = '1';
 const body = document.body;
 const BASE = body.dataset.base || './';
 const EXPLICIT = body.dataset.explicit === '1';
-const TODAY = todayTaipei();
+let TODAY = todayTaipei(); // 頁面開著跨過午夜時會更新（見 rollDay）
 const SPA = body.dataset.spa === '1';
 const TYPING_DELAY = 250; // 金額逐字輸入時，停手這麼久才重算
 // 單頁模式（只能用 #name 的代管環境）：路徑 channels/pxmart/ ↔ #channels--pxmart
@@ -82,12 +82,25 @@ function refreshValidity(rootEl = document) {
     const host = el.closest('[data-reward], .result');
     if (host) host.classList.toggle('is-expired', v === 'expired');
   }
+  // 帳戶與支付工具有期限的權益、說明文字
+  for (const el of $$('[data-text-until]', rootEl)) {
+    el.textContent = untilText(el.dataset.textUntil, TODAY);
+    el.classList.toggle('ended', el.dataset.textUntil < TODAY);
+  }
+}
+/** 隨日期改變的片段（信用卡列表頁與卡片頁）：建置時每一段日期各輸出一份，這裡依今天的日期只顯示對應的那一份（見 build.mjs 的 byDay）。 */
+function refreshDays(rootEl = document) {
+  for (const el of $$('[data-day-from], [data-day-until]', rootEl)) {
+    const { dayFrom, dayUntil } = el.dataset;
+    el.hidden = !!((dayFrom && TODAY < dayFrom) || (dayUntil && TODAY > dayUntil));
+  }
 }
 /**
  * 站台還沒重建、頁面上的資料已經過了期限時：清單、筆數與標題跟著今天的日期改，不把已過期的資料當成現行的。
  * 區塊標 data-live-group：hide＝過期的列收起來；upcoming＝只留尚未生效的；count＝不收，只重算筆數（卡片頁的現行回饋）。
  * upcoming 區塊另外標 data-live-move="清單 id" 時（卡片頁）：已經生效的列不是收起來，而是移到那個現行清單裡，
  * 「現行回饋」的筆數才會把它們算進去；標 data-live-hide-empty 的區塊在一列都不剩時整段收起來。
+ * live＝只留現行的（還沒生效的先收著，生效當天出現）。標 data-live-window 的區塊由 refreshWindow 處理。
  * 要在 refreshValidity 之後執行（依它標好的狀態判斷）。
  */
 function refreshGroups(rootEl = document) {
@@ -97,16 +110,21 @@ function refreshGroups(rootEl = document) {
     const rows = dest ? $$('[data-live-row]', g).filter((row) => stateOf(row) !== 'upcoming') : [];
     if (!rows.length) continue;
     for (const row of rows) { row.removeAttribute('data-live-row'); dest.append(row); }
-    // 還有效的排前面，已過期的留在後面對照
-    for (const row of [...dest.children].filter((r) => stateOf(r) === 'expired')) dest.append(row);
     for (const n of $$('[data-live-moved]', dest.closest('[data-live-group]') || rootEl)) n.hidden = false;
+  }
+  // 卡片頁的現行回饋：還有效的排前面，已過期的留在後面對照（沒有新一期可以移入時也一樣）；同一段裡照回饋率高到低，和建置時的順序一樣
+  const rank = (row) => [stateOf(row) === 'expired' ? 1 : 0, -(parseFloat($('.rate-sm', row)?.textContent) || 0)];
+  for (const list of $$('#live-rewards', rootEl)) {
+    const rows = [...list.children].map((row) => ({ row, k: rank(row) })).sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1]);
+    for (const { row } of rows) list.append(row);
   }
   for (const g of $$('[data-live-group]', rootEl)) {
     const mode = g.dataset.liveGroup;
+    if (g.dataset.liveWindow) { refreshWindow(g); continue; }
     let shown = 0, items = 0, gone = 0;
     for (const row of $$(mode === 'count' ? '[data-reward]' : '[data-live-row]', g)) {
       const state = stateOf(row);
-      const keep = mode === 'upcoming' ? state === 'upcoming' : state !== 'expired';
+      const keep = mode === 'upcoming' ? state === 'upcoming' : mode === 'live' ? state === 'active' || state === 'ending' : state !== 'expired';
       if (mode !== 'count') row.hidden = !keep;
       if (keep) { shown++; items += Number(row.dataset.n) || 1; } else gone++;
     }
@@ -117,20 +135,79 @@ function refreshGroups(rootEl = document) {
     for (const n of $$('[data-live-empty]', g)) n.hidden = shown > 0 || (mode === 'count' && gone > 0);
     for (const n of $$('[data-live-total]', g)) n.hidden = gone > 0; // 建置當時算的總數已經不準，收起來
     for (const n of $$('[data-live-gone]', g)) n.hidden = !(gone > 0 && shown === 0);
+    // 部分到期的說明；有新一期移入時由 data-live-moved 說明，不重複
+    for (const n of $$('[data-live-some]', g)) n.hidden = !(gone > 0 && shown > 0) || $$('[data-live-moved]', g).some((m) => !m.hidden);
     if ('liveHideEmpty' in g.dataset) g.hidden = shown === 0;
   }
+}
+/**
+ * 「N 天內到期」的區塊（data-live-window="N"）：建置時多輸出 data-live-buffer 天的項目並先隱藏，這裡依今天的日期決定列哪幾組。
+ * 每組的 data-until 是到期日，data-items 是每一筆的「生效日|有沒有下一期」；data-live-max 是最多列幾組（首頁）。
+ */
+function refreshWindow(g) {
+  const days = Number(g.dataset.liveWindow);
+  const max = Number(g.dataset.liveMax) || Infinity;
+  const set = (root, sel, v) => { for (const n of $$(sel, root)) n.textContent = v; };
+  let shown = 0, items = 0;
+  for (const row of $$('[data-live-row]', g)) {
+    const list = windowItems(row.dataset.until, row.dataset.items, days, TODAY);
+    $$('[data-live-item]', row).forEach((li, i) => { li.hidden = !list[i]?.on; });
+    const on = list.filter((x) => x.on);
+    row.hidden = !on.length || shown >= max;
+    if (row.hidden) continue;
+    shown++;
+    items += on.length;
+    set(row, '[data-live-n]', on.length);
+    for (const n of $$('[data-live-next]', row)) n.innerHTML = nextChip(on.filter((x) => x.next).length, on.length);
+  }
+  for (const blk of $$('[data-live-block]', g)) {
+    const n = $$('[data-live-row]', blk).filter((r) => !r.hidden).length;
+    blk.hidden = !n;
+    set(blk, '[data-live-block-n]', n);
+  }
+  set(g, '[data-live-count]', shown);
+  set(g, '[data-live-items]', items);
+  const old = !!built && daysBetween(built, TODAY) > (Number(g.dataset.liveBuffer) || 0); // 超出緩衝天數：空的不代表真的沒有
+  for (const n of $$('[data-live-empty]', g)) { n.hidden = shown > 0; if (old && n.dataset.over) n.textContent = n.dataset.over; }
+  for (const n of $$('[data-live-total]', g)) n.hidden = !!built && TODAY !== built; // 建置當時算的總數，換日之後就不準
 }
 const built = body.dataset.built;
 const STALE_DAYS = Number(body.dataset.staleDays) || 2;
 function staleNotice() {
   const age = built ? daysBetween(built, TODAY) : 0;
-  if (!(age > STALE_DAYS) || $('#stale-note')) return;
-  const n = document.createElement('p');
+  if (!(age > STALE_DAYS)) return;
+  const had = $('#stale-note'); // 頁面開著換日：只更新天數
+  const n = had || document.createElement('p');
   n.className = 'stale';
   n.id = 'stale-note';
   n.setAttribute('role', 'status');
   n.textContent = `這一頁產生於 ${fmtDate(built)}（${age} 天前），之後沒有重新產生。在那之後到期的優惠已依今天的日期標示或收起，但新的優惠與條件變更不會出現在這裡，請務必點官方來源確認。`;
-  $('main')?.prepend(n);
+  if (!had) $('main')?.prepend(n);
+}
+/** 依今天日期重新標示靜態內容。進頁面時與頁面開著換日時（rollDay）都會執行，所以每一步都要能重複執行。 */
+function refreshToday() {
+  refreshDays();
+  refreshValidity();
+  refreshGroups();
+  staleNotice();
+}
+// 目前這一頁在換日時還要重算的東西（查詢器、帳戶試算、到期清單的提醒）；換頁時清空
+let dayTasks = [];
+
+/** 到期清單頁的換期提醒：頁面不是今天建的才要重算（當天建置的，HTML 裡就是對的）。資料載不到時維持建置時的內容。 */
+function startDeadlines() {
+  const note = $('#dl-pending');
+  if (!note) return;
+  const sync = () => {
+    if (TODAY === built) return;
+    loadData().then((data) => {
+      const p = pendingStats(data.cards, buildIndex(data.channels), TODAY);
+      note.textContent = pendingListText(p.full, data.cards.length, p.partial);
+      note.hidden = !note.textContent;
+    }).catch((e) => console.error(e));
+  };
+  dayTasks.push(sync);
+  sync();
 }
 
 // ----- 清單篩選 -----
@@ -283,13 +360,19 @@ async function initFinder(finder, more) {
     }
     sel.value = current;
   }
-  // 換期提醒：依今天的日期算有幾張卡的優惠全數到期（站台還沒重建時也算得出來）
+  // 換期提醒與首頁的規則筆數：依今天的日期算（站台還沒重建時也算得出來，和重建版同一套算法）
   const pendNote = $('#pending-note');
-  if (pendNote) {
-    const pend = data.cards.filter((c) => !c.rewards.some((r) => validity(r, TODAY) !== 'expired')).length;
-    pendNote.hidden = !pend;
-    pendNote.textContent = pend ? pendingText(pend, data.cards.length) : '';
-  }
+  let pend = { full: 0, partial: 0 };
+  const syncDay = () => {
+    pend = pendingStats(data.cards, index, TODAY);
+    if (pendNote) {
+      pendNote.textContent = pendingText(pend.full, data.cards.length, pend.partial);
+      pendNote.hidden = !pendNote.textContent;
+    }
+    const rules = $('#stat-rules');
+    if (rules) rules.textContent = data.cards.reduce((n, c) => n + c.rewards.filter((r) => validity(r, TODAY) !== 'expired').length, 0);
+  };
+  syncDay();
   const savedRaw = store.get('luopan.finder', {});
   const saved = savedRaw && typeof savedRaw === 'object' && !Array.isArray(savedRaw) ? savedRaw : {};
   if (validAmount(saved.amount)) amt.value = Math.round(saved.amount);
@@ -314,10 +397,10 @@ async function initFinder(finder, more) {
   };
 
   /**
-   * 重畫排行。reason：為什麼重畫——'select'（選定通路）、'auto'（通路頁進頁面的第一次計算）、'amount'（金額欄）、'filter'（篩選條件）。
+   * 重畫排行。reason：為什麼重畫——'select'（選定通路）、'auto'（通路頁進頁面的第一次計算）、'amount'（金額欄）、'filter'（篩選條件）、'day'（頁面開著換日）。
    * 金額不合理時：金額欄自己觸發的維持原本的排行、只標示錯誤；換通路或改篩選條件觸發的，
    * 用最後一次合理的金額重畫（錯誤訊息照常顯示，說明列會寫出實際用來估算的金額），不合理的值不寫進 localStorage。
-   * 畫完之後發事件：select 與 auto 發 luopan:query，amount 與 filter 發 luopan:compare（事件不帶金額）。
+   * 畫完之後發事件：select 與 auto 發 luopan:query，amount 與 filter 發 luopan:compare（事件不帶金額）；day 不是使用者的操作，不發事件也不寫設定。
    */
   const render = ({ announce = true, reason = 'filter' } = {}) => {
     const fromAmount = reason === 'amount';
@@ -327,7 +410,7 @@ async function initFinder(finder, more) {
     const amount = lastAmount;
     const target = index.get(current);
     // 金額與篩選條件記下來（還沒選通路也記：附近清單沿用同一組設定）。金額欄的值不合理而且沒有通路可重畫時不寫
-    if (!bad || target) {
+    if (reason !== 'day' && (!bad || target)) {
       const prefs = { amount, owned: own.checked, includeNew: neu.checked, noCondition: noc.checked };
       store.set('luopan.finder', prefs);
       emit('luopan:prefs', prefs);
@@ -337,10 +420,12 @@ async function initFinder(finder, more) {
     const opts = { today: TODAY, amount, includeNew: neu.checked, noCondition: noc.checked, owned: own.checked ? owned : null };
     const cardList = rank(data.cards, target, opts);
     const payList = rank(data.payments, target, { ...opts, owned: null });
-    const cctx = { today: TODAY, amount, ownerHref: (id) => href(`cards/${id}/`), kind: 'card', target, channelName, free: bestFree(cardList) };
+    // 只看自己的卡時，其中優惠全數到期的：有排行時寫在說明列，沒有排行時由空清單說明（附卡片連結）
+    const ownGone = own.checked && owned.size ? data.cards.filter((c) => owned.has(c.id) && allExpired(c, TODAY)) : [];
+    const cctx = { today: TODAY, amount, ownerHref: (id) => href(`cards/${id}/`), kind: 'card', target, channelName, free: bestFree(cardList), ownGone };
     // 支付工具連到支付頁的該段落（單頁版的網址只有路由，不能再接錨點）
     const pctx = { today: TODAY, amount, ownerHref: (id) => href('payments/') + (SPA ? '' : `#${id}`), kind: 'payment', target, channelName, free: bestFree(payList) };
-    const ownNote = own.checked ? (owned.size ? `你勾選了只看自己的 ${owned.size} 張卡。` : '你還沒有勾選任何卡，請到「信用卡」頁勾選「我有這張」。') : '';
+    const ownNote = own.checked ? (owned.size ? `你勾選了只看自己的 ${owned.size} 張卡。${cardList.length ? ownGoneNote(ownGone) : ''}` : '你還沒有勾選任何卡，請到「信用卡」頁勾選「我有這張」。') : '';
     const note = scopeNote({ amount, total: data.cards.length, matched: cardList.length, own: ownNote });
     // 重畫前記下使用者展開了哪些項目，重畫後還原
     const box = $('#results');
@@ -360,7 +445,10 @@ async function initFinder(finder, more) {
       box.dataset.cat = cat;
       // 首頁已經有排行可看：手機上先收著的換期提醒（style.css 的 .hero.has-nearby:not(.has-results) #pending-note）這時要顯示
       box.closest('.hero')?.classList.add('has-results');
-      box.innerHTML = `<h2 id="r-cards" tabindex="-1">${esc(target.name)}：信用卡回饋排行</h2><p class="muted">${esc(note)}</p>${cardsHtml}` +
+      // 手機會捲到排行、看不到頁首那一則提醒，所以標題下面放一行短版；頁首那一則這時不再給螢幕閱讀器唸，免得同一件事聽兩次
+      const brief = pendingBrief(pend.full, pend.partial);
+      if (brief) pendNote?.setAttribute('aria-hidden', 'true'); else pendNote?.removeAttribute('aria-hidden');
+      box.innerHTML = `<h2 id="r-cards" tabindex="-1">${esc(target.name)}：信用卡回饋排行</h2>${brief ? `<p class="n-pending small" id="r-pending">${esc(brief)}</p>` : ''}<p class="muted">${esc(note)}</p>${cardsHtml}` +
         (payList.length ? `<h2>支付工具本身的回饋</h2>${resultsList(payList, pctx)}` : '') +
         `<p><a class="btn" href="${esc(href(`channels/${target.id}/`))}">看${esc(target.name)}的完整頁面（含會員疊加攻略）→</a></p>`;
     }
@@ -370,8 +458,9 @@ async function initFinder(finder, more) {
       const best = cardList[0];
       say((bad && amtErr ? `${amtErr.textContent}目前仍以 ${fmtMoney(amount)} 估算。` : '') + `${target.name}：消費 ${fmtMoney(amount)}，比較 ${cardList.length} 張卡，` + (isPick(best)
         ? `估算最高 ${best.owner.issuer} ${best.owner.name}${pickNote(best.reward) ? `（${pickNote(best.reward)}）` : ''}，約回饋 ${fmtMoney(best.est.value)}。`
-        : cardList.length ? '沒有可列為首選的資料。' : '沒有查到現行回饋資料。'));
+        : cardList.length ? '沒有可列為首選的資料。' : ownGone.length ? `沒有查到現行回饋資料，你的卡中有 ${ownGone.length} 張優惠已全數到期、新一期權益查核中。` : '沒有查到現行回饋資料。'));
     }
+    if (reason === 'day') return;
     if (reason === 'select' || reason === 'auto') emit('luopan:query', { ch: target.id, cat, auto: reason === 'auto' });
     else emit('luopan:compare', { ch: target.id, cat });
   };
@@ -462,6 +551,7 @@ async function initFinder(finder, more) {
   q.addEventListener('blur', () => setTimeout(hide, 120));
 
   if (onChannelPage) render({ announce: false, reason: 'auto' }); // 進頁面時的第一次計算不播報
+  dayTasks.push(() => { if (!finder.isConnected) return; dataMemo.clear(); syncDay(); render({ announce: false, reason: 'day' }); });
 }
 
 // ----- 數位帳戶試算 -----
@@ -485,7 +575,7 @@ function startCalc() {
         const a = byId.get(tr.dataset.account);
         const res = a ? accountInterest(a, balance, TODAY, { includeNew }) : { interest: 0, effective: 0 };
         const head = a ? headlineTier(a, TODAY, { includeNew }) : null;
-        $('[data-cell="rate"]', tr).innerHTML = rateCell(head);
+        $('[data-cell="rate"]', tr).innerHTML = rateCell(head, a ? endedPromoDate(a, TODAY) : null);
         $('[data-cell="interest"]', tr).innerHTML = interestCell(res);
         return { tr, interest: res.interest, head: head ? head.rate : 0 };
       });
@@ -499,6 +589,7 @@ function startCalc() {
     bal.addEventListener('change', () => { if (typing) { clearTimeout(typing); typing = 0; run(); } });
     neu.addEventListener('change', run);
     run();
+    dayTasks.push(run);
   }).catch((e) => {
     console.error(e);
     note.textContent = `試算功能載入失敗。表格是存入 ${fmtMoney(Number(bal.defaultValue) || 100000)} 的預設估算，請重新整理頁面。`;
@@ -529,7 +620,7 @@ deps.loadPromos = () => (promosReady ? promosReady.then((m) => (m ? m.loadPromos
 // 附近清單那兩段的 HTML 由 promos.js 的純函式產生；還沒載到或功能關閉時是 null
 deps.promoView = () => promosMod;
 // 店家活動的「今天」：分頁開著沒重新整理、跨過午夜時要跟著換日，不然昨天就結束的活動還寫著「今天在活動期間內」。
-// 只有店家活動用這個日期；其餘功能照舊用載入當下的 TODAY。日期只會往後，不會倒退
+// 日期只會往後，不會倒退；和 TODAY 一起由 rollDay 更新
 let promoDay = TODAY;
 deps.today = () => promoDay;
 
@@ -570,34 +661,36 @@ import('./game-ui.js').then((m) => { m.init(deps); gameUi = m; m.page(); }).catc
 });
 
 function initPage() {
-  refreshValidity();
-  refreshGroups();
-  staleNotice();
+  dayTasks = [];
+  refreshToday();
   initFilters();
   initOwned();
   startFinder();
   startCalc();
+  startDeadlines();
   startNearby();
   if (gameFailed) gameFail(); else gameUi?.page(); // 單頁版換頁後重畫任務條與「我的羅盤」
   startPromos(); // 店家活動：前面的模組出錯不影響它，它出錯也不影響別人；程式還沒載到時，由載入完成的那一次補跑
 }
 
-// ----- 店家活動：頁面開著換了日期就重新判斷一次（只在這次建置有輸出店家活動時） -----
-if (body.dataset.promos === '1') {
-  const rollDay = () => {
-    if (document.visibilityState === 'hidden') return;
-    const now = todayTaipei();
-    if (!(now > promoDay)) return;
-    promoDay = now;
+// ----- 頁面開著換了日期就重新判斷一次：有效標示、清單、排行、換期提醒、附近清單與店家活動 -----
+// 手機分頁常常一放好幾天，換期日前後最容易看到昨天的排行。不重新載入頁面，使用者填的欄位、定位與展開的項目才留得住
+function rollDay() {
+  if (document.visibilityState === 'hidden') return;
+  const now = todayTaipei();
+  if (!(now > TODAY)) return;
+  TODAY = promoDay = deps.TODAY = now;
+  for (const task of [refreshToday, ...dayTasks, () => nearbyMod?.dayChanged()]) { try { task(); } catch (e) { console.error(e); } }
+  if (body.dataset.promos === '1') {
     startPromos();
     try { nearbyMod?.promoDayChanged?.(); } catch (e) { console.error(e); }
-  };
-  // 回到這個分頁、從上一頁下一頁的快取回來、視窗重新取得焦點時檢查；一直開在前景的分頁每分鐘看一次
-  document.addEventListener('visibilitychange', rollDay);
-  addEventListener('pageshow', rollDay);
-  addEventListener('focus', rollDay);
-  setInterval(rollDay, 60000);
+  }
 }
+// 回到這個分頁、從上一頁下一頁的快取回來、視窗重新取得焦點時檢查；一直開在前景的分頁每分鐘看一次
+document.addEventListener('visibilitychange', rollDay);
+addEventListener('pageshow', rollDay);
+addEventListener('focus', rollDay);
+setInterval(rollDay, 60000);
 
 // ----- 列印：收合的條件、級距與其餘排行也要印出來 -----
 let printOpened = [];

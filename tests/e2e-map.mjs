@@ -952,7 +952,7 @@ await scene('M26', VPS[1], {}, async ({ page, tag, shot }) => {
   if (MAIN) {
     await pickArea(page, MAIN);
     const p = await page.evaluate(() => { const el = document.querySelector('#n-pending'); return { text: el && !el.hidden ? el.textContent : '', afterAttr: el?.previousElementSibling?.id || '', attrAfterSummary: document.querySelector('#n-summary').nextElementSibling?.id }; });
-    ok(`${tag} 換期日：附近清單上方有自己的換期提醒（${pending} 張）`, p.text === `換期提醒：目前的排行不含 ${pending} 張優惠已到期、新一期還在查核的卡。` && p.afterAttr === 'n-attr' && p.attrAfterSummary === 'n-attr', p.text);
+    ok(`${tag} 換期日：附近清單上方有自己的換期提醒（${pending} 張）`, new RegExp(`^換期提醒：目前的排行不含 ${pending} 張優惠已到期、新一期還在查核的卡(。|；另有 \\d+ 張卡的部分優惠（例如一般消費）也已到期、尚未補上新一期。)$`).test(p.text) && p.afterAttr === 'n-attr' && p.attrAfterSummary === 'n-attr', p.text);
   }
 });
 

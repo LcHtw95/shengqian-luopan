@@ -7,8 +7,8 @@ import { readFileSync, writeFileSync, existsSync, mkdtempSync, mkdirSync, cpSync
 import { tmpdir, networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildIndex, rank, validity, addDays } from '../src/assets/engine.js';
-import { esc, resultsList, bestFree } from '../src/assets/render.js';
+import { buildIndex, rank, validity, addDays, accountInterest, headlineTier, endedPromoDate, pendingStats } from '../src/assets/engine.js';
+import { esc, resultsList, bestFree, rateCell, interestCell, untilText } from '../src/assets/render.js';
 import { resolveSiteUrl, DEFAULT_SITE_URL } from '../scripts/site-url.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -384,7 +384,8 @@ test('換期日：卡片優惠全數到期時，首頁、通路頁、卡片頁�
   assert.match(read(t.dir, `cards/${site.cards[0].id}/index.html`), /新一期權益還在查核。請先以<a href="https:\/\//);
   assert.equal(run('scripts/check-dist.mjs', [t.name]).status, 0);
   // 平常沒有這種卡時，提醒是隱藏的空位（瀏覽器端依當天日期再判斷）
-  if (!site.cards.some((c) => !c.rewards.length)) assert.match(read(main.dir, 'index.html'), /<p class="stale" id="pending-note" hidden><\/p>/);
+  const none = pendingStats(site.cards, index, site.builtAt);
+  if (!none.full && !none.partial) assert.match(read(main.dir, 'index.html'), /<p class="stale" id="pending-note" hidden><\/p>/);
 });
 
 test('關於頁：更新機制用「設計為」描述並照實列出日期，來源說法與隱私說明和實際一致', () => {
@@ -642,4 +643,205 @@ test('沒有 JavaScript 或模組沒載入成功時的說明：一般版指向�
   const spaHome = read(spa.dir, 'index.html');
   assert.match(spaHome, /<p class="hint no-js-only">這個單頁版需要 JavaScript 才能查詢與換頁/);
   assert.ok(!spaHome.includes('請從下方的「常用通路」'));
+});
+
+// ---------- 換期日：信用卡列表頁與卡片頁 ----------
+/** 模擬合併：把 day 當天已過期的回饋移到 expired（和 merge-research.mjs 的輸出一樣）。 */
+const mergedOn = (cards, day) => cards.forEach((c) => {
+  const gone = c.rewards.filter((r) => validity(r, day) === 'expired');
+  if (!gone.length) return;
+  c.rewards = c.rewards.filter((r) => !gone.includes(r));
+  c.expired = [...(c.expired || []), ...gone.map((r) => ({ validUntil: r.validUntil, channels: r.channels, title: r.title, rate: r.rate, audience: r.audience, ...(r.source?.confidence === 'low' ? { source: { confidence: 'low' } } : {}) }))];
+  if (!c.rewards.length) c.pendingRefresh = gone.map((r) => r.validUntil).sort().pop();
+});
+/** 瀏覽器在 day 這一天看到的內容：隨日期改變的片段只留對應的那一段（和 app.js 的 refreshDays 同一條規則）。不給 day 時是沒有 JavaScript 的樣子。 */
+const seenOn = (html, day) => html.replace(/<(p|span|div)([^>]*\bdata-day-(?:from|until)[^>]*)>([\s\S]*?)<\/\1>/g, (all, tag, attrs, inner) => {
+  const at = (k) => (attrs.match(new RegExp(`data-day-${k}="([^"]+)"`)) || [])[1];
+  const off = day ? (at('from') && day < at('from')) || (at('until') && day > at('until')) : / hidden$/.test(attrs);
+  return off ? '' : `<${tag}${attrs.replace(/ data-day-(from|until)="[^"]+"| hidden/g, '')}>${inner}</${tag}>`;
+});
+const plain = (html) => text(html.replace(/<span class="badge[\s\S]*?<\/span>/g, '')).replace(/\s+/g, ' ').trim();
+const listItem = (html, id) => html.match(new RegExp(`<li class="card"[^>]*>\\s*<h3><a href="[^"]*cards/${id}/"[\\s\\S]*?</li>`))[0];
+/** 卡片頁上隨日期改變的說法：到期提醒、摘要、部分到期的清單。 */
+const cardSays = (html) => ({
+  notice: plain((html.match(/<p class="stale" role="status">[\s\S]*?<\/p>/) || [''])[0]),
+  lead: plain(html.match(/<p class="lead">[\s\S]*?<\/p>/)[0]),
+  lapsed: plain((html.match(/<div class="stale">[\s\S]*?<\/div>/) || [''])[0]),
+});
+const fixReward = (id, o) => ({ id, title: id, channels: ['cat-general'], rate: 1, baseRate: null, cap: { type: 'none' }, minSpend: null, requirements: [], needRegistration: false, audience: 'all', validFrom: null, validUntil: '2026-12-31', source: { url: 'https://example.com/a', title: '官方頁', type: 'official', method: 'page', verifiedAt: '2026-12-01', confidence: 'high', quote: '原文' }, ...o });
+const NEXT = { validFrom: '2027-01-01', validUntil: '2027-06-30' };
+/** 前四張卡換成固定情況：全數到期、部分到期、有新一期、沒有新一期但還有別的回饋。 */
+const rollCards = (cards) => {
+  const low = { ...fixReward('x').source, confidence: 'low' };
+  const sets = [
+    [fixReward('r-all-1', { title: '一般消費 2.8%', rate: 2.8 }), fixReward('r-all-2', { title: '海外 1%', channels: ['cat-overseas'], validUntil: '2026-11-30' })],
+    [fixReward('r-part-1', { title: '一般消費 1%' }), fixReward('r-part-2', { title: '日幣消費 2.5%', rate: 2.5, channels: ['japan'] }), fixReward('r-part-3', { title: '日本行動支付 5%', rate: 5, channels: ['japan'], audience: 'condition', source: low, ...NEXT })],
+    [fixReward('r-next-1', { title: '一般消費 0.5%', rate: 0.5 }), fixReward('r-next-2', { title: '新一期 3%', rate: 3, ...NEXT }), fixReward('r-next-3', { title: '新戶 9%', rate: 9, audience: 'new', ...NEXT }), fixReward('r-next-4', { title: '待確認 8%', rate: 8, source: low, ...NEXT })],
+    [fixReward('r-keep-1', { title: '高鐵 6%', rate: 6, channels: ['thsr'] }), fixReward('r-keep-2', { title: '一般消費 1.5%', rate: 1.5, validUntil: null })],
+  ];
+  sets.forEach((rewards, i) => { cards[i].rewards = rewards; delete cards[i].pendingRefresh; delete cards[i].expired; });
+};
+const rollBuild = (day, merge) => build({ BUILD_DATE: day, DATA_DIR: dataCopy((edit) => edit('site/cards.json', (cards) => { rollCards(cards); if (merge) mergedOn(cards, day); })) });
+let rolled = null;
+const rolledPair = () => (rolled ??= { old: rollBuild('2026-12-25', false), fresh: rollBuild('2027-01-01', true) });
+
+test('換期日重建：全數到期的卡，說明、摘要與列表都不把舊回饋率寫成現行，到期提醒在標題之後、摘要之前', () => {
+  const { fresh } = rolledPair();
+  assert.equal(fresh.status, 0, fresh.out);
+  const c = site.cards[0];
+  const html = read(fresh.dir, `cards/${c.id}/index.html`);
+  for (const k of ['description', 'og:description']) {
+    assert.match(meta(html, k), /本站收錄的優惠已於 2026\/12\/31 到期，新一期權益查核中/, k);
+    assert.ok(!/現行回饋率|\d%/.test(meta(html, k)), meta(html, k));
+  }
+  const [h1, notice, lead] = ['<h1>', '<p class="stale" role="status">本站收錄的這張卡優惠已於 2026/12/31 到期', '<p class="lead"><span>2026/12/31 以前的內容：</span>'].map((x) => html.indexOf(x));
+  assert.ok(h1 > 0 && h1 < notice && notice < lead, `${h1} ${notice} ${lead}`);
+  assert.ok(!html.includes('id="live-rewards"'));
+  const item = plain(seenOn(listItem(read(fresh.dir, 'cards/index.html'), c.id)));
+  assert.match(item, /2026\/12\/31 以前的內容：.*本站收錄的優惠已於 2026\/12\/31 到期，新一期權益查核中/);
+  assert.ok(!item.includes('收錄的回饋中最高'));
+});
+
+test('換期日重建：部分回饋到期又沒有接續的卡，現行回饋區逐筆列出，說明不寫成現行回饋率；有接續的不列', () => {
+  const { fresh } = rolledPair();
+  const page = (i) => read(fresh.dir, `cards/${site.cards[i].id}/index.html`);
+  const part = seenOn(page(1));
+  assert.equal(cardSays(part).lapsed, '日幣消費 2.5% 已於 2026/12/31 到期，新一期查核中一般消費 1% 已於 2026/12/31 到期，新一期查核中');
+  assert.ok(part.indexOf('現行回饋（') < part.indexOf('<div class="stale">') && part.indexOf('<div class="stale">') < part.indexOf('id="live-rewards"'));
+  assert.match(cardSays(part).lead, /（部分回饋已到期，請以下方「現行回饋」為準）$/);
+  assert.ok(!meta(part, 'description').includes('現行回饋率') && !meta(part, 'description').includes(esc(site.cards[1].name + '的現行')));
+  assert.match(meta(part, 'description'), /日幣消費 2\.5%、一般消費 1% 已到期，新一期查核中；其餘 1 筆/);
+  assert.match(plain(seenOn(listItem(read(fresh.dir, 'cards/index.html'), site.cards[1].id))), /1 筆回饋規則 · 部分回饋已到期，新一期查核中/);
+  // 已收錄新一期的卡不算；沒有到期紀錄的說明維持原本的寫法
+  const next = seenOn(page(2));
+  assert.deepEqual([cardSays(next).lapsed, cardSays(next).notice], ['', '']);
+  assert.match(meta(next, 'description'), /的現行回饋率、上限、條件與到期日整理：/);
+  assert.equal(cardSays(seenOn(page(3))).lapsed, '高鐵 6% 已於 2026/12/31 到期，新一期查核中');
+});
+
+test('換期日重建：只剩有門檻的一般消費、或新一期的類別排除了這個通路時，仍列為已到期未接續', () => {
+  const r = build({ BUILD_DATE: '2027-01-01', DATA_DIR: dataCopy((edit) => edit('site/cards.json', (cards) => {
+    cards[0].rewards = [fixReward('g-1', { title: '基本 1%' }), fixReward('g-2', { title: '達成任務 3%', rate: 3, audience: 'condition', ...NEXT }),
+      fixReward('g-3', { title: '全聯 2%', rate: 2, channels: ['pxmart'] }), fixReward('g-4', { title: '家樂福 2%', rate: 2, channels: ['carrefour'] }),
+      fixReward('g-5', { title: '超市量販 2%', rate: 2, channels: [index.get('pxmart').category], excludeChannels: ['pxmart'], ...NEXT })];
+    delete cards[0].pendingRefresh; delete cards[0].expired; mergedOn(cards, '2027-01-01');
+  })) });
+  assert.equal(r.status, 0, r.out);
+  assert.equal(cardSays(seenOn(read(r.dir, `cards/${site.cards[0].id}/index.html`))).lapsed, '全聯 2% 已於 2026/12/31 到期，新一期查核中基本 1% 已於 2026/12/31 到期，新一期查核中');
+});
+
+test('舊頁面配新日期：列表頁的最高回饋與筆數依當天重選，沒有 JavaScript 時以建置日為準', () => {
+  const { old } = rolledPair();
+  assert.equal(old.status, 0, old.out);
+  const html = read(old.dir, 'cards/index.html');
+  const at = (i, day) => plain(seenOn(listItem(html, site.cards[i].id), day));
+  assert.match(at(0), /收錄的回饋中最高 2\.8%（一般消費 2\.8%）/);
+  assert.equal(at(0), at(0, '2026-12-31'), '到期日當天仍然有效');
+  assert.match(at(0, '2027-01-01'), /新一期權益查核中/);
+  assert.ok(!at(0, '2027-01-01').includes('收錄的回饋中最高'));
+  // 不拿新戶與待確認的當代表；筆數不含已到期的
+  assert.match(at(2), /最高 0\.5%（一般消費 0\.5%）.*4 筆回饋規則/);
+  assert.match(at(2, '2027-01-02'), /最高 3%（新一期 3%）.*3 筆回饋規則/);
+  assert.match(at(2, '2027-07-01'), /本站收錄的優惠已於 2027\/06\/30 到期/);
+  assert.match(at(3, '2027-01-02'), /最高 1\.5%（一般消費 1\.5%）.*1 筆回饋規則.*部分回饋已到期，新一期查核中/);
+});
+
+test('舊頁面配新日期：信用卡列表頁與卡片頁和同一天重建的版本說同樣的話（固定情況與現行資料）', () => {
+  const next = site.cards.flatMap((c) => c.rewards.map((r) => r.validUntil)).filter((d) => d && d >= site.builtAt).sort().map((d) => addDays(d, 1))[0];
+  const pairs = [{ ...rolledPair(), day: '2027-01-01' }];
+  if (next) pairs.push({ old: main, day: next, fresh: build({ BUILD_DATE: next, DATA_DIR: dataCopy((edit) => edit('site/cards.json', (cards) => mergedOn(cards, next))) }) });
+  for (const { old, fresh, day } of pairs) {
+    assert.equal(fresh.status, 0, fresh.out);
+    const [a, b] = [old, fresh].map((t) => read(t.dir, 'cards/index.html'));
+    for (const { id } of site.cards) {
+      assert.equal(plain(seenOn(listItem(a, id), day)), plain(seenOn(listItem(b, id))), `列表 ${id} ${day}`);
+      const [x, y] = [old, fresh].map((t) => read(t.dir, `cards/${id}/index.html`));
+      assert.deepEqual(cardSays(seenOn(x, day)), cardSays(seenOn(y)), `卡片頁 ${id} ${day}`);
+    }
+  }
+});
+
+test('舊頁面配新日期（app.js）：依日期切換片段；卡片頁沒有新一期可移入時，過期的回饋也排到後面並說明', () => {
+  const js = readFileSync(join(root, 'src/assets/app.js'), 'utf8');
+  const fn = (name) => js.match(new RegExp(`\\nfunction ${name}\\([\\s\\S]*?\\n}\\n`))[0];
+  // 依日期重算的三步收在 refreshToday()，開頁（initPage）與換日（rollDay）都走它，順序不能換
+  assert.match(js, /function refreshToday\(\) \{\n  refreshDays\(\);\n  refreshValidity\(\);\n  refreshGroups\(\);\n  staleNotice\(\);\n\}/);
+  assert.match(fn('initPage'), /\n  dayTasks = \[\];\n  refreshToday\(\);\n/);
+  const days = (TODAY) => {
+    const els = [{ dayUntil: '2026-12-31' }, { dayFrom: '2027-01-01', dayUntil: '2027-06-30' }, { dayFrom: '2027-07-01' }].map((dataset, i) => ({ dataset, hidden: i > 0 }));
+    new Function('$$', 'TODAY', 'document', `${fn('refreshDays')}refreshDays();`)(() => els, TODAY, {});
+    return els.map((e) => !e.hidden);
+  };
+  assert.deepEqual(days('2026-12-31'), [true, false, false]);
+  assert.deepEqual(days('2027-01-01'), [false, true, false]);
+  assert.deepEqual(days('2027-07-01'), [false, false, true]);
+  // 只有現行區塊的卡片頁：假的節點只回答 refreshGroups 會問的選擇器
+  const groups = (states, rates = []) => {
+    const list = { children: states.map((s, i) => ({ id: `${s}${i}`, textContent: `${rates[i] ?? 1}%`, className: `badge ${s}`, dataset: {} })), append(row) { this.children = [...this.children.filter((r) => r !== row), row]; } };
+    const [some, gone, count, moved] = [{ hidden: true }, { hidden: true }, {}, { hidden: true }];
+    const g = { dataset: { liveGroup: 'count' } };
+    const map = { '#live-rewards': [list], '[data-live-group]': [g], '[data-live-some]': [some], '[data-live-gone]': [gone], '[data-live-count]': [count], '[data-live-moved]': [moved] };
+    new Function('$', '$$', 'document', `${fn('refreshGroups')}refreshGroups();`)((s, row) => row, (s) => (s === '[data-reward]' ? list.children : map[s] || []), {});
+    return { order: list.children.map((r) => r.id), some: !some.hidden, gone: !gone.hidden, count: count.textContent };
+  };
+  assert.deepEqual(groups(['expired', 'active', 'expired', 'ending']), { order: ['active1', 'ending3', 'expired0', 'expired2'], some: true, gone: false, count: 2 });
+  // 移入的新一期接在後面，要照回饋率重排，順序才和重建的版本一樣
+  assert.deepEqual(groups(['active', 'expired', 'active', 'active'], [0.3, 6, 10, 3]).order, ['active2', 'active3', 'active0', 'expired1']);
+  assert.deepEqual(groups(['expired', 'expired']), { order: ['expired0', 'expired1'], some: false, gone: true, count: 0 });
+  assert.deepEqual(groups(['active', 'ending']), { order: ['active0', 'ending1'], some: false, gone: false, count: 2 });
+  assert.match(read(rolledPair().old.dir, `cards/${site.cards[3].id}/index.html`), /<p class="stale" data-live-some hidden>/);
+});
+
+test('數位帳戶與支付：換期後重建的頁面，和舊頁面配新日期算出來的內容相同', () => {
+  const old = { url: 'https://example.com/a', title: '官方頁', type: 'official', method: 'page', verifiedAt: '2026-12-01', confidence: 'high', quote: '原文' };
+  const tier = (o) => ({ rate: 0.8, from: 0, upTo: null, audience: 'all', condition: null, durationMonths: null, validFrom: null, validUntil: null, source: old, ...o });
+  const acct = (id, tiers, o = {}) => ({ id, bank: '測試銀行', name: id, summary: '測試', officialUrl: 'https://example.com/', tiers, notes: [], ...o });
+  const dated = { text: '每月跨行轉帳 5 次', validUntil: '2026-12-31' };
+  const accounts = [
+    acct('t-ended', [tier({ rate: 5, audience: 'new', upTo: 50000, validUntil: '2026-12-31' }), tier({})], { perks: { freeTransfers: dated, freeWithdrawals: '跨行提款 3 次', other: [{ text: '其他權益', validUntil: '2027-06-30' }] }, notes: ['一般說明', { text: '試算說明', validUntil: '2026-12-31' }] }),
+    acct('t-next', [tier({ rate: 2, upTo: 50000, validUntil: '2026-12-31' }), tier({ rate: 1.5, upTo: 80000, validFrom: '2027-01-01', validUntil: '2027-12-31' })]),
+    acct('t-low', [tier({ rate: 3, audience: 'condition', source: { ...old, confidence: 'low' } }), tier({})]),
+  ];
+  const day = '2027-01-01';
+  const make = (merged) => dataCopy((edit) => {
+    // 重建前會先合併：過期級距剔除，只留下到期日
+    edit('site/accounts.json', () => accounts.map((a) => {
+      const gone = merged ? a.tiers.filter((t) => t.validUntil && t.validUntil < day).map((t) => ({ validUntil: t.validUntil })) : [];
+      return { ...a, tiers: a.tiers.filter((t) => !gone.length || !t.validUntil || t.validUntil >= day), ...(gone.length ? { expired: gone } : {}) };
+    }));
+    edit('site/payments.json', (list) => { list[0].notes = ['一般說明', dated]; });
+  });
+  const before = build({ DATA_DIR: make(false), BUILD_DATE: '2026-12-25' });
+  const after = build({ DATA_DIR: make(true), BUILD_DATE: day });
+  assert.equal(before.status, 0, before.out);
+  assert.equal(after.status, 0, after.out);
+  const [h0, h1] = [before, after].map((t) => read(t.dir, 'accounts/index.html'));
+  const cell = (html, id, k) => html.split(`<tr id="${id}"`)[1].match(new RegExp(`data-cell="${k}">([\\s\\S]*?)</td>`))[1];
+  assert.match(cell(h1, 't-ended', 'rate'), /^0\.8%[\s\S]*優利已於 2026\/12\/31 到期，本站尚未收錄新一期/);
+  assert.ok(!h0.includes('優利已於'), '到期前不寫');
+  assert.ok(!cell(h1, 't-next', 'rate').includes('優利已於'), '已收錄下一期');
+  assert.match(cell(h0, 't-low', 'rate'), /待確認/);
+  assert.match(cell(h0, 't-next', 'interest'), /超過 NT\$50,000 的部分，全年或部分期間的利率未收錄，未計入/);
+  assert.match(cell(h1, 't-next', 'interest'), /超過 NT\$80,000 的部分利率未收錄，未計入/);
+  assert.match(h1, /存款超過已收錄級距的額度時/);
+  // 級距筆數：重建後不含已到期的；舊頁面由前端依 data-live-count 重算（實機驗收另外檢查）
+  for (const [h, n] of [[h0, 2], [h1, 1]]) assert.ok(h.split('<tr id="t-ended"')[1].split('</tr>')[0].includes(`<details class="more tiers-wrap" data-live-group="count"><summary>看 <span data-live-count>${n}</span> 個利率級距`), String(n));
+  // 前端用的資料檔：舊的與重建後的，在同一天都要算出重建頁面上的內容
+  for (const t of [before, after]) {
+    const list = JSON.parse(read(t.dir, 'data/site-data.json')).accounts;
+    for (const a of list) {
+      assert.equal(rateCell(headlineTier(a, day), endedPromoDate(a, day)), cell(h1, a.id, 'rate'), a.id);
+      assert.equal(interestCell(accountInterest(a, 100000, day)), cell(h1, a.id, 'interest'), a.id);
+    }
+  }
+  // 有期限的權益與說明：把舊頁面的標示依新日期改寫（和 app.js 同一個函式），等於重建後的內容
+  const texts = (html, file = 't-ended') => html.split(`id="${file}"`)[1].match(/<ul class="plain small">([\s\S]*?)<\/ul>/)[1];
+  const roll = (html) => html.replace(/<span class="text-until[^"]*" data-text-until="([^"]+)">[^<]*<\/span>/g, (_, d) => `<span class="text-until${d < day ? ' ended' : ''}" data-text-until="${d}">${untilText(d, day)}</span>`);
+  assert.equal(text(texts(h0)), '每月跨行轉帳 5 次（至 2026/12/31 止）跨行提款 3 次其他權益（至 2027/06/30 止）一般說明試算說明（至 2026/12/31 止）');
+  assert.equal(text(texts(h1)), '每月跨行轉帳 5 次（已於 2026/12/31 到期）跨行提款 3 次其他權益（至 2027/06/30 止）一般說明試算說明（已於 2026/12/31 到期）');
+  assert.equal(roll(texts(h0)), texts(h1));
+  const [p0, p1] = [before, after].map((t) => texts(read(t.dir, 'payments/index.html'), site.payments[0].id));
+  assert.equal(text(p1), '一般說明每月跨行轉帳 5 次（已於 2026/12/31 到期）');
+  assert.equal(roll(p0), p1);
+  assert.match(readFileSync(join(root, 'src/assets/app.js'), 'utf8'), /untilText\(el\.dataset\.textUntil, TODAY\)/);
 });

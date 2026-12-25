@@ -358,7 +358,7 @@ id 的格式是 `<品牌>-<日期段>-<sourceKey>[-<短尾>][-r<n>]`：日期段
    - 可以多匯出 `detailBody(html)`（只留這則活動的 HTML，去掉選單與頁尾）、`detailTitle(html)`、`detailLinks(html, baseUrl)`、`imageOnly = true`（內容只在圖上：沒有切出圖就算沒讀到）。
    - 轉接器自己看得出「頁面結構變了」時，丟出 `_util.mjs` 的 `StructureError`（摩斯：有項目找不到活動圖）。品牌當天記成 `structure`，不產生 `gone`。**解析不到的項目不要默默拿掉**：`absent` 是 `gone` 的品牌，少回報一項就等於把它下架。
    - 回報的網址一律用 `_util.mjs` 的 `abs()` 組出來（正規化後的 https 網址），不要把頁面或內嵌資料裡的字串原樣往下傳；不合格的網址（含反斜線、空白、帳號密碼）程式不收。
-4. 把清單頁與兩三個內頁原樣存到 `tests/fixtures/promos/raw/<通路 id>/`、登記在 `manifest.json`，在 `tests/promo-probe.test.mjs` 加解析測試。測試不連網路。
+4. 照清單頁與兩三個內頁的結構，自己寫最小的樣本放到 `tests/fixtures/promos/raw/<通路 id>/`、登記在 `manifest.json`（內容用虛構的文字，不要把官網的頁面、文案或圖片原樣存進 repo，寫法見 `tests/fixtures/promos/README.md`），在 `tests/promo-probe.test.mjs` 加解析測試。測試不連網路。
 5. 在 `promos.config.json` 加上這個品牌（`tier`、`hosts`、`promoUrl`、`listUrls`、`absent`、`minItems`、`maxRequests`、`robots` 與 `terms` 的確認日期和摘要）。`absent` 填 `gone` 表示「不在清單上就是下架了」（只有清單保證列出全部進行中活動的品牌才能填），否則填 `ignore`。
 6. 更新 [AUTO_UPDATE.md](AUTO_UPDATE.md) 的主機表，並讓排程環境開放新的主機。
 
@@ -383,6 +383,9 @@ id 的格式是 `<品牌>-<日期段>-<sourceKey>[-<短尾>][-r<n>]`：日期段
 | 排程 | `CRON_TZ=Asia/Taipei 23 11 * * *` | `CRON_TZ=Asia/Taipei 7 15 * * *` |
 
 - 每次開新的工作階段；環境必須開放 [AUTO_UPDATE.md](AUTO_UPDATE.md) 主機表裡那 6 個主機，而且有 `curl`、`convert`、`pdftotext`、`pdftoppm`。
+- **排程要帶得到這個 repo。** 排程自己開的新工作階段預設不帶任何 repo，也沒有掛 repo 的工具，第 0 步會直接結束、回報「repo 尚未授權」；2026-12-25 第一次自動執行就是這樣停下來的。有兩種做法，擇一：
+  - **派工（目前用的做法）**：留一個帶著這個 repo 的常駐工作階段（標題「省錢羅盤排程派工」）。排程不直接做事，而是把一段很短的派工指示送進那個工作階段，請它用 `create_session`（`source_url` 填這個 repo）開一個全新的工作階段，並把工作指示全文原樣交過去。這樣開出來的工作階段，repo 已經 clone 好、有推送權限，也有系統指定的分支。四個排程（每日兩個、每週、每月）都各有一個「（派工）」版本在跑；名稱標「指示全文，由派工版讀取，勿刪」的四個是停用的，只用來存放工作指示全文，派工時用 `get_trigger` 讀出來。**要改工作指示，就改那四個停用排程的內容**；刪掉它們，派工就讀不到指示。常駐工作階段被封存或刪除時派工會失敗，重開一個（來源選這個 repo）再把四個派工排程指過去即可。
+  - **在排程設定頁把 repo 附上去**：效果相同，少一層轉手，但只能由站主在排程的設定頁手動操作。附上之後可以把派工版停用、把原本的排程重新啟用。
 - 指示裡的 `<repo 擁有者>/shengqian-luopan` 在建立排程時換成這個 repo 實際的位置（共 2 處）；這份文件不寫帳號名稱。
 - 既有的「每週資料複查」「每月」兩個排程，指示各加一句：「`data/catalog/promos-*.json` 與 `data/promo-state.json` 只由每日店家活動複查處理，不要讀也不要改。」
 
@@ -393,8 +396,10 @@ id 的格式是 `<品牌>-<日期段>-<sourceKey>[-<短尾>][-r<n>]`：日期段
 對照已收錄品牌官網的活動清單，把品牌自己辦的門市活動（買一送一、第二件優惠、特價、組合價、贈品、加價購、會員日）更新到資料檔。只處理店家活動，不碰信用卡、帳戶、支付與通路會員制度的資料。
 
 ## 第 0 步：確認能存取專案
-用 add_repo 掛上 GitHub repo `<repo 擁有者>/shengqian-luopan`（access 設 push），照工具回覆的指令 clone 後進入該資料夾。
-掛不上就立刻結束，只回報一句：「shengqian-luopan repo 尚未授權，本次沒有更新店家活動。」不要做其他任何事，也不要改動其他 repo。
+專案是 GitHub repo `<repo 擁有者>/shengqian-luopan`。
+- 先看系統是不是已經把它 clone 好了（排程設定有附上這個 repo 時會這樣）：在目前的工作目錄與 `/home/user` 底下找名為 `shengqian-luopan` 的資料夾，用 `git -C <資料夾> remote get-url origin` 確認是這個 repo。有就進入該資料夾，執行 `git fetch origin main`，並確認工作分支沒有落後 `origin/main`（落後就 `git merge --ff-only origin/main`；分不開就從 `origin/main` 重新開出系統指定的那個分支）。
+- 沒有的話，如果你有 add_repo 工具（工具清單裡沒看到時，先用 ToolSearch 查 `select:mcp__claude-code-remote__add_repo`），用它掛上這個 repo（access 設 push），照工具回覆的指令 clone 後進入該資料夾。
+- 兩種都不行就立刻結束，只回報一句：「shengqian-luopan repo 尚未授權，本次沒有更新店家活動。」不要做其他任何事，也不要改動其他 repo。
 
 ## 第 1 步：今天還需不需要做
 執行 `node scripts/promo-probe.mjs --today`。

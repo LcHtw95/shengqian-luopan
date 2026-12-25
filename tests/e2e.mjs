@@ -216,6 +216,8 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
       if (res.interest > prev) sorted = false; prev = res.interest;
       if (res.uncoveredFrom) gaps++;
       const want = res.interest > 0 ? E.fmtMoney(res.interest) + '約 ' + E.fmtRate(res.effective) : '—';
+      const over = cell.querySelector('.over');
+      if (!!over !== !!(res.interest > 0 && res.uncoveredAbove) || (over && !over.textContent.includes(E.fmtMoney(res.uncoveredAbove)))) bad.push(`${tr.dataset.account}:${cell.textContent}≠超過 ${res.uncoveredAbove}`);
       if (!cell.textContent.startsWith(want) || !!gap !== !!(res.interest > 0 && res.uncoveredFrom) || (gap && !gap.textContent.includes(E.fmtDate(res.uncoveredFrom)))) bad.push(`${tr.dataset.account}:${cell.textContent}≠${want}/${res.uncoveredFrom}`);
     }
     return { n: rows.length, bad, gaps, sorted, note: document.querySelector('.calc-how')?.textContent || '' };
@@ -491,12 +493,37 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
   const ch = await page.evaluate(() => ({ note: document.querySelector('#pending-note')?.hidden === false, before: !!(document.querySelector('#pending-note').compareDocumentPosition(document.querySelector('#r-answer')) & Node.DOCUMENT_POSITION_FOLLOWING), expired: document.querySelectorAll('#r-card-list .result .badge.expired').length, scope: document.querySelector('#r-note').textContent }));
   ok('換期日：通路頁在答案之前提醒，排行不含已到期的回饋', ch.note && ch.before && ch.expired === 0 && /只比較本站收錄的 \d+ 張卡，其中 \d+ 張在這裡有回饋資料/.test(ch.scope), JSON.stringify(ch));
   await page.goto(base + '/cards/', { waitUntil: 'networkidle' });
-  const list = await page.evaluate(() => { const els = [...document.querySelectorAll('.card-best')]; return { n: els.length, expired: els.filter((e) => e.querySelector('.badge.expired')).length, marked: els.filter((e) => e.classList.contains('is-expired')).length, deco: getComputedStyle(els.find((e) => e.classList.contains('is-expired'))?.querySelector('b') || document.body).textDecorationLine }; });
-  ok('換期日：信用卡列表的「收錄的回饋中最高」改標已過期', list.expired > 0 && list.expired === list.marked && list.deco.includes('line-through'), JSON.stringify(list));
+  // 列表依當天日期重選最高回饋、重算筆數；全數到期的改寫「新一期權益查核中」（頁面是舊的也一樣）
+  const list = await page.evaluate(() => [...document.querySelectorAll('.card')].map((li) => { const lines = [...li.querySelectorAll('p.muted')].filter((p) => p.offsetParent !== null); return { id: li.querySelector('[data-own]').dataset.own, lines: lines.length, text: lines.map((p) => p.textContent).join('') , expired: lines.some((p) => p.querySelector('.badge.expired')) }; }));
+  const badList = data.cards.filter((c) => {
+    const x = list.find((l) => l.id === c.id);
+    const n = c.rewards.filter((r) => !r.validUntil || r.validUntil >= day).length;
+    const pool = c.rewards.filter((r) => alive(r) && r.audience !== 'new').sort((a, b) => b.rate - a.rate);
+    const best = pool.find((r) => r.source?.confidence !== 'low') || pool[0];
+    return !x || x.lines !== 1 || x.expired || (n ? !x.text.includes(`${n} 筆回饋規則`) || (best && !x.text.includes(`收錄的回饋中最高 ${best.rate}%`)) : !x.text.includes('新一期權益查核中'));
+  }).map((c) => c.id);
+  ok('換期日：信用卡列表依當天日期重選最高回饋與筆數，全數到期的寫「新一期權益查核中」', list.length === data.cards.length && !badList.length, badList.join('、'));
+  // 帳戶：優利都到期、只剩沒有期限的牌告級距時，外層要寫明；其他帳戶不寫
+  await page.goto(base + '/accounts/', { waitUntil: 'networkidle' });
+  const ended = data.accounts.filter((a) => { const left = a.tiers.filter((t) => !t.validUntil || t.validUntil >= day); return left.every((t) => !t.validUntil && t.audience === 'all') && (left.length < a.tiers.length || a.expired); }).map((a) => a.id).sort();
+  const marked = await page.evaluate(() => [...document.querySelectorAll('#acct-table tr[data-account]')].filter((r) => /優利已於 .+ 到期，本站尚未收錄新一期/.test(r.querySelector('[data-cell="rate"]').textContent)).map((r) => r.dataset.account).sort());
+  ok('換期日：帳戶列表寫明優利已到期、本站尚未收錄新一期', JSON.stringify(marked) === JSON.stringify(ended), `${marked.join(',')}／應為 ${ended.join(',')}`);
+  const wantCounts = Object.fromEntries(data.accounts.map((a) => [a.id, String(a.tiers.filter((t) => !t.validUntil || t.validUntil >= day).length)]));
+  const counts = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#acct-table tr[data-account]')].map((r) => [r.dataset.account, r.querySelector('.tiers-wrap [data-live-count]').textContent])));
+  ok('換期日：帳戶的級距筆數不含已到期的', Object.entries(wantCounts).every(([id, n]) => counts[id] === n), JSON.stringify(counts));
   const gone = data.cards.find((c) => c.rewards.length && !c.rewards.some(alive));
   await page.goto(`${base}/cards/${gone.id}/`, { waitUntil: 'networkidle' });
   const card = await page.evaluate(() => { const g = document.querySelector('[data-live-group="count"]'); return { count: g?.querySelector('[data-live-count]')?.textContent, h2: g?.querySelector('h2')?.textContent }; });
   ok('換期日：卡片頁「現行回饋」的筆數依當天日期重算', card.count === '0' && /0 筆/.test(card.h2), JSON.stringify(card));
+  const top = await page.evaluate(() => { const vis = [...document.querySelectorAll('main > .stale[role="status"]')].filter((e) => e.offsetParent !== null && e.id !== 'stale-note'); const lead = document.querySelector('.lead'); return { n: vis.length, before: !!vis[0] && !!(vis[0].compareDocumentPosition(lead) & Node.DOCUMENT_POSITION_FOLLOWING), text: vis[0]?.textContent || '', lead: lead.innerText }; });
+  ok('換期日：全數到期的卡片頁，到期提醒在摘要之前，摘要標明是哪一天以前的內容', top.n === 1 && top.before && top.text.includes('到期，新一期權益還在查核') && /以前的內容：/.test(top.lead), JSON.stringify(top));
+  // 沒有新一期可移入、但有部分回饋到期的卡：過期的排在後面，並有一句說明
+  const some = data.cards.find((c) => c.rewards.some(alive) && c.rewards.some((r) => r.validUntil && r.validUntil < day) && !c.rewards.some((r) => r.validFrom && r.validFrom > data.builtAt));
+  if (some) {
+    await page.goto(`${base}/cards/${some.id}/`, { waitUntil: 'networkidle' });
+    const sm = await page.evaluate(() => ({ order: [...document.querySelectorAll('#live-rewards > li')].map((li) => (li.classList.contains('is-expired') ? 'x' : 'o')).join(''), note: document.querySelector('[data-live-some]').offsetParent !== null }));
+    ok('換期日：沒有新一期可移入的卡片頁，過期的回饋排在現行的後面並有說明', /^o+x+$/.test(sm.order) && sm.note, `${some.id} ${JSON.stringify(sm)}`);
+  }
   // 建置時列在「已公告、尚未生效」、到了這一天已經生效的回饋：算進現行回饋並移到現行清單，不留在「尚未生效」底下標「有效」
   const startsBy = (r) => r.validFrom && r.validFrom > data.builtAt && r.validFrom <= day && (!r.validUntil || r.validUntil >= day);
   const rolled = data.cards.find((c) => c.rewards.some(startsBy) && c.rewards.some((r) => (!r.validFrom || r.validFrom <= data.builtAt) && r.validUntil && r.validUntil < day));

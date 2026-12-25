@@ -431,6 +431,12 @@ test('首頁區塊：整段與每張卡片預設隱藏，候選沒有限定付�
   assert.match(home, /<\/section>\n<p class="no-js-only" id="home-promos-nojs"><a href="\.\/promos\/">店家活動<\/a>：品牌自己辦的門市優惠，附官方來源與期限。<\/p>/);
   assert.ok(!home.includes('<noscript>'));
   assert.match(block, /<p><a href="\.\/promos\/">看全部店家活動與收錄範圍<\/a><\/p>/);
+  // 窄螢幕收起幾筆的說明：靜態頁是空的而且隱藏，由瀏覽器端填；收起只靠樣式表，而且只在單欄的寬度
+  assert.match(block, /<p id="home-promos-more" hidden><\/p>\s*<p><a href="\.\/promos\/">/);
+  assert.ok(!block.includes('p-rest'));
+  const css = readFileSync(join(root, 'src/assets/style.css'), 'utf8');
+  assert.equal(css.split('.p-rest {').length - 1, 1);
+  assert.match(css, /@media \(max-width: 47\.99rem\) \{\n  #home-promos-list > \.p-rest \{ display: none; \}/);
 });
 
 test('關於頁多一項：店家活動怎麼保持最新（數字由設定值帶入），原本「複查」那一項不動', () => {
@@ -791,10 +797,12 @@ test('接線：app.js 只在有店家活動的建置才動態匯入，並把 ini
   assert.equal((app.match(/import\('\.\/promo/g) || []).length, 1);
   assert.match(app, /deps\.loadPromos = \(\) => \(promosReady \? [^\n]* : Promise\.resolve\(\{ ok: false, off: true \}\)\);/);
   assert.match(app, /try \{ promosMod\?\.initPromos\(document, deps\); \} catch \(e\) \{ console\.error\(e\); \}\n\}/);
-  // 頁面開著跨過午夜：只在有店家活動的建置才掛檢查；換日時重跑 initPromos 並讓附近清單重畫，其餘功能的 TODAY 不動
-  assert.match(app, /^const TODAY = todayTaipei\(\);$/m);
+  // 頁面開著跨過午夜：不論有沒有店家活動都檢查，TODAY 與店家活動的日期一起換、重算排行與清單；
+  // initPromos 與附近清單的活動段落只在有店家活動的建置才重跑
+  assert.match(app, /^let TODAY = todayTaipei\(\);/m);
   assert.match(app, /let promoDay = TODAY;\ndeps\.today = \(\) => promoDay;/);
-  assert.match(app, /if \(body\.dataset\.promos === '1'\) \{\n  const rollDay = \(\) => \{[\s\S]*?if \(!\(now > promoDay\)\) return;\n    promoDay = now;\n    startPromos\(\);[\s\S]*?nearbyMod\?\.promoDayChanged\?\.\(\);[\s\S]*?document\.addEventListener\('visibilitychange', rollDay\);\n  addEventListener\('pageshow', rollDay\);/);
+  assert.match(app, /\nfunction rollDay\(\) \{\n[\s\S]*?if \(!\(now > TODAY\)\) return;\n  TODAY = promoDay = deps\.TODAY = now;\n  for \(const task of \[refreshToday, \.\.\.dayTasks, \(\) => nearbyMod\?\.dayChanged\(\)\]\)[^\n]*\n  if \(body\.dataset\.promos === '1'\) \{\n    startPromos\(\);\n    try \{ nearbyMod\?\.promoDayChanged\?\.\(\); \}[^\n]*\n  \}\n\}\n/);
+  assert.match(app, /\ndocument\.addEventListener\('visibilitychange', rollDay\);\naddEventListener\('pageshow', rollDay\);\naddEventListener\('focus', rollDay\);\n/);
   const nearby = readFileSync(join(root, 'src/assets/nearby.js'), 'utf8');
   assert.match(nearby, /<\/button><\/h4>\$\{promoPart\('nearbyPromoLine', g\.ch\)\}\n/);
   assert.match(nearby, /\$\{pays \? `<h5>支付工具本身的回饋<\/h5>\$\{pays\}` : ''\}\$\{promoPart\('nearbyPromoDetail', g\.ch\)\}\n<h5>範圍內的門市<\/h5>/);

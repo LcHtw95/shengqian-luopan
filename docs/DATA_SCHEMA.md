@@ -130,6 +130,12 @@
 
 - `rate` 是年利率 %；`from`／`upTo` 是適用的存款金額級距（元），`upTo: null` 表示無上限。
 - 活動利率與基本（牌告）利率分開成不同 tier。
+- `perks.freeTransfers`、`perks.freeWithdrawals`、`perks.other` 的每一項與 `notes` 的每一項，可以是純文字，也可以寫成有期限的物件：`{"text": "跨行轉帳每月 5 次免手續費", "validUntil": "2026-12-31"}`。
+  - `validUntil` 是最後適用日（`YYYY-MM-DD`），沒有期限就填 `null` 或直接寫純文字；物件只能有這兩個鍵。
+  - 畫面會在文字後面自動接「（至 2026/12/31 止）」，過了那一天改成「（已於 2026/12/31 到期）」，沒有重建的頁面也會依當天日期改寫。所以 `text` 裡不用再寫到期日。
+  - 只在某個活動期間成立的權益、試算與說明，都請用有期限的寫法；純文字不會隨日期改變。
+- 收錄的優利級距都到期、只剩沒有期限的 `audience: "all"` 級距時，列表會自動寫「優利已於 YYYY/MM/DD 到期，新一期尚未公告」，不用另外加說明。官方已公告下一期時請新增一筆 tier，這句就不會出現。
+- 存款超過所有級距的額度時，超過的部分不計息，畫面會註明從多少錢以上未計入。查得到牌告利率時請補一筆 `upTo: null` 的級距。
 
 ## kind = "payments"（行動支付／電子支付／點數）
 
@@ -155,6 +161,9 @@
 }
 ```
 
+- `notes` 的每一項可以是純文字，或有期限的 `{"text": "…", "validUntil": "YYYY-MM-DD"}`，寫法與畫面同上面 accounts 的說明。
+- `rewards` 的 `channels` 不要掛 `cat-general`：支付工具的回饋只在收得到它的商店成立，掛在全類別會被套到不能用的通路。請列確定可用的通路，或在 `data/overrides.json` 收窄；兩者都沒有時，`scripts/validate-research.mjs` 會印出提醒（不影響驗證結果）。
+
 ## kind = "merchants"（通路會員制度與省錢攻略）
 
 ```json
@@ -177,6 +186,7 @@
 ```
 
 - `stacking` 是「疊加順序」：商家會員／點數 → 支付工具 → 信用卡 → 導購平台，各寫一句。只寫一般性作法，不寫特定卡的回饋率（卡的回饋率由 cards 資料計算）。
+- `program`、`ownPay`、`stacking` 沒有期限，活動到期後不會自動下架，所以不要寫有期限的回饋率；請寫在 `tips`（有 `validUntil`）。這三個欄位出現百分比時，`scripts/validate-research.mjs` 會印出提醒（不影響驗證結果）；長期不變的規則（例如折抵上限）可以保留。
 - `tips` 每條都要有官方 `source`。
 
 ## kind = "invest"（理財資訊：只放一般性知識與官方數字）
@@ -207,7 +217,7 @@
 - reward 的 `excludeChannels`（選填，通路或類別 id 陣列）：條款**明確寫出不適用**的通路或類別。查詢器遇到被排除的通路時，這筆回饋不會出現（即使它是以 `cat-general` 回退適用）。只在官方文字明確排除時才填；同一個 id 不可同時出現在 `channels`。
 - account tier 的 `durationMonths`（選填，正整數或 `null`）：優惠只給開戶或達成條件後的前幾個月時填寫。這時 `validUntil` 代表申請期限，利息試算會把這個利率計入前幾個月，不受 `validUntil` 截斷。**有月數限制就請明填**；`condition` 只要提到月數或天數（「N 個月」「N 天」，包含資格的回溯期、完成期限、回饋入帳時間），這個欄位就是必填：沒有月數限制時填 `null`，沒填驗證會失敗，該檔案不會被採用。條件文字沒有寫出月數或天數、也沒填這個欄位時，合併腳本才會從文字推測（例如「至次月底」），推得的結果列在 `data/site/merge-report.json` 的 `inferredDurations`，合併與驗證時會提醒補填。
 - 利息試算（「放一年估算利息」）逐月計算：沒有 `durationMonths` 的級距只在 `validFrom`～`validUntil` 之間計入，到期後改用已收錄的下一期級距（另一筆 `validFrom` 較晚的 tier）或沒有期限的牌告利率級距。到期後沒有任何級距可接續時，那段期間不計息，頁面會註明從哪一天起未計入。所以官方已公告下一期利率時請另外新增一筆 tier，也盡量收錄牌告利率。
-- `expired`（合併時自動加上，不要手填）：卡片、支付、帳戶、通路攻略底下被剔除的過期紀錄只留下 `validUntil` 與適用通路（`channels`、`excludeChannels`）。建置用它算 sitemap 的 `lastmod`：有回饋到期或新一期生效的頁面，`lastmod` 會前進到到期的隔天或生效日（不超過建置日），不只看查核日期。
+- `expired`（合併時自動加上，不要手填）：卡片、支付、帳戶、通路攻略底下被剔除的過期紀錄只留下 `validUntil` 與適用通路（`channels`、`excludeChannels`）。信用卡另外留 `title`、`rate`、`audience`（待確認的再留 `source.confidence`），卡片頁用來列出「哪一筆已到期、新一期查核中」。建置用它算 sitemap 的 `lastmod`：有回饋到期或新一期生效的頁面，`lastmod` 會前進到到期的隔天或生效日（不超過建置日），不只看查核日期。
 - 所有會顯示給讀者的文字（title、summary、annualFee、cap.text、requirements、paymentNote、exclusions、condition、notes、tips、body）不得出現資料欄位名稱或整理過程的說明，這類說明請寫在 `source.note`（不顯示）。用語以台灣慣用說法為準（例：實體通路，不寫「線下」）。驗證會擋下這些字眼：本筆、同上、待複核、未能讀取、此處參照、低信心、搜尋摘要、搜尋結果摘要、線下（清單在 `scripts/validate-research.mjs` 的 `BANNED_WORDING`）。
 - 同一個 id 不可出現在兩個檔案。合併時若遇到重複，會保留已查核檔案（`verified` 不是 `false`）的那一筆，其次取檔名在前者，並在合併報告與檢查輸出中提醒。
 
