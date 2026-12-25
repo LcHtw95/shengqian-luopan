@@ -1,5 +1,5 @@
 {
-  "enabled": false,
+  "enabled": true,
   "imageSources": "on",
   "userAgent": "Mozilla/5.0 (compatible; promo-freshness-check/1.0)",
   "fresh": { "agingDays": 2, "hideDays": 4, "contentNoteDays": 14, "contentHideDays": 21 },
