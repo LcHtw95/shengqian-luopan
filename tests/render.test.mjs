@@ -421,3 +421,13 @@ test('placeSummary：兩列時比對層級跟著各自那一列；每一列都�
   // 展開後的結果卡照舊顯示完整的上限說明
   assert.ok(resultsList(rank([condGeneral('y')], target, opts), ctx).includes(LONG_BONUS));
 });
+
+test('申辦期限的標籤：截止前寫截止日，過了改寫成現在申辦不適用；沒有 applyUntil 的不標', () => {
+  const r = R({ audience: 'new', applyUntil: '2026-12-31', validUntil: '2027-03-31' });
+  const row = (today, x = r) => rewardRow(x, { today, channelName });
+  assert.match(row('2026-12-31'), /<span class="chip apply" data-apply-until="2026-12-31">申辦截止 2026\/12\/31<\/span>/);
+  assert.match(row('2027-01-01'), /<span class="chip apply warn" data-apply-until="2026-12-31">限 2026\/12\/31 前申辦者，現在申辦不適用<\/span>/);
+  assert.ok(!row('2027-01-01', R({})).includes('data-apply-until'));
+  const target = idx.get('momo');
+  assert.match(resultsList(rank([card('a', [r])], target, { today: T, includeNew: true }), ctxFor(target)), /申辦截止 2026\/12\/31/);
+});

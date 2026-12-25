@@ -8688,6 +8688,7 @@
     "audience": "new",
     "validFrom": "2026-07-01",
     "validUntil": "2026-12-31",
+    "applyUntil": "2026-12-31",
     "source": {
      "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWAY.html",
      "title": "DAWAY卡－永豐銀行",
@@ -8853,6 +8854,7 @@
     "audience": "new",
     "validFrom": "2027-01-01",
     "validUntil": "2027-06-30",
+    "applyUntil": "2027-06-30",
     "source": {
      "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWAY.html",
      "title": "DAWAY卡－永豐銀行",
@@ -9179,6 +9181,7 @@
     "audience": "new",
     "validFrom": "2027-01-01",
     "validUntil": "2027-06-30",
+    "applyUntil": "2027-06-30",
     "source": {
      "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcard.html",
      "title": "現金回饋Green卡－永豐銀行",
@@ -9684,6 +9687,7 @@
     "audience": "new",
     "validFrom": "2027-01-01",
     "validUntil": "2027-06-30",
+    "applyUntil": "2027-06-30",
     "source": {
      "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcardJCB.html",
      "title": "永豐現金回饋JCB卡－永豐銀行",
@@ -9733,6 +9737,7 @@
     "audience": "new",
     "validFrom": "2026-10-01",
     "validUntil": "2027-03-31",
+    "applyUntil": "2026-12-31",
     "source": {
      "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcardJCB.html",
      "title": "永豐現金回饋JCB卡－永豐銀行",
@@ -10126,9 +10131,10 @@
     "needRegistration": false,
     "paymentNote": "限綁定 Apple Pay／Google Pay，且帳單明細顯示該支付名稱",
     "exclusions": "分期交易與保費代繳不計；全聯、大全聯、連鎖便利商店、停車費、醫療費等非一般消費不計",
-    "audience": "condition",
+    "audience": "new",
     "validFrom": "2027-01-01",
     "validUntil": "2027-06-30",
+    "applyUntil": "2027-06-30",
     "source": {
      "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/dual-currency-card.html",
      "title": "幣倍卡－永豐銀行",
@@ -10303,7 +10309,7 @@
    },
    {
     "id": "ubot-jiho-japan-mobilepay-2027h1",
-    "title": "日本實體店 Apple Pay／Google Pay 5%（2027 上半年）",
+    "title": "日本實體店 Apple Pay／Google Pay 合計 5%，含待確認的基本 2.5%（2027 上半年）",
     "channels": [
      "japan"
     ],
@@ -10319,6 +10325,7 @@
     },
     "minSpend": 100,
     "requirements": [
+     "5%＝日幣消費基本 2.5%＋登錄加碼 2.5%；本站查到的基本回饋期間到 2026/12/31，2027 年是否延續尚未確認。基本回饋沒有延續時，只有登錄加碼 2.5%",
      "完成活動登錄（活動期間登錄一次即可，登錄前的消費不回溯）",
      "日本實體商店以 Apple Pay／Google Pay 感應支付，單筆換算滿新臺幣 100 元"
     ],

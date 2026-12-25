@@ -1,6 +1,6 @@
 // 省錢羅盤｜瀏覽器端互動（查詢器、到期標示、我的卡、帳戶試算；附近店點與「我的羅盤」是另外動態載入的模組）
-import { buildIndex, rank, validity, todayTaipei, daysBetween, fmtDate, fmtMoney, searchChannels, accountInterest, headlineTier, endedPromoDate, windowItems, allExpired, pendingStats } from './engine.js';
-import { esc, resultsList, interestCell, answerLine, rateCell, isPick, bestFree, pickNote, scopeNote, pendingText, untilText, TOP_N, MAX_AMOUNT, pendingBrief, pendingListText, nextChip, ownGoneNote } from './render.js';
+import { buildIndex, rank, validity, applyClosed, todayTaipei, daysBetween, fmtDate, fmtMoney, searchChannels, accountInterest, headlineTier, endedPromoDate, windowItems, allExpired, pendingStats } from './engine.js';
+import { esc, resultsList, interestCell, answerLine, rateCell, isPick, bestFree, pickNote, scopeNote, pendingText, untilText, applyText, TOP_N, MAX_AMOUNT, pendingBrief, pendingListText, nextChip, ownGoneNote } from './render.js';
 
 // 這個模組（連同它匯入的 engine.js、render.js）載入成功的記號。theme.js 在 DOMContentLoaded 時看不到這個記號，
 // 就把 <html> 的 js 類別拿掉，版面退回「沒有 JavaScript」的樣子（選單展開、只靠指令運作的元件不顯示）。
@@ -82,6 +82,12 @@ function refreshValidity(rootEl = document) {
     const host = el.closest('[data-reward], .result');
     if (host) host.classList.toggle('is-expired', v === 'expired');
   }
+  // 申辦期限：過了截止日，改寫成「現在申辦不適用」
+  for (const el of $$('[data-apply-until]', rootEl)) {
+    const until = el.dataset.applyUntil;
+    el.textContent = applyText(until, TODAY);
+    el.classList.toggle('warn', applyClosed({ applyUntil: until }, TODAY));
+  }
   // 帳戶與支付工具有期限的權益、說明文字
   for (const el of $$('[data-text-until]', rootEl)) {
     el.textContent = untilText(el.dataset.textUntil, TODAY);
@@ -97,7 +103,7 @@ function refreshDays(rootEl = document) {
 }
 /**
  * 站台還沒重建、頁面上的資料已經過了期限時：清單、筆數與標題跟著今天的日期改，不把已過期的資料當成現行的。
- * 區塊標 data-live-group：hide＝過期的列收起來；upcoming＝只留尚未生效的；count＝不收，只重算筆數（卡片頁的現行回饋）。
+ * 區塊標 data-live-group：hide＝過期的列收起來；upcoming＝只留尚未生效的；count＝不收，只重算筆數（卡片頁的現行回饋、支付頁）。
  * upcoming 區塊另外標 data-live-move="清單 id" 時（卡片頁）：已經生效的列不是收起來，而是移到那個現行清單裡，
  * 「現行回饋」的筆數才會把它們算進去；標 data-live-hide-empty 的區塊在一列都不剩時整段收起來。
  * live＝只留現行的（還沒生效的先收著，生效當天出現）。標 data-live-window 的區塊由 refreshWindow 處理。
@@ -113,9 +119,10 @@ function refreshGroups(rootEl = document) {
     for (const n of $$('[data-live-moved]', dest.closest('[data-live-group]') || rootEl)) n.hidden = false;
   }
   // 卡片頁的現行回饋：還有效的排前面，已過期的留在後面對照（沒有新一期可以移入時也一樣）；同一段裡照回饋率高到低，同率的照資料裡的順序（data-order），和建置時的順序一樣
-  const rank = (row) => [stateOf(row) === 'expired' ? 1 : 0, -(parseFloat($('.rate-sm', row)?.textContent) || 0), Number(row.dataset.order) || 0];
-  for (const list of $$('#live-rewards', rootEl)) {
-    const rows = [...list.children].map((row) => ({ row, k: rank(row) })).sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2]);
+  // 支付頁（data-live-order）也把已過期的排到後面，但不看回饋率：照資料裡的順序，和重建的版本一樣
+  const rank = (row, byRate) => [stateOf(row) === 'expired' ? 1 : 0, byRate ? -(parseFloat($('.rate-sm', row)?.textContent) || 0) : 0, Number(row.dataset.order) || 0];
+  for (const [list, byRate] of [...$$('#live-rewards', rootEl).map((l) => [l, true]), ...$$('[data-live-order]', rootEl).map((l) => [l, false])]) {
+    const rows = [...list.children].map((row) => ({ row, k: rank(row, byRate) })).sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2]);
     for (const { row } of rows) list.append(row);
   }
   for (const g of $$('[data-live-group]', rootEl)) {

@@ -1,5 +1,5 @@
 // 省錢羅盤｜共用版面片段（建置時與瀏覽器端用同一份，確保兩邊顯示一致）
-import { validity, fmtDate, fmtMoney, fmtRate, daysBetween, estimate } from './engine.js';
+import { validity, applyClosed, fmtDate, fmtMoney, fmtRate, daysBetween, estimate } from './engine.js';
 
 export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -93,6 +93,14 @@ export function validityBadge(rec, today) {
     return `<span class="badge ending" ${attrs}>${d <= 0 ? '今天到期' : `剩 ${d} 天`}</span>`;
   }
   return `<span class="badge active" ${attrs}>有效</span>`;
+}
+
+/** 申辦期限的文字（未跳脫）：截止日當天還算申辦得到。建置與瀏覽器共用。 */
+export const applyText = (until, today) => (applyClosed({ applyUntil: until }, today) ? `限 ${fmtDate(until)} 前申辦者，現在申辦不適用` : `申辦截止 ${fmtDate(until)}`);
+/** 申辦期限的標籤；沒有 applyUntil 就回傳空字串。標上 data-apply-until，舊頁面由瀏覽器依當天日期改寫（app.js 的 refreshValidity）。 */
+export function applyChip(rec, today) {
+  if (!rec.applyUntil) return '';
+  return ` <span class="chip apply${applyClosed(rec, today) ? ' warn' : ''}" data-apply-until="${esc(rec.applyUntil)}">${esc(applyText(rec.applyUntil, today))}</span>`;
 }
 
 /** 有效期間的文字（未跳脫）。 */
@@ -307,7 +315,7 @@ function resultItem(e, i, ctx) {
     <div class="rate"><b>${esc(fmtRate(r.rate))}</b><small>${esc(matchLabel(e, ctx))}</small></div>
     <div class="who">
       <${H}>${href ? `<a href="${esc(href)}">${name}</a>` : name}${top ? `<span class="pick">估算最高${note ? `（${note}）` : ''}</span>` : ''}${freeTop ? '<span class="pick-free">不需資格或登錄的最高</span>' : ''}</${H}>
-      <p class="title">${esc(r.title)} ${reqChips(r)} ${validityBadge(r, ctx.today)}</p>
+      <p class="title">${esc(r.title)} ${reqChips(r)} ${validityBadge(r, ctx.today)}${applyChip(r, ctx.today)}</p>
       <p>${est}</p>
     </div>
   </div>
@@ -363,7 +371,7 @@ export function rewardRow(r, ctx, attrs = '') {
   }).filter(Boolean);
   return `<li class="reward" data-reward${attrs}>
   <div class="reward-head"><span class="rate-sm">${esc(fmtRate(r.rate))}</span>
-    <div><h3>${esc(r.title)} ${reqChips(r)} ${validityBadge(r, ctx.today)}</h3>
+    <div><h3>${esc(r.title)} ${reqChips(r)} ${validityBadge(r, ctx.today)}${applyChip(r, ctx.today)}</h3>
     <p class="muted">適用：${chs.join('、') || '—'}</p></div></div>
   ${rewardDetail(r)}
   ${sourceLine(r)}

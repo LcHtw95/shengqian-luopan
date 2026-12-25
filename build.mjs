@@ -14,9 +14,9 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, rea
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import { buildIndex, rank, upcoming, validity, isLive, matchLevel, addDays, todayTaipei, fmtDate, fmtRate, fmtMoney, headlineTier, endedPromoDate, daysBetween, accountInterest, pendingStats, lapsedRewards } from './src/assets/engine.js';
-import { esc, safeUrl, resultsList, rewardRow, sourceLine, validityBadge, confidenceLabel, interestCell, answerLine, bestFree, isFree, reqChips, pendingText, scopeNote, tierRange, rateCell, textItem, TOP_N, MAX_AMOUNT, pendingListText, nextChip } from './src/assets/render.js';
-import { withNextTerm } from './scripts/next-term.mjs';
+import { buildIndex, rank, upcoming, validity, isLive, applyClosed, matchLevel, addDays, todayTaipei, fmtDate, fmtRate, fmtMoney, headlineTier, endedPromoDate, daysBetween, accountInterest, pendingStats, lapsedRewards } from './src/assets/engine.js';
+import { esc, safeUrl, resultsList, rewardRow, sourceLine, validityBadge, applyChip, confidenceLabel, interestCell, answerLine, bestFree, isFree, reqChips, pendingText, scopeNote, tierRange, rateCell, textItem, TOP_N, MAX_AMOUNT, pendingListText, nextChip } from './src/assets/render.js';
+import { withNextTerm, briefText } from './scripts/next-term.mjs';
 import { sliceCells, inTaiwan, validBranch } from './src/assets/geo.js';
 import { validatePlaces, validateAreas } from './scripts/geo-match.mjs';
 import { resolveSiteUrl } from './scripts/site-url.mjs';
@@ -257,7 +257,7 @@ const verifiedOf = (recs) => maxDate(recs.map((r) => r?.source?.verifiedAt));
  */
 const dayAfter = (d) => (isDay(d) ? addDays(d, 1) : null);
 const changedOf = (recs, gone = []) => maxDate([
-  ...recs.map((r) => r?.source?.verifiedAt), ...recs.map((r) => r?.validFrom), ...[...recs, ...gone].map((r) => dayAfter(r?.validUntil)),
+  ...recs.map((r) => r?.source?.verifiedAt), ...recs.map((r) => r?.validFrom), ...[...recs, ...gone].map((r) => dayAfter(r?.validUntil)), ...recs.map((r) => dayAfter(r?.applyUntil)),
 ].filter((d) => isDay(d) && d <= TODAY));
 /** 這個通路（或類別）曾經適用、現在已到期的回饋：還留在資料裡的過期紀錄，加上合併時剔除的。 */
 const goneFor = (target) => [...cards, ...payments].flatMap((o) => [...(o.rewards || []), ...(o.expired || [])])
@@ -776,7 +776,7 @@ function collectDeadlines() {
   for (const c of cards) for (const r of c.rewards) push('信用卡', `${c.issuer} ${c.name}`, r, r.title, `cards/${c.id}/`);
   for (const p of payments) for (const r of p.rewards || []) push('行動支付', p.name, r, r.title, 'payments/', p.id);
   for (const a of accounts) for (const t of a.tiers) push('數位帳戶', `${a.bank} ${a.name}`, t, `活存年利率 ${fmtRate(t.rate)}`, 'accounts/', a.id);
-  for (const m of merchants) for (const t of m.tips || []) push('通路', channelName(m.channelId), t, t.text.slice(0, 40), `channels/${m.channelId}/`);
+  for (const m of merchants) for (const t of m.tips || []) push('通路', channelName(m.channelId), t, briefText(t.text), `channels/${m.channelId}/`);
   return items;
 }
 
@@ -1012,7 +1012,7 @@ const lapsedName = (r) => {
  * fn(day, attrs)：回傳那一天的 HTML（attrs 放進最外層標籤），沒有內容就回傳空字串。
  */
 function byDay(c, fn) {
-  const cuts = [...new Set([...c.rewards, ...(c.expired || [])].flatMap((r) => [r.validFrom, dayAfter(r.validUntil)]))].filter((d) => isDay(d) && d > TODAY).sort();
+  const cuts = [...new Set([...c.rewards, ...(c.expired || [])].flatMap((r) => [r.validFrom, dayAfter(r.validUntil), dayAfter(r.applyUntil)]))].filter((d) => isDay(d) && d > TODAY).sort();
   const segs = [];
   for (const day of [TODAY, ...cuts]) {
     const html = fn(day, '');
@@ -1035,7 +1035,7 @@ ${issuers.map((iss) => `<section data-filter-group><h2>${esc(iss)}</h2><ul class
       const pending = cardPendingAt(c, day);
       if (pending) return `<p class="muted"${attrs}>本站收錄的優惠已於 ${esc(fmtDate(pending))} 到期，新一期權益查核中</p>`;
       // 代表數字不用「待確認」的資料（排行與卡片頁也不把它列為首選）；整張卡只有待確認的資料時才用，並標出來
-      const liveList = [...c.rewards].filter((r) => isLive(r, day) && r.audience !== 'new').sort((a, b) => b.rate - a.rate);
+      const liveList = [...c.rewards].filter((r) => isLive(r, day) && r.audience !== 'new' && !applyClosed(r, day)).sort((a, b) => b.rate - a.rate);
       const best = liveList.find((r) => r.source?.confidence !== 'low') || liveList[0];
       // 回饋率旁邊一定帶條件標籤與有效狀態；有效狀態由瀏覽器端依當天日期更新
       const bestHtml = best ? `<span class="card-best" data-reward>收錄的回饋中最高 <b>${esc(fmtRate(best.rate))}</b>（${esc(best.title)}）${reqChips(best)}${best.source?.confidence === 'low' ? ' <span class="conf low">待確認</span>' : ''} ${validityBadge(best, TODAY)}</span>　·　` : '';
@@ -1141,7 +1141,11 @@ function perks(a) {
   const rctx = { today: TODAY, channelName, channelHref: (id) => (hasPage(id) ? ctx.href(`channels/${id}/`) : null) };
   const body = `<h1>行動支付、電子支付與點數</h1>
 <p class="lead">支付工具本身的回饋，加上它和信用卡回饋怎麼疊。感應式錢包（Apple Pay、Google Pay）本身沒有回饋，回饋取決於綁定的卡。</p>
-${payments.map((p) => `<section class="pay" id="${esc(p.id)}">
+${payments.map((p) => {
+    // 過期的通常已在合併時剔除，這裡是沒有先合併就建置時的保險；頁面沒有重建時由 app.js 的 refreshGroups 排到後面並標示
+    const list = (p.rewards || []).filter((r) => validity(r, TODAY) !== 'expired');
+    const none = '目前沒有收錄此支付工具自身的現行回饋活動。';
+    return `<section class="pay" id="${esc(p.id)}">
   <h2>${esc(p.name)}</h2>
   <p>${esc(p.summary)}</p>
   <dl class="facts">
@@ -1149,10 +1153,13 @@ ${payments.map((p) => `<section class="pay" id="${esc(p.id)}">
     ${p.pointsCurrency ? `<div><dt>點數</dt><dd>${esc(p.pointsCurrency)}</dd></div>` : ''}
     <div><dt>與信用卡疊加</dt><dd>${esc(p.howItStacks)}</dd></div>
   </dl>
-  ${(p.rewards || []).length ? `<ul class="rewards">${p.rewards.map((r) => rewardRow(r, rctx)).join('')}</ul>` : '<p class="muted">目前沒有收錄此支付工具自身的現行回饋活動。</p>'}
+  ${list.length ? `<div data-live-group="count"><p class="stale" data-live-gone hidden>${none}下面列出的回饋在這一頁產生之後都已經到期，僅供對照。</p>
+  <p class="stale" data-live-some hidden>這一頁產生之後，有部分回饋已經到期，排在後面並標示「已過期」，僅供對照。</p>
+  <ul class="rewards" data-live-order>${list.map((r, i) => rewardRow(r, rctx, ` data-order="${i}"`)).join('')}</ul></div>` : `<p class="muted">${none}</p>`}
   ${p.notes?.length ? `<ul class="plain small">${p.notes.map((n) => textItem(n, TODAY)).join('')}</ul>` : ''}
   ${safeUrl(p.officialUrl) ? `<p><a href="${esc(safeUrl(p.officialUrl))}" target="_blank" rel="noopener nofollow">官方網站 ↗</a></p>` : ''}
-</section>`).join('')}`;
+</section>`;
+  }).join('')}`;
   page('payments/', { title: '行動支付、電子支付與點數', description: 'LINE Pay、街口支付、全支付、icash Pay、悠遊付、Pi 拍錢包等支付工具的回饋、點數價值與信用卡疊加方式，附官方來源。', body, crumbs: [['', '首頁'], [null, '行動支付']], lastmod: changedOf(payments.flatMap((p) => p.rewards || []), payments.flatMap((p) => [...(p.expired || []), ...(p.notes || [])])) });
 }
 
@@ -1212,7 +1219,7 @@ ${SECTIONS.map(([id, name]) => {
   const reg = all.filter((i) => i.rec.needRegistration && validity(i.rec, TODAY) !== 'expired');
   const regLive = reg.filter((i) => isLive(i.rec, TODAY)).length;
   // data-live-*：站台還沒重建時，瀏覽器端依當天日期把已過期的列收起來、重算標題裡的筆數（見 app.js 的 refreshGroups）
-  const row = (i, { attrs = '', from = false, extra = '' } = {}) => `<li data-reward${attrs}><span class="tag">${esc(i.kind)}</span> <a href="${esc(dlHref(ctx, i))}"><strong>${esc(i.owner)}</strong>　${esc(i.title)}</a> ${validityBadge(i.rec, TODAY)}${extra}<span class="muted">　${from ? `${esc(fmtDate(i.rec.validFrom))} 起` : i.rec.validUntil ? `${esc(fmtDate(i.rec.validUntil))} 止` : '官方未載明期限'}</span></li>`;
+  const row = (i, { attrs = '', from = false, extra = '' } = {}) => `<li data-reward${attrs}><span class="tag">${esc(i.kind)}</span> <a href="${esc(dlHref(ctx, i))}"><strong>${esc(i.owner)}</strong>　${esc(i.title)}</a> ${validityBadge(i.rec, TODAY)}${applyChip(i.rec, TODAY)}${extra}<span class="muted">　${from ? `${esc(fmtDate(i.rec.validFrom))} 起` : i.rec.validUntil ? `${esc(fmtDate(i.rec.validUntil))} 止` : '官方未載明期限'}</span></li>`;
   const nextTag = (i) => (i.next ? ' <span class="chip">已收錄下一期</span>' : ' <span class="chip warn">未見下一期</span>');
   const groupBlock = (g) => {
     // 全部都有或都沒有後續時，標題的標籤已經講完；有的有、有的沒有時才逐筆標
@@ -1376,7 +1383,7 @@ if (SPA) {
   }
 }
 // 瀏覽器端只需要試算與顯示會用到的欄位：整理過程的備註（source.note、quote、type）與內部 id 不送出去；空值也省略
-const KEEP = ['title', 'channels', 'excludeChannels', 'rate', 'baseRate', 'cap', 'minSpend', 'requirements', 'needRegistration', 'paymentNote', 'exclusions', 'audience', 'validFrom', 'validUntil'];
+const KEEP = ['title', 'channels', 'excludeChannels', 'rate', 'baseRate', 'cap', 'minSpend', 'requirements', 'needRegistration', 'paymentNote', 'exclusions', 'audience', 'validFrom', 'validUntil', 'applyUntil'];
 const KEEP_SOURCE = ['url', 'title', 'method', 'verifiedAt', 'confidence', 'changedSince'];
 const pickKeys = (o, keys) => {
   const out = {};

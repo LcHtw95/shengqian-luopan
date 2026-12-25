@@ -137,6 +137,52 @@ for (const path of ['deadlines/', 'guides/']) {
     await p.context().close(); await q.context().close();
   }
 }
+{
+  // 支付頁：舊頁面把過期的排到後面並說明，現行的那幾筆和順序跟重建版一樣；全數過期的也說目前沒有收錄
+  const read = async (p) => p.locator('section.pay').evaluateAll((l) => l.map((s) => ({ id: s.id, live: [...s.querySelectorAll('.reward:not(.is-expired) h3')].map((x) => x.innerText), states: [...s.querySelectorAll('.reward')].map((x) => x.classList.contains('is-expired')), text: s.innerText })));
+  const [a, b] = [await open(`${oldBase}/payments/`), await open(`${newBase}/payments/`)];
+  const [x, y] = [await read(a), await read(b)];
+  ok('支付頁：現行回饋與順序，舊頁面和重建版相同', JSON.stringify(x.map((s) => [s.id, s.live])) === JSON.stringify(y.map((s) => [s.id, s.live])));
+  ok('支付頁：過期的都排在後面，而且有說明', x.every((s) => s.states.join() === [...s.states].sort().join() && (!s.states.includes(true) || /排在後面並標示「已過期」|都已經到期，僅供對照/.test(s.text))));
+  const none = (l) => l.filter((s) => s.text.includes('目前沒有收錄此支付工具自身的現行回饋活動')).map((s) => s.id).join();
+  ok('支付頁：沒有現行回饋的工具，舊頁面和重建版說同樣的話', none(x) === none(y), `舊：${none(x)}　新：${none(y)}`);
+  await shot(a, 'old-payments');
+  await a.context().close(); await b.context().close();
+}
+{
+  // 申辦期已截止的新戶回饋：不進排行（勾了包含新戶也一樣），卡片頁仍列出並標示；分頁開著跨日也跟著換
+  const site = await (await fetch(`${oldBase}/data/site-data.json`)).json();
+  const hit = site.cards.flatMap((c) => c.rewards.map((r) => ({ c, r }))).find(({ r }) => r.applyUntil && r.applyUntil < day && r.applyUntil >= site.builtAt && (!r.validUntil || r.validUntil >= day));
+  if (hit) {
+    const { c, r } = hit;
+    const says = `限 ${r.applyUntil.replaceAll('-', '/')} 前申辦者，現在申辦不適用`;
+    for (const [k, base] of [['舊頁面', oldBase], ['重建版', newBase]]) {
+      const p = await open(`${base}/`);
+      await p.click('#f-more'); await p.check('#f-new');
+      await p.selectOption('#f-channel', r.channels[0]); await p.waitForSelector('#results .result');
+      ok(`${k}：勾了包含新戶，排行沒有申辦期已截止的「${r.title}」`, !(await p.locator('#results').innerHTML()).includes(r.title));
+      await shot(p, `${k === '舊頁面' ? 'old' : 'new'}-apply-rank`);
+      await p.goto(`${base}/cards/${c.id}/`);
+      const row = p.locator('#live-rewards .reward', { hasText: r.title });
+      ok(`${k}：卡片頁仍列出並標示現在申辦不適用，手機寬度不撐開`, (await row.innerText()).includes(says) && await p.evaluate(() => document.documentElement.scrollWidth <= 390));
+      await row.scrollIntoViewIfNeeded();
+      await shot(p, `${k === '舊頁面' ? 'old' : 'new'}-apply-card`);
+      await p.context().close();
+    }
+    const n = await open(`${newBase}/cards/${c.id}/`, { js: false });
+    ok('重建版沒有 JavaScript 時也標示', (await n.locator('main').innerText()).includes(says));
+    await n.context().close();
+    const p = await open(`${oldBase}/`, { time: at(r.applyUntil, '23:50:00') });
+    await p.click('#f-more'); await p.check('#f-new');
+    await p.selectOption('#f-channel', r.channels[0]); await p.waitForSelector('#results .result');
+    const eve = (await p.locator('#results').innerHTML()).includes(r.title);
+    await p.clock.setFixedTime(at(day));
+    await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await p.waitForTimeout(500);
+    ok('分頁開著跨過申辦截止日：截止日當天還在排行，換日後移除', eve && !(await p.locator('#results').innerHTML()).includes(r.title), String(eve));
+    await p.context().close();
+  }
+}
 // ----- 分頁開著跨日：焦點、給螢幕閱讀器的狀態文字、「我的羅盤」、店點資料的天數 -----
 const shift = (d, n) => new Date(at(d).getTime() + 86400000 * n).toISOString().slice(0, 10);
 const EVE = shift(day, -2);

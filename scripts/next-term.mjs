@@ -1,5 +1,34 @@
 // 省錢羅盤｜到期清單用：逐筆判斷一筆快到期的回饋（或利率級距）有沒有收錄下一期（純函式，無外部相依）
 
+const OPEN = '（「『(［〔【';
+const CLOSE = '）」』)］〕】';
+/**
+ * 清單上一行放得下的短句：不超過 max 個字就照原文；要截斷時停在最後一個標點，沒有合適的標點才在字與字之間切，後面加「…」。
+ * 不切在數字或英文字中間（「滿 300 元」不會變成「滿 30」），也不留下只有前半的括號與引號。全文在連過去的那一頁。
+ */
+export function briefText(text, max = 40) {
+  const s = [...String(text)];
+  if (s.length <= max) return String(text);
+  const least = Math.floor(max / 3); // 太短的片段看不出在講什麼
+  // 切在 i 之前時，還沒關上的括號或引號從哪裡開始（都關上了就是 -1）
+  const unclosed = (i) => {
+    const st = [];
+    for (let k = 0; k < i; k++) { if (OPEN.includes(s[k])) st.push(k); else if (CLOSE.includes(s[k])) st.pop(); }
+    return st.length ? st[0] : -1;
+  };
+  let cut = 0;
+  for (let i = max; i >= least && !cut; i--) if ('，。；！？'.includes(s[i]) && unclosed(i) < 0) cut = i;
+  if (!cut) {
+    const open = unclosed(max);
+    cut = open >= least ? open : max;
+    // 數字、英文字與它們前後的符號（小數點、千分位、日期的斜線、%）算同一段；數字後面的單位也不拆開
+    const word = (c) => !!c && /[A-Za-z0-9.,/%~–+-]/.test(c);
+    const joined = (i) => (word(s[i - 1]) && word(s[i])) || /\d/.test(s[i - 1]) || (s[i - 1] === ' ' && /\d/.test(s[i - 2] || ''));
+    while (cut > least && joined(cut)) cut--;
+  }
+  return `${s.slice(0, cut).join('').trimEnd()}…`;
+}
+
 /** 去掉 id 裡的期別（-2026、-2027h1、-2027q1…），同一個方案的前後期會得到同一個字串。 */
 export const termlessId = (id) => String(id || '').replace(/-20\d\d(?:[hq]\d)?(?=-|$)/g, '');
 

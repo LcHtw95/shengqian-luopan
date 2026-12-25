@@ -200,7 +200,7 @@ td .src { border: 0; padding: 0; margin-top: .3rem; }
 .chip { background: var(--surface-2); color: var(--text); }
 .chip.warn { background: var(--warn-soft); color: var(--warn); }
 /* 到期清單的後續權益標籤帶筆數時比較長：極窄畫面要能換行 */
-[data-live-next] .chip { white-space: normal; }
+[data-live-next] .chip, .chip.apply { white-space: normal; }
 .tag { background: var(--surface-2); color: var(--muted); border-radius: 6px; }
 
 /* 格狀與清單 */

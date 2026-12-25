@@ -804,6 +804,9 @@ export function validateDoc(doc, file = '', { legacy = false, promoConfig } = {}
       if (gate) err(`${p}.audience`, `requirements 寫了要另外申請或設定才有的門檻（「${gate.slice(0, 24)}」），audience 請填 condition；標成 all 會被當成不需資格或登錄的回饋`);
     }
     checkDates(r, p);
+    // 申辦截止日（選填）：過了這一天不再進排行。晚於回饋到期日代表兩個日期填反或抄錯
+    if (r.applyUntil !== undefined && !isDay(r.applyUntil)) err(`${p}.applyUntil`, 'YYYY-MM-DD（沒有申辦截止日就不要填這個欄位）');
+    else if (r.applyUntil && isDay(r.validUntil) && r.applyUntil > r.validUntil) err(`${p}.applyUntil`, '不可以晚於 validUntil');
     checkSource(r.source, `${p}.source`);
   };
 
