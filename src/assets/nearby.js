@@ -573,7 +573,8 @@ function renderPick() {
   const sum = placeSummary(b.cardList, { kind: 'card', target: b.target, channelName: (id) => index.get(id)?.name || '', ownedOnly: ownedOnly(), ownGone: ownGone() });
   const pend = pendingNow();
   // 手機上這張卡比清單早看到，也要說排行少了哪些卡；清單上方另有完整的一則，所以這一行不給螢幕閱讀器重複唸
-  const pendHtml = pend.full ? `<p class="n-pick-pend small" aria-hidden="true">換期提醒：排行不含 ${pend.full} 張優惠已到期的卡${pend.partial ? `，另有 ${pend.partial} 張的部分優惠到期` : ''}。</p>\n` : '';
+  const pendTexts = [pend.full ? `排行不含 ${pend.full} 張優惠已到期的卡` : '', pend.partial ? `${pend.full ? '另' : ''}有 ${pend.partial} 張卡的部分優惠已到期` : ''].filter(Boolean);
+  const pendHtml = pendTexts.length ? `<p class="n-pick-pend small" aria-hidden="true">換期提醒：${pendTexts.join('，')}。</p>\n` : '';
   const where = [it.branch, `${fmtDistance(it.d)}・${it.dir}`].filter(Boolean).join('・');
   const label = cur ? '地圖上選取的門市' : '最近的通路';
   const had = el.contains(document.activeElement) ? (document.activeElement.classList.contains('n-pick-list') ? '.n-pick-list' : '.n-pick-row') : '';

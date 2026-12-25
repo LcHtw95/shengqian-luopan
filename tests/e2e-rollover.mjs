@@ -42,6 +42,8 @@ for (const path of ['deadlines/', 'guides/']) {
     seen.push({ stats: await lines(p, '.stats'), note: await p.locator('#pending-note').textContent(), dl: (await lines(p, '[data-live-window]')).map((l) => l.replace(/（\d+ 個項目、共 \d+ 筆）/, '')) });
     await pick(p, 'momo');
     seen.at(-1).res = await lines(p, '#results');
+    // 捲動是平滑捲動，機器忙的時候要等一下；等不到就由下面的檢查報出位置
+    await p.waitForFunction(() => { const r = document.querySelector('#r-pending')?.getBoundingClientRect(); return r && r.top >= 0 && r.bottom <= innerHeight; }, null, { timeout: 8000, polling: 100 }).catch(() => {});
     const v = await p.evaluate(() => { const r = document.querySelector('#r-pending')?.getBoundingClientRect(); return { top: r?.top, bottom: r?.bottom, ih: innerHeight, aria: document.querySelector('#pending-note').getAttribute('aria-hidden'), sw: document.documentElement.scrollWidth }; });
     ok(`${k} 手機首頁：選了通路後，同一個畫面看得到短版換期提醒，頁首那一則不重複唸`, v.top >= 0 && v.bottom <= v.ih && v.aria === 'true' && v.sw <= 390, JSON.stringify(v));
     await shot(p, `${k}-home-momo`);
