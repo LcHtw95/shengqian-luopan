@@ -718,6 +718,17 @@ test('換期日重建：部分回饋到期又沒有接續的卡，現行回饋�
   assert.equal(cardSays(seenOn(page(3))).lapsed, '高鐵 6% 已於 2026/12/31 到期，新一期查核中');
 });
 
+test('換期日重建：只剩有門檻的一般消費、或新一期的類別排除了這個通路時，仍列為已到期未接續', () => {
+  const r = build({ BUILD_DATE: '2027-01-01', DATA_DIR: dataCopy((edit) => edit('site/cards.json', (cards) => {
+    cards[0].rewards = [fixReward('g-1', { title: '基本 1%' }), fixReward('g-2', { title: '達成任務 3%', rate: 3, audience: 'condition', ...NEXT }),
+      fixReward('g-3', { title: '全聯 2%', rate: 2, channels: ['pxmart'] }), fixReward('g-4', { title: '家樂福 2%', rate: 2, channels: ['carrefour'] }),
+      fixReward('g-5', { title: '超市量販 2%', rate: 2, channels: [index.get('pxmart').category], excludeChannels: ['pxmart'], ...NEXT })];
+    delete cards[0].pendingRefresh; delete cards[0].expired; mergedOn(cards, '2027-01-01');
+  })) });
+  assert.equal(r.status, 0, r.out);
+  assert.equal(cardSays(seenOn(read(r.dir, `cards/${site.cards[0].id}/index.html`))).lapsed, '全聯 2% 已於 2026/12/31 到期，新一期查核中基本 1% 已於 2026/12/31 到期，新一期查核中');
+});
+
 test('舊頁面配新日期：列表頁的最高回饋與筆數依當天重選，沒有 JavaScript 時以建置日為準', () => {
   const { old } = rolledPair();
   assert.equal(old.status, 0, old.out);
@@ -762,8 +773,8 @@ test('舊頁面配新日期（app.js）：依日期切換片段；卡片頁沒�
   assert.deepEqual(days('2027-01-01'), [false, true, false]);
   assert.deepEqual(days('2027-07-01'), [false, false, true]);
   // 只有現行區塊的卡片頁：假的節點只回答 refreshGroups 會問的選擇器
-  const groups = (states) => {
-    const list = { children: states.map((s, i) => ({ id: `${s}${i}`, className: `badge ${s}`, dataset: {} })), append(row) { this.children = [...this.children.filter((r) => r !== row), row]; } };
+  const groups = (states, rates = []) => {
+    const list = { children: states.map((s, i) => ({ id: `${s}${i}`, textContent: `${rates[i] ?? 1}%`, className: `badge ${s}`, dataset: {} })), append(row) { this.children = [...this.children.filter((r) => r !== row), row]; } };
     const [some, gone, count, moved] = [{ hidden: true }, { hidden: true }, {}, { hidden: true }];
     const g = { dataset: { liveGroup: 'count' } };
     const map = { '#live-rewards': [list], '[data-live-group]': [g], '[data-live-some]': [some], '[data-live-gone]': [gone], '[data-live-count]': [count], '[data-live-moved]': [moved] };
@@ -771,6 +782,8 @@ test('舊頁面配新日期（app.js）：依日期切換片段；卡片頁沒�
     return { order: list.children.map((r) => r.id), some: !some.hidden, gone: !gone.hidden, count: count.textContent };
   };
   assert.deepEqual(groups(['expired', 'active', 'expired', 'ending']), { order: ['active1', 'ending3', 'expired0', 'expired2'], some: true, gone: false, count: 2 });
+  // 移入的新一期接在後面，要照回饋率重排，順序才和重建的版本一樣
+  assert.deepEqual(groups(['active', 'expired', 'active', 'active'], [0.3, 6, 10, 3]).order, ['active2', 'active3', 'active0', 'expired1']);
   assert.deepEqual(groups(['expired', 'expired']), { order: ['expired0', 'expired1'], some: false, gone: true, count: 0 });
   assert.deepEqual(groups(['active', 'ending']), { order: ['active0', 'ending1'], some: false, gone: false, count: 2 });
   assert.match(read(rolledPair().old.dir, `cards/${site.cards[3].id}/index.html`), /<p class="stale" data-live-some hidden>/);

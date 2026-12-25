@@ -106,8 +106,12 @@ function refreshGroups(rootEl = document) {
     for (const row of rows) { row.removeAttribute('data-live-row'); dest.append(row); }
     for (const n of $$('[data-live-moved]', dest.closest('[data-live-group]') || rootEl)) n.hidden = false;
   }
-  // 卡片頁的現行回饋：還有效的排前面，已過期的留在後面對照（沒有新一期可以移入時也一樣）
-  for (const list of $$('#live-rewards', rootEl)) for (const row of [...list.children].filter((r) => stateOf(r) === 'expired')) list.append(row);
+  // 卡片頁的現行回饋：還有效的排前面，已過期的留在後面對照（沒有新一期可以移入時也一樣）；同一段裡照回饋率高到低，和建置時的順序一樣
+  const rank = (row) => [stateOf(row) === 'expired' ? 1 : 0, -(parseFloat($('.rate-sm', row)?.textContent) || 0)];
+  for (const list of $$('#live-rewards', rootEl)) {
+    const rows = [...list.children].map((row) => ({ row, k: rank(row) })).sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1]);
+    for (const { row } of rows) list.append(row);
+  }
   for (const g of $$('[data-live-group]', rootEl)) {
     const mode = g.dataset.liveGroup;
     let shown = 0, items = 0, gone = 0;

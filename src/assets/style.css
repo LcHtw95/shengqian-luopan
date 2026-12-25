@@ -148,6 +148,8 @@ input[type="checkbox"] { width: 1.2rem; height: 1.2rem; accent-color: var(--bran
 .suggest.none { padding: .9rem 1rem; color: var(--muted); }
 .hint, .empty { background: var(--surface-2); border-radius: var(--radius); padding: 1rem; color: var(--muted); }
 .stale { background: var(--warn-soft); color: var(--warn); border-radius: var(--radius); padding: .8rem 1rem; font-weight: 600; }
+div.stale { margin: 1rem 0; }
+div.stale > .plain { margin: 0; }
 
 /* 排行結果 */
 .results, .rewards, .card-list, .deadline-list, .tips, .tiers, .grid { list-style: none; padding: 0; margin: 0; }

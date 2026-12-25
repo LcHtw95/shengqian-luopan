@@ -981,12 +981,14 @@ function cardPendingAt(c, day) {
  * 這張卡在 day 當天已到期、又沒有收錄到接續的回饋。
  * 接續＝到期日更晚、適用同一個通路（或它所屬類別）的另一筆。限新戶的不算接續一般回饋；
  * 待確認的資料只接續適用對象相同的回饋，不拿來頂替沒有門檻的基本回饋。
+ * 沒有門檻的一般消費回饋，只有同樣沒有門檻的才算接續；以類別接續時，條款排除的通路不算。
  * 一筆回饋的通路全部沒有接續，或一般消費沒有接續時才列；只少了其中幾個通路的是新一期改了內容，不說成「查核中」。
  */
 function cardLapsedAt(c, day) {
   const all = [...c.rewards, ...(c.expired || [])].filter((r) => Array.isArray(r.channels) && r.channels.length);
   const covers = (s, r, id) => (!s.validUntil || s.validUntil > r.validUntil) && (s.audience !== 'new' || r.audience === 'new')
-    && (s.source?.confidence !== 'low' || s.audience === r.audience) && (s.channels.includes(id) || s.channels.includes(index.get(id)?.category));
+    && (s.source?.confidence !== 'low' || s.audience === r.audience) && (id !== 'cat-general' || r.audience !== 'all' || s.audience === 'all')
+    && (s.channels.includes(id) || (s.channels.includes(index.get(id)?.category) && !(s.excludeChannels || []).includes(id)));
   return all.filter((r) => isDay(r.validUntil) && r.validUntil < day).filter((r) => {
     const open = r.channels.filter((id) => !all.some((s) => s !== r && covers(s, r, id)));
     return open.length === r.channels.length || open.includes('cat-general');
