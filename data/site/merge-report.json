@@ -25,7 +25,7 @@
    "verified": true,
    "polished": false,
    "status": "ok",
-   "kept": 21,
+   "kept": 22,
    "dropped": 0
   },
   {
@@ -70,7 +70,7 @@
    "verified": true,
    "polished": true,
    "status": "ok",
-   "kept": 21,
+   "kept": 25,
    "dropped": 0
   },
   {
@@ -79,7 +79,7 @@
    "verified": true,
    "polished": true,
    "status": "ok",
-   "kept": 20,
+   "kept": 25,
    "dropped": 0
   },
   {
@@ -88,7 +88,7 @@
    "verified": true,
    "polished": true,
    "status": "ok",
-   "kept": 51,
+   "kept": 56,
    "dropped": 0
   },
   {
@@ -97,7 +97,7 @@
    "verified": true,
    "polished": true,
    "status": "ok",
-   "kept": 21,
+   "kept": 22,
    "dropped": 0
   },
   {
@@ -106,7 +106,7 @@
    "verified": true,
    "polished": true,
    "status": "ok",
-   "kept": 49,
+   "kept": 50,
    "dropped": 0
   },
   {
@@ -124,7 +124,7 @@
    "verified": true,
    "polished": true,
    "status": "ok",
-   "kept": 39,
+   "kept": 40,
    "dropped": 0
   },
   {
@@ -144,7 +144,6 @@
   "activity.ubot.com.tw",
   "api.nextbank.com.tw",
   "buy.line.me",
-  "card.firstbank.com.tw",
   "card.hncb.com.tw",
   "card.rakuten.com.tw",
   "card.ubot.com.tw",
@@ -262,5 +261,22 @@
   "payments": 8,
   "merchants": 36,
   "invest": 12
+ },
+ "promos": {
+  "enabled": false,
+  "files": 6,
+  "published": 26,
+  "held": 6,
+  "withdrawn": 0,
+  "expired": 2,
+  "early": 0,
+  "overflow": 0,
+  "staleContent": 0,
+  "imageOff": 0,
+  "unconfirmed": 9,
+  "brandHidden": 0,
+  "staleBrands": [],
+  "suspectBrands": [],
+  "reviewBrands": []
  }
 }
