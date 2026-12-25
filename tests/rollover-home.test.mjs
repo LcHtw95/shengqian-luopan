@@ -95,10 +95,14 @@ test('換期提醒：全數到期與部分到期分開算；同一張卡只要�
 });
 
 test('部分到期的張數：首頁、到期清單、附近清單用的 pendingStats，和信用卡列表標示的張數在每個換期日都相同', () => {
-  // 第 5 張：指名通路的活動在緩衝天數之後到期，只剩一般消費；第 6 張：限新戶的到期，另有同通路的一般回饋接續
+  // 第 5 張：指名通路的活動在緩衝天數之後到期，只剩一般消費；第 6 張：限新戶的到期，另有同通路的一般回饋接續；
+  // 第 7 張：限新戶的由下一檔限新戶的接續（不算）；第 8 張：待確認的資料不接續適用對象不同的回饋（算）。這兩張要靠重建版 expired 裡的適用對象與待確認標記才判斷得出來
   const doc = JSON.parse(readFileSync(join(dataDir, 'site/cards.json'), 'utf8'));
   doc[5].rewards = [R('f-general', {}), R('f-thsr', { channels: ['thsr'], validUntil: '2027-03-31', audience: 'new' })];
   doc[6].rewards = [R('g-general', {}), R('g-thsr', { channels: ['thsr'], validUntil: '2027-03-31', audience: 'new' }), R('g-thsr-2027', { channels: ['thsr'], validUntil: '2027-12-31' })];
+  const low = { audience: 'condition', source: { ...source, confidence: 'low' } };
+  doc[7].rewards = [R('h-general', {}), R('h-thsr', { channels: ['thsr'], validUntil: '2027-03-31', audience: 'new' }), R('h-thsr-2027', { channels: ['thsr'], validUntil: '2027-12-31', audience: 'new' })];
+  doc[8].rewards = [R('i-general', {}), R('i-thsr', { channels: ['thsr'], validUntil: '2027-02-28' }), R('i-thsr-low', { ...low, channels: ['thsr'], validUntil: '2027-03-31' }), R('i-thsr-low-2027', { ...low, channels: ['thsr'], validUntil: '2027-12-31' })];
   const listed = (html, day) => [...html.matchAll(/<li class="card"[\s\S]*?<\/li>/g)].filter(([li]) => [...li.matchAll(/<p class="muted"([^>]*)>([\s\S]*?)<\/p>/g)].some(([, a, t]) => {
     const at = (k) => (a.match(new RegExp(`data-day-${k}="([^"]+)"`)) || [])[1];
     return t.includes('部分回饋已到期') && !(at('from') && day < at('from')) && !(at('until') && day > at('until'));
@@ -115,11 +119,11 @@ test('部分到期的張數：首頁、到期清單、附近清單用的 pending
     return { list: readFileSync(join(root, name, 'cards/index.html'), 'utf8'), data: JSON.parse(readFileSync(join(root, name, 'data/site-data.json'), 'utf8')) };
   };
   const stale = from(OLD, doc);
-  for (const [day, want] of [['2027-01-01', 1], ['2027-03-01', 2], ['2027-04-01', 4], ['2027-07-01', 3]]) {
+  for (const [day, want] of [['2027-01-01', 1], ['2027-03-01', 3], ['2027-04-01', 5], ['2027-07-01', 4]]) {
     // 重建版：過期的已經剔除，只剩 expired 裡的欄位（和 merge-research.mjs 的輸出一樣）
     const merged = doc.map((c) => {
       const gone = c.rewards.filter((r) => validity(r, day) === 'expired');
-      return gone.length ? { ...c, rewards: c.rewards.filter((r) => !gone.includes(r)), expired: gone.map(({ channels, validUntil, title, rate, audience }) => ({ channels, validUntil, title, rate, audience })) } : c;
+      return gone.length ? { ...c, rewards: c.rewards.filter((r) => !gone.includes(r)), expired: gone.map(({ channels, validUntil, title, rate, audience, source: s }) => ({ channels, validUntil, title, rate, audience, ...(s.confidence === 'low' ? { source: { confidence: 'low' } } : {}) })) } : c;
     });
     const fresh = from(day, merged);
     const n = (x) => [pendingStats(x.data.cards, index, day).partial, listed(x.list, day)];
@@ -170,6 +174,8 @@ test('到期清單：60 天內與首頁的 21 天內，舊頁面依新日期列�
   const home = section(now('index.html'), '21 天內到期');
   assert.match(home, /<p class="muted" data-live-empty data-over="這一頁太久沒有更新，這裡只列得到 2027\/02\/22 為止到期的項目，清單可能不完整。">目前沒有即將到期的資料。<\/p>/);
   assert.equal(visible(home).length, 0);
+  // 超過緩衝天數時到期清單也不完整：連結文字的「完整」跟著收起（data-live-sure）
+  assert.match(home, />看<span data-live-sure>完整<\/span>到期清單/);
 });
 
 test('到期清單：頁面超過緩衝天數沒重建時，不寫確定的筆數，不管還剩幾筆都說明清單不完整', () => {
