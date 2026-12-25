@@ -431,6 +431,12 @@ test('首頁區塊：整段與每張卡片預設隱藏，候選沒有限定付�
   assert.match(home, /<\/section>\n<p class="no-js-only" id="home-promos-nojs"><a href="\.\/promos\/">店家活動<\/a>：品牌自己辦的門市優惠，附官方來源與期限。<\/p>/);
   assert.ok(!home.includes('<noscript>'));
   assert.match(block, /<p><a href="\.\/promos\/">看全部店家活動與收錄範圍<\/a><\/p>/);
+  // 窄螢幕收起幾筆的說明：靜態頁是空的而且隱藏，由瀏覽器端填；收起只靠樣式表，而且只在單欄的寬度
+  assert.match(block, /<p id="home-promos-more" hidden><\/p>\s*<p><a href="\.\/promos\/">/);
+  assert.ok(!block.includes('p-rest'));
+  const css = readFileSync(join(root, 'src/assets/style.css'), 'utf8');
+  assert.equal(css.split('.p-rest {').length - 1, 1);
+  assert.match(css, /@media \(max-width: 47\.99rem\) \{\n  #home-promos-list > \.p-rest \{ display: none; \}/);
 });
 
 test('關於頁多一項：店家活動怎麼保持最新（數字由設定值帶入），原本「複查」那一項不動', () => {

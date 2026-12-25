@@ -18,6 +18,8 @@ const T = PROMO_TEXT;
 // 首頁區塊：每個品牌最多幾張、總共最多幾張；附近清單展開區最多幾張（規格 6.4、6.5）
 const HOME_PER_BRAND = 2;
 const HOME_MAX = 6;
+// 窄螢幕（單欄）先列幾張：其餘的由樣式表收起來，並在 #home-promos-more 寫明收起幾筆
+const HOME_NARROW = 2;
 const NEARBY_MAX = 3;
 const ID = /^[a-z0-9][a-z0-9-]*$/;
 
@@ -159,7 +161,7 @@ function initList(root, brands) {
 // 首頁區塊的卡片在建置時的順序（挑出來的卡片會被搬到最前面，重跑時還要用原本的順序排同一天收錄的）
 const homeOrder = new WeakMap();
 
-/** 首頁區塊（規格 6.4）：只顯示今天符合條件的卡片，每個品牌與總數都有上限；一張都沒有就整段不出現。 */
+/** 首頁區塊（規格 6.4）：只顯示今天符合條件的卡片，每個品牌與總數都有上限；一張都沒有就整段不出現。窄螢幕只看得到其中 HOME_NARROW 張。 */
 function refreshHome(sec, today) {
   const fresh = freshOf(sec);
   const box = sec.querySelector('#home-promos-list');
@@ -179,7 +181,18 @@ function refreshHome(sec, today) {
     perBrand.set(ch, (perBrand.get(ch) || 0) + 1);
     picked.push(c.card);
   }
-  for (const card of picked) { card.hidden = false; box?.append(card); }
+  // 窄螢幕留下的優先取不同品牌，不夠再依順序補；這裡只做記號，要不要收起來由樣式表依螢幕寬度決定（轉向、縮放都不用重跑）
+  const keep = new Set();
+  const seen = new Set();
+  for (const card of picked) if (keep.size < HOME_NARROW && !seen.has(card.dataset.ch)) { seen.add(card.dataset.ch); keep.add(card); }
+  for (const card of picked) if (keep.size < HOME_NARROW) keep.add(card);
+  for (const card of picked) { card.hidden = false; card.classList.toggle('p-rest', !keep.has(card)); box?.append(card); }
+  const more = sec.querySelector('#home-promos-more');
+  if (more) {
+    const rest = picked.length - keep.size;
+    more.hidden = rest === 0;
+    more.textContent = rest ? fill(T.home.narrowMore, { shown: keep.size, rest }) : '';
+  }
   sec.hidden = picked.length === 0;
 }
 

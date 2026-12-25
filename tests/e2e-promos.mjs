@@ -301,7 +301,7 @@ await scenario('P40', '裝置日期調回 12/20', async () => {
 // P41：首頁區塊與篩選鈕
 // =====================================================================================================
 await scenario('P41', '首頁區塊與篩選鈕', async () => {
-  const f = await fresh(ON, DAY);
+  const f = await fresh(ON, DAY, { viewport: DESKTOP });
   await go(f.page, `${ON}/`);
   const h = await snapHome(f.page);
   const per = {};
@@ -315,8 +315,31 @@ await scenario('P41', '首頁區塊與篩選鈕', async () => {
   ok('P41 首頁：有程式時不顯示沒有 JavaScript 用的入口', !h.nojsLink);
   const shops = await f.page.evaluate(() => [...document.querySelectorAll('#home-promos [data-promo]')].filter((el) => el.getClientRects().length > 0).map((el) => el.querySelector('.p-title > .p-shop')?.textContent || ''));
   ok('P41 首頁：每張卡片的標題都寫出是哪一家', shops.length === 6 && shops.every(Boolean), shops);
-  ok('P41 首頁：手機寬度沒有橫向捲動', await f.page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'));
+  const moreOf = (page) => page.evaluate(() => { const el = document.querySelector('#home-promos-more'); return el.getClientRects().length > 0 ? el.textContent : ''; });
+  ok('P41 首頁：桌機寬度不收起任何一筆，也沒有「收起來了」那一句', (await moreOf(f.page)) === '');
   await f.ctx.close();
+
+  // 窄螢幕：只先列 2 筆（優先不同品牌），收起的筆數寫明，留下的每一筆資訊完整，整頁不會比關著時長太多
+  for (const colorScheme of ['light', 'dark']) {
+    const m = await fresh(ON, DAY, { colorScheme });
+    await go(m.page, `${ON}/`);
+    const mh = await snapHome(m.page);
+    ok(`P41 手機首頁（${colorScheme}）：先列 2 筆，來自不同品牌，都是桌機也有的`, mh.shown && mh.cards.length === 2 && mh.cards[0].ch !== mh.cards[1].ch && mh.cards.every((c) => h.cards.some((x) => x.id === c.id)), mh.cards.map((c) => c.id));
+    ok(`P41 手機首頁（${colorScheme}）：寫明另外 4 筆收起來了，下面有連到店家活動頁的連結`, (await moreOf(m.page)) === '螢幕較窄，這裡先列 2 筆，另外 4 筆收起來了，在店家活動頁看得到。' && await m.page.evaluate(() => { const a = document.querySelector('#home-promos-more + p > a'); return a.getClientRects().length > 0 && /promos\/$/.test(a.getAttribute('href')); }));
+    ok(`P41 手機首頁（${colorScheme}）：留下的每一筆都看得到店名、內容、期間、會員、門市與官方來源`, await m.page.evaluate(() => [...document.querySelectorAll('#home-promos .p-card')].filter((c) => c.getClientRects().length).every((c) => ['.p-shop', '.p-what', '.p-when', '.p-member', '.p-stores', '.p-src a', '.p-checked'].every((q) => { const e = c.querySelector(q); return e && e.getClientRects().length > 0 && e.textContent.trim() !== ''; }))));
+    ok(`P41 手機首頁（${colorScheme}）：沒有橫向捲動`, await m.page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'));
+    const height = (page) => page.evaluate(() => document.documentElement.scrollHeight);
+    const onH = await height(m.page);
+    const o = await fresh(OFF, DAY, { colorScheme });
+    await go(o.page, `${OFF}/`);
+    const offH = await height(o.page);
+    ok(`P41 手機首頁（${colorScheme}）：開著的總高度比關著時多不超過 30%`, onH > offH && onH <= offH * 1.3, `${offH} → ${onH}`);
+    await o.ctx.close();
+    await m.page.setViewportSize(DESKTOP);
+    ok(`P41 首頁（${colorScheme}）：從窄變寬，不用重新整理就回到 6 筆`, (await snapHome(m.page)).cards.length === 6 && (await moreOf(m.page)) === '');
+    ok(`P41 手機首頁（${colorScheme}）：沒有錯誤`, m.errs.length === 0 && o.errs.length === 0, [...m.errs, ...o.errs]);
+    await m.ctx.close();
+  }
 
   const a = await fresh(ALT, DAY);
   await go(a.page, `${ALT}/`);
@@ -592,7 +615,7 @@ await scenario('R1', '頁面開著換了日期', async () => {
   await f.ctx.close();
 
   // 首頁區塊與附近清單
-  const h = await fresh(ON, DAY);
+  const h = await fresh(ON, DAY, { viewport: DESKTOP });
   await openNearby(h.page, ON);
   await expand(h.page, 'starbucks');
   const home0 = await snapHome(h.page);
@@ -750,7 +773,7 @@ await scenario('R4', '無障礙', async () => {
     await openNearby(h.page, ON);
     await expand(h.page, 'starbucks');
     const hp = await targets(h.page, '#home-promos, #n-pd-starbucks');
-    ok(`R4 ${name} 像素寬：首頁區塊與附近展開區的店家活動連結（含「看全部」）至少 44 像素高，彼此不重疊`, fine(hp, 6 + 3 + 2), hp);
+    ok(`R4 ${name} 像素寬：首頁區塊與附近展開區的店家活動連結（含「看全部」）至少 44 像素高，彼此不重疊`, fine(hp, (vp === MOBILE ? 2 : 6) + 3 + 2), hp);
     const c = await fresh(ON, DAY, { viewport: vp });
     await go(c.page, `${ON}/channels/starbucks/`);
     const cp = await targets(c.page, '#promos');
@@ -883,7 +906,7 @@ await scenario('SPA', '單頁版', async () => {
   const g = await fresh(SPA, DAY);
   await openNearby(g.page, SPA, { spa: true });
   const h = await snapHome(g.page);
-  ok('單頁版：首頁區塊照常出現', h.shown && h.cards.length === 6 && !h.nojsLink, h.cards.length);
+  ok('單頁版：首頁區塊照常出現（手機寬度先列 2 筆）', h.shown && h.cards.length === 2 && !h.nojsLink, h.cards.length);
   await expand(g.page, 'starbucks');
   const href = await g.page.evaluate(() => document.querySelector('#n-pd-starbucks > p:last-child a').getAttribute('href'));
   ok('單頁版：附近清單「看全部」的連結是路由，不接錨點', /^#channels--starbucks$/.test(href) || (/channels--starbucks$/.test(href) && !href.includes('#promos')), href);

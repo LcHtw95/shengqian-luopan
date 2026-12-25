@@ -569,6 +569,7 @@ function promoHome(ctx) {
   <p class="muted small">${esc(promoFill(PT.home.lead, { agingDays: fresh.agingDays }))}</p>
   ${pNoJs()}
   <div id="home-promos-list">${cards}</div>
+  <p id="home-promos-more" hidden></p>
   <p><a href="${ctx.href('promos/')}">${esc(PT.home.all)}</a></p>
 </section>${noJs}`;
 }
