@@ -43,8 +43,10 @@ export const PROMO_TEXT = {
 
   // 活動卡片（規格 6.1）
   card: {
-    // .p-what：{items} 是品項以頓號相接
-    items: '品項：{items}',
+    // .p-what：{items} 是品項以頓號相接。資料最多記 6 項，也沒有欄位記官方總共幾項，分不出有沒有列全，
+    // 所以兩項以上一律註明；只記一項的，依資料規格就是官方只有這一項（docs/DATA_SCHEMA.md 的 items）
+    itemsSome: '品項（不一定列全）：{items}',
+    itemOnly: '品項：{items}',
     // .p-when：{from}、{until}、{day} 是 dayLong 或 dayShort 的結果
     whenRange: '{from}到 {until}',
     whenSingle: '{day}當天',

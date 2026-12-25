@@ -1,8 +1,8 @@
 # 店家活動的兩個每日工作（都不讀任何品牌官網）：
 #   台灣 00:12 rebuild：觸發一次重新部署，讓昨天結束的活動從靜態頁消失。店家活動的總開關關著時什麼都不做。
 #   台灣 16:37 health：看門狗。檢查今天有沒有寫回、正式站今天有沒有重建；有狀況就開（或更新）promo-health 議題，
-#                      全部正常而議題還開著就關掉。每週一另外更新 promo-audit 議題的抽查樣本。
-# 手動執行預設跑 health；要手動重建就在 job 填 rebuild。每一項檢查代表什麼見 docs/PROMOS_RUNBOOK.md。
+#                      全部正常而議題還開著就關掉。只動自己開的那一張（認標題），不碰同標籤的其他議題。每週一另外更新 promo-audit 議題的抽查樣本。
+# 手動執行預設跑 health；要手動重建就在 job 填 rebuild（當天已經重建過也會再觸發一次）。每一項檢查代表什麼見 docs/PROMOS_RUNBOOK.md。
 name: Promos daily
 on:
   schedule:
@@ -30,6 +30,7 @@ jobs:
         env:
           DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
           EVENT: ${{ github.event_name }}
+          RUN: ${{ github.run_id }}-${{ github.run_attempt }}
         run: |
           # 總開關（promos.config.json 的 enabled）關著時，網站上沒有店家活動，半夜重建沒有意義：不提交戳記，也不呼叫 Deploy Hook。
           # 其他資料的每日重建由 watch.yml 負責，不受影響。人自己手動執行時照做
@@ -47,16 +48,23 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # 同一時間 main 可能有別的推送：每次都先接上最新的再寫，推不上去就重來，最多三次
+          # 排程：當天已經有戳記就不再提交。人手動執行：一定要重新部署一次，所以不看當天有沒有戳記，並多寫這次執行的編號，內容才會有變更
           for attempt in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
-            if [ -f data/rebuild-stamp.json ] && grep -q "\"date\":\"$today\"" data/rebuild-stamp.json; then
+            if [ "$EVENT" != "workflow_dispatch" ] && [ -f data/rebuild-stamp.json ] && grep -q "\"date\":\"$today\"" data/rebuild-stamp.json; then
               echo "今天（$today）的戳記已經在 main 上，不再提交"
               exit 0
             fi
-            printf '{"date":"%s"}\n' "$today" > data/rebuild-stamp.json
+            if [ "$EVENT" = "workflow_dispatch" ]; then
+              printf '{"date":"%s","run":"%s"}\n' "$today" "$RUN" > data/rebuild-stamp.json
+              msg="手動重建：日期戳記 $today（執行 $RUN）"
+            else
+              printf '{"date":"%s"}\n' "$today" > data/rebuild-stamp.json
+              msg="半夜重建：日期戳記 $today"
+            fi
             git add data/rebuild-stamp.json
-            git commit -m "半夜重建：日期戳記 $today"
+            git commit -m "$msg"
             if git push origin HEAD:main; then echo "已推送 $today 的日期戳記"; exit 0; fi
             echo "第 $attempt 次推送沒有成功，重新接上 main 再試"
             sleep 5
@@ -72,6 +80,9 @@ jobs:
       contents: read
       issues: write
       pull-requests: read
+    env:
+      # 看門狗用標題認自己那張議題。promo-health 標籤底下還有排程代理回報程式錯誤的議題，那些不能覆蓋，也不能自動關
+      HEALTH_TITLE: 店家活動看門狗（自動產生，每天覆蓋）
     steps:
       - uses: actions/checkout@v4
         with:
@@ -90,7 +101,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          n=$(gh issue list --label promo-health --state open --json number --jq '.[0].number // empty')
+          # 先存檔再挑：接成管線的話，gh 失敗時會當成沒有議題，又多開一張
+          gh issue list --label promo-health --state open --limit 200 --json number,title > "$RUNNER_TEMP/promo-health-issues.json"
+          n=$(jq -r --arg title "$HEALTH_TITLE" '[.[] | select(.title == $title)][0].number // empty' "$RUNNER_TEMP/promo-health-issues.json")
           : > "$RUNNER_TEMP/promo-health-prev.md"
           if [ -n "$n" ]; then gh issue view "$n" --json body --jq '.body' > "$RUNNER_TEMP/promo-health-prev.md"; fi
           echo "number=$n" >> "$GITHUB_OUTPUT"
@@ -106,13 +119,13 @@ jobs:
           NOTIFY: ${{ steps.health.outputs.notify }}
           n: ${{ steps.issue.outputs.number }}
         run: |
-          gh label create promo-health --description "店家活動看門狗（自動產生，每天覆蓋）" --color D93F0B 2>/dev/null || true
+          gh label create promo-health --description "店家活動看門狗，以及排程代理回報的程式錯誤" --color D93F0B 2>/dev/null || true
           if [ "$HEALTH" = "open" ]; then
             if [ -n "$n" ]; then
               # 改內文不會通知任何人，所以有新出現的狀況先留言。先留言再改內文：中途失敗時明天會再留一次，不會漏掉
               if [ "$NOTIFY" = "yes" ]; then gh issue comment "$n" --body-file "$RUNNER_TEMP/promo-health-comment.md"; fi
               gh issue edit "$n" --body-file "$RUNNER_TEMP/promo-health.md"
-            else gh issue create --title "店家活動看門狗（自動產生，每天覆蓋）" --label promo-health --body-file "$RUNNER_TEMP/promo-health.md"; fi
+            else gh issue create --title "$HEALTH_TITLE" --label promo-health --body-file "$RUNNER_TEMP/promo-health.md"; fi
           elif [ -n "$n" ]; then
             gh issue close "$n" --comment "今天的檢查全部正常，自動關閉。"
           fi

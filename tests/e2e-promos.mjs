@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 實機驗收：店家活動的瀏覽器端（規格 9.5 的 P37 到 P44，以及查核後補的 R1 到 R7）。
+// 實機驗收：店家活動的瀏覽器端（規格 9.5 的 P37 到 P44，以及查核後補的 R1 到 R8）。
 //   node tests/e2e-promos.mjs [--only=P41,P42,R3]
 // 這支程式自己建置五份產物（開、關、清單異常且首頁沒有可列的、一筆活動都沒有、單頁版），放在 dist-e2e-promos-*（結束時刪掉），
 // 各自用本機的連接埠（4950 起）預覽；資料是 tests/fixtures/promos/ 的固定資料加示範店點，建置日固定 2026-12-24，
@@ -911,6 +911,38 @@ await scenario('SPA', '單頁版', async () => {
   const href = await g.page.evaluate(() => document.querySelector('#n-pd-starbucks > p:last-child a').getAttribute('href'));
   ok('單頁版：附近清單「看全部」的連結是路由，不接錨點', /^#channels--starbucks$/.test(href) || (/channels--starbucks$/.test(href) && !href.includes('#promos')), href);
   await g.ctx.close();
+});
+
+// 頁內錨點：排行載入後重畫、上方高度改變，標題也不能停在黏頂頁首後面；使用者自己捲動過就不再對齊
+await scenario('R8', '頁內錨點', async () => {
+  const at = (page) => page.evaluate(() => ({ top: Math.round(document.getElementById(location.hash.slice(1)).getBoundingClientRect().top), bar: Math.round(document.querySelector('.site-header').getBoundingClientRect().bottom), y: Math.round(scrollY) }));
+  for (const width of [320, 390, 768, 1280]) for (const id of ['promos', 'r-pay']) {
+    const f = await fresh(ON, DAY, { viewport: { width, height: 800 } });
+    await go(f.page, `${ON}/channels/starbucks/#${id}`);
+    await f.page.waitForTimeout(1500);
+    const p = await at(f.page);
+    ok(`R8 ${width}px #${id}：標題完整露出，停在頁首下面`, p.top >= p.bar && p.top <= p.bar + 40, p);
+    await f.ctx.close();
+  }
+  // 資料很晚才到：停好之後才重畫，標題在畫面上不動；使用者先捲走的，不拉回來
+  for (const moved of [false, true]) {
+    const f = await fresh(ON, DAY, { viewport: { width: 390, height: 800 } });
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    await f.page.route('**/data/site-data.json*', async (r) => { await gate; await r.continue(); });
+    await f.page.goto(`${ON}/channels/starbucks/#promos`, { waitUntil: 'domcontentloaded' });
+    await f.page.waitForTimeout(1800);
+    if (moved) { await f.page.mouse.move(200, 400); await f.page.mouse.wheel(0, -900); await f.page.waitForTimeout(600); }
+    const before = await at(f.page);
+    const h = await f.page.evaluate(() => { window.__top = []; const el = document.getElementById('promos'); const tick = () => { window.__top.push(Math.round(el.getBoundingClientRect().top)); requestAnimationFrame(tick); }; tick(); return document.documentElement.scrollHeight; });
+    release();
+    await f.page.waitForTimeout(1200);
+    const after = await f.page.evaluate(() => ({ h: document.documentElement.scrollHeight, tops: window.__top }));
+    ok(`R8 資料晚到（${moved ? '使用者已捲走' : '停在錨點'}）：高度真的變了`, after.h !== h, { h, after: after.h });
+    if (!moved) ok('R8 資料晚到：標題全程停在原處，沒有再跳一次', before.top >= before.bar && after.tops.every((t) => Math.abs(t - before.top) <= 2), { before, tops: [...new Set(after.tops)] });
+    else ok('R8 資料晚到：使用者捲走後不拉回錨點', Math.min(...after.tops) > 500, { before, tops: [...new Set(after.tops)] });
+    await f.ctx.close();
+  }
 });
 
 await browser.close();
