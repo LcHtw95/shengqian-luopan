@@ -6,7 +6,10 @@
 //   GEO_DIR（店點資料夾，預設 <DATA_DIR>/geo；只讀）、GEO_STRICT=1（店點快照不可用時中止；預設是不輸出地圖、建置照常）、
 //   CONTACT_URL（聯絡管道：https 網址或 mailto:；沒設而有 REPO_URL 時用它的議題頁）、SITE_OPERATOR（經營者名稱，預設「省錢羅盤站方」）、
 //   HOSTING_NAME（代管商的名稱與所在國；沒設時依 VERCEL、CF_PAGES、GITHUB_ACTIONS 判斷）、
-//   MAP_CONFIG、GAME_CONFIG（測試用；預設是根目錄的 map.config.json、game.config.json）
+//   MAP_CONFIG、GAME_CONFIG（測試用；預設是根目錄的 map.config.json、game.config.json）、
+//   店家活動：PROMO_CONFIG（測試用；預設是根目錄的 promos.config.json）、PROMOS_STRICT=1（店家活動的資料有問題時中止；
+//   預設是印警告、這次不輸出店家活動）、PROMOS_OFF=1（這次不輸出店家活動）、
+//   PROMOS_PREVIEW=1（檢查用：開關關著也把店家活動畫出來；只能搭配預設以外的 OUT_DIR）
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +20,10 @@ import { sliceCells, inTaiwan, validBranch } from './src/assets/geo.js';
 import { validatePlaces, validateAreas } from './scripts/geo-match.mjs';
 import { resolveSiteUrl } from './scripts/site-url.mjs';
 import { loadSiteConfig, safeContact, shortText, hostingName } from './scripts/site-config.mjs';
+import { PROMO_TEXT, fill as promoFill, promoDay } from './src/assets/promo-text.js';
+import { promoCard, promoCardProblem } from './src/assets/promo-render.js';
+import * as promoCore from './src/assets/promo-core.js';
+import { loadPromoConfig, promoBrand, PROMO_BRAND_STATES, PROMO_TIERS } from './scripts/promo-config.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, process.env.OUT_DIR || 'dist');
@@ -341,7 +348,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : ''}
 <link rel="stylesheet" href="${asset(base, 'style.css')}">
 ${ld}
 </head>
-<body data-base="${base}" data-built="${TODAY}" data-stale-days="${STALE_DAYS}" data-explicit="${EXPLICIT ? '1' : ''}" data-spa="${SPA ? '1' : ''}"${geo ? ' data-geo="1"' : ''} data-game="${GAME_DEFAULT}">
+<body data-base="${base}" data-built="${TODAY}" data-stale-days="${STALE_DAYS}" data-explicit="${EXPLICIT ? '1' : ''}" data-spa="${SPA ? '1' : ''}"${geo ? ' data-geo="1"' : ''}${PROMOS ? ' data-promos="1"' : ''} data-game="${GAME_DEFAULT}">
 <a class="skip" href="#main">跳到主要內容</a>
 <header class="site-header">
   <div class="wrap bar">
@@ -387,6 +394,273 @@ function page(path, opts) {
 }
 
 const crumbs = (ctx, items) => `<nav class="crumbs" aria-label="目前位置">${items.map(([p, t]) => (p === null ? `<span>${esc(t)}</span>` : `<a href="${esc(ctx.href(p))}">${esc(t)}</a>`)).join('<span aria-hidden="true">›</span>')}</nav>`;
+
+// ---------- 店家活動（品牌自己辦的門市活動；開關關著或資料不可用時，這一整段什麼都不輸出） ----------
+// 資料只讀合併好的 data/site/promos.json。檔案不存在、enabled 是 false、全站暫停或 PROMOS_OFF=1 都當成關閉；
+// 形狀不對時依 PROMOS_STRICT 決定中止，或印警告後當成關閉（店家活動的問題不拖住整站每天的重建）。
+// 合併時已經套過的下架規則裡，和日期有關的三條在這裡用這次的建置日再套一次：
+// 最後適用日已過的不列、品牌太久沒對照官網的整個收起、內容太久沒重新確認的不列（同一份合併結果可能隔幾天才建置）。
+const PT = PROMO_TEXT;
+const PROMOS_STRICT = process.env.PROMOS_STRICT === '1';
+let PROMOS = (() => {
+  const strict = PROMOS_STRICT;
+  const preview = process.env.PROMOS_PREVIEW === '1';
+  if (preview && resolve(dist) === join(root, 'dist')) throw new Error('PROMOS_PREVIEW=1 只給檢查用的預覽建置：請把 OUT_DIR 設成 dist 以外的資料夾');
+  if (process.env.PROMOS_OFF === '1') return null;
+  const file = join(dataDir, 'site', 'promos.json');
+  if (!existsSync(file)) return null;
+  const giveUp = (why) => {
+    if (strict) throw new Error(`店家活動的資料不可用，已中止建置（PROMOS_STRICT=1）：${why}`);
+    console.warn(['', '==================== 店家活動警告 ====================',
+      '店家活動的資料不可用，這次建置不輸出店家活動（沒有店家活動頁、通路頁與首頁的活動區塊）。其餘頁面照常建置。',
+      `原因：${why}`,
+      '請修正 data/site/promos.json（或重新執行合併）後再建置。要讓這種情況直接中止，設定 PROMOS_STRICT=1。',
+      '======================================================', ''].join('\n'));
+    return null;
+  };
+  const doc = readJsonIf(file);
+  if (doc === null) return giveUp('data/site/promos.json 不是合法的 JSON');
+  let cfg;
+  try { cfg = loadPromoConfig(root, process.env); } catch (e) { return giveUp(e.message); }
+  if (!cfg) return giveUp('找不到店家活動的設定檔（promos.config.json）');
+  const int = (v, min = 0) => Number.isInteger(v) && v >= min;
+  const hostOf = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
+  const bad = [];
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return giveUp('data/site/promos.json 必須是物件');
+  if (doc.kind !== 'promos') bad.push('kind 必須是 "promos"');
+  if (!isDay(doc.builtFor)) bad.push('builtFor 必須是日期');
+  for (const k of ['enabled', 'paused']) if (typeof doc[k] !== 'boolean') bad.push(`${k} 必須是 true 或 false`);
+  const f = doc.fresh;
+  if (!f || typeof f !== 'object' || !['agingDays', 'hideDays', 'contentNoteDays', 'contentHideDays'].every((k) => int(f[k], 1)) || f.agingDays >= f.hideDays || f.contentNoteDays >= f.contentHideDays) bad.push('fresh 必須有四個天數（agingDays 小於 hideDays、contentNoteDays 小於 contentHideDays）');
+  if (!int(doc.perBrandPublished, 1)) bad.push('perBrandPublished 必須是正整數');
+  if (!Array.isArray(doc.brands) || !Array.isArray(doc.promos)) bad.push('brands 與 promos 必須是陣列');
+  if (bad.length) return giveUp(bad.join('；'));
+  const stateOf = new Map();
+  for (const b of doc.brands) {
+    const id = b && typeof b === 'object' ? b.channel : undefined;
+    const at = `brands（${typeof id === 'string' ? id : '？'}）`;
+    if (typeof id !== 'string' || !index.has(id) || index.get(id).isCategory) { bad.push(`${at}：不是站上的通路`); continue; }
+    if (stateOf.has(id)) bad.push(`${at}：重複`);
+    stateOf.set(id, b.state);
+    if (!promoBrand(cfg, id)) bad.push(`${at}：設定檔裡沒有這個品牌`);
+    if (!PROMO_TIERS.includes(b.tier) || !PROMO_BRAND_STATES.includes(b.state)) bad.push(`${at}：tier 或 state 不是認得的值`);
+    if (b.state === 'off' && !Object.hasOwn(PT.offReason, b.offReason ?? '')) bad.push(`${at}：不收錄的品牌要有認得的 offReason`);
+    if (b.reconciledAt !== null && !isDay(b.reconciledAt)) bad.push(`${at}：reconciledAt 必須是日期或 null`);
+    if ((b.state === 'ok' || b.state === 'suspect') && !isDay(b.reconciledAt)) bad.push(`${at}：沒有對照日，狀態卻是 ${b.state}`);
+    if (!safeUrl(b.promoUrl)) bad.push(`${at}：promoUrl 必須是 https 網址`);
+    for (const k of ['held', 'overflow', 'backlog']) if (!int(b[k])) bad.push(`${at}：${k} 必須是不小於 0 的整數`);
+  }
+  const seen = new Set();
+  for (const p of doc.promos) {
+    const at = `promos（${p && typeof p.id === 'string' ? p.id : '？'}）`;
+    const why = promoCardProblem(p);
+    if (why) { bad.push(`${at}：${why}`); continue; }
+    if (seen.has(p.id)) bad.push(`${at}：id 重複`);
+    seen.add(p.id);
+    if (typeof p.confirmed !== 'boolean') bad.push(`${at}：confirmed 必須是 true 或 false`);
+    // 合併結果不帶保留中與已下架的紀錄（規格 3.10）。帶著就表示合併出了錯：這種紀錄絕不能當成上架的活動畫出來
+    if (p.hold != null) bad.push(`${at}：帶著 hold（保留中的紀錄不該出現在合併結果）`);
+    if (p.withdrawnAt != null) bad.push(`${at}：帶著 withdrawnAt（已下架的紀錄不該出現在合併結果）`);
+    const st = stateOf.get(p.channelId);
+    if (st !== 'ok' && st !== 'suspect') bad.push(`${at}：所屬品牌的狀態不是 ok 或 suspect，不該有上架的紀錄`);
+    // 連出去的網址只能在該品牌的主機白名單裡（官方來源與官方門市名單）
+    const hosts = promoBrand(cfg, p.channelId)?.hosts || [];
+    for (const u of [p.source.url, p.storeScope.listUrl].filter(Boolean)) if (!hosts.includes(hostOf(u))) bad.push(`${at}：網址的主機不在這個品牌的白名單裡（${hostOf(u)}）`);
+  }
+  if (bad.length) return giveUp([...bad.slice(0, 8), ...(bad.length > 8 ? [`（另有 ${bad.length - 8} 項）`] : [])].join('；'));
+  if (doc.paused || (!doc.enabled && !preview)) return null;
+
+  const fresh = { agingDays: f.agingDays, hideDays: f.hideDays, contentNoteDays: f.contentNoteDays, contentHideDays: f.contentHideDays };
+  const brands = doc.brands.map((b) => {
+    const open = b.state === 'ok' || b.state === 'suspect';
+    // 太久沒對照官網（這次的建置日算起）：整個品牌收起
+    const state = open && promoCore.brandFreshness(b.reconciledAt, TODAY, fresh) === 'stale' ? 'stale' : b.state;
+    const list = state === 'ok' || state === 'suspect'
+      ? promoCore.sortPromos(doc.promos.filter((p) => p.channelId === b.channel && promoCore.promoStatus(p, TODAY) !== 'ended' && promoCore.contentFreshness(p.source.verifiedAt, TODAY, fresh) !== 'hide'), TODAY)
+      : [];
+    // 「清單異常」是哪一天讀到的：合併輸出有帶就用它，沒有就用合併當天
+    const checkedAt = isDay(b.checkedAt) ? b.checkedAt : doc.builtFor;
+    return { channel: b.channel, name: channelName(b.channel), tier: b.tier, state, reconciledAt: b.reconciledAt, checkedAt, offReason: b.offReason ?? null, promoUrl: b.promoUrl, held: b.held, overflow: b.overflow, backlog: b.backlog, list };
+  });
+  // 自動對照的品牌在前、不收錄的在後；各自維持設定檔的順序
+  brands.sort((a, b) => (a.tier === 'auto' ? 0 : 1) - (b.tier === 'auto' ? 0 : 1));
+  // 有品牌是「收著沒列」（對照過但太久沒再對照、等人確認、暫停）：那不是沒有活動，全站的空狀態不能說「沒有收錄到」
+  const withheld = brands.some((b) => b.state === 'review' || b.state === 'paused' || (b.state === 'stale' && b.reconciledAt));
+  return { fresh, perBrand: doc.perBrandPublished, rereadDays: cfg.limits.rereadAfterDays, brands, byChannel: new Map(brands.map((b) => [b.channel, b])), total: brands.reduce((n, b) => n + b.list.length, 0), withheld };
+})();
+
+const pPlain = (d) => promoDay(d, { plain: true });
+const pOfficial = (b) => `<a href="${esc(b.promoUrl)}" target="_blank" rel="noopener nofollow">${esc(promoFill(PT.brand.officialLink, { brand: b.name }))} ↗</a>`;
+/** 品牌區塊上給瀏覽器端判斷用的屬性：對照日、狀態與四個天數門檻。 */
+const pFresh = () => `data-aging="${PROMOS.fresh.agingDays}" data-hide="${PROMOS.fresh.hideDays}" data-note-days="${PROMOS.fresh.contentNoteDays}" data-hide-days="${PROMOS.fresh.contentHideDays}"`;
+const pBrandAttrs = (b) => `data-p-brand data-ch="${esc(b.channel)}" data-reconciled="${esc(b.reconciledAt || '')}" data-state="${esc(b.state)}" ${pFresh()}`;
+/** 預設看得見的說明：瀏覽器端的程式成功跑完才會把它藏起來（沒有 JavaScript、腳本沒載到或出錯時都還在）。 */
+const pNoJs = () => `<p class="p-nojs" data-p-nojs>${esc(promoFill(PT.brand.nojs, { date: pPlain(TODAY) }))}</p>`;
+/**
+ * 品牌區塊標題以下的內容（店家活動頁與通路頁共用）：對照到哪一天、列了幾項與沒列出來的、三段預先印好的說明、活動卡片。
+ * 靜態頁只印絕對日期；建置當下就成立的說明（已經兩三天沒對照、清單異常）直接顯示，其餘帶 hidden 由瀏覽器端依當天日期切換。
+ */
+function promoBrandBody(b, { channelPage = false } = {}) {
+  const link = pOfficial(b);
+  if (b.state === 'off') return `<p class="p-brand-note">${esc(promoFill(PT.brand.off, { reason: PT.offReason[b.offReason] }))}${link}</p>`;
+  if (b.state === 'paused') return `<p class="p-brand-note">${esc(promoFill(PT.brand.paused, { brand: b.name }))}${link}</p>`;
+  if (b.state === 'review') return `<p class="p-brand-note">${esc(promoFill(PT.brand.review, { brand: b.name }))}${link}</p>`;
+  if (b.state === 'stale') return `<p class="p-stale">${esc(b.reconciledAt ? promoFill(PT.brand.stale, { brand: b.name, date: pPlain(b.reconciledAt) }) : promoFill(PT.brand.staleNever, { brand: b.name }))}${link}</p>`;
+  const date = pPlain(b.reconciledAt);
+  const n = b.list.length;
+  const extras = [
+    b.held > 0 ? promoFill(PT.brand.held, { n: b.held }) : '',
+    b.overflow > 0 ? promoFill(PT.brand.overflow, { n: b.overflow, perBrand: PROMOS.perBrand }) : '',
+    b.backlog > 0 ? promoFill(PT.brand.backlog, { n: b.backlog }) : '',
+  ].join('');
+  // 件數包在 data-p-count 裡：瀏覽器端收起已結束的卡片後會跟著改
+  const listed = n ? `<p class="p-brand-note" data-p-listed>${esc(promoFill(PT.brand.reconciled, { date, n: '\u0000' })).replace('\u0000', `<span data-p-count>${n}</span>`)}${esc(extras)}${channelPage ? esc(PT.brand.channelNote) : ''}${extras ? link : ''}</p>` : '';
+  const none = `<p class="p-brand-note" data-p-none${n ? ' hidden' : ''}>${esc(extras ? promoFill(PT.brand.reconciledOnly, { date }) + extras : promoFill(PT.brand.empty, { date }))}${link}</p>`;
+  const aging = promoCore.brandFreshness(b.reconciledAt, TODAY, PROMOS.fresh) === 'aging';
+  const notes = `<p class="p-aging"${aging ? '' : ' hidden'}>${esc(promoFill(PT.brand.aging, { date }))}</p>
+  <p class="p-stale" hidden>${esc(promoFill(PT.brand.stale, { brand: b.name, date }))}${link}</p>
+  <p class="p-suspect"${b.state === 'suspect' ? '' : ' hidden'}>${esc(promoFill(PT.brand.suspect, { date: pPlain(b.checkedAt), brand: b.name }))}</p>`;
+  const cards = b.list.map((p) => promoCard(p, { idPrefix: 'p-', heading: 'h3', variant: 'full', brandName: b.name, today: null })).join('\n');
+  return `${listed}${none}
+  ${channelPage ? `${pNoJs()}\n  ` : ''}${notes}${cards ? `\n${cards}` : ''}`;
+}
+
+/** 通路頁的店家活動段落；設定檔沒有這個通路時不輸出。 */
+function promoChannel(target) {
+  const b = PROMOS && !target.isCategory ? PROMOS.byChannel.get(target.id) : null;
+  if (!b) return '';
+  const open = b.state === 'ok' || b.state === 'suspect';
+  return `
+  <section id="promos" class="p-brand" ${pBrandAttrs(b)}>
+  <h2>${esc(promoFill(PT.brand.heading, { brand: b.name }))}</h2>
+  ${promoBrandBody(b, { channelPage: true })}${open ? `\n  <p class="muted small">${esc(PT.page.caveat)}</p>` : ''}
+</section>`;
+}
+
+/**
+ * 首頁區塊：整段預設 hidden，卡片也都帶 hidden，由瀏覽器端依當天日期決定顯示哪幾張（一張都沒有就不出現）。
+ * 候選：建置日、隔天、後天任一天在適用日內，沒有付款限制、已複核、內容查核沒有過久，而且品牌這兩天對照過官網、狀態正常；最多 12 張。
+ */
+function promoHome(ctx) {
+  const { fresh, brands } = PROMOS;
+  const pool = brands.flatMap((b, bi) => (b.state === 'ok' && promoCore.brandFreshness(b.reconciledAt, TODAY, fresh) === 'fresh'
+    ? b.list.filter((p) => !p.payLimit && p.confirmed === true && promoCore.contentFreshness(p.source.verifiedAt, TODAY, fresh) === 'ok').map((p) => ({ p, b, bi })) : []))
+    .sort((x, y) => (x.p.firstSeenAt > y.p.firstSeenAt ? -1 : x.p.firstSeenAt < y.p.firstSeenAt ? 1 : x.bi - y.bi || (x.p.id < y.p.id ? -1 : 1)));
+  const picked = new Set();
+  for (const d of [0, 1, 2]) {
+    const day = promoCore.addDays(TODAY, d);
+    const per = new Map();
+    let n = 0;
+    // 每一天各照瀏覽器端的規則挑一次（每個品牌最多 2 張、總共最多 6 張），三天的結果合起來
+    for (const x of pool) {
+      if (n >= 6 || (per.get(x.bi) || 0) >= 2 || !promoCore.appliesOn(x.p, day)) continue;
+      per.set(x.bi, (per.get(x.bi) || 0) + 1);
+      n++;
+      if (picked.size < 12) picked.add(x);
+    }
+  }
+  const cards = [...picked].sort((x, y) => x.bi - y.bi || (x.p.id < y.p.id ? -1 : 1))
+    .map(({ p, b }) => promoCard(p, { idPrefix: 'hp-', heading: 'h3', variant: 'compact', brandName: b.name, showBrand: true, today: null, hidden: true, brand: { reconciledAt: b.reconciledAt, state: b.state } })).join('\n');
+  // 沒有 JavaScript（或程式沒載入成功）時的入口：單頁版的連結沒有程式就走不通，所以不放
+  const noJs = SPA ? '' : `\n<p class="no-js-only" id="home-promos-nojs"><a href="${ctx.href('promos/')}">${esc(PT.home.noscriptLink)}</a>${esc(PT.home.noscriptRest)}</p>`;
+  return `
+<section id="home-promos" class="p-home" data-p-home ${pFresh()} hidden>
+  <h2>${esc(PT.home.title)}</h2>
+  <p class="muted small">${esc(promoFill(PT.home.lead, { agingDays: fresh.agingDays }))}</p>
+  ${pNoJs()}
+  <div id="home-promos-list">${cards}</div>
+  <p><a href="${ctx.href('promos/')}">${esc(PT.home.all)}</a></p>
+</section>${noJs}`;
+}
+
+/** 店家活動頁（promos/）。 */
+function promoPage() {
+  const { brands, fresh, perBrand, rereadDays } = PROMOS;
+  // 「目前只有幾個品牌能自動讀取」：只算這次建置時對照得到的（狀態正常或清單異常）。
+  // 設定成自動對照、卻從沒對照成功、太久沒對照、等人確認或暫停的品牌不算，不然會高估實際讀得到的品牌數
+  const auto = brands.filter((b) => b.state === 'ok' || b.state === 'suspect').length;
+  // 兩個短欄位帶 data-label（欄名）：窄螢幕把一列疊成一塊時，樣式用它當小標。
+  // 「目前項數」包在 data-p-cov 裡：瀏覽器端收起已結束的卡片或整個品牌之後，這一格跟著品牌區塊的項數一起改
+  const rows = brands.map((b) => {
+    const off = b.state === 'off';
+    return `<tr><th scope="row">${esc(b.name)}</th><td>${esc(off ? promoFill(PT.coverage.off, { reason: PT.offReason[b.offReason] }) : PT.coverage.auto)}</td><td data-label="${esc(PT.coverage.columns[2])}">${off ? '—' : esc(b.reconciledAt ? pPlain(b.reconciledAt) : PT.coverage.never)}</td><td class="num" data-label="${esc(PT.coverage.columns[3])}">${off ? '—' : `<span data-p-cov="${esc(b.channel)}">${b.list.length}</span>`}</td><td>${pOfficial(b)}</td></tr>`;
+  }).join('\n');
+  // 已知限制裡有一句要寫地圖上有幾個通路：這次建置沒有地圖時不印那一句
+  const vars = { rereadDays, noteDays: fresh.contentNoteDays, hideDays: fresh.contentHideDays, auto, ...(geo ? { total: geo.channels.length } : {}) };
+  const limits = PT.method.limits.filter((t) => geo || !t.includes('{total}')).map((t) => promoFill(t, vars));
+  const ul = (items) => `<ul class="plain">${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`;
+  const body = `<h1>${esc(PT.page.title)}</h1>
+<p id="p-intro">${esc(PT.page.intro)}</p>
+<p id="p-caveat" class="notice">${esc(PT.page.caveat)}</p>
+<p id="p-asof">${esc(PT.page.asof)}</p>
+${pNoJs()}
+<div id="p-filter" class="js-only" role="group" aria-label="${esc(PT.page.filterLabel)}">
+  <button type="button" class="btn-ghost" id="p-f-all" aria-pressed="true">${esc(PT.page.filterAll)}</button>
+  <button type="button" class="btn-ghost" id="p-f-today" aria-pressed="false">${esc(PT.page.filterToday)}</button>
+</div>
+<p id="p-status" role="status" aria-live="polite"></p>
+<div id="p-list">
+<p id="p-empty" class="muted"${PROMOS.total || PROMOS.withheld ? ' hidden' : ''}>${esc(PT.page.allEmpty)}</p>
+${brands.map((b) => `<section class="p-brand" id="p-b-${esc(b.channel)}" ${pBrandAttrs(b)}>
+  <h2>${esc(b.name)}</h2>
+  ${promoBrandBody(b)}
+</section>`).join('\n')}
+</div>
+<section id="promo-coverage">
+  <h2>${esc(PT.coverage.title)}</h2>
+  <div class="table-wrap"><table>
+<thead><tr>${PT.coverage.columns.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>
+<tbody>
+${rows}
+</tbody></table></div>
+  <p>${esc(promoFill(PT.coverage.scope, { perBrand }))}</p>
+  <p>${esc(PT.coverage.noEndorsement)}</p>
+</section>
+<section id="promo-method">
+  <h2>${esc(PT.method.title)}</h2>
+  ${ul(PT.method.how)}
+  ${ul(PT.method.skipped)}
+  ${ul(limits)}
+</section>`;
+  // lastmod：已上架紀錄裡最新的內容查核日
+  return { title: PT.page.title, description: PT.page.intro, body, crumbs: [['', '首頁'], [null, PT.nav]], lastmod: maxDate(brands.flatMap((b) => b.list.map((p) => p.source.verifiedAt))) };
+}
+
+/** 關於頁「資料怎麼保持最新」多的那一項。 */
+const promoAbout = () => `
+  <li><strong>${esc(PT.about.lead)}</strong>${esc(promoFill(PT.about.body, { rereadDays: PROMOS.rereadDays, noteDays: PROMOS.fresh.contentNoteDays, hideDays: PROMOS.fresh.contentHideDays }))}</li>`;
+
+/** 送到瀏覽器的那一份（只給附近清單用）：不帶官方原文（標題、引句、期間原文）與整理過程的備註。 */
+function promoPublicDoc() {
+  const { fresh, perBrand, brands } = PROMOS;
+  const slim = (p) => ({
+    channelId: p.channelId, id: p.id, title: p.title, summary: p.summary, mechanic: p.mechanic, items: p.items || [],
+    validFrom: p.validFrom ?? null, validUntil: p.validUntil ?? null, ongoing: p.ongoing === true, effectiveUntil: promoCore.effectiveUntil(p),
+    period: { basis: p.period?.basis ?? null, hasAlt: !!p.period?.alt },
+    weekdays: p.weekdays ?? null, onDates: p.onDates ?? null, timeText: p.timeText ?? null, howLimit: p.howLimit ?? null,
+    conditions: p.conditions || [], needsMembership: p.needsMembership, memberNote: p.memberNote ?? null, payLimit: p.payLimit ?? null,
+    storeScope: { type: p.storeScope.type, note: p.storeScope.note ?? null, listUrl: p.storeScope.listUrl ?? null },
+    firstSeenAt: p.firstSeenAt, confirmed: p.confirmed === true,
+    source: { url: p.source.url, method: p.source.method, verifiedAt: p.source.verifiedAt, confidence: p.source.confidence },
+  });
+  return {
+    kind: 'promos', builtFor: TODAY, enabled: true, paused: false, fresh, perBrandPublished: perBrand,
+    brands: brands.map((b) => ({ channel: b.channel, name: b.name, tier: b.tier, state: b.state, reconciledAt: b.reconciledAt, offReason: b.offReason, promoUrl: b.promoUrl, count: b.list.length, held: b.held, overflow: b.overflow, backlog: b.backlog })),
+    promos: brands.flatMap((b) => b.list.map(slim)),
+  };
+}
+if (PROMOS) {
+  // 先把每一種畫面都畫一遍：畫不出來（例如文案少了要帶入的數字）就在這裡發現並退回「不輸出店家活動」，不要等到頁面寫到一半
+  try {
+    promoPage(); promoHome(mk('')); promoAbout(); promoPublicDoc();
+    for (const b of PROMOS.brands) promoChannel(index.get(b.channel));
+  } catch (e) {
+    if (PROMOS_STRICT) throw new Error(`店家活動的畫面產生失敗，已中止建置（PROMOS_STRICT=1）：${e.message}`);
+    console.warn(`\n店家活動警告：畫面產生失敗，這次建置不輸出店家活動，其餘頁面照常建置。原因：${e.message}\n`);
+    PROMOS = null;
+  }
+}
+if (PROMOS) NAV.splice(2, 0, ['promos/', PT.nav]); // 主選單放在「通路」之後
 
 // ---------- 查詢器（伺服端先畫好，瀏覽器端再接手互動） ----------
 function finderBox(ctx, target) {
@@ -444,7 +718,7 @@ function channelResults(ctx, target, cardList) {
   <p class="muted" id="r-note">${esc(scopeNote({ amount: REF_AMOUNT, total: cards.length, matched: cardList.length }))}</p>
   <div id="r-card-list">${SPA ? '<p class="hint">排行計算中…</p>' : resultsList(cardList.slice(0, TOP_N), rctx) + rest}</div>
   <section id="r-pay"${payList.length ? '' : ' hidden'}><h2>支付工具本身的回饋</h2><p class="muted">行動支付的回饋通常可以和信用卡回饋疊加，但部分卡片綁定行動支付後回饋會變動，請看各卡的付款方式說明。</p><div id="r-pay-list">${SPA ? '' : resultsList(payList, pctx)}</div></section>
-  ${soon.length ? `<section data-live-group="upcoming" data-live-hide-empty><h2>已公告、尚未生效</h2><ul class="plain">${soon.slice(0, 8).map((e) => `<li data-live-row><strong>${esc(e.owner.issuer ? e.owner.issuer + ' ' : '')}${esc(e.owner.name)}</strong>：${esc(e.reward.title)}（${esc(fmtRate(e.reward.rate))}）${validityBadge(e.reward, TODAY)}</li>`).join('')}</ul></section>` : ''}
+  ${soon.length ? `<section data-live-group="upcoming" data-live-hide-empty><h2>已公告、尚未生效</h2><ul class="plain">${soon.slice(0, 8).map((e) => `<li data-live-row><strong>${esc(e.owner.issuer ? e.owner.issuer + ' ' : '')}${esc(e.owner.name)}</strong>：${esc(e.reward.title)}（${esc(fmtRate(e.reward.rate))}）${validityBadge(e.reward, TODAY)}</li>`).join('')}</ul></section>` : ''}${promoChannel(target)}
   ${m ? merchantBlock(m) : ''}
 </section>`;
 }
@@ -589,7 +863,7 @@ function nearbyNoJs(ctx) {
       : '查詢器需要 JavaScript 才能使用，目前沒有啟用，或程式沒有載入成功。請從下方的「常用通路」或「看全部通路」進入，各通路頁都有信用卡回饋排行。'}</p></div>
 </section>
 ${geo ? `${nearbyBox()}\n${SPA ? '' : nearbyNoJs(ctx)}` : ''}
-<p class="g-strip js-only" id="g-strip" hidden></p>
+<p class="g-strip js-only" id="g-strip" hidden></p>${PROMOS ? promoHome(ctx) : ''}
 <section>
   <h2>常用通路</h2>
   <ul class="grid chips-grid">${popular.map((id) => `<li><a class="tile" href="${ctx.href(`channels/${id}/`)}"><span>${esc(channelName(id))}</span><small>${esc(channelName(index.get(id).category))}</small></a></li>`).join('')}</ul>
@@ -693,6 +967,9 @@ ${target.isCategory ? `<section><h2>這個類別的通路</h2>${kids}</section>`
     page(`channels/${target.id}/`, { title: `${shortName(target.name)}${target.isCategory ? '類別' : ''}刷哪張卡？信用卡回饋比較`, description: desc, body, crumbs: trail, lastmod, noindex: emptyIds.has(target.id) && !m });
   }
 }
+
+// ---------- 店家活動頁（內容見上面「店家活動」那一段；開關關著時沒有這一頁） ----------
+if (PROMOS) page('promos/', promoPage());
 
 // ---------- 信用卡 ----------
 {
@@ -929,7 +1206,7 @@ ${reg.length ? `<ul class="deadline-list">${reg.map((i) => row(i, true)).join(''
   <li><strong>重新產生網站：</strong>本站設計為每天依當天日期重新產生一次，把已過期的優惠下架，並更新「到期清單」與各頁統計。不論有沒有重新產生，你開啟頁面時瀏覽器都會依當天日期再判斷一次到期狀態；頁面產生超過 ${STALE_DAYS} 天時，頁面上方會出現提醒。</li>
   <li><strong>比對官方頁面：</strong>程式設計為每天讀取可以自動比對的官方來源${watch ? `（目前 ${watch.sources} 個來源中的 ${watch.hash} 個）` : ''}，和上次讀到的內容比對。官方頁面有變動、本站還沒複查的資料，會標上「官方頁面有更新，待複查」。</li>
   <li><strong>無法自動比對的來源：</strong>其餘官方頁面需要執行程式才顯示內容，或會擋自動讀取，只能依查核日與到期日排入人工複查。自動比對也只能發現既有頁面的變動，發現不了銀行另開新頁面公告的新活動。</li>
-  <li><strong>複查：</strong>有變動、14 天內到期、或查核超過 45 天的資料會列入待複查清單，由維護者或自動化工具重新對照官方頁面後才更新查核日；到期的優惠會一併查有沒有接續方案。複查不是每天進行，也不保證在優惠到期前完成，每筆資料最後一次查核的日期都標在該筆資料上。</li>
+  <li><strong>複查：</strong>有變動、14 天內到期、或查核超過 45 天的資料會列入待複查清單，由維護者或自動化工具重新對照官方頁面後才更新查核日；到期的優惠會一併查有沒有接續方案。複查不是每天進行，也不保證在優惠到期前完成，每筆資料最後一次查核的日期都標在該筆資料上。</li>${PROMOS ? promoAbout() : ''}
 </ul>
 <p>${lastFetch ? `最近一次成功讀取官方來源做比對：${esc(fmtDate(lastFetch))}（當天 ${fetched.ok} 個來源讀取成功，其中 ${fetched.hash} 個可以自動比對內容${fetchAge > 1 ? `；這一頁產生時已是 ${fetchAge} 天前` : ''}）。${lastTry > lastFetch ? `之後在 ${esc(fmtDate(lastTry))} 又試過一次，沒有任何來源讀取成功。` : ''}` : `目前還沒有成功讀取官方來源做比對的紀錄。${lastTry ? `最近一次嘗試是 ${esc(fmtDate(lastTry))}，沒有任何來源讀取成功。` : ''}`}${listDate ? `待複查清單最近一次整理於 ${esc(fmtDate(listDate))}：${num(fresh.counts?.changed)} 個來源的頁面有變動待複查、${num(fresh.counts?.expiring)} 筆資料在 14 天內到期。` : ''}</p>
 <h2 id="rank">排行怎麼算</h2>
@@ -1040,6 +1317,8 @@ const siteData = {
   accounts: accounts.map((a) => ({ id: a.id, tiers: a.tiers.map((t) => ({ rate: t.rate, from: t.from, upTo: t.upTo, audience: t.audience, validFrom: t.validFrom, validUntil: t.validUntil, durationMonths: t.durationMonths || null })) })),
 };
 writeFileSync(join(dist, 'data/site-data.json'), JSON.stringify(siteData));
+// 店家活動另外一個檔（不併進 site-data.json）：只有附近清單會讀
+if (PROMOS) writeFileSync(join(dist, 'data/promos.json'), JSON.stringify(promoPublicDoc()));
 if (geo) {
   // 店點：索引、各格、地名表（公開的衍生資料，授權資訊寫在索引裡）；地圖程式原封不動複製，連同它的授權條款
   mkdirSync(join(dist, 'data/geo/c'), { recursive: true });

@@ -350,7 +350,8 @@ test('真實資料：每一筆回饋上限放進收合列的短句，都帶單�
   const caps = [];
   const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { if (o.cap && o.cap.type === 'reward') caps.push(o.cap); Object.values(o).forEach(walk); } };
   walk(docs);
-  assert.ok(caps.length >= 50, `回饋上限 ${caps.length} 筆`);
+  // 合併時會剔除過期的優惠，筆數會隨日期變少（年度換期當天會少一截），所以只確認有讀到，不寫死筆數
+  assert.ok(caps.length > 0, '沒有讀到任何回饋上限');
   let withUnit = 0;
   for (const cap of caps) {
     const brief = capBrief(cap);

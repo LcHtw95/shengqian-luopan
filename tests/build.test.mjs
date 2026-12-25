@@ -13,7 +13,7 @@ import { resolveSiteUrl, DEFAULT_SITE_URL } from '../scripts/site-url.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // 不讓外面的環境變數（CI 平台的網址、其他測試的設定）影響這裡的建置；BUILD_DATE 保留，方便用指定日期（例如換期日）跑同一組測試
-const baseEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(SITE_URL|REPO_URL|OUT_DIR|DATA_DIR|LINK_STYLE|SPA|CI|GITHUB_ACTIONS|VERCEL.*|CF_PAGES.*|GEO_DIR|MAP_CONFIG|GAME_CONFIG|GEO_STRICT|CONTACT_URL|SITE_OPERATOR|HOSTING_NAME)$/.test(k)));
+const baseEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(SITE_URL|REPO_URL|OUT_DIR|DATA_DIR|LINK_STYLE|SPA|CI|GITHUB_ACTIONS|VERCEL.*|CF_PAGES.*|GEO_DIR|MAP_CONFIG|GAME_CONFIG|GEO_STRICT|CONTACT_URL|SITE_OPERATOR|HOSTING_NAME|PROMO_CONFIG|PROMO_STATE|PROMOS_STRICT|PROMOS_PREVIEW|PROMOS_OFF)$/.test(k)));
 const made = [];
 after(() => { for (const p of made) rmSync(p, { recursive: true, force: true }); });
 
@@ -168,8 +168,9 @@ test('內容安全政策：每頁有不含 unsafe-inline 的 meta、沒有行內
   assert.ok(!/interest-cohort/.test(headers['Permissions-Policy']));
   // 定位只開放給本站自己（首頁的「用我的位置找附近」），相機與麥克風照舊關閉
   assert.equal(headers['Permissions-Policy'], 'camera=(), microphone=(), geolocation=(self)');
-  // Vercel 每次部署都重新合併（依當天日期剔除過期資料）、驗證、建置、檢查
-  assert.equal(vercel.buildCommand, 'node scripts/merge-research.mjs && node scripts/validate-site-data.mjs && node build.mjs && node scripts/check-dist.mjs');
+  // Vercel 每次部署都重新合併（依當天日期剔除過期資料）、驗證、建置、檢查；
+  // 產物檢查不過時，改成不輸出店家活動再建一次，第二次還不過才讓部署失敗
+  assert.equal(vercel.buildCommand, 'node scripts/merge-research.mjs && node scripts/validate-site-data.mjs && node build.mjs && (node scripts/check-dist.mjs || (PROMOS_OFF=1 node build.mjs && node scripts/check-dist.mjs))');
 });
 
 test('check-dist 會擋下行內指令、javascript: 連結與重複的標題', () => {
@@ -192,7 +193,7 @@ test('check-dist 會擋下行內指令、javascript: 連結與重複的標題', 
 
 test('資料被竄改時建置自己擋：網址只輸出 https、數字與文字一律跳脫', () => {
   const dir = dataCopy((edit, d) => {
-    edit('site/cards.json', (cards) => { cards[0].officialUrl = 'javascript:alert(document.domain)'; cards[0].rewards[0].source.url = 'javascript:alert(1)//https://x'; });
+    edit('site/cards.json', (cards) => { cards[0].officialUrl = 'javascript:alert(document.domain)'; cards.find((c) => c.rewards.length).rewards[0].source.url = 'javascript:alert(1)//https://x'; });
     edit('site/accounts.json', (a) => { a[0].tiers[0].durationMonths = '<img src=x onerror=alert(3)>'; a[0].officialUrl = 'http://insecure.example/'; });
     edit('site/payments.json', (p) => { p[0].officialUrl = 'data:text/html,<script>alert(4)</script>'; });
     edit('site/invest.json', (items) => { const it = items.find((i) => (i.facts || []).length); it.facts[0].source.url = 'JaVaScRiPt:alert(5)'; });
@@ -307,7 +308,9 @@ test('sitemap：lastmod 用各頁資料的查核、生效或到期日，沒有�
   assert.equal(entry('guides/'), '');
   assert.equal(entry(''), `<lastmod>${site.builtAt}</lastmod>`);
   const card = site.cards.find((c) => c.rewards.length);
-  const newest = card.rewards.flatMap((r) => [r.source.verifiedAt, r.validFrom, r.validUntil && addDays(r.validUntil, 1)]).filter((d) => d && d <= site.builtAt).sort().pop();
+  // 合併時剔除的過期優惠（expired）也算：到期的隔天，頁面內容就變了。它只在合併結果裡，公開的資料檔沒有
+  const gone = JSON.parse(readFileSync(join(root, 'data/site/cards.json'), 'utf8')).find((c) => c.id === card.id).expired || [];
+  const newest = [...card.rewards, ...gone].flatMap((r) => [r.source?.verifiedAt, r.validFrom, r.validUntil && addDays(r.validUntil, 1)]).filter((d) => d && d <= site.builtAt).sort().pop();
   assert.equal(entry(`cards/${card.id}/`), `<lastmod>${newest}</lastmod>`);
   for (const f of pagesOf(main.dir)) {
     const rel = f.slice(main.dir.length + 1).replace(/index\.html$/, '');
@@ -351,7 +354,9 @@ test('site-data.json 只帶瀏覽器端用得到的欄位，畫出來的排行�
   assert.ok(site.cards.every((c) => c.rewards.every((r) => !('id' in r) && !('type' in (r.source || {})))));
   assert.ok(raw.length < JSON.stringify(full).length, '比完整資料小');
   const ctx = (target) => ({ today: site.builtAt, amount: 3000, kind: 'card', target, channelName: (id) => index.get(id)?.name || '', ownerHref: (id) => `cards/${id}/` });
-  const strip = (html) => html.replace(/<span class="conf low">官方頁面[^<]*<\/span>/g, ''); // changedSince 是建置時依來源監看結果加上的
+  // changedSince 是建置時依來源監看結果加上的。重點那一行的標籤前面帶一個空白（render.js 的 keyLine），要一起拿掉，
+  // 否則每日檢查一標出有更新的來源，這項測試就會因為多一個空白而失敗
+  const strip = (html) => html.replace(/ ?<span class="conf low">官方頁面[^<]*<\/span>/g, '');
   for (const id of ['pxmart', 'momo', 'japan', 'cat-general', 'insurance-premium'].filter((x) => index.has(x))) {
     const t = index.get(id);
     const a = rank(full, t, { today: site.builtAt, amount: 3000, includeNew: true });

@@ -1,0 +1,165 @@
+{
+  "kind": "promos",
+  "channelId": "seven-eleven",
+  "promos": [
+    {
+      "id": "seven-eleven-20261028-event-e040-20261130001",
+      "sourceKey": "event-e040-20261130001",
+      "title": "心熱園指定品項買 4 件送小卡一張",
+      "summary": "心熱園系列的指定品項買滿 4 件，送一張現貨小卡，款式隨機。",
+      "mechanic": "gift",
+      "items": [],
+      "validFrom": "2026-10-28",
+      "validUntil": "2027-02-28",
+      "ongoing": false,
+      "period": {
+        "text": "2026 年 10 月 28 日~2027 年 2 月 28 日",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "小卡是現貨贈送，數量有限，送完就沒有",
+        "指定品項共 15 種，要買滿 4 件",
+        "不能和 i 珍食或其他優惠合併使用"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": {
+        "reason": "source-conflict",
+        "since": "2026-12-24",
+        "note": "頁面文字寫活動時間 2026 年 10 月 28 日~2027 年 2 月 28 日（買 4 件送小卡與集點兩段都是這一句）；同一則的活動圖只印集點活動，期間寫 2026/12/1-2027/2/28，圖上沒有買 4 件送小卡。兩處起始日不同，也無法確認送小卡這一段是否還在進行，先保留。第 3 輪（2026-12-24）重新取回，頁面文字與活動圖都沒有改變，兩處仍然對不起來，繼續保留。"
+      },
+      "source": {
+        "url": "https://www.7-11.com.tw/special/article_new.aspx?item=Event_E040",
+        "title": "心璉心",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "medium",
+        "quote": "買指定心熱園品項４件送現貨小卡一張(隨機)，數量有限送完為止。",
+        "note": "內容出自活動資料的文字。同一則另有集點兌換活動（限 OPENPOINT 會員、要累積才能兌換），不在收錄範圍。指定品項 15 種裡有 12 種標（熱）、3 種沒有標（阿華田營養麥芽牛奶飲、麥香奶茶、原味本舖養身杏仁茶），所以標題與摘要照官方寫成心熱園指定品項，不寫熱飲。"
+      }
+    },
+    {
+      "id": "seven-eleven-20260511-food-g045-20260508001",
+      "sourceKey": "food-g045-20260508001",
+      "title": "週一指定蔬食單件 95 折",
+      "summary": "每週一買天素地蔬的指定商品，單件就打 95 折，有麵、飯糰、三明治、燉飯與湯。",
+      "mechanic": "price-off",
+      "items": [
+        "麻辣豆乳湯麵",
+        "雙色地瓜沙拉三明治",
+        "香鬆紫米風味飯糰",
+        "酸辣湯",
+        "輕滷時蔬",
+        "麻油菇菇油飯"
+      ],
+      "validFrom": "2026-05-11",
+      "validUntil": "2026-12-28",
+      "ongoing": false,
+      "period": {
+        "text": "2026/5/11-12/28，期間每週一",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": [
+        1
+      ],
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "只有官方名單上的蔬食品項才算，其他素食商品不算",
+        "不能和「i珍食」或其他優惠一起用",
+        "各門市備貨不同，賣完就沒有"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-25",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.7-11.com.tw/special/article_new.aspx?item=Food_G045",
+        "title": "週一蔬食日",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-25",
+        "confidence": "high",
+        "quote": "天素地蔬指定商品單件95折優惠",
+        "note": "官方列了 21 個品項，品名只舉六個。"
+      }
+    },
+    {
+      "id": "seven-eleven-20261223-food-g025-20221130033",
+      "sourceKey": "food-g025-20221130033",
+      "title": "鮮食加飲料或甜品組合價 45 元起",
+      "summary": "挑一件貼有標示的鮮食，再配一件指定飲料或甜品，依標示分 45、55、65、75、85、95 元六種價錢。",
+      "mechanic": "bundle",
+      "items": [
+        "炭火燒肉飯糰",
+        "奇美香菇鮮筍肉包",
+        "CITY CAFE 中杯美式"
+      ],
+      "validFrom": "2026-12-23",
+      "validUntil": "2027-02-02",
+      "ongoing": false,
+      "period": {
+        "text": "115/12/23~116/2/2",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "鮮食要貼有「超值組合」標示才算，價錢看標示",
+        "拿鐵、大杯咖啡、現萃茶與手工甜點等品項要再加 10 元",
+        "不能和「i珍食」或其他優惠一起用",
+        "現萃茶、精品咖啡與茶 BAR 只有限定門市有賣，部分鮮食只在聖娜麵包門市或特定區域販售；各門市備貨不同"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-25",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.7-11.com.tw/special/article_new.aspx?item=Food_G025",
+        "title": "超值組合",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-25",
+        "confidence": "high",
+        "quote": "用餐新選擇！超值組合45元起，讓你自由搭配~",
+        "note": "頁面寫民國年 115/12/23~116/2/2；同頁活動圖寫 2026/12/23 到 2027/2/2、貼標品項加任一指定品項，和文字一致。「一件鮮食配一件指定品項」的搭法是照活動圖的寫法。"
+      }
+    }
+  ]
+}

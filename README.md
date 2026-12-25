@@ -1,6 +1,6 @@
 # 省錢羅盤
 
-台灣消費優惠與理財資訊整理站。消費前選通路、填金額，就能比較本站收錄的信用卡與行動支付的估算回饋、上限、條件與到期日；另外整理數位帳戶活存利率、通路會員疊加攻略與理財制度資訊。首頁的「附近的實體通路」用地圖與清單列出附近有哪些本站收錄的連鎖通路、在那裡刷哪張卡的回饋率（店點來自 OpenStreetMap）；「我的羅盤」把查詢、看條件、比較這些動作記成等級與徽章，只存在使用者自己的瀏覽器。
+台灣消費優惠與理財資訊整理站。消費前選通路、填金額，就能比較本站收錄的信用卡與行動支付的估算回饋、上限、條件與到期日；另外整理數位帳戶活存利率、通路會員疊加攻略與理財制度資訊。首頁的「附近的實體通路」用地圖與清單列出附近有哪些本站收錄的連鎖通路、在那裡刷哪張卡的回饋率（店點來自 OpenStreetMap）；「我的羅盤」把查詢、看條件、比較這些動作記成等級與徽章，只存在使用者自己的瀏覽器。另外有「店家活動」：品牌自己辦、和付款方式無關的門市活動（買一送一、第二件優惠這類），由總開關決定要不要出現，見下面「店家活動」一節。
 
 - 每筆資料都附**官方來源連結、查核日（或整理日）、有效期間**，過期自動標示且不參與排行。
 - 排行只比較本站收錄的卡片與支付工具，金額是依輸入金額估算；需要達成資格、任務或登錄才有的回饋會標出條件，並另外標出「不需資格或登錄」的最高回饋。
@@ -14,16 +14,20 @@ npm run merge      # data/catalog/*.json → data/site/*.json（合併、去除�
 npm run validate   # 驗證 data/catalog 是否符合 docs/DATA_SCHEMA.md
 npm run freshness  # 比對官方來源頁面，列出有變動、即將到期、查核過久的資料
 npm run refresh    # 合併 → 驗證 → 測試 → 建置 → 檢查，一次跑完
-npm test           # 單元測試：回饋試算引擎、合併腳本、資料驗證、店點管線、建置與遊戲化規則
+npm test           # 單元測試：回饋試算引擎、合併腳本、資料驗證、店點管線、店家活動、建置與遊戲化規則
 npm run geo        # 向 Overpass 取得店點、把關後寫回 data/geo/（平常由 geo.yml 每週執行；要連得到 overpass-api.de）
 node scripts/fetch-places.mjs --from-dir=<存了各批原始回應的資料夾> --out=/tmp/geo-try --report=/tmp/geo-try/report.md  # 不連線，重播已存的 Overpass 回應（校正對照表用）
-npm run build      # 產生 dist/
+npm run promos:probe -- --today         # 店家活動今天還要不要對照（不連網）；其他用法見 docs/PROMOS_RUNBOOK.md
+npm run promos:precheck                 # 店家活動送出前的整串檢查，和資料合併請求的檢查同一組；比較基準用 PROMO_BASE 指定，預設 origin/main
+node scripts/promo-switch.mjs --set=on  # 打開店家活動的總開關（off 是關掉）；只改 promos.config.json 的 enabled
+npm run build      # 產生 dist/（先跑過 npm run merge，店家活動才有資料）
 npm run check      # 檢查 dist/ 的連結、必要標記、內容安全政策、無外部資源與追蹤碼
 node scripts/serve.mjs dist 4173        # 本機預覽（只監聽 127.0.0.1；要讓區域網路的裝置連線時加 HOST=0.0.0.0）
 node scripts/make-og.mjs                # 重新產生分享預覽圖 src/assets/og.png（需 Playwright；圖是自製的，不含任何機構標誌）
 node tests/e2e.mjs http://localhost:4173 # 桌機與手機的實機驗收（需 Playwright）
 SPA=1 OUT_DIR=dist-spa node build.mjs && node tests/e2e-spa.mjs http://localhost:4174 # 單頁版（只用 #hash 路由）的實機驗收，需先用 serve.mjs 服務 dist-spa
 node tests/e2e-game.mjs http://localhost:4173 # 「我的羅盤」的實機驗收（約七分鐘；會自己另外建置「預設關閉」與單頁版兩份來驗）
+node tests/e2e-promos.mjs               # 店家活動的實機驗收（自己用固定資料建置與預覽，不需要先開伺服器）
 # 地圖的實機驗收用示範店點（tests/fixtures/geo，虛構的門市），不依賴 repo 裡的真實快照，也不連外部圖磚：
 GEO_DIR=tests/fixtures/geo OUT_DIR=dist-map node build.mjs && node scripts/serve.mjs dist-map 4175 &
 node tests/e2e-map.mjs http://localhost:4175            # 單頁版的示範建置加 --spa；真實快照的建置也可以直接跑
@@ -44,6 +48,10 @@ node tests/make-geo-osm.mjs && GEO_DIR=tests/.tmp/geo-osm OUT_DIR=dist-map-osm n
 | `GEO_STRICT=1` | 店點快照不可用（結構錯誤，或壞掉的資料超過 1%）時中止。**沒設定時只印警告、這次建置不輸出地圖，其餘頁面照常**，免得店點資料拖垮每日重建。CI 與 `geo.yml` 用嚴格模式，Vercel 的建置不用 |
 | `CONTACT_URL` | 聯絡管道，`https://` 網址或 `mailto:` 加信箱，顯示在關於頁。沒設而有 `REPO_URL` 時用 repo 的議題頁。**正式網址的建置、或在代管平台上的建置（有 `VERCEL` 或 `CF_PAGES`）兩者都沒有時不輸出地圖**（有定位功能就要有地方讓使用者聯絡站方）；`check-dist` 在代管平台上看到有地圖而沒有聯絡管道也會失敗 |
 | `SITE_OPERATOR`、`HOSTING_NAME` | 關於頁的經營者名稱（預設「省錢羅盤站方」）與代管商名稱（沒設時依 `VERCEL`、`CF_PAGES`、`GITHUB_ACTIONS` 判斷）。各 40 字以內的純文字 |
+| `PROMOS_STRICT=1` | 店家活動的資料、設定或合併結果有問題時直接失敗。**沒設定時只印警告、這次不輸出店家活動，其餘頁面照常**。CI、資料合併請求的檢查與 `promos:precheck` 用嚴格模式；Vercel 的建置、`npm run validate`、`npm run refresh` 不用 |
+| `PROMOS_PREVIEW=1` | 總開關關著也把店家活動畫出來，給檢查用。只能搭配 `dist` 以外的 `OUT_DIR` |
+| `PROMOS_OFF=1` | 這次建置不輸出店家活動，不管總開關。Vercel 的建置在產物檢查失敗時用它重建一次當退路 |
+| `PROMO_CONFIG`、`PROMO_STATE` | 改用別的店家活動設定檔、狀態檔，給測試用；單靠它們打不開店家活動，建置看的是合併結果 |
 | `MAP_CONFIG`、`GAME_CONFIG` | 改用別的設定檔取代根目錄的 `map.config.json`、`game.config.json`，給測試用 |
 
 `geo.yml`（每週店點更新）另外讀這幾個 **repo 變數**（Settings → Secrets and variables → Actions → Variables，都是選用）：
@@ -69,10 +77,13 @@ node tests/make-geo-osm.mjs && GEO_DIR=tests/.tmp/geo-osm OUT_DIR=dist-map-osm n
 | `data/research/` | 首次建站時的蒐集、查核、整理原始紀錄（只供追溯，不參與建置） |
 | `data/source-state.json`、`data/freshness.json` | 官方來源監看的狀態與結果（程式寫入） |
 | `data/site/` | 合併後、網站實際使用的資料與合併報告 |
+| `data/catalog/promos-*.json`、`data/promo-state.json` | 店家活動的資料與執行紀錄，只由每日店家活動複查寫入 |
+| `promos.config.json` | 店家活動的設定：總開關、收哪些品牌、不收的原因、各種上限。放在根目錄，不會被自動合併 |
 | `data/geo/` | 地圖用的店點：`places.json`、`meta.json`、`areas.json` 由每週的店點更新寫入（OpenStreetMap 的衍生資料，**ODbL 1.0**）；`brands.json`（品牌對照表）、`overrides.json`（人工調整）、`areas.seed.json`（種子地名）是人工維護的。說明在 `data/geo/README.md` |
 | `map.config.json`、`game.config.json` | 街道底圖的圖磚來源與地圖範圍；「我的羅盤」預設是先問再記（`ask`）還是關閉（`off`）。放在根目錄而不是 `data/`：圖磚網域決定內容安全政策放行誰，不能走資料的自動合併 |
 | `docs/DATA_SCHEMA.md` | 資料規格 |
 | `docs/AUTO_UPDATE.md` | 自動更新機制與資料更新作業手冊 |
+| `docs/PROMOS_RUNBOOK.md` | 店家活動的作業手冊：每天的流程、上線與回復、看門狗議題、排程指示全文 |
 | `src/assets/engine.js` | 回饋試算與排序（建置與瀏覽器共用） |
 | `src/assets/render.js` | 共用版面片段 |
 | `src/assets/app.js` | 瀏覽器端互動：查詢器、到期重算、我的卡、利息試算；頁面需要時才動態載入下面兩組模組，載入失敗不影響查詢器 |
@@ -80,10 +91,11 @@ node tests/make-geo-osm.mjs && GEO_DIR=tests/.tmp/geo-osm OUT_DIR=dist-map-osm n
 | `src/assets/nearby.js`、`nearby-map.js` | 首頁「附近的實體通路」：定位與選地區、店點檔載入、清單；地圖（Leaflet）、總覽泡泡、底圖載入與失敗時退回簡圖。`nearby-map.js` 裡的 `COAST` 是簡圖用的台灣輪廓（示意），取自 Natural Earth 1:10m 陸地資料（公共領域），簡化後直接寫在程式裡，不連任何第三方 |
 | `src/assets/game.js`、`game-ui.js` | 「我的羅盤」：計分規則（純函式，規則寫成資料）；先問再記、通知、任務條與 `me/` 頁 |
 | `src/vendor/leaflet/` | Leaflet 1.9.4 原檔（BSD 二條款授權，不修改）；建置時核對雜湊，只在有店點資料時複製到 `dist/assets/vendor/leaflet/`。`check-dist` 另外用寫死在 `scripts/check-dist.mjs` 裡的官方發行檔雜湊核對產物（不讀同一個資料夾的 `VERSION.json`），升級 Leaflet 時那份清單要一起改 |
+| `src/assets/promos.js`、`promo-core.js`、`promo-render.js`、`promo-text.js` | 店家活動：瀏覽器端的換日與收起、日期與新鮮度的純函式（建置、合併、瀏覽器共用）、卡片、固定文案。由 `app.js` 在這次建置有輸出店家活動時才動態載入，總開關關著時不下載；載入失敗只影響店家活動 |
 | `src/assets/theme.js` | 在畫面出現前套用深淺色與 `js` 標記（獨立檔案，頁面裡沒有行內指令） |
 | `src/assets/og.png` | 分享預覽圖（`scripts/make-og.mjs` 產生） |
 | `build.mjs` | 靜態網站產生器 |
-| `scripts/` | 驗證、合併、檢查、讀取官方動態頁面的工具；`site-url.mjs` 決定正式網址；`site-config.mjs` 檢查兩個設定檔與聯絡管道；`fetch-places.mjs`、`geo-match.mjs` 是店點管線（取得、比對、把關） |
+| `scripts/` | 驗證、合併、檢查、讀取官方動態頁面的工具；`site-url.mjs` 決定正式網址；`site-config.mjs` 檢查兩個設定檔與聯絡管道；`fetch-places.mjs`、`geo-match.mjs` 是店點管線（取得、比對、把關）；`promo-*.mjs` 與 `promo-adapters/` 是店家活動的讀取、護欄、看門狗、總開關與「找出自己之前的合併請求」 |
 | `tests/` | 單元測試與實機驗收 |
 
 ## 版面與無障礙的慣例
@@ -115,6 +127,18 @@ node tests/make-geo-osm.mjs && GEO_DIR=tests/.tmp/geo-osm OUT_DIR=dist-map-osm n
 - **`data/geo/` 的合併請求不自動合併**：`brands.json`、`overrides.json` 決定地圖上出現什麼，要人看過。OpenStreetMap 任何人都能編輯，門市名採正面表列、新出現的門市先觀察一輪；每週的 `geo-refresh` 議題要有人看。
 - **資料檔只帶用得到的欄位**：`dist/data/site-data.json` 不含查核摘錄等只在建置時用到的欄位；通路頁的下拉選單只先輸出目前這一項，其餘由瀏覽器端補上。
 
+## 店家活動
+
+品牌自己辦、走進門市就能用的活動：買一送一、第二件優惠、特價、組合價、贈品、加價購、會員日。只寫本站改寫過的摘要、期間、條件與官方連結，不放官方圖片；不併進刷卡回饋的排行，也不計算省多少。
+
+- **收哪些品牌**：星巴克、路易莎、7-ELEVEN、摩斯漢堡、全聯、康是美，共 6 個。只在 App、LINE 或社群公告的，要累積才能換的集點，單一門市或外送限定的都不收。
+- **不收哪些品牌**：萊爾富、全家、家樂福、肯德基、麥當勞、OK 超商、屈臣氏、寶雅、好市多。原因是官網擋下自動讀取、活動內容在更新環境連不到的網域，或使用條款禁止；本站不繞過防護。每個品牌的原因寫在 `promos.config.json` 的 `offReason` 與 `note`，網站的店家活動頁也會列出來並附官方入口。
+- **每天的節奏**（台灣時間）：11:23 對照各品牌官網的活動清單，沒完成的 15:07 補一次；00:12 重建網站，讓前一天結束的活動消失；16:37 看門狗檢查，有狀況就開議題。對照與補跑是 repo 以外的排程代理，**沒有另外建立就不會發生**；品牌四天沒有對照成功，網站會自動把它收起來。
+- **怎麼打開與關掉**：總開關是 `promos.config.json` 的 `enabled`。改這一個值、開合併請求、CI 通過後合併，就會打開或關掉。這個檔不會自動合併。
+- **出事時怎麼回復**：最快的是在 GitHub 網頁上把 `data/promo-state.json` 的 `paused` 改成 `true`。如果是程式問題影響到其他頁面，先把總開關關掉：關著時瀏覽器不下載店家活動的程式；關掉後還是不正常，再還原那次合併。
+
+完整步驟在 [docs/PROMOS_RUNBOOK.md](docs/PROMOS_RUNBOOK.md) 第 8 節，機制與已知限制在 [docs/AUTO_UPDATE.md](docs/AUTO_UPDATE.md)。
+
 ## 更新資料
 
 網站設計成自動保持最新，完整說明與作業手冊在 [docs/AUTO_UPDATE.md](docs/AUTO_UPDATE.md)。下面是**設計上的排程**；排程要在代管平台上啟用才會執行，實際最近一次的建置日與來源比對日以網站「關於」頁顯示的日期為準：
@@ -137,7 +161,7 @@ node tests/make-geo-osm.mjs && GEO_DIR=tests/.tmp/geo-osm OUT_DIR=dist-map-osm n
 
 每個平台的建置都是同一串：依當天日期合併資料 → 驗證 → 建置 → 檢查產物。
 
-- **Vercel**：匯入此 repo 即可，設定在 `vercel.json`（建置指令 `node scripts/merge-research.mjs && node scripts/validate-site-data.mjs && node build.mjs && node scripts/check-dist.mjs`，輸出 `dist`）。正式網址取自 Vercel 提供的正式網域。Hobby 方案僅限非商業用途。
+- **Vercel**：匯入此 repo 即可，設定在 `vercel.json`（建置指令就是裡面的 `buildCommand`，輸出 `dist`）。產物檢查沒過時會先用 `PROMOS_OFF=1` 重建一次、再檢查一次：店家活動出問題時只少掉店家活動，不拖住整站。正式網址取自 Vercel 提供的正式網域。Hobby 方案僅限非商業用途。
 - **GitHub Pages**（選用，預設停用）：Settings → Pages → Source 選「GitHub Actions」，再把 `.github/workflows/pages.yml` 開頭註解掉的 push 與 schedule 兩段打開，之後會在推送與每日排程時部署，正式網址與 repo 連結由工作流程傳入。
 - **Cloudflare Pages**：建置指令同 Vercel 那一串，輸出目錄 `dist`。正式網址預設取專案的 `pages.dev` 網域；綁自訂網域時請設定環境變數 `SITE_URL`。Cloudflare Pages 不讀 `vercel.json` 的回應標頭，內容安全政策由每頁的 meta 提供。
 

@@ -1,0 +1,313 @@
+{
+ "kind": "promos",
+ "channelId": "cosmed",
+ "promos": [
+  {
+   "id": "cosmed-20261225-id3205",
+   "sourceKey": "id3205",
+   "title": "指定商品單筆滿 1,000 元折 150 元",
+   "summary": "在實體門市買指定商品，單筆每滿 1,000 元折 150 元（同一筆內可累計，官方寫「可累折」）。",
+   "mechanic": "price-off",
+   "items": [],
+   "validFrom": "2026-12-25",
+   "validUntil": "2026-12-27",
+   "ongoing": false,
+   "period": {
+    "text": "12/25-12/27",
+    "basis": "year-inferred",
+    "alt": null
+   },
+   "weekdays": null,
+   "onDates": null,
+   "timeText": null,
+   "howLimit": null,
+   "conditions": [
+    "排除品項很多，例如奶粉、尿布、紙品、專櫃、香水、隱形眼鏡與多個保健及彩妝品牌，以門市結帳為準",
+    "買一送一商品不列入，但官方註明其中的面膜仍可享優惠；兩件五折、加購與期間限定商品也不列入",
+    "不能和其他滿額折扣、折價券或行銷活動合併使用",
+    "門檻以折扣後的單筆金額計算",
+    "限實體門市；商品數量以門市現貨為準"
+   ],
+   "needsMembership": null,
+   "memberNote": null,
+   "payLimit": null,
+   "storeScope": {
+    "type": "unstated",
+    "note": null,
+    "listUrl": null
+   },
+   "firstSeenAt": "2026-12-24",
+   "withdrawnAt": null,
+   "supersedes": null,
+   "hold": null,
+   "source": {
+    "url": "https://www.cosmed.com.tw/news_detail.aspx?id=3205",
+    "title": "12/25-12/27 全店指定商品滿$1000現折$150",
+    "type": "merchant",
+    "method": "page",
+    "verifiedAt": "2026-12-24",
+    "confidence": "high",
+    "quote": "活動期間於實體門市購買指定商品滿$1,000現折$150(可累折)",
+    "note": "標題沒有年份，公告日是 2026-12-24。同頁的活動圖寫 12.25-12.27、滿$1000 現折$150，和頁面文字一致；「折扣後滿額」的說法出自活動圖上的注意事項。排除清單很長，條件只舉例。"
+   }
+  },
+  {
+   "id": "cosmed-20261214-id3192",
+   "sourceKey": "id3192",
+   "title": "彩妝指定商品滿 1,288 元送小包盒玩",
+   "summary": "彩妝指定商品折扣後單筆滿 1,288 元，送時尚小包造型盒玩一個，共 3 款、款式隨機。",
+   "mechanic": "gift",
+   "items": [],
+   "validFrom": "2026-12-14",
+   "validUntil": "2026-12-24",
+   "ongoing": false,
+   "period": {
+    "text": "12/14-12/24",
+    "basis": "year-inferred",
+    "alt": null
+   },
+   "weekdays": null,
+   "onDates": null,
+   "timeText": null,
+   "howLimit": null,
+   "conditions": [
+    "贈品全部只有 6,000 個，送完就沒有，各門市庫存不同",
+    "每張發票只送一個，金額再高也不多送",
+    "門檻以折扣後的金額計算",
+    "官方沒有列出哪些彩妝商品算指定商品"
+   ],
+   "needsMembership": null,
+   "memberNote": null,
+   "payLimit": null,
+   "storeScope": {
+    "type": "unstated",
+    "note": null,
+    "listUrl": null
+   },
+   "firstSeenAt": "2026-12-24",
+   "withdrawnAt": null,
+   "supersedes": null,
+   "hold": null,
+   "source": {
+    "url": "https://www.cosmed.com.tw/news_detail.aspx?id=3192",
+    "title": "12/14-12/24 彩妝滿$1,288 送時尚小包盒玩(3款隨機)",
+    "type": "merchant",
+    "method": "page",
+    "verifiedAt": "2026-12-24",
+    "confidence": "high",
+    "quote": "彩妝指定商品折扣後滿$1288元，即贈時尚小包盒/3款隨機/乙個，單筆發票不累贈，限量6000個",
+    "note": "標題沒有年份，公告日是 2026-12-22。同頁活動圖寫 12.14 - 12.24、彩妝滿$1288 送時尚小包盒玩，和頁面文字一致。"
+   }
+  },
+  {
+   "id": "cosmed-20261225-id3207-price",
+   "sourceKey": "id3207",
+   "title": "金卡會員三款商品特價或買一送一",
+   "summary": "金卡會員買妮維雅安溯齡肌活精華 15ml 是 299 元；洗臉巾與藻之祕法膠囊買 1 送 1。",
+   "mechanic": "price-off",
+   "items": [
+    "妮維雅安溯齡肌活精華15ml",
+    "竹纖維柔膚卸妝洗臉巾60張3入",
+    "藻之祕法膠囊30粒"
+   ],
+   "validFrom": "2026-12-25",
+   "validUntil": "2027-01-14",
+   "ongoing": false,
+   "period": {
+    "text": "2026/12/25-2027/1/14",
+    "basis": "stated",
+    "alt": null
+   },
+   "weekdays": null,
+   "onDates": null,
+   "timeText": null,
+   "howLimit": "限實體門市",
+   "conditions": [
+    "要是金卡會員才有這個價錢，限實體門市",
+    "精華原價 750 元；洗臉巾原價 429 元；膠囊原價 900 元",
+    "商品數量以門市現貨為準，賣完就沒有"
+   ],
+   "needsMembership": true,
+   "memberNote": "康是美金卡會員",
+   "payLimit": null,
+   "storeScope": {
+    "type": "unstated",
+    "note": null,
+    "listUrl": null
+   },
+   "firstSeenAt": "2026-12-25",
+   "withdrawnAt": null,
+   "supersedes": null,
+   "hold": null,
+   "source": {
+    "url": "https://www.cosmed.com.tw/news_detail.aspx?id=3207",
+    "title": "12/25-1/14【金卡專屬優惠】*實體門市限定*",
+    "type": "merchant",
+    "method": "image",
+    "image": "https://www.cosmed.com.tw/upload/images/Member/116%E5%B9%B401%E6%AA%94/gold.jpg",
+    "verifiedAt": "2026-12-25",
+    "confidence": "medium",
+    "quote": "金卡獨享專屬回饋 2026/12/25-2027/1/14 金卡價$299 省$451",
+    "note": "引句抄自活動圖。洗臉巾與膠囊在圖上寫金卡價買1送1。頁面標題寫 12/25-1/14，和圖一致。同一張圖的「金卡來店禮」印的期間是 2017/1/1-1/31，年份明顯和其他段不同，沒有收在這裡。"
+   }
+  },
+  {
+   "id": "cosmed-20261225-id3207-trial",
+   "sourceKey": "id3207",
+   "title": "金卡會員消費送體驗包三選一",
+   "summary": "金卡會員在門市消費，可從善存女性隨身包、益生菌粉、輕孅咖啡裡選 1 份帶走。",
+   "mechanic": "gift",
+   "items": [
+    "善存我的每日營養女性專屬隨身包",
+    "益菌科研全護益生菌粉01",
+    "康萃美活輕孅咖啡"
+   ],
+   "validFrom": "2026-12-25",
+   "validUntil": "2027-01-14",
+   "ongoing": false,
+   "period": {
+    "text": "2026/12/25-2027/1/14",
+    "basis": "stated",
+    "alt": null
+   },
+   "weekdays": null,
+   "onDates": null,
+   "timeText": null,
+   "howLimit": "限實體門市，折扣後要實付 1 元以上",
+   "conditions": [
+    "要金卡會員本人到實體門市領，領的時候要出示會員卡",
+    "贈品數量有限，送完就沒有；每人限換一份",
+    "2020 年 7 月後新辦或換卡的會員，官方只寫來店禮與滿額禮要先認證 uniopen，沒提到體驗禮，領之前先問門市",
+    "官方標的數量：善存 6,000 份、益生菌粉與咖啡各 15,000 份"
+   ],
+   "needsMembership": true,
+   "memberNote": "康是美金卡會員",
+   "payLimit": null,
+   "storeScope": {
+    "type": "unstated",
+    "note": null,
+    "listUrl": null
+   },
+   "firstSeenAt": "2026-12-25",
+   "withdrawnAt": null,
+   "supersedes": null,
+   "hold": null,
+   "source": {
+    "url": "https://www.cosmed.com.tw/news_detail.aspx?id=3207",
+    "title": "12/25-1/14【金卡專屬優惠】*實體門市限定*",
+    "type": "merchant",
+    "method": "image",
+    "image": "https://www.cosmed.com.tw/upload/images/Member/116%E5%B9%B401%E6%AA%94/gold.jpg",
+    "verifiedAt": "2026-12-25",
+    "confidence": "medium",
+    "quote": "金卡體驗禮 消費贈3選1 2026/12/25-2027/1/14",
+    "note": "贈品、數量與期間抄自活動圖；過刷會員卡、本人領取、每人限換一份、折扣後 1 元以上，出自同頁的文字注意事項。頁面標題寫 12/25-1/14，和圖一致。"
+   }
+  },
+  {
+   "id": "cosmed-20261225-id3207-spend",
+   "sourceKey": "id3207",
+   "title": "金卡會員單筆滿 1,500 元送好禮三選一",
+   "summary": "金卡會員折扣後單筆滿 1,500 元，可從洗髮沐浴露、有機大燕麥片、抗敏牙膏裡選 1 份。",
+   "mechanic": "gift",
+   "items": [
+    "艾瑪絲捷利爾洗髮沐浴露(3合1)80ml",
+    "統一生機有機大燕麥片400g",
+    "舒酸定深層潔淨長效抗敏牙膏100g"
+   ],
+   "validFrom": "2026-12-25",
+   "validUntil": "2027-01-14",
+   "ongoing": false,
+   "period": {
+    "text": "2026/12/25-2027/1/14",
+    "basis": "stated",
+    "alt": null
+   },
+   "weekdays": null,
+   "onDates": null,
+   "timeText": null,
+   "howLimit": "限實體門市，門檻看折扣後的金額",
+   "conditions": [
+    "要金卡會員本人到實體門市領，領的時候要出示會員卡",
+    "贈品數量有限，送完就沒有；每人限換一份",
+    "官方以 2020 年 7 月為界，之後新辦或換新的會員卡要先認證成 uniopen 會員",
+    "官方標的數量：沐浴露 10,000 份、燕麥片 4,000 份、牙膏 8,000 份"
+   ],
+   "needsMembership": true,
+   "memberNote": "康是美金卡會員",
+   "payLimit": null,
+   "storeScope": {
+    "type": "unstated",
+    "note": null,
+    "listUrl": null
+   },
+   "firstSeenAt": "2026-12-25",
+   "withdrawnAt": null,
+   "supersedes": null,
+   "hold": null,
+   "source": {
+    "url": "https://www.cosmed.com.tw/news_detail.aspx?id=3207",
+    "title": "12/25-1/14【金卡專屬優惠】*實體門市限定*",
+    "type": "merchant",
+    "method": "image",
+    "image": "https://www.cosmed.com.tw/upload/images/Member/116%E5%B9%B401%E6%AA%94/gold.jpg",
+    "verifiedAt": "2026-12-25",
+    "confidence": "medium",
+    "quote": "金卡滿額禮 單筆滿$1500 好禮3選1 2026/12/25-2027/1/14",
+    "note": "贈品、門檻、數量與期間抄自活動圖；折扣後滿 1500 元、過刷會員卡、本人領取、每人限換一份，出自同頁的文字注意事項。頁面標題寫 12/25-1/14，和圖一致。"
+   }
+  },
+  {
+   "id": "cosmed-20261225-id3207-visit",
+   "sourceKey": "id3207",
+   "title": "金卡來店禮：星巴克指定品項優惠券",
+   "summary": "金卡會員在門市消費，送星巴克指定品項 99 元優惠券一張。",
+   "mechanic": "gift",
+   "items": [],
+   "validFrom": null,
+   "validUntil": null,
+   "ongoing": false,
+   "period": {
+    "text": null,
+    "basis": "stated",
+    "alt": null
+   },
+   "weekdays": null,
+   "onDates": null,
+   "timeText": null,
+   "howLimit": "限實體門市",
+   "conditions": [
+    "要金卡會員本人到實體門市領，領的時候要出示會員卡",
+    "贈品數量有限，送完就沒有；每人限換一份",
+    "官方以 2020 年 7 月為界，之後新辦或換新的會員卡要先認證成 uniopen 會員"
+   ],
+   "needsMembership": true,
+   "memberNote": "康是美金卡會員",
+   "payLimit": null,
+   "storeScope": {
+    "type": "unstated",
+    "note": null,
+    "listUrl": null
+   },
+   "firstSeenAt": "2026-12-25",
+   "withdrawnAt": null,
+   "supersedes": null,
+   "hold": {
+    "reason": "date-ambiguous",
+    "since": "2026-12-25",
+    "note": "活動圖上這一段的期間印成 2017/1/1-1/31，同圖其他三段都是 2026/12/25-2027/1/14，頁面標題也只寫 12/25-1/14。看起來像把 2027 印成 2017，但不能自己改年份，等官方更正再收。"
+   },
+   "source": {
+    "url": "https://www.cosmed.com.tw/news_detail.aspx?id=3207",
+    "title": "12/25-1/14【金卡專屬優惠】*實體門市限定*",
+    "type": "merchant",
+    "method": "image",
+    "image": "https://www.cosmed.com.tw/upload/images/Member/116%E5%B9%B401%E6%AA%94/gold.jpg",
+    "verifiedAt": "2026-12-25",
+    "confidence": "medium",
+    "quote": "金卡來店禮 消費享 2017/1/1-1/31 星巴克指定品項99元優惠券乙張",
+    "note": "引句抄自活動圖。這一段的年份印成 2017。"
+   }
+  }
+ ]
+}

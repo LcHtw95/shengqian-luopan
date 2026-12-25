@@ -45,6 +45,7 @@ const mem = {
   cells: new Map(), // 格子 → Promise<店點陣列>；失敗的不留
   site: null, // Promise<{ data, index, pending }>
   best: new Map(), // 通路 → { cardList, payList }
+  promos: null, // 店家活動資料（deps.loadPromos 的結果）；還沒載到之前是 null，功能關閉時是 { ok: false, off: true }
   expanded: new Set(), // 展開中的通路
   placeSent: new Set(), // 這次瀏覽已經發過 luopan:place 的通路
   showAll: false,
@@ -721,6 +722,10 @@ function syncPinsNote() {
     ? '地圖只標出目前畫面裡放得下的門市（每個通路最近的一間優先），放大或移動地圖會標出其他的；清單展開後可以列出範圍內的每一間。' : '';
 }
 
+/** 店家活動那兩段（promos.js 的純函式，由 app.js 載入後經 deps.promoView() 交過來）；功能關閉、程式或資料還沒到時是空字串。 */
+const promoPart = (fn, ch) => ui.deps.promoView?.()?.[fn](ch, mem.promos, pctx()) || '';
+const pctx = () => ({ today: typeof ui.deps.today === 'function' ? ui.deps.today() : ui.deps.TODAY, href: ui.deps.href, spa: ui.cfg.spa, channelName: (id) => ui.site.index.get(id)?.name || '' });
+
 function rowHtml(g) {
   const { index } = ui.site;
   const c = index.get(g.ch);
@@ -732,7 +737,7 @@ function rowHtml(g) {
   const meta = [cat ? cat.name : '', `範圍內 ${g.count} 間門市`, g.nearest.branch ? `最近的是${g.nearest.branch}` : ''].filter(Boolean).join('・');
   const sum = placeSummary(b.cardList, { kind: 'card', target: b.target, channelName: (id) => index.get(id)?.name || '', ownedOnly: ownedOnly() });
   return `<li class="n-row${open ? ' is-open' : ''}" data-ch="${esc(g.ch)}" data-cat="${esc(c.category || '')}"${cur ? ' aria-current="true"' : ''}>
-  <h4><button type="button" class="n-row-btn" aria-expanded="${open}" aria-controls="n-d-${esc(g.ch)}"><span class="n-name">${esc(c.name)}</span><span class="n-dist">${esc(fmtDistance(g.nearest.d))}・${esc(g.nearest.dir)}</span></button></h4>
+  <h4><button type="button" class="n-row-btn" aria-expanded="${open}" aria-controls="n-d-${esc(g.ch)}"><span class="n-name">${esc(c.name)}</span><span class="n-dist">${esc(fmtDistance(g.nearest.d))}・${esc(g.nearest.dir)}</span></button></h4>${promoPart('nearbyPromoLine', g.ch)}
   <p class="n-meta">${esc(meta)}</p>
   ${typeof note === 'string' && note ? `<p class="n-note">${esc(note)}</p>` : ''}
   <div class="n-best">${sum}</div>
@@ -766,7 +771,7 @@ function detailHtml(g) {
   return `<h5>信用卡估算回饋前 3 名</h5>
 <p class="muted small">依消費 ${esc(fmtMoney(f.amount))} 估算，沿用上面查詢器的金額與篩選。</p>
 ${cards}
-${pays ? `<h5>支付工具本身的回饋</h5>${pays}` : ''}
+${pays ? `<h5>支付工具本身的回饋</h5>${pays}` : ''}${promoPart('nearbyPromoDetail', g.ch)}
 <h5>範圍內的門市</h5>
 <div class="n-stores-wrap">${storesHtml(g)}</div>
 ${page}
@@ -829,8 +834,15 @@ function renderStores(ch, focusI = null) {
   }
 }
 
-/** 重畫整份清單。保留展開的列與它們裡面已經展開的條件；焦點原本在某一列的按鈕上就還給它。 */
-function renderList() {
+/** 展開區裡可以取得焦點的元素（照文件順序）。inPromos：只取店家活動那一段裡的，或只取那一段以外的。 */
+const detailStops = (li, inPromos) => [...li.querySelectorAll('.n-detail :is(a[href], button, summary, input, select, textarea, [tabindex])')].filter((el) => !!el.closest('.n-promos') === inPromos);
+
+/**
+ * 重畫整份清單。保留展開的列與它們裡面已經展開的條件；焦點原本在某一列的按鈕上就還給它。
+ * keepSpot：店家活動自己觸發的重畫（資料晚到、頁面開著換了日期）用。這種重畫不是使用者動手造成的，
+ * 焦點如果在展開區裡，要放回原本那個位置（店家活動那一段和其餘內容各自依序對應），不能跳回可能已經捲出畫面的列按鈕。
+ */
+function renderList({ keepSpot = false } = {}) {
   const list = $('#n-list');
   const more = $('#n-more');
   if (!list) return;
@@ -840,13 +852,30 @@ function renderList() {
     const owners = [...li.querySelectorAll('.result')].filter((r) => r.querySelector('details.cond')?.open).map((r) => r.dataset.owner);
     if (owners.length) openConds.set(li.dataset.ch, new Set(owners));
   }
-  const focused = list.contains(document.activeElement) ? document.activeElement.closest('.n-row')?.dataset.ch : null;
+  // 活動卡片裡展開的「其餘條件」也要保留（用卡片的 id 記）
+  const openPromoConds = new Set([...list.querySelectorAll('.p-card')].filter((c) => c.id && c.querySelector('details.p-cond')?.open).map((c) => c.id));
+  const active = list.contains(document.activeElement) ? document.activeElement : null;
+  const focusedLi = active?.closest('.n-row') || null;
+  const focused = focusedLi ? focusedLi.dataset.ch : null;
+  let spot = null;
+  if (keepSpot && focusedLi && !active.matches('.n-row-btn')) {
+    const inPromos = !!active.closest('.n-promos');
+    const at = detailStops(focusedLi, inPromos).indexOf(active);
+    if (at >= 0) spot = { inPromos, at };
+  }
   const shown = mem.showAll ? groups : groups.slice(0, FIRST_ROWS);
   list.innerHTML = shown.map(rowHtml).join('');
+  for (const card of list.querySelectorAll('.p-card')) if (openPromoConds.has(card.id)) { const d = card.querySelector('details.p-cond'); if (d) d.open = true; }
   for (const li of list.querySelectorAll('.n-row')) {
     const set = openConds.get(li.dataset.ch);
     if (set) for (const r of li.querySelectorAll('.result')) if (set.has(r.dataset.owner)) { const d = r.querySelector('details.cond'); if (d) d.open = true; }
-    if (focused && li.dataset.ch === focused) li.querySelector('.n-row-btn')?.focus({ preventScroll: true });
+    if (!focused || li.dataset.ch !== focused) continue;
+    const back = spot ? detailStops(li, spot.inPromos)[spot.at] : null;
+    const to = back && back.getClientRects().length ? back : li.querySelector('.n-row-btn');
+    if (!to) continue;
+    to.focus({ preventScroll: true });
+    // 原本的位置找不回來才退回列按鈕。這種重畫會讓內容上下移動：焦點被推出畫面（或推到固定的頁首底下）時捲到看得見；本來就看得見的話不會動
+    if (spot) to.scrollIntoView({ block: 'nearest' });
   }
   if (more) {
     const rest = groups.length - shown.length;
@@ -1310,6 +1339,14 @@ export async function init(el, deps) {
     if (typeof requestIdleCallback === 'function') { my.idleKind = 'idle'; my.idle = requestIdleCallback(kick, { timeout: 3000 }); } else { my.idleKind = 'timer'; my.idle = setTimeout(kick, 1500); }
   }
 
+  // 店家活動：載到（或確定載不到）之後重畫一次清單，補上收合列的那一行與展開區的段落。功能關閉時不發請求、也不重畫
+  if (typeof deps.loadPromos === 'function') {
+    deps.loadPromos().then((data) => {
+      mem.promos = data;
+      if (my.alive && !(data && data.off)) renderList({ keepSpot: true });
+    });
+  }
+
   await boot();
 }
 
@@ -1330,6 +1367,11 @@ async function boot() {
   my.map?.setOverview(mem.index);
   // 不重新定位、不重抓已經有的格子、不播報
   if (mem.anchor) show({ announce: false, fit: true });
+}
+
+/** 店家活動的「今天」換了（頁面開著跨過午夜，由 app.js 呼叫）：重畫一次清單，收合列的那一行與展開區改依新的日期判斷。 */
+export function promoDayChanged() {
+  if (ui?.alive && ui.site && mem.groups && mem.promos && !mem.promos.off) renderList({ keepSpot: true });
 }
 
 /** 單頁版換頁、#nearby 不在文件裡時由 app.js 呼叫：停掉計時器與監聽、移除地圖。記憶體裡的基準點與資料留著。 */

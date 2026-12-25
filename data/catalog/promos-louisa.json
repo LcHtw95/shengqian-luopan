@@ -1,0 +1,55 @@
+{
+  "kind": "promos",
+  "channelId": "louisa",
+  "promos": [
+    {
+      "id": "louisa-20261201-id466",
+      "sourceKey": "id466",
+      "title": "花漾天使藝妓咖啡每杯 110 元",
+      "summary": "尋豆師手沖系列的衣索比亞花漾天使藝妓，每杯從定價 160 元降為 110 元。",
+      "mechanic": "price-off",
+      "items": [
+        "衣索比亞花漾天使藝妓"
+      ],
+      "validFrom": "2026-12-01",
+      "validUntil": "2027-02-28",
+      "ongoing": false,
+      "period": {
+        "text": "2026.12~2027.02",
+        "basis": "month-only",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "手沖品項，官方沒寫哪些門市有供應；實際供應與價格以門市現場為準",
+        "官方只寫到月份，沒有標明確切的起訖日",
+        "官方寫的是這款咖啡的限定販售期間，沒有另外說明優惠價維持到哪一天"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.louisacoffee.co/newsDetail/466",
+        "title": "2026.12~2027.02 超越精品",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "medium",
+        "quote": "優惠價：$110/杯 定價 $160",
+        "note": "期間只寫到月份。同頁的活動圖寫「2026.12-2027.02月 限定販售」、優惠價 $110/杯、定價 $160，和頁面文字一致。同一則公告另列的持卡者專屬優惠（含點數兌換）這次沒有收。"
+      }
+    }
+  ]
+}

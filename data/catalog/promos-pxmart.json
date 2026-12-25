@@ -1,0 +1,559 @@
+{
+  "kind": "promos",
+  "channelId": "pxmart",
+  "promos": [
+    {
+      "id": "pxmart-20261218-edm-20261218-choco",
+      "sourceKey": "edm-20261218",
+      "title": "巧克力糖單筆滿 259 元折 30 元",
+      "summary": "巧克力糖果類商品，單筆買滿 259 元可折 30 元。",
+      "mechanic": "price-off",
+      "items": [],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "2026-12-18 ~ 2026-12-30",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "限巧克力糖果類商品，預購不算；官方註明可累計折抵",
+        "型錄上「香醇製造所」「咔滋生產線」兩區的商品不參與",
+        "單筆結帳金額要滿 259 元"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": {
+        "reason": "image-unclear",
+        "since": "2026-12-24",
+        "note": "門檻、折抵金額與期間出自檔期頁文字，沒有疑問。生活誌第 42、43 頁邊緣的直排注意事項這次切得比較大（1083x1537），讀得出限實體店鋪單筆交易、預購等不適用，但仍有幾個字認不出來，不適用項目列不完整，所以繼續保留。"
+      },
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/edm",
+        "title": "電子版生活誌 | 來全聯 方便又省錢",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "medium",
+        "quote": "聖誕巧克力大賞 巧克力糖 滿259折30元",
+        "note": "期間與折抵門檻出自檔期頁的文字（本期主打）。條件出自生活誌 PDF 第 42、43 頁程式切出來的圖：巧克力糖單筆滿 259 元現折 30 元，可累折、不含預購、限巧克力糖果系列；「香醇製造所」與「咔滋生產線」兩區註明不參與。頁緣直排的不適用項目讀不完整，所以保留。"
+      }
+    },
+    {
+      "id": "pxmart-20261218-bb-20261218-7236c8",
+      "sourceKey": "bb-20261218-7236c8",
+      "title": "食品與日用品共 11 項特價",
+      "summary": "洗衣精補充包、鮮奶泡芙、牛奶麵包、鯛魚腹片、酸菜雞、土雞腿切塊等 11 項商品特價。",
+      "mechanic": "price-off",
+      "items": [
+        "一匙靈抗菌EX極效抗病毒洗衣精補充包",
+        "小農鮮奶泡芙６入",
+        "牛奶麵包",
+        "台灣鯛魚腹片",
+        "老重慶酸菜雞",
+        "雲林土雞骨腿切塊"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-24",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/18-2026/12/24",
+        "basis": "stated",
+        "alt": {
+          "text": "2026-12-18 ~ 2026-12-30",
+          "where": "頁面上方的活動日期"
+        }
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": {
+        "reason": "source-conflict",
+        "since": "2026-12-24",
+        "note": "頁面上方寫活動日期 2026-12-18 ~ 2026-12-30，清單與頁面內嵌資料的每項商品寫 2026/12/18-2026/12/24，兩邊結束日不同。上方那種用連字號分隔年月日的寫法解析不出來，沒辦法用兩段期間取交集，照規定保留。第 2 輪（2026-12-24）重新取回，兩處都沒有改變。第 3 輪（2026-12-24）再取回一次，仍然一樣。"
+      },
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/%E6%9C%AC%E6%AA%94%E5%BF%85%E8%B2%B7",
+        "title": "本檔最殺 - 本檔必買 | 來全聯 方便又省錢",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "medium",
+        "quote": "小農鮮奶泡芙６入／２７０ｇ｜特價｜盒｜89元｜2026/12/18-2026/12/24",
+        "note": "商品與價格出自頁面內嵌資料整理出來的文字。"
+      }
+    },
+    {
+      "id": "pxmart-20261218-bb-20261218-7796b5",
+      "sourceKey": "bb-20261218-7796b5",
+      "title": "抗漲專區 85 個品項特價",
+      "summary": "洗髮精、沐浴乳、米、餅乾零食與清潔用品等 85 個品項特價，例如花王洗髮精 750ml 每瓶 108 元、三好米 15℃ 特級米 3.4kg 每包 188 元。",
+      "mechanic": "price-off",
+      "items": [
+        "花王洗髮精(750ml)",
+        "澎澎香浴乳(850g)",
+        "三好米15℃特級米(3.4kg)",
+        "可樂果豌豆酥(315g)",
+        "旺旺仙貝經濟包(420g)",
+        "日星沙拉脫(450ml)"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "2026-12-18 ~ 2026-12-30",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "同一頁另有 6 項比較晚開始（餐包、慕斯蛋糕、鱸魚、雞肉、青花菜），另外列一筆",
+        "部分品項標的是買一送一、買二送一或任選 2 到 4 件的平均價，只買一件不是那個價"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/%E6%8A%97%E6%BC%B2%E5%B0%88%E5%8D%80",
+        "title": "本檔最殺 - 抗漲專區 | 來全聯 方便又省錢",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-25",
+        "confidence": "medium",
+        "quote": "花王洗髮精-清新柔涼型(750ml) 特價 每瓶 108 元",
+        "note": "商品與價格出自頁面文字。頁面上方寫活動日期 2026-12-18 ~ 2026-12-30；內嵌資料的 91 個品項裡 85 個是 2026/12/18-2026/12/30，和頁面相同，這一筆只收這些；另外 6 個是 2026/12/25-2026/12/30，另立一筆。頁面沒有寫是否限定門市或資格。"
+      }
+    },
+    {
+      "id": "pxmart-20261218-bb-20261218-698e2c",
+      "sourceKey": "bb-20261218-698e2c",
+      "title": "買一送一專區：清潔用品、沖泡飲品與零食等",
+      "summary": "漱口水、沐浴露、洗衣精、濾掛咖啡、奶粉、餅乾與調味醬料等品項買一送一，例如好來清新薄荷漱口水 500ml 兩瓶 198 元。",
+      "mechanic": "bogo",
+      "items": [
+        "DARLIE好來清新薄荷漱口水(500ml)",
+        "台鹽生技水潤彈力沐浴露(800ml)",
+        "克寧晚安奶粉(750g)",
+        "曼寧精選有機伯爵紅茶(2gx20入)",
+        "萬家香薄鹽有機醬油(350ml)",
+        "享活雪銀耳露(350ml)"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "2026-12-18 ~ 2026-12-30",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "要一次拿兩件才划算：單件價就是兩件合計價，只買一件也是付同樣的錢；官方標的平均價是除以二的數字",
+        "高露潔 3 款牙膏比較晚開始，沒算進來，列在「食品、衛生紙與牙膏等 14 項特價」那一筆",
+        "熊寶貝芳香豆 2 款、康乃馨護墊 2 款、三好米西螺生態米也沒算進來：官方沒寫清楚是不是要憑卡"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/%E8%B2%B7%E4%B8%80%E9%80%81%E4%B8%80%E5%A4%A7%E9%9B%86%E5%90%88",
+        "title": "本檔最殺 - 買一送一大集合 | 來全聯 方便又省錢",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-25",
+        "confidence": "medium",
+        "quote": "DARLIE好來清新薄荷漱口水(500ml) 單瓶特價198元 買一送一 任2瓶198元",
+        "ack": [
+          "pay"
+        ],
+        "note": "商品與價格出自頁面文字。頁面上方寫活動日期 2026-12-18 ~ 2026-12-30；內嵌資料裡 154 項是 2026/12/18-2026/12/30，和頁面相同；另外 3 項高露潔牙膏是 2026/12/25-2026/12/30，和「本檔必買」分頁重複，收在那一筆。154 項裡有 5 項（熊寶貝芳香豆 2 款、三好米台灣西螺生態米、康乃馨超薄護墊 2 款）同時出現在「卡友特惠價」分頁、標有買 2 件加贈 20 點，無法確認不憑卡是否也有買一送一，所以官方列的 157 項只算其餘 149 項。source.ack 列 pay 的理由：條件裡的「憑卡」是說明哪 5 項沒有算進來，不是這 149 項的付款方式或資格限制；這一頁本身沒有提到卡、付款方式或會員。"
+      }
+    },
+    {
+      "id": "pxmart-20261225-bb-20261225-7236c8",
+      "sourceKey": "bb-20261225-7236c8",
+      "title": "食品、衛生紙與牙膏等 14 項特價",
+      "summary": "鮮奶冰心捲每盒 79 元、紅豆銅鑼燒每盒 69 元、酸菜白肉鍋每袋 179 元，高露潔三款牙膏買一送一。",
+      "mechanic": "price-off",
+      "items": [
+        "小農鮮奶冰心捲",
+        "老鷹紅豆銅鑼燒8入",
+        "有機A級杏鮑菇",
+        "東北酸菜白肉鍋",
+        "白蘭氏雞精(68ml*19入)",
+        "高露潔全效牙膏(110g)"
+      ],
+      "validFrom": "2026-12-25",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "2026-12-18 ~ 2026-12-30",
+        "basis": "stated",
+        "alt": {
+          "text": "2026/12/25-2026/12/30",
+          "where": "內嵌資料的品項期間"
+        }
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "高露潔三款牙膏要拿兩支才划算，兩支合計 198 元，單買一支也是 198 元",
+        "可立雅衛生紙單串 149 元，一次買兩串才是 275 元"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-25",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/%E6%9C%AC%E6%AA%94%E5%BF%85%E8%B2%B7",
+        "title": "本檔最殺 - 本檔必買 | 來全聯 方便又省錢",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-25",
+        "confidence": "medium",
+        "quote": "小農鮮奶冰心捲４５ｇ＊４片 特價 盒 79 元",
+        "note": "頁面上方寫活動日期 2026-12-18 ~ 2026-12-30；內嵌資料裡 14 個品項全部是 2026/12/25-2026/12/30，比頁面寫的短，起訖日取兩邊的交集。頁面沒有寫是否限定門市或資格。"
+      }
+    },
+    {
+      "id": "pxmart-20261225-bb-20261218-7796b5-b",
+      "sourceKey": "bb-20261218-7796b5",
+      "title": "生鮮與麵包蛋糕 6 項特價",
+      "summary": "雞腿切塊每盒 179 元、雞翅每盒 79 元、金目鱸魚每尾 119 元，青花菜與雲朵餐包都是 39 元。",
+      "mechanic": "price-off",
+      "items": [
+        "土公雞骨腿切塊約550g",
+        "油雞翅(產銷履歷)2入",
+        "金目鱸魚(大)約450g",
+        "青花菜約220g",
+        "雲朵餐包6入",
+        "黑芝麻慕斯蛋糕2入"
+      ],
+      "validFrom": "2026-12-25",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "2026-12-18 ~ 2026-12-30",
+        "basis": "stated",
+        "alt": {
+          "text": "2026/12/25-2026/12/30",
+          "where": "內嵌資料的品項期間"
+        }
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-25",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/%E6%8A%97%E6%BC%B2%E5%B0%88%E5%8D%80",
+        "title": "本檔最殺 - 抗漲專區 | 來全聯 方便又省錢",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-25",
+        "confidence": "medium",
+        "quote": "金目鱸魚（大）約４５０ｇ 特價 尾 119 元",
+        "note": "頁面上方寫活動日期 2026-12-18 ~ 2026-12-30；這 6 個品項在內嵌資料裡是 2026/12/25-2026/12/30，比頁面寫的短，起訖日取兩邊的交集。同一頁其餘 85 項是另一筆。"
+      }
+    },
+    {
+      "id": "pxmart-20261218-bb-20261218-d26254",
+      "sourceKey": "bb-20261218-d26254",
+      "title": "憑卡買一送一：米、奶粉、洗髮精等 35 項",
+      "summary": "憑卡買三好米台灣越光米 1.5kg 兩包 247 元，另有奶粉、洗髮精、牙膏、醬油與餅乾等，共 35 項。",
+      "mechanic": "bogo",
+      "items": [
+        "三好米台灣越光米(1.5kg(一等米))",
+        "豐力富高蛋白奶粉(760g)",
+        "DARLIE好來全亮白牙膏(140g)",
+        "IngreLux髮之鑰健髮洗髮精(510g)",
+        "桂格大燕麥片嚴選薄片(1200g)",
+        "大同螺陽黑豆伯壺底油膏(420g)"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "2026-12-18 ~ 2026-12-30",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "有卡才適用；官網只寫憑卡或卡友，沒有說明是哪一種卡，請先向門市確認",
+        "要一次拿兩件才划算：單件價就是兩件合計價，只買一件也是付同樣的錢"
+      ],
+      "needsMembership": true,
+      "memberNote": "官網只寫憑卡或卡友，未說明卡別",
+      "payLimit": "需憑卡，官網未說明是哪一種卡",
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-25",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/%E6%86%91%E5%8D%A1%E8%B2%B7%E4%B8%80%E9%80%81%E4%B8%80",
+        "title": "本檔最殺 - 憑卡買一送一 | 來全聯 方便又省錢",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-25",
+        "confidence": "medium",
+        "quote": "三好米台灣越光米(1.5kg(一等米)) 單包特價247元 買一送一 2包247元",
+        "note": "「憑卡」抄自頁面標題與分頁名稱，頁面沒有說是哪一種卡。頁面寫活動日期 2026-12-18 ~ 2026-12-30，內嵌資料裡 35 個品項的期間都相同。"
+      }
+    },
+    {
+      "id": "pxmart-20261218-bb-20261218-4fef9e",
+      "sourceKey": "bb-20261218-4fef9e",
+      "title": "卡友價：食品、日用品與保健品等 95 項",
+      "summary": "洗潔精每瓶 108 元、義美無加糖豆奶每瓶 46 元、萬丹鮮乳每瓶 179 元，另有洗髮乳、奶粉與麵條等，共 95 項。",
+      "mechanic": "price-off",
+      "items": [
+        "泡舒洗潔精(1000g)",
+        "義美無加糖厚的豆奶(936ml)",
+        "萬丹酪農戶限定鮮乳(1857ml)",
+        "牛頭牌沙茶醬(737g)",
+        "泰山玄米油(2L)",
+        "海倫仙度絲去屑洗髮露(680g)"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "2026-12-18 ~ 2026-12-30",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "有卡才適用；官網只寫憑卡或卡友，沒有說明是哪一種卡，請先向門市確認",
+        "不少品項要一次買 2 件，光泉牛乳要 4 組，才是官方標的平均價",
+        "官方另外寫了加贈點數，沒有算在這裡"
+      ],
+      "needsMembership": true,
+      "memberNote": "官網只寫憑卡或卡友，未說明卡別",
+      "payLimit": "需憑卡，官網未說明是哪一種卡",
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-25",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/%E5%8D%A1%E5%8F%8B%E7%89%B9%E6%83%A0%E5%83%B9",
+        "title": "本檔最殺 - 卡友特惠價 | 來全聯 方便又省錢",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-25",
+        "confidence": "medium",
+        "quote": "泡舒洗潔精-檸檬(1000g) 任1瓶加贈20點 卡友價 任1瓶108元",
+        "note": "「卡友」抄自頁面標題與價格標示，頁面沒有說是哪一種卡。頁面寫活動日期 2026-12-18 ~ 2026-12-30，內嵌資料裡 95 個品項的期間都相同。加贈點數的部分照規定不收。"
+      }
+    },
+    {
+      "id": "pxmart-20261218-bb-16140e",
+      "sourceKey": "bb-16140e",
+      "title": "大包裝堅果、衛生紙與吐司等檔期價",
+      "summary": "吐司每條 45 元、家庭號桶水每桶 36 元、綜合堅果 1130g 每罐 579 元、三層衛生紙 24 包每串 345 元。",
+      "mechanic": "price-off",
+      "items": [
+        "白吐司/麥香吐司/厚片白吐司850g",
+        "水先生家庭號桶水6200ml",
+        "Dan D Pak無調味綜合堅果1130g",
+        "CONSOFY 3層抽取衛生紙120抽x24包",
+        "Sparkle礦泉水330mlx20入",
+        "viva萬歲牌鹽烤夏威夷果680g"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/18-12/30",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "官方只列檔期價，沒有寫原價，看不出便宜多少",
+        "價格以門市公告的為準",
+        "鮭魚與牛小排標的是每 100 公克的價錢"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-25",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": {
+        "reason": "image-unclear",
+        "since": "2026-12-25",
+        "note": "兩份讀圖表都漏記衛生紙「3層」的數字，和紀錄的品名對不上。價格與期間兩遍讀到的相同。照規定先保留，之後重新讀兩遍再決定。"
+      },
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/%E5%A4%A9%E5%A4%A9%E7%9C%81%E6%9B%B4%E5%A4%9A",
+        "title": "本檔最殺 - 天天省更多 | 來全聯 方便又省錢",
+        "type": "merchant",
+        "method": "image",
+        "image": "https://www.pxmart.com.tw/Api/Images/uploads/1301x488_EDLP_02_6deb015600.webp",
+        "verifiedAt": "2026-12-25",
+        "confidence": "medium",
+        "quote": "天天省更多 2026/12/18-12/30 白吐司/麥香吐司/厚片白吐司850g/條45元",
+        "note": "頁面文字的活動日期是空的，期間抄自第一張活動圖（1301x488_EDLP_01），品項與價格抄自第二張。圖上「會員免年費」是宣傳語，沒有寫限會員。同圖衛生棉滿額折抵沒有寫清楚適用範圍，沒有收。"
+      }
+    },
+    {
+      "id": "pxmart-20261218-bb-16140e-coffee",
+      "sourceKey": "bb-16140e",
+      "title": "週一到週五現煮咖啡降 10 元",
+      "summary": "OFF COFFEE 精品美式每杯 35 元（原價 45 元），小農拿鐵每杯 45 元（原價 55 元）。",
+      "mechanic": "price-off",
+      "items": [
+        "精品美式",
+        "小農拿鐵"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/18-12/30",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "只有週一到週五是這個價錢",
+        "官方沒寫哪些門市有賣咖啡，價格以門市公告的為準"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-25",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": {
+        "reason": "image-unclear",
+        "since": "2026-12-25",
+        "note": "標題寫了圖上沒有的數字（降 10 元），和讀圖表對不上；而且第一遍的讀圖表原本漏了咖啡這一格，是看過第二遍才補的，不算獨立讀兩遍。照規定先保留，之後重新讀兩遍再決定。"
+      },
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/%E5%A4%A9%E5%A4%A9%E7%9C%81%E6%9B%B4%E5%A4%9A",
+        "title": "本檔最殺 - 天天省更多 | 來全聯 方便又省錢",
+        "type": "merchant",
+        "method": "image",
+        "image": "https://www.pxmart.com.tw/Api/Images/uploads/1301x488_EDLP_02_6deb015600.webp",
+        "verifiedAt": "2026-12-25",
+        "confidence": "medium",
+        "quote": "週一~週五 OFF COFFEE 精品美式 原價45元 35元/杯 小農拿鐵 原價55元 45元/杯",
+        "note": "期間抄自第一張活動圖（1301x488_EDLP_01），價格與星期抄自第二張。"
+      }
+    }
+  ]
+}

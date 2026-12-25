@@ -1,0 +1,453 @@
+{
+  "version": 1,
+  "paused": false,
+  "run": {
+    "date": "2026-12-24",
+    "runs": 1,
+    "requests": 38,
+    "images": 6,
+    "minutes": 11,
+    "brandsOk": 4,
+    "brandsFailed": 2,
+    "backlog": 3,
+    "pruned": 0
+  },
+  "brands": {
+    "starbucks": {
+      "checkedAt": "2026-12-24",
+      "reconciledAt": "2026-12-24",
+      "status": "ok",
+      "failStreak": 0,
+      "recent": "1111111",
+      "listed": 21,
+      "backlog": 0,
+      "review": false,
+      "paused": false
+    },
+    "louisa": {
+      "checkedAt": "2026-12-24",
+      "reconciledAt": "2026-12-22",
+      "status": "timeout",
+      "failStreak": 2,
+      "recent": "1111100",
+      "listed": 5,
+      "backlog": 0,
+      "review": false,
+      "paused": false
+    },
+    "seven-eleven": {
+      "checkedAt": "2026-12-24",
+      "reconciledAt": null,
+      "status": "http-403",
+      "failStreak": 3,
+      "recent": "000",
+      "listed": 0,
+      "backlog": 0,
+      "review": false,
+      "paused": false
+    },
+    "mos": {
+      "checkedAt": "2026-12-24",
+      "reconciledAt": "2026-12-24",
+      "status": "ok",
+      "failStreak": 0,
+      "recent": "1111111",
+      "listed": 6,
+      "backlog": 0,
+      "review": false,
+      "paused": false
+    },
+    "pxmart": {
+      "checkedAt": "2026-12-24",
+      "reconciledAt": "2026-12-24",
+      "status": "ok",
+      "failStreak": 0,
+      "recent": "0111111",
+      "listed": 14,
+      "backlog": 3,
+      "review": false,
+      "paused": false
+    },
+    "cosmed": {
+      "checkedAt": "2026-12-24",
+      "reconciledAt": "2026-12-24",
+      "status": "ok",
+      "failStreak": 0,
+      "recent": "1111111",
+      "listed": 54,
+      "backlog": 0,
+      "review": false,
+      "paused": false
+    }
+  },
+  "seen": {
+    "starbucks": {
+      "n5542": {
+        "fp": "6a8cf6cf22d2041b",
+        "dh": "7a23b16fdecfcae2",
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "n5404": {
+        "fp": "1ab97a58777c26dc",
+        "dh": "3d3d42b5e77fbc5f",
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "n2313": {
+        "fp": "0a6bc08455a64a9a",
+        "dh": "7fa4a7cd8ebe3927",
+        "first": "2026-12-18",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "n5601": {
+        "fp": "4fe32f362f0c8b23",
+        "dh": "7ecdce5cd034f92d",
+        "first": "2026-12-22",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "n5602": {
+        "fp": "698d9e871798ca01",
+        "dh": "c887145e79b9ad5a",
+        "first": "2026-12-21",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "n5603": {
+        "fp": "1b1760a9c23ed946",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "hold"
+      },
+      "n5520": {
+        "fp": "8617b3771e6709c3",
+        "dh": "bfb5381c578393d3",
+        "first": "2026-12-10",
+        "last": "2026-12-21",
+        "cls": "promo"
+      },
+      "n5552": {
+        "fp": "7e0f07da5fb5712e",
+        "dh": null,
+        "first": "2026-12-20",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "新品上市，沒有優惠"
+      }
+    },
+    "cosmed": {
+      "id3205": {
+        "fp": "622ea7bf5869bf74",
+        "dh": "9dd7b60ceea62685",
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "id2999": {
+        "fp": "08811118e49ca4c4",
+        "dh": "077ceb1f0707a1e4",
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "id3150": {
+        "fp": "df00f4990b44b1d4",
+        "dh": "67e948a972ff8b56",
+        "first": "2026-12-01",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "id3101": {
+        "fp": "eff77fd0fa9ec9d5",
+        "dh": "95e0c780a31bba50",
+        "first": "2026-11-20",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "id3190": {
+        "fp": "da587e402608fcd9",
+        "dh": "1191ab5f19807aa6",
+        "first": "2026-12-18",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "id3201": {
+        "fp": "57f9363d41ce8328",
+        "dh": "50e8ec2c96c9bd4a",
+        "first": "2026-12-22",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "id3210": {
+        "fp": "80889ed3ee58c31b",
+        "dh": "922e56e78819c122",
+        "first": "2026-12-23",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "id3176": {
+        "fp": "0474f76fc8684a12",
+        "dh": null,
+        "first": "2026-12-19",
+        "last": "2026-12-24",
+        "cls": "skip",
+        "why": "單一門市的開幕活動"
+      }
+    },
+    "mos": {
+      "id1091": {
+        "fp": "9e1eaedd41e1584d",
+        "dh": "a4f04ccc0c337e31",
+        "first": "2026-12-22",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "example": {
+        "fp": "bd1e22899dd6a631",
+        "dh": null,
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "hold"
+      }
+    },
+    "pxmart": {
+      "bb-20261218-3fa91c": {
+        "fp": "fb8934b057ec5067",
+        "dh": "d2902459b787e181",
+        "first": "2026-12-18",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "bb-20261218-7c20de": {
+        "fp": "031ee5f9d3e2d43a",
+        "dh": "9de315cab081cd54",
+        "first": "2026-12-18",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "edm-20261218": {
+        "fp": "0edb9773d2bdfb38",
+        "dh": "ce64861528b76f16",
+        "first": "2026-12-19",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "bb-20261218-91ab04": {
+        "fp": "d13bb6172eb94123",
+        "dh": "59410dde46b7bffe",
+        "first": "2026-12-18",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "bb-20261225-5d0e11": {
+        "fp": "58ed23908b3748d4",
+        "dh": "bb4cd3665c5c7d56",
+        "first": "2026-12-23",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "lt-7be20d": {
+        "fp": "f69505c3d5fa72fa",
+        "dh": "345e98a7bc4c0b05",
+        "first": "2026-12-18",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "lt-2c9f41": {
+        "fp": "6519a9b1af9e48f1",
+        "dh": "72871918244c8ff9",
+        "first": "2026-12-20",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "lt-b3e8a0": {
+        "fp": "9daddec33a8b3298",
+        "dh": "d91a9129c5c4975a",
+        "first": "2026-12-24",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "lt-e07d55": {
+        "fp": "bca070aa150d7106",
+        "dh": "baa9ab711f567002",
+        "first": "2026-12-03",
+        "last": "2026-12-24",
+        "cls": "promo"
+      },
+      "lt-55aa10": {
+        "fp": "aaeee28ae811cd1f",
+        "dh": null,
+        "first": "2026-12-23",
+        "last": "2026-12-24",
+        "cls": "hold"
+      }
+    },
+    "louisa": {
+      "id466": {
+        "fp": "80cedfdfc1e5395f",
+        "dh": null,
+        "first": "2026-12-21",
+        "last": "2026-12-22",
+        "cls": "skip",
+        "why": "清單上的期間已經結束"
+      }
+    }
+  },
+  "attest": {
+    "starbucks-20261202-n5542": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "d93aad09b7c7ea06",
+      "reads": 1
+    },
+    "starbucks-20260701-n5404-mon": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "ee2381c7b591614f",
+      "reads": 1
+    },
+    "starbucks-ongoing-n2313": {
+      "at": "2026-12-23",
+      "kind": "text",
+      "h": "734072500491309a",
+      "reads": 1
+    },
+    "starbucks-20261224-n5601": {
+      "at": "2026-12-22",
+      "kind": "text",
+      "h": "d2f626dcc6ab7952",
+      "reads": 1
+    },
+    "starbucks-20261221-n5602": {
+      "at": "2026-12-21",
+      "kind": "text",
+      "h": "9cebd847f987830c",
+      "reads": 1
+    },
+    "starbucks-20261202-n5520": {
+      "at": "2026-12-22",
+      "kind": "text",
+      "h": "35bece8f7203916f",
+      "reads": 1
+    },
+    "cosmed-20261225-id3205": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "56b7085384b5d330",
+      "reads": 1
+    },
+    "cosmed-20261215-id2999": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "b78b6882fa11bba3",
+      "reads": 1
+    },
+    "cosmed-20261201-id3150": {
+      "at": "2026-12-08",
+      "kind": "text",
+      "h": "228051c9d478efe0",
+      "reads": 1
+    },
+    "cosmed-20261120-id3101": {
+      "at": "2026-12-02",
+      "kind": "text",
+      "h": "d139c85e9cd6ac6b",
+      "reads": 1
+    },
+    "cosmed-20261218-id3190": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "1c427b6766bf0f3f",
+      "reads": 1
+    },
+    "cosmed-20261222-id3201": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "f916c75b3a0576ee",
+      "reads": 1
+    },
+    "cosmed-20270115-id3210": {
+      "at": "2026-12-23",
+      "kind": "text",
+      "h": "f0c7d8028db04a72",
+      "reads": 1
+    },
+    "mos-20261201-id1091-hotdog": {
+      "at": "2026-12-24",
+      "kind": "image",
+      "h": "90d71b5190538e8f",
+      "reads": 1
+    },
+    "mos-20261216-id1091-tea": {
+      "at": "2026-12-23",
+      "kind": "image",
+      "h": "1c9d3cb13c18a8a5",
+      "reads": 2
+    },
+    "pxmart-20261218-bb-20261218-3fa91c": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "c4bebfc3825abbb8",
+      "reads": 1
+    },
+    "pxmart-20261218-bb-20261218-7c20de": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "db18e432061b3ee6",
+      "reads": 1
+    },
+    "pxmart-20261218-edm-20261218-drink": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "ad593f6285056db2",
+      "reads": 1
+    },
+    "pxmart-20261218-edm-20261218-choc": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "69d32a393d46ab56",
+      "reads": 1
+    },
+    "pxmart-20261218-bb-20261218-91ab04": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "5e16d6e5ff9c42ad",
+      "reads": 1
+    },
+    "pxmart-20261225-bb-20261225-5d0e11": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "d0dbdc452d39c750",
+      "reads": 1
+    },
+    "pxmart-20261218-lt-7be20d": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "9884afaeaf1a00b3",
+      "reads": 1
+    },
+    "pxmart-20261218-lt-2c9f41": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "11f9c0a56e8f0bb3",
+      "reads": 1
+    },
+    "pxmart-20261226-lt-b3e8a0": {
+      "at": "2026-12-24",
+      "kind": "text",
+      "h": "13231c7ad123d31e",
+      "reads": 1
+    },
+    "pxmart-20261203-lt-e07d55": {
+      "at": "2026-12-20",
+      "kind": "text",
+      "h": "e54e2b07681ec744",
+      "reads": 1
+    }
+  }
+}

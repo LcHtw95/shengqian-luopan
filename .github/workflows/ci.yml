@@ -12,10 +12,35 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/validate-research.mjs data/catalog/*.json
+      # PROMOS_STRICT=1：店家活動的資料有問題時直接失敗（平常只印警告，並把店家活動當成關閉）
+      - run: PROMOS_STRICT=1 node scripts/validate-research.mjs data/catalog/*.json
       - run: node scripts/merge-research.mjs
       - run: node --test tests/*.test.mjs
+      # data-pr.yml 的 check 是每一個資料合併請求（每週、每月、每日店家活動）都要過的關卡：
+      # 它呼叫的腳本少了任何一支，所有資料更新都會卡住不再自動合併，所以在進主線之前先確認每一支都在
+      - name: data-pr.yml 用到的腳本都存在
+        run: |
+          missing=""
+          for f in $(grep -oE 'scripts/[A-Za-z0-9_-]+\.mjs' .github/workflows/data-pr.yml | sort -u); do
+            [ -f "$f" ] || { echo "data-pr.yml 的檢查會呼叫 $f，但這個檔不存在：先補上它，再讓這份流程進主線"; missing="$missing $f"; }
+          done
+          [ -z "$missing" ]
       # GEO_STRICT=1：店點快照或地圖用的設定有問題時直接失敗（平常的建置只會印警告並拿掉地圖）
-      - run: GEO_STRICT=1 node scripts/validate-site-data.mjs
-      - run: GEO_STRICT=1 node build.mjs
+      - run: GEO_STRICT=1 PROMOS_STRICT=1 node scripts/validate-site-data.mjs
+      - run: GEO_STRICT=1 PROMOS_STRICT=1 node build.mjs
       - run: node scripts/check-dist.mjs
+      - run: node scripts/promo-switch.mjs --verify
+      # 店家活動的開關還沒打開時，也用真實資料建一次「打開的樣子」並檢查產物
+      - run: PROMOS_PREVIEW=1 OUT_DIR=dist-preview node build.mjs
+      - run: node scripts/check-dist.mjs dist-preview
+      # 上面是 repo 現況（總開關照設定檔）。下面把總開關反過來，用同一份真實資料從合併開始再跑一輪，
+      # 所以不管設定檔現在是開還是關，「關」與「開」兩種狀態都各測過一次；改開關的合併請求不會到合併後才發現問題。
+      # 只改這台機器上的檔案，不會提交。（環境變數 PROMO_CONFIG 打不開既有測試裡的建置，所以直接改設定檔。）
+      - name: 第二輪：把店家活動的總開關反過來
+        run: node scripts/promo-switch.mjs --set=flip
+      - name: 第二輪：合併與檢查
+        run: node scripts/merge-research.mjs && GEO_STRICT=1 PROMOS_STRICT=1 node scripts/validate-site-data.mjs
+      - name: 第二輪：單元測試
+        run: node --test tests/*.test.mjs
+      - name: 第二輪：建置與產物檢查
+        run: GEO_STRICT=1 PROMOS_STRICT=1 node build.mjs && node scripts/check-dist.mjs && node scripts/promo-switch.mjs --verify

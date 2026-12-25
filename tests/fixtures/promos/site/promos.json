@@ -1,0 +1,1073 @@
+{
+  "kind": "promos",
+  "builtFor": "2026-12-24",
+  "enabled": true,
+  "paused": false,
+  "fresh": {
+    "agingDays": 2,
+    "hideDays": 4,
+    "contentNoteDays": 14,
+    "contentHideDays": 21
+  },
+  "perBrandPublished": 8,
+  "brands": [
+    {
+      "channel": "starbucks",
+      "name": "星巴克",
+      "tier": "auto",
+      "state": "ok",
+      "reconciledAt": "2026-12-24",
+      "offReason": null,
+      "promoUrl": "https://www.starbucks.com.tw/stores/allevent.jspx",
+      "count": 4,
+      "held": 1,
+      "overflow": 0,
+      "backlog": 0
+    },
+    {
+      "channel": "louisa",
+      "name": "路易莎",
+      "tier": "auto",
+      "state": "ok",
+      "reconciledAt": "2026-12-22",
+      "offReason": null,
+      "promoUrl": "https://www.louisacoffee.co/news",
+      "count": 0,
+      "held": 0,
+      "overflow": 0,
+      "backlog": 0
+    },
+    {
+      "channel": "seven-eleven",
+      "name": "7-ELEVEN",
+      "tier": "auto",
+      "state": "stale",
+      "reconciledAt": null,
+      "offReason": null,
+      "promoUrl": "https://www.7-11.com.tw/special/newsList.aspx",
+      "count": 0,
+      "held": 0,
+      "overflow": 0,
+      "backlog": 0
+    },
+    {
+      "channel": "mos",
+      "name": "摩斯漢堡",
+      "tier": "auto",
+      "state": "ok",
+      "reconciledAt": "2026-12-24",
+      "offReason": null,
+      "promoUrl": "https://www.mos.com.tw/index.aspx",
+      "count": 2,
+      "held": 1,
+      "overflow": 0,
+      "backlog": 0
+    },
+    {
+      "channel": "pxmart",
+      "name": "全聯福利中心",
+      "tier": "auto",
+      "state": "ok",
+      "reconciledAt": "2026-12-24",
+      "offReason": null,
+      "promoUrl": "https://www.pxmart.com.tw/campaign/life-will/edm",
+      "count": 8,
+      "held": 2,
+      "overflow": 2,
+      "backlog": 3
+    },
+    {
+      "channel": "cosmed",
+      "name": "康是美",
+      "tier": "auto",
+      "state": "ok",
+      "reconciledAt": "2026-12-24",
+      "offReason": null,
+      "promoUrl": "https://www.cosmed.com.tw/news.aspx?c=1",
+      "count": 5,
+      "held": 0,
+      "overflow": 0,
+      "backlog": 0
+    },
+    {
+      "channel": "hilife",
+      "name": "萊爾富",
+      "tier": "off",
+      "state": "off",
+      "reconciledAt": null,
+      "offReason": "blocked",
+      "promoUrl": "https://www.hilife.com.tw/page/activity",
+      "count": 0,
+      "held": 0,
+      "overflow": 0,
+      "backlog": 0
+    },
+    {
+      "channel": "familymart",
+      "name": "全家便利商店",
+      "tier": "off",
+      "state": "off",
+      "reconciledAt": null,
+      "offReason": "host-closed",
+      "promoUrl": "https://www.family.com.tw/Marketing/zh",
+      "count": 0,
+      "held": 0,
+      "overflow": 0,
+      "backlog": 0
+    },
+    {
+      "channel": "costco",
+      "name": "好市多 Costco",
+      "tier": "off",
+      "state": "off",
+      "reconciledAt": null,
+      "offReason": "terms",
+      "promoUrl": "https://www.costco.com.tw/",
+      "count": 0,
+      "held": 0,
+      "overflow": 0,
+      "backlog": 0
+    }
+  ],
+  "promos": [
+    {
+      "channelId": "starbucks",
+      "effectiveUntil": "2026-12-28",
+      "confirmed": true,
+      "id": "starbucks-20261202-n5542",
+      "sourceKey": "n5542",
+      "title": "鹹甜套餐 199 元（可頌＋蛋糕）",
+      "summary": "起司牛肉可頌加經典咖啡松露生巧克力蛋糕這一組，合購 199 元，整天都買得到。",
+      "mechanic": "bundle",
+      "items": [
+        "起司牛肉可頌",
+        "經典咖啡松露生巧克力蛋糕"
+      ],
+      "validFrom": "2026-12-02",
+      "validUntil": "2026-12-28",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/2–12/28",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "外送外賣、預訂、行動預點不適用",
+        "不可與其他折扣、優惠或回饋兌換併用",
+        "依各門市現貨，售完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "source": {
+        "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5542",
+        "title": "經典滿足套餐",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "2026/12/2–12/28【起司牛肉可頌＋經典咖啡松露生巧克力蛋糕】套餐組合199元，全日供應",
+        "note": "官方頁面沒有任何關於會員的句子，所以 needsMembership 是 null。"
+      }
+    },
+    {
+      "channelId": "starbucks",
+      "effectiveUntil": "2026-12-24",
+      "confirmed": true,
+      "id": "starbucks-20261224-n5601",
+      "sourceKey": "n5601",
+      "title": "指定蛋糕搭大杯那堤合購 180 元",
+      "summary": "單日活動：指定切片蛋糕加一杯大杯那堤，合購 180 元。",
+      "mechanic": "bundle",
+      "items": [
+        "指定切片蛋糕",
+        "大杯那堤"
+      ],
+      "validFrom": "2026-12-24",
+      "validUntil": "2026-12-24",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/24 (四)",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "外送外賣、預訂、行動預點不適用",
+        "依各門市現貨，售完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-22",
+      "source": {
+        "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5601",
+        "title": "（測試用）單日蛋糕飲料組合",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-22",
+        "confidence": "high",
+        "quote": "2026/12/24 (四) 指定蛋糕＋大杯那堤組合價180元",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "channelId": "starbucks",
+      "effectiveUntil": null,
+      "confirmed": true,
+      "id": "starbucks-ongoing-n2313",
+      "sourceKey": "n2313",
+      "title": "晚上 7 點後指定糕點 7 折",
+      "summary": "門市快到期限的麵包、點心、三明治、蛋糕與現烤類食品，每天晚上 7 點以後打 7 折，品項與數量看各店庫存。",
+      "mechanic": "price-off",
+      "items": [
+        "快到賞味期限的指定糕點與食品"
+      ],
+      "validFrom": "2023-01-01",
+      "validUntil": null,
+      "ongoing": true,
+      "period": {
+        "text": "2023年1月1日起",
+        "basis": "ongoing",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": "每天 19:00 之後",
+      "howLimit": null,
+      "conditions": [
+        "晚上 7 點前打烊的門市沒有這項折扣",
+        "外送外賣、電話預訂、行動預點不適用",
+        "不可與其他折扣、優惠併用",
+        "依各門市庫存，賣完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-18",
+      "source": {
+        "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=2313",
+        "title": "星巴克珍食計畫｜晚間7點後指定糕點七折，為環境永續一起努力",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-23",
+        "confidence": "high",
+        "quote": "當日凌晨即過賞味期限者，將於當日晚間七點後以七折販售",
+        "note": "測試用樣本，依研究時讀到的官方頁面改寫。官方只寫起始日，沒有結束日。"
+      }
+    },
+    {
+      "channelId": "starbucks",
+      "effectiveUntil": "2026-12-28",
+      "confirmed": true,
+      "id": "starbucks-20260701-n5404-mon",
+      "sourceKey": "n5404",
+      "title": "週一飲料買一送一（限 uniopen 聯名卡）",
+      "summary": "每週一刷 uniopen 聯名卡買兩杯大杯以上、容量冰熱口味都相同的飲料，其中一杯免費。",
+      "mechanic": "bogo",
+      "items": [
+        "大杯（含）以上現調飲料，部分系列除外"
+      ],
+      "validFrom": "2026-07-01",
+      "validUntil": "2026-12-31",
+      "ongoing": false,
+      "period": {
+        "text": "2026/07/01(三)-12/31(四)",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": [
+        1
+      ],
+      "onDates": null,
+      "timeText": null,
+      "howLimit": "限當場一次領取；外送、預訂、行動預點不適用",
+      "conditions": [
+        "要用聯名卡實體卡、感應支付或卡片附的 icash 2.0 單筆全額付款",
+        "綁在隨行卡、App 或行動錢包付款不算",
+        "每人每次最多買二送二",
+        "不可與其他折扣、優惠或回饋兌換併用"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": "限中國信託 uniopen 聯名卡",
+      "storeScope": {
+        "type": "excludes",
+        "note": "車道服務與官方名單上的 54 家門市不適用（機場、車站、國道休息站等）",
+        "listUrl": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=4982"
+      },
+      "firstSeenAt": "2026-12-24",
+      "source": {
+        "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5404",
+        "title": "uniopen 聯名卡｜每週一飲料好友分享、每週二指定飲料糕點組合享8折優惠",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "每週一使用 uniopen 聯名卡於星巴克實體門市營業期間購買兩杯大杯(含)以上容量/冰熱/口味皆一致的飲料，其中一杯由星巴克招待"
+      }
+    },
+    {
+      "channelId": "mos",
+      "effectiveUntil": "2027-01-03",
+      "confirmed": false,
+      "id": "mos-20261201-id1091-hotdog",
+      "sourceKey": "id1091",
+      "title": "MOS 熱狗第二件半價",
+      "summary": "上午 10:30 以後一次買兩支 MOS 熱狗，合計 75 元，等於第二支半價。",
+      "mechanic": "nth-discount",
+      "items": [
+        "MOS 熱狗"
+      ],
+      "validFrom": "2026-12-01",
+      "validUntil": "2027-01-03",
+      "ongoing": false,
+      "period": {
+        "text": "2026.12.1~2027.1.3",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": "每天 10:30 以後",
+      "howLimit": null,
+      "conditions": [
+        "一次買兩支才有這個價格",
+        "不能和其他優惠併用"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "excludes",
+        "note": "桃園機場相關門市與部分百貨賣場店不參與，官方沒有列名單",
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "source": {
+        "url": "https://www.mos.com.tw/news/news.aspx?id=1091",
+        "title": "2026聖誕歡聚",
+        "type": "merchant",
+        "method": "image",
+        "image": "https://www.mos.com.tw/Upload/images/202612/202612-MF%E8%81%96%E8%AA%95%E6%AD%A1%E8%81%9A%E7%B6%B2%E8%B7%AF%E5%9C%96_EDM.jpg",
+        "verifiedAt": "2026-12-24",
+        "confidence": "medium",
+        "quote": "2026.12.1~2027.1.3 MOS熱狗第二件半價 優惠價$75 (原價$100)",
+        "note": "內頁只有一張長海報（1320×4644），同一張圖上還有別的期間，各自拆成一筆。"
+      }
+    },
+    {
+      "channelId": "mos",
+      "effectiveUntil": "2027-01-03",
+      "confirmed": true,
+      "id": "mos-20261216-id1091-tea",
+      "sourceKey": "id1091",
+      "title": "紅心芭樂蒟蒻冰茶或蘇打兩杯 99 元",
+      "summary": "上午 10:30 以後買紅心芭樂蒟蒻冰茶或蘇打，兩杯合計 99 元。",
+      "mechanic": "bundle",
+      "items": [
+        "紅心芭樂蒟蒻冰茶",
+        "紅心芭樂蒟蒻蘇打"
+      ],
+      "validFrom": "2026-12-16",
+      "validUntil": "2027-01-03",
+      "ongoing": false,
+      "period": {
+        "text": "2026.12.16~2027.1.3",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": "每天 10:30 以後",
+      "howLimit": null,
+      "conditions": [
+        "一次買兩杯才有這個價格",
+        "不能和其他優惠併用"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "excludes",
+        "note": "桃園機場相關門市與部分百貨賣場店不參與，官方沒有列名單",
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-22",
+      "source": {
+        "url": "https://www.mos.com.tw/news/news.aspx?id=1091",
+        "title": "2026聖誕歡聚",
+        "type": "merchant",
+        "method": "image",
+        "image": "https://www.mos.com.tw/Upload/images/202612/202612-MF%E8%81%96%E8%AA%95%E6%AD%A1%E8%81%9A%E7%B6%B2%E8%B7%AF%E5%9C%96_EDM.jpg",
+        "verifiedAt": "2026-12-23",
+        "confidence": "medium",
+        "quote": "2026.12.16~2027.1.3 紅心芭樂蒟蒻冰茶/蘇打 2杯優惠價$99 (原價$150)",
+        "note": "測試用樣本，依研究時讀到的官方海報改寫；和熱狗那一筆是同一張海報上的不同區塊。這一筆在兩個不同的日子各讀過一次。"
+      }
+    },
+    {
+      "channelId": "pxmart",
+      "effectiveUntil": "2026-12-30",
+      "confirmed": true,
+      "id": "pxmart-20261218-lt-2c9f41",
+      "sourceKey": "lt-2c9f41",
+      "title": "指定火鍋湯底第二件 5 折",
+      "summary": "指定火鍋湯底同系列買兩件，第二件打 5 折。",
+      "mechanic": "nth-discount",
+      "items": [
+        "指定火鍋湯底"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/18-12/30",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "限同系列",
+        "限實體門市"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-20",
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/latest/sample-f",
+        "title": "（測試用）火鍋湯底優惠",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "2026/12/18-12/30 指定火鍋湯底同系列第2件5折",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "channelId": "pxmart",
+      "effectiveUntil": "2026-12-30",
+      "confirmed": true,
+      "id": "pxmart-20261218-edm-20261218-choc",
+      "sourceKey": "edm-20261218",
+      "title": "巧克力與糖果滿 259 折 30",
+      "summary": "巧克力、糖果單筆買滿 259 元，當場折 30 元。",
+      "mechanic": "price-off",
+      "items": [
+        "巧克力",
+        "糖果"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/18-12/30",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "預購商品不算",
+        "限實體門市單筆交易"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-19",
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/edm",
+        "title": "（測試用）電子版生活誌",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "2026/12/18-12/30 巧克力糖單筆滿259現折30",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "channelId": "pxmart",
+      "effectiveUntil": "2026-12-30",
+      "confirmed": true,
+      "id": "pxmart-20261218-edm-20261218-drink",
+      "sourceKey": "edm-20261218",
+      "title": "沖泡飲品滿 299 折 30",
+      "summary": "沖泡飲料、沖泡咖啡、茶包與穀物片單筆買滿 299 元，當場折 30 元，可以累計折抵。",
+      "mechanic": "price-off",
+      "items": [
+        "沖泡飲料",
+        "沖泡咖啡",
+        "茶包",
+        "穀物片"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/18-12/30",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "預購商品不算",
+        "限實體門市單筆交易"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-19",
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/edm",
+        "title": "（測試用）電子版生活誌",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "2026/12/18-12/30 暖冬沖泡大賞 沖泡飲品滿299元折30元",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "channelId": "pxmart",
+      "effectiveUntil": "2026-12-30",
+      "confirmed": true,
+      "id": "pxmart-20261218-bb-20261218-3fa91c",
+      "sourceKey": "bb-20261218-3fa91c",
+      "title": "沖調與清潔用品任兩件付一件的錢",
+      "summary": "官方列出的沖調飲品與清潔用品，同品項一次買兩件只收一件的錢。",
+      "mechanic": "bogo",
+      "items": [
+        "指定沖調飲品",
+        "指定清潔用品"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/18-12/30",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "要同品項一次買兩件",
+        "限實體門市，線上購物與外送不算",
+        "品項很多，完整清單見官方頁"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-18",
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/sample-a",
+        "title": "（測試用）買一送一大集合",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "2026/12/18-12/30 買一送一,任2件只要1件價",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "channelId": "pxmart",
+      "effectiveUntil": "2026-12-30",
+      "confirmed": true,
+      "id": "pxmart-20261218-bb-20261218-7c20de",
+      "sourceKey": "bb-20261218-7c20de",
+      "title": "福利卡限定：指定商品買一送一",
+      "summary": "結帳時出示福利卡，指定商品同品項買兩件只收一件的錢。",
+      "mechanic": "bogo",
+      "items": [
+        "指定生活用品"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/18-12/30",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "結帳前要出示福利卡",
+        "要同品項一次買兩件",
+        "限實體門市"
+      ],
+      "needsMembership": true,
+      "memberNote": "限福利卡",
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-18",
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/sample-b",
+        "title": "（測試用）憑卡買一送一",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "2026/12/18-12/30 憑福利卡買一送一",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "channelId": "pxmart",
+      "effectiveUntil": "2026-12-24",
+      "confirmed": true,
+      "id": "pxmart-20261218-bb-20261218-91ab04",
+      "sourceKey": "bb-20261218-91ab04",
+      "title": "第 1 週主打：洗衣精補充包兩包 198 元",
+      "summary": "這一週的主打品：指定洗衣精補充包一次買兩包 198 元。",
+      "mechanic": "price-off",
+      "items": [
+        "指定洗衣精補充包 1.5 公斤"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-24",
+      "ongoing": false,
+      "period": {
+        "text": "12.18~12.24",
+        "basis": "year-inferred",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "要一次買兩包",
+        "限實體門市，售完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-18",
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/sample-c",
+        "title": "（測試用）本檔主打第一週",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "第1週 12.18~12.24 洗衣精補充包任2包198元",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "channelId": "pxmart",
+      "effectiveUntil": "2026-12-31",
+      "confirmed": true,
+      "id": "pxmart-20261203-lt-e07d55",
+      "sourceKey": "lt-e07d55",
+      "title": "週四蔬果日：指定蔬果 9 折",
+      "summary": "十二月的每個週四，指定蔬菜水果打 9 折。",
+      "mechanic": "price-off",
+      "items": [
+        "指定蔬菜",
+        "指定水果"
+      ],
+      "validFrom": "2026-12-03",
+      "validUntil": "2026-12-31",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/3-12/31",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": [
+        4
+      ],
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "只有週四才有折扣",
+        "限實體門市，售完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-03",
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/latest/sample-h",
+        "title": "（測試用）週四蔬果日",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-20",
+        "confidence": "high",
+        "quote": "2026/12/3-12/31 每週四指定蔬果9折",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "channelId": "pxmart",
+      "effectiveUntil": "2026-12-30",
+      "confirmed": true,
+      "id": "pxmart-20261225-bb-20261225-5d0e11",
+      "sourceKey": "bb-20261225-5d0e11",
+      "title": "第 2 週主打：指定鮮奶兩瓶 159 元",
+      "summary": "這一週的主打品：指定鮮奶一次買兩瓶 159 元。",
+      "mechanic": "price-off",
+      "items": [
+        "指定鮮奶 936 毫升"
+      ],
+      "validFrom": "2026-12-25",
+      "validUntil": "2026-12-30",
+      "ongoing": false,
+      "period": {
+        "text": "12.25~12.30",
+        "basis": "year-inferred",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "要一次買兩瓶",
+        "限實體門市，售完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-23",
+      "source": {
+        "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/sample-d",
+        "title": "（測試用）本檔主打第二週",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "第2週 12.25~12.30 指定鮮奶任2瓶159元",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "channelId": "cosmed",
+      "effectiveUntil": "2027-01-04",
+      "confirmed": true,
+      "id": "cosmed-20261222-id3201",
+      "sourceKey": "id3201",
+      "title": "指定護手霜第二件 5 折",
+      "summary": "指定護手霜同品項買兩件，第二件打 5 折。",
+      "mechanic": "nth-discount",
+      "items": [
+        "指定護手霜"
+      ],
+      "validFrom": "2026-12-22",
+      "validUntil": "2027-01-04",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/22-2027/1/4",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "限同品項",
+        "限實體門市，售完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-22",
+      "source": {
+        "url": "https://www.cosmed.com.tw/news_detail.aspx?id=3201",
+        "title": "（測試用）護手霜第二件5折",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "2026/12/22-2027/1/4 指定護手霜第2件5折",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "channelId": "cosmed",
+      "effectiveUntil": "2026-12-31",
+      "confirmed": true,
+      "id": "cosmed-20261218-id3190",
+      "sourceKey": "id3190",
+      "title": "指定面膜任 3 件 199 元",
+      "summary": "指定品牌的片狀面膜任選 3 件，合計 199 元。",
+      "mechanic": "bundle",
+      "items": [
+        "指定片狀面膜"
+      ],
+      "validFrom": "2026-12-18",
+      "validUntil": "2026-12-31",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/18-12/31",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "要一次買 3 件",
+        "限實體門市，售完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-18",
+      "source": {
+        "url": "https://www.cosmed.com.tw/news_detail.aspx?id=3190",
+        "title": "（測試用）面膜組合價",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "2026/12/18-12/31 指定面膜任3件$199",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "channelId": "cosmed",
+      "effectiveUntil": "2026-12-31",
+      "confirmed": true,
+      "id": "cosmed-20261201-id3150",
+      "sourceKey": "id3150",
+      "title": "指定洗沐用品任 2 件 85 折",
+      "summary": "指定品牌的洗髮、沐浴用品任選兩件打 85 折，可以混搭。",
+      "mechanic": "nth-discount",
+      "items": [
+        "指定洗髮用品",
+        "指定沐浴用品"
+      ],
+      "validFrom": "2026-12-01",
+      "validUntil": "2026-12-31",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/1-12/31",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "兩件要同一筆結帳",
+        "限實體門市，售完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-01",
+      "source": {
+        "url": "https://www.cosmed.com.tw/news_detail.aspx?id=3150",
+        "title": "（測試用）洗沐用品任2件85折",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-08",
+        "confidence": "high",
+        "quote": "2026/12/1-12/31 指定洗沐任2件85折",
+        "note": "測試用樣本，內容不是實際的活動。"
+      }
+    },
+    {
+      "channelId": "cosmed",
+      "effectiveUntil": "2026-12-27",
+      "confirmed": true,
+      "id": "cosmed-20261225-id3205",
+      "sourceKey": "id3205",
+      "title": "歲末三天：指定商品滿千折 150",
+      "summary": "在門市買指定商品，單筆折扣後滿 1,000 元當場折 150 元，可以累計折抵。",
+      "mechanic": "price-off",
+      "items": [
+        "全店指定商品（排除項目很多，見條件）"
+      ],
+      "validFrom": "2026-12-25",
+      "validUntil": "2026-12-27",
+      "ongoing": false,
+      "period": {
+        "text": "12/25-12/27",
+        "basis": "year-inferred",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "不適用：奶粉、尿布、紙品、專櫃、香水、隱形眼鏡與多個指定品牌，完整清單見官方頁",
+        "限實體門市；不得與銀行滿額折扣、抵用券、折價券等其他優惠併用",
+        "是否適用以門市收銀系統結帳判定為準，售完為止"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "source": {
+        "url": "https://www.cosmed.com.tw/news_detail.aspx?id=3205",
+        "title": "12/25-12/27 全店指定商品滿$1000現折$150",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "活動期間於實體門市購買指定商品滿$1,000現折$150(可累折)",
+        "note": "標題與內文沒有寫年份；第一次看到是 2026-12-24，三個候選年只有 2026 符合範圍。"
+      }
+    },
+    {
+      "channelId": "cosmed",
+      "effectiveUntil": "2026-12-29",
+      "confirmed": true,
+      "id": "cosmed-20261215-id2999",
+      "sourceKey": "id2999",
+      "title": "週二金卡日：點數 30 倍",
+      "summary": "金卡會員在指定的週二到門市消費，結帳時出示會員卡或報電話，點數以 30 倍計算。",
+      "mechanic": "member-day",
+      "items": [],
+      "validFrom": "2026-12-15",
+      "validUntil": "2026-12-29",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/15、12/22、12/29",
+        "basis": "listed-dates",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": [
+        "2026-12-15",
+        "2026-12-22",
+        "2026-12-29"
+      ],
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "每人每日活動點數最高送 792 點",
+        "結帳前出示會員卡或報電話",
+        "排除奶粉、尿布、紙品、隱形眼鏡與多個指定品牌，完整清單見官方頁",
+        "限實體門市；不與其他贈點、折扣活動併用"
+      ],
+      "needsMembership": true,
+      "memberNote": "限金卡會員",
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-24",
+      "source": {
+        "url": "https://www.cosmed.com.tw/news_detail.aspx?id=2999",
+        "title": "12/15、12/22、12/29週二金卡消費享點數30倍*實體門市限定*",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-24",
+        "confidence": "high",
+        "quote": "限實體門市，2026/12/15、12/22、12/29每週二金卡會員消費享點數30倍送",
+        "note": "官方每一輪都沿用同一個內頁編號改標題與日期；新一輪的起始日不同，會是另一個 id。"
+      }
+    }
+  ]
+}
