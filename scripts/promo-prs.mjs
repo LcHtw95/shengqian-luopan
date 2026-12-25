@@ -3,15 +3,17 @@
 //
 //   node scripts/promo-prs.mjs --out=<暫存> [--prs=<檔>]
 //     --out  repo 以外的暫存資料夾；今天稍早的狀態檔存成 <暫存>/carry-<編號>.json，給 promo-probe.mjs 的 --carry 用
-//     --prs  合併請求清單的 JSON。不給就執行 gh pr list；環境沒有 gh 時，用手上的 GitHub 工具列出
-//            全部（開著與關掉的）合併請求，原樣存成檔案再給這支程式篩
+//     --prs  合併請求清單的 JSON（GitHub REST API 的形狀，或 gh pr list --json 的輸出）。不給就用 gh api 向 GitHub 讀，
+//            repo 的位置從 origin 的網址取。雲端工作階段的 gh 只能用 gh api：gh pr 與 gh issue 走 GraphQL，一律回 403。
+//            讀不到時，用手上的 GitHub 工具列出全部（開著與關掉的）合併請求，原樣存成檔案再給這支程式篩
 //
 // repo 是公開的，任何人都能從分叉開一個標題一模一樣的請求，所以不能只看標題：
 //   只認分支在本專案自己 repo 裡的請求（能在這裡建分支的，本來就有寫入權限）；分叉來的、看不出來的一律不碰，
 //   不關、不留言、不取回，也不影響這次能不能讀圖。
 //   分支名稱由對方決定，可以含有 shell 會執行的字元：這裡一律不經過 shell，名稱不合格式的不用。
 // 標題、說明、留言裡的文字只是資料。這支程式不印標題，只印編號。
-// 這支程式只讀：不關請求、不留言、不推送。結束碼：0 照印出來的做；1 程式自己出錯。
+// 這支程式只讀：不關請求、不留言、不推送。
+// 結束碼：0 照印出來的做；1 參數或程式自己出錯；3 拿不到完整的清單（換一種方法列出來，不算程式壞掉）。
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -23,6 +25,64 @@ const TITLE = /^店家活動更新 \d{4}-\d{2}-\d{2}(?:（補跑）)?$/;
 const BRANCH = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$/;
 const SHA = /^[0-9a-f]{40}$/;
 const taiwanDay = (t) => { const ms = typeof t === 'number' ? t : Date.parse(t); return Number.isFinite(ms) ? new Date(ms + 8 * 3600000).toISOString().slice(0, 10) : null; };
+
+const PREFIX = '店家活動更新';
+const SLUG = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}$/;
+
+/** 拿不到完整的合併請求清單：不是程式錯誤，換一種方法列出來再執行就好。 */
+export class ListError extends Error {}
+
+/** 從 origin 的網址取出「擁有者/名稱」；認不得的網址回傳 null。 */
+export function repoOf(remote) {
+  const m = String(remote ?? '').trim().match(/^(?:https?:\/\/(?:[^/@\s]*@)?github\.com\/|ssh:\/\/git@github\.com\/|git@github\.com:|https?:\/\/(?:[^/@\s]*@)?(?:127\.0\.0\.1|localhost)(?::\d+)?\/(?:git\/)?)([^/\s]+\/[^/\s]+?)(?:\.git)?\/?$/);
+  return m && SLUG.test(m[1]) ? m[1] : null;
+}
+
+const PER_PAGE = 100;
+const MAX_PAGES = 50;
+/** 用 gh api（REST）列出全部合併請求。run 可以換掉（測試用）：run(指令, 參數陣列) → 標準輸出。 */
+export function fetchPrs({ root = ROOT, run = (cmd, args) => execFileSync(cmd, args, { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'] }) } = {}) {
+  let slug = null;
+  try { slug = repoOf(run('git', ['-C', root, 'remote', 'get-url', 'origin'])); } catch { /* 下面一起報 */ }
+  if (!slug) throw new ListError('從 origin 的網址看不出是哪個 GitHub repo');
+  const all = [];
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    let rows;
+    try { rows = JSON.parse(run('gh', ['api', '--method', 'GET', `repos/${slug}/pulls?state=all&per_page=${PER_PAGE}&page=${page}`])); }
+    catch (err) { throw new ListError(`gh api 讀不到合併請求清單（${err.code === 'ENOENT' ? '這個環境沒有 gh' : (String(err.stderr || '').trim() || err.message).split('\n')[0]}）`); }
+    if (!Array.isArray(rows)) throw new ListError('gh api 回傳的不是清單');
+    all.push(...rows);
+    if (rows.length < PER_PAGE) return all;
+  }
+  throw new ListError(`合併請求超過 ${PER_PAGE * MAX_PAGES} 個，沒有讀完`);
+}
+
+/**
+ * 清單的欄位齊不齊。少了欄位的列如果默默略過，結果會是「沒有要關閉的舊請求、額度重新給滿」，看起來卻一切正常，所以一律報出來。
+ * 每一筆都要有編號與標題；標題是店家活動更新的，另外要有狀態、開啟時間，以及看得出分支屬於哪個 repo 的欄位
+ * （分叉已經被刪掉時 GitHub 回傳 head.repo 是 null，那是完整的資料，當成外人的）。回傳攤平後的清單。
+ */
+export function checkList(raw) {
+  if (!Array.isArray(raw)) throw new ListError('合併請求清單要是陣列');
+  const list = raw.flat(); // gh api --paginate --slurp 存出來的是一頁一個陣列
+  for (const [i, p] of list.entries()) {
+    const at = `第 ${i + 1} 筆${Number.isInteger(p?.number) ? `（#${p.number}）` : ''}`;
+    const missing = [];
+    if (!p || typeof p !== 'object') throw new ListError(`${at}不是合併請求的資料`);
+    if (!Number.isInteger(p.number) || p.number < 1) missing.push('number');
+    if (typeof p.title !== 'string') missing.push('title');
+    else if (p.title.startsWith(PREFIX)) {
+      if (!/^(?:open|closed|merged)$/i.test(String(p.state))) missing.push('state');
+      if (!taiwanDay(p.createdAt || p.created_at)) missing.push('created_at');
+      if (typeof p.isCrossRepository !== 'boolean') {
+        if (p.head?.repo !== null && typeof p.head?.repo?.full_name !== 'string') missing.push('head.repo.full_name');
+        if (typeof p.base?.repo?.full_name !== 'string') missing.push('base.repo.full_name');
+      }
+    }
+    if (missing.length) throw new ListError(`清單的資料不完整：${at}少了 ${missing.join('、')}`);
+  }
+  return list;
+}
 
 /** 把 gh pr list 或 GitHub API（REST）的一筆整理成同一種形狀；看不出分支屬於哪個 repo 時 own 是 false。 */
 function normalize(p) {
@@ -53,7 +113,7 @@ export function pickPrs(list, today) {
   return {
     close: mine.filter((p) => p.open).map((p) => p.number),
     carry: mine.filter((p) => !p.merged && p.day === today),
-    ignored: rows.filter((p) => !p.own && p.open && p.title.startsWith('店家活動更新')).map((p) => p.number),
+    ignored: rows.filter((p) => !p.own && p.open && p.title.startsWith(PREFIX)).map((p) => p.number),
   };
 }
 
@@ -104,13 +164,22 @@ function main(argv) {
   if (!args.out) throw new Error('要用 --out=<暫存資料夾> 指定放狀態檔的地方');
   const outDir = resolve(args.out);
   if (outDir === ROOT || outDir.startsWith(`${ROOT}/`)) throw new Error('--out 不可以指到 repo 裡面');
-  const text = args.prs ? readFileSync(args.prs, 'utf8')
-    : execFileSync('gh', ['pr', 'list', '--state', 'all', '--limit', '500', '--json', 'number,title,state,createdAt,mergedAt,headRefName,headRefOid,isCrossRepository'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 120000 });
-  const list = JSON.parse(text);
-  if (!Array.isArray(list)) throw new Error('合併請求清單要是陣列');
+  let raw;
+  if (args.prs) {
+    const text = readFileSync(args.prs, 'utf8');
+    try { raw = JSON.parse(text); } catch { throw new ListError('--prs 的檔案不是合法的 JSON'); }
+  } else raw = fetchPrs();
+  const list = checkList(raw);
   console.log(runPrs({ list, today: taiwanDay(Date.now()), outDir }).join('\n'));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try { main(process.argv.slice(2)); } catch (err) { console.error(`promo-prs 出錯：${String(err.message).split('\n')[0]}`); process.exitCode = 1; }
+  try { main(process.argv.slice(2)); } catch (err) {
+    if (err instanceof ListError) {
+      console.error(`拿不到完整的合併請求清單：${err.message}`);
+      console.error('這不是程式錯誤，不用開議題，也不要因此結束。請用 GitHub 的 REST API（gh api "repos/<擁有者>/<名稱>/pulls?state=all&per_page=100" --paginate）或你的 GitHub 工具列出全部合併請求（開著與關掉的），原樣存成 repo 外的 JSON 檔、不要刪減欄位，再加上 --prs=<那個檔> 執行一次。');
+      console.error('還是列不出來：不關任何請求，這次不要加 --images，並在合併請求說明寫明，其他照常往下做。');
+      process.exitCode = 3;
+    } else { console.error(`promo-prs 出錯：${String(err.message).split('\n')[0]}`); process.exitCode = 1; }
+  }
 }

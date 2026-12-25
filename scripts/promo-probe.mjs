@@ -1080,10 +1080,24 @@ function rememberReview(outDir, today, asked) {
 }
 
 /**
+ * 今天寫成「不再上架」（下架或保留）的紀錄 id，記在 <outDir>/dropped.json。
+ * 護欄擋下大量消失（G2）之後，手冊要人把品牌檔還原再加 --review 重跑，那時檔案裡已經看不出今天本來要拿掉哪幾筆，
+ * 所以每次 --apply 都先記下來。還原後（一筆都沒有要拿掉）不清空；又有要拿掉的就以最新的為準。
+ */
+function rememberDropped(outDir, today, id, ids) {
+  const file = join(outDir, 'dropped.json');
+  const old = readJsonIf(file);
+  const brands = old && old.today === today && old.brands && typeof old.brands === 'object' ? old.brands : {};
+  if (ids.length) { brands[id] = ids; writeJson(file, { today, brands }); }
+  return new Set(Array.isArray(brands[id]) ? brands[id] : []);
+}
+
+/**
  * 核對今天寫的紀錄並算出新的狀態檔。永遠從 <outDir>/snapshot/ 的狀態檔出發，所以重複執行結果相同。
  * 回傳 { problems, unread, hints, state, changedFiles }；unread 是今天排了卻沒有讀到的項目、hints 是要再看一眼的紀錄（都不擋，但要寫進回報）；problems 不是空的時候呼叫端以結束碼 2 結束。
- * review：要整個收起來等人確認的品牌（一個 id 或 id 的陣列）。會同時把已經從官方清單消失的紀錄 id 寫進 brands.<品牌>.vanished，
- * 站主清掉 review 之後那幾筆也不會重新上架；清單上又看到時由程式自動拿掉。
+ * review：要整個收起來等人確認的品牌（一個 id 或 id 的陣列）。會同時把已經從官網拿掉的紀錄 id 寫進 brands.<品牌>.vanished，
+ * 站主清掉 review 之後那幾筆也不會重新上架。分兩種：整則公告從清單消失的，清單上又看到時由程式自動拿掉；
+ * 公告還在清單上、只有這一筆今天被設成下架或保留的，同時列在 partial，要重讀過、確認還在才會恢復。
  * 品牌檔的機械修改（複核通過與重讀省工更新查核日、清理）與狀態檔都在這裡寫回。
  */
 export function runApply({ root = ROOT, env = process.env, outDir, review = null } = {}) {
@@ -1319,11 +1333,22 @@ export function runApply({ root = ROOT, env = process.env, outDir, review = null
     const outOfQuota = pb.status === 'ok' && (mineLedger.imagesOut === true || mineLedger.stopped === 'quota');
 
     const prev = snap.brands[id] || { checkedAt: null, reconciledAt: null, status: 'ok', failStreak: 0, recent: '', listed: 0, backlog: 0, review: false, paused: false };
-    // 等人確認的消失紀錄。清單上又看到的（清單讀成功的日子才算）拿掉；品牌在等人確認時，把今天不在清單上的加進來。
-    // 不在清單上不代表下架的品牌（absent 是 ignore），只有內頁今天確定已經不在的才算
+    // 等人確認、先不顯示的紀錄（vanished），分兩種：
+    // 一、整則公告不在清單上：清單上又看到（清單讀成功的日子才算）就拿掉。不在清單上不代表下架的品牌（absent 是 ignore），
+    //     只有內頁今天確定已經不在的才算。
+    // 二、公告還在清單上，但這一筆今天被設成下架或保留、又因為護欄 G2 而還原（partial）：一則公告拆成好幾筆、官網只拿掉其中幾筆時就是這種。
+    //     清單上看得到那則公告不代表這一筆還在，所以要今天重讀過、憑據也對得上，才拿掉。
     const review = prev.review === true || reviews.has(id); // 規則 7：程式沒有把它改回 false 的路
     const lost = (r) => ok && !byKey.has(r.sourceKey) && (brand.absent === 'gone' || got[r.sourceKey]?.status === 'gone');
-    const vanished = doc.promos.filter((r) => isLive(r, today) && ((prev.vanished || []).includes(r.id) ? !(ok && byKey.has(r.sourceKey)) : review && lost(r))).map((r) => r.id);
+    const dropped = rememberDropped(outDir, today, id, doc.promos.filter((r) => !isLive(r, today) && snapById.has(r.id) && isLive(snapById.get(r.id), today)).map((r) => r.id));
+    const rechecked = (r) => !same(r, snapById.get(r.id)) && r.source.verifiedAt === today && state.attest[r.id]?.at === today && state.attest[r.id].h === promoAttestHash(r);
+    const hidden = doc.promos.filter((r) => isLive(r, today)).map((r) => {
+      const partial = (prev.partial || []).includes(r.id) || (review && dropped.has(r.id) && !lost(r));
+      const hide = partial ? !rechecked(r) : (prev.vanished || []).includes(r.id) ? !(ok && byKey.has(r.sourceKey)) : review && lost(r);
+      return hide ? { id: r.id, partial } : null;
+    }).filter(Boolean);
+    const vanished = hidden.map((x) => x.id);
+    const partial = hidden.filter((x) => x.partial).map((x) => x.id);
 
     // 規則 5：清單對照成立的兩個條件
     const reconciled = ok && doc.promos.filter((r) => isLive(r, today) && !vanished.includes(r.id)).every((r) => {
@@ -1353,6 +1378,7 @@ export function runApply({ root = ROOT, env = process.env, outDir, review = null
       review,
       paused: prev.paused === true,
       ...(vanished.length ? { vanished } : {}),
+      ...(partial.length ? { partial } : {}),
     };
 
     if (JSON.stringify(doc) !== before) { writeJson(file, doc); changedFiles.push(file); }
@@ -1364,19 +1390,30 @@ export function runApply({ root = ROOT, env = process.env, outDir, review = null
   }
 
   // 上架總數的上限（護欄 G5）。超過時整個合併請求都送不出去，所以先在這裡列出各品牌的筆數與今天新寫的紀錄
+  // 以公告（sourceKey）為單位：只刪一則新公告裡的幾筆，那則會被當成已經處理過，刪掉的不會再回到待辦。
+  // 主線上本來就有紀錄的公告（重新上架、解除保留、多拆一筆）不能整筆刪，要還原成主線的樣子（刪掉會被護欄 G12 擋下）
   const listedNow = [];
   for (const b of cfg.brands) {
-    const before = new Set(loadDoc(join(snapDir, `promos-${b.channel}.json`), b.channel).promos.filter((r) => isLive(r, today)).map((r) => r.id));
+    const old = loadDoc(join(snapDir, `promos-${b.channel}.json`), b.channel).promos;
+    const known = new Set(old.map((r) => r.sourceKey));
     const live = loadDoc(catalogFile(root, b.channel), b.channel).promos.filter((r) => isLive(r, today));
-    if (live.length) listedNow.push({ id: b.channel, n: live.length, fresh: live.filter((r) => !before.has(r.id)).map((r) => r.id) });
+    if (!live.length) continue;
+    const added = [...new Set(live.map((r) => r.sourceKey))].map((key) => {
+      const now = live.filter((r) => r.sourceKey === key);
+      const was = old.filter((r) => r.sourceKey === key && isLive(r, today));
+      return { known: known.has(key), n: now.length - was.length, text: `${key}（多 ${now.length - was.length} 筆：${now.filter((r) => !was.some((x) => x.id === r.id)).map((r) => r.id).join('、')}）` };
+    }).filter((x) => x.n > 0);
+    listedNow.push({ id: b.channel, n: live.length, plus: added.reduce((n, x) => n + x.n, 0), fresh: added.filter((x) => !x.known), back: added.filter((x) => x.known) });
   }
   const total = listedNow.reduce((n, b) => n + b.n, 0);
   if (total > limits.totalPublished) {
-    listedNow.sort((a, b) => b.fresh.length - a.fresh.length || b.n - a.n);
-    const fresh = listedNow.filter((b) => b.fresh.length);
-    problem('全站', null, 'total-cap', `上架紀錄共 ${total} 筆，超過上限 ${limits.totalPublished} 筆，護欄 G5 會擋下整份更新（${listedNow.map((b) => `${b.id} ${b.n} 筆`).join('、')}）。${fresh.length
-      ? `請從新增最多的品牌開始，把今天新寫的紀錄整筆刪掉，刪到不超過上限（那幾則留在待辦，不要記成不收錄），下架與其他更新照常送出。今天新寫的：${fresh.map((b) => `${b.id}（${b.fresh.join('、')}）`).join('；')}`
-      : '今天沒有新寫的紀錄可以刪，請開議題請站主處理。'}`);
+    listedNow.sort((a, b) => b.plus - a.plus || b.n - a.n);
+    const rows = (k) => listedNow.filter((b) => b[k].length).map((b) => `${b.id} ${b[k].map((x) => x.text).join('、')}`).join('；');
+    const fresh = rows('fresh');
+    const back = rows('back');
+    problem('全站', null, 'total-cap', `上架紀錄共 ${total} 筆，超過上限 ${limits.totalPublished} 筆，護欄 G5 會擋下整份更新（${listedNow.map((b) => `${b.id} ${b.n} 筆`).join('、')}）。${fresh || back
+      ? `請從新增最多的品牌開始，以公告為單位拿掉到不超過上限，下架與其他更新照常送出。${fresh ? `今天新寫的公告，同一則的幾筆要一起刪掉（那則會留在待辦，不要記成不收錄）：${fresh}。` : ''}${back ? `先前就有紀錄的公告，不可以刪掉原本的紀錄，把那則的紀錄全部還原成主線的樣子（withdrawnAt、hold、查核日都改回原值，今天多寫的那幾筆刪掉）：${back}。` : ''}`
+      : '今天沒有新增上架的紀錄可以拿掉，請開議題請站主處理。'}`);
   }
 
   // 對應紀錄已經不存在的核對憑據
@@ -1482,7 +1519,7 @@ async function main(argv) {
     console.log(`狀態檔已更新：對照成功 ${state.run.brandsOk} 個品牌、沒成功 ${state.run.brandsFailed} 個；還沒整理的新公告 ${state.run.backlog} 則；清掉 ${state.run.pruned} 筆。`);
     if (changedFiles.length) console.log(`程式更新了這些品牌檔（查核日或清理）：\n${changedFiles.map((f) => `  ${f}`).join('\n')}`);
     const waiting = Object.entries(state.brands).filter(([, b]) => b.review === true);
-    if (waiting.length) console.log(`整個收起來等人確認的品牌：${waiting.map(([id, b]) => `${id}${b.vanished ? `（已經從官方清單消失 ${b.vanished.length} 筆：${b.vanished.join('、')}）` : ''}`).join('；')}`);
+    if (waiting.length) console.log(`整個收起來等人確認的品牌：${waiting.map(([id, b]) => `${id}${b.vanished ? `（清掉 review 之後也先不顯示的有 ${b.vanished.length} 筆：${b.vanished.join('、')}）` : ''}`).join('；')}`);
     for (const line of applyNotes({ unread, hints, state })) console.log(line);
     if (!problems.length) { console.log('沒有要處理的問題。'); return 0; }
     console.log(`有 ${problems.length} 個問題要處理（改正後再執行一次 --apply）：`);

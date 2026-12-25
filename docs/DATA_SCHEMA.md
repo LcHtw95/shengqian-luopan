@@ -352,7 +352,7 @@
 | V8 | `method` 是 `image` 時 `source.image` 必填 |
 | V9 | 網址是 https、主機在白名單內；`source.url` 不是首頁、不是清單入口。比對前先把路徑解開百分比編碼、連續的斜線併成一條、轉小寫，所以 `//`、`/stores//allevent.jspx`、`AllEvent.jspx`、`allevent%2Ejspx` 都算同一頁；沒有查詢參數的 `index`、`default`、`home`（含副檔名）算首頁 |
 | V10 | `source.quote` 最多 80 字、`period.text` 最多 40 字 |
-| V11 | 給人看的欄位不寫催促或誇大的用語（限時、必買、錯過這一類，清單是 `scripts/site-config.mjs` 的 `URGENCY_WORDS` 加 `scripts/promo-config.mjs` 的 `PROMO_HYPE`；`conditions` 不查這一項，因為官方條款本身會寫到「不得與限時優惠併用」）；所有給人看的欄位（含 `conditions`）不寫相對日期（今天、明天、後天、昨天）、網址與網域（全形、不帶 https 的也算）、社群帳號（`@`）、加好友或私訊或掃碼這類要人去別處聯絡的句子、角括號、看不見的字元與控制文字方向的字元、去掉分隔符號後 8 個以上的數字（電話；日期、時刻不算） |
+| V11 | 給人看的欄位不寫催促或誇大的用語（限時、必買、錯過這一類，清單是 `scripts/site-config.mjs` 的 `URGENCY_WORDS` 加 `scripts/promo-config.mjs` 的 `PROMO_HYPE`；`conditions` 不查這一項，因為官方條款本身會寫到「不得與限時優惠併用」）；所有給人看的欄位（含 `conditions`）不寫相對日期（今天、明天、後天、昨天）、網址與網域（全形、不帶 https 的、短網址、IP 位址、「點tw」這類寫法也算）、西里爾字母、社群帳號（`@`、「LINE:帳號」）、加好友或私訊或掃碼這類要人去別處聯絡的句子、角括號、看不見的字元與控制文字方向的字元、去掉分隔符號後 8 個以上的數字（電話；0 開頭的另外認斜線、逗號、頓號、波浪號、底線與「轉」；日期、時刻不算）。這是擋常見寫法的清單，不是完整的防線：真正的防線是主機白名單、原文比對、當天重讀與人工抽查 |
 | V12 | `firstSeenAt` 不晚於 `source.verifiedAt`；`validFrom` 不晚於 `source.verifiedAt` 加 31 天；`validUntil` 不早於 `firstSeenAt` |
 | V13 | `storeScope.note` 和 `type` 相符 |
 | V14 | `withdrawnAt` 不早於 `firstSeenAt`；`hold` 要有 `reason` 與 `since` |
@@ -422,7 +422,8 @@ V18 到 V21 是用關鍵字抓的，詞表寧可多抓，會有誤判（例如�
 
 - 這個檔只由 `scripts/promo-probe.mjs --apply` 寫入；人只改 `paused`（全站或單一品牌的緊急開關）與把 `review` 清掉。剛建立時是空的（`run` 是 `null`，其餘是空物件）。
 - `brands.<id>.reconciledAt`：這個品牌最後一次完成清單對照的日期，畫面上的「對照過」就是指它。`status` 是最近一次讀清單的結果（清單讀到了、但當天圖片或請求額度用完而有內容沒讀到時是 `quota`）；`review` 是「大量消失，等人確認」。
-- `brands.<id>.vanished`（可以沒有）：已經從官方清單消失、但等人確認過才下架的紀錄 id。由 `--apply --review=<品牌>` 寫入；站主把 `review` 改回 `false` 之後這幾筆仍然不輸出，下一次執行寫上 `withdrawnAt`。清單上又看得到時程式會把它拿掉。人不用改它。
+- `brands.<id>.vanished`（可以沒有）：已經從官網拿掉、但等人確認過才下架的紀錄 id。由 `--apply --review=<品牌>` 寫入；站主把 `review` 改回 `false` 之後這幾筆仍然不輸出，下一次執行寫上 `withdrawnAt`。整則公告從清單消失的，清單上又看得到時程式會把它拿掉。人不用改它。
+- `brands.<id>.partial`（可以沒有）：`vanished` 裡面，公告本身還在清單上、只有這一筆被拿掉的那幾個 id（一則公告拆成多筆，官網只拿掉其中幾筆）。每一個都要同時在 `vanished` 裡。清單上看得到那則公告不代表這一筆還在，所以要當天重讀過、有核對憑據，才會從兩邊一起拿掉、恢復顯示。
 - `run.brandImages`（可以沒有）：每個品牌今天用掉幾張圖，跨執行接續算。`brands.<id>.todoAsked`、`todoRead`（可以沒有）：最近一次排了幾個新項目、讀到幾個。
 - `seen`：清單上每一則公告的指紋與第一次、最後一次看到的日期；`read`（可以沒有）是最近一次取回內容的日期。
 - `attest.<id>`：**核對憑據**。`at` 那天程式確認過這筆的期間字串與引句都在抓回的官方內容裡（`kind` 是 `text`），或讀圖的結果和紀錄一致（`kind` 是 `image`，`reads` 是在不同日子通過的次數，2 以上才算複核過）。`h` 是紀錄的期間欄位與引句的雜湊，另外含畫面上看得到的其他欄位（`title`、`summary`、`items`、`mechanic`、`conditions`、`payLimit`、`needsMembership`、`memberNote`、`timeText`、`howLimit`、`storeScope`、`source.url`、`source.confidence`），紀錄被手改而沒有重新核對時會對不上。`reads` 只由程式加：新的憑據是 1，另一天複核通過才加 1（護欄 G9 會擋下憑空變大的次數）；頁面文字的憑據固定是 1。
@@ -486,7 +487,7 @@ V18 到 V21 是用關鍵字抓的，詞表寧可多抓，會有誤判（例如�
 | G7 | 既有 id 的查核日倒退、`firstSeenAt` 被改；新 id 的 `firstSeenAt` 不是當天（解除保留時沿用原本的日期除外） |
 | G8 | `paused` 和主線不同；`review` 從 `true` 變成 `false`；`review` 不是 `true` 卻新增了 `vanished`；`manual` 保留的紀錄被新增、解除、修改或移除 |
 | G9 | 新的、剛解除保留的、或期間欄位、引句、查核日和主線不同的紀錄，狀態檔沒有相符的核對憑據；新的與剛解除保留的紀錄查核日不是當天（保留期間留在狀態檔裡的舊憑據不能沿用）。**複核次數**：圖片憑據的 `reads` 憑空變大——新出現的、或種類、雜湊和主線不同的憑據不是 1；沿用主線的憑據一次加超過 1，或加 1 但不是「當天對著主線上早就有的同一筆紀錄複核」（`at` 是當天、主線那一筆的 `at` 更早、紀錄的查核日是當天）；頁面文字憑據的 `reads` 有變動 |
-| G10 | 把 `withdrawnAt` 改回 `null`，但清單上當天沒看到這一項、沒有當天重讀、或沒有憑據；把 id 從 `vanished` 拿掉而清單上當天沒看到 |
+| G10 | 把 `withdrawnAt` 改回 `null`，但清單上當天沒看到這一項、沒有當天重讀、或沒有憑據；把 id 從 `vanished` 拿掉而清單上當天沒看到；同時列在 `partial` 的，要當天重讀過、有憑據才能拿掉，也不能只從 `partial` 拿掉 |
 | G11 | 有 `supersedes` 的新紀錄，被取代的那一筆不在主線上、不是同一則公告，或沒有在這次變更裡下架 |
 | G12 | 變更含店家活動的檔時，整個合併請求動了 `data/catalog/promos-*.json` 與 `data/promo-state.json` 以外的檔；或紀錄被直接刪掉（只有保留中的、或過期滿 `limits.pruneAfterDays` 天的可以移除） |
 

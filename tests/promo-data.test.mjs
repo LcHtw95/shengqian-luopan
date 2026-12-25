@@ -270,13 +270,20 @@ test('V11：外站網域、社群帳號、加好友、電話、角括號、看�
     ['領取前請先到 starbucks-gift.tw 填寫資料', /不寫網址/], ['詳見ｅｘａｍｐｌｅ．ｃｏｍ', /不寫網址/], ['到 bit.ly/abc 領取', /不寫網址/], ['HTTPS://X', /不寫網址/],
     ['請先加 LINE 好友 @sbgift88 才能領取', /不寫社群帳號/], ['請先加 LINE 好友才能領取', /加好友/], ['加入官方帳號好友', /加好友/], ['私訊小編領取', /加好友/], ['來信 a@b 領取', /不寫社群帳號/],
     ['請先撥 0800-123-456 登記', /8 個以上的數字/], ['洽 02 2345 6789', /8 個以上的數字/], ['洽（02）2345-6789', /8 個以上的數字/], ['洽０２１２３４５６７８', /8 個以上的數字/],
+    // 短網址、清單以外的網域、換個寫法的點、長得像英文的字母、IP 位址
+    ...['領取前請先到 lin.ee/sbgift88 登記', '到 pse.is/abc 領取', '到 gift.zone/x 領取', '見 gift.men', '見 gift.space', '見 gift.de', '到 星巴克禮物.台灣 領取', 'gift點tw', 'gift dot tw', 'gift[.]tw', 'gift。tw', '到 1.2.3.4/x'].map((t) => [t, /不寫網址/]),
+    ['見 gift.соm', /西里爾字母/],
+    ...['請傳 LINE:sbgift88', '賴：sbgift88', 'LINE 帳號 sbgift', '請傳 LINE sbgift88', '加個賴', '加 L I N E', '追蹤 IG 領取', 'Telegram 找小編', '微信 sbgift', '私 訊小編', '密我領取'].map((t) => [t, /加好友/]),
+    ...['撥 0800/123/456', '撥 0800,123,456', '撥 0800~123~456', '撥 0800_123_456', '撥 0800轉123456', '撥 02、2345、6789', '撥 零八零零一二三四五六'].map((t) => [t, /8 個以上的數字/]),
+    ...['\u034f', '\u061c', '\u180e', '\u2028', '\u3164', '\u{e0041}'].map((c) => [`外送${c}不適用`, /看不見的字元/]),
     ['<b>免費</b>', /角括號/], ['\u202e可領取', /看不見的字元/], ['外送\u200b不適用', /看不見的字元/], ['外送\u2066不適用', /看不見的字元/],
   ];
   for (const [text, re] of bad) mustFail(check('starbucks', [good((p) => { p.conditions = [text]; })]), re, text);
   const fields = { title: (p, t) => { p.title = t; }, summary: (p, t) => { p.summary = t; }, 'items[0]': (p, t) => { p.items = [t]; }, howLimit: (p, t) => { p.howLimit = t; }, timeText: (p, t) => { p.timeText = t; },
     payLimit: (p, t) => { p.payLimit = t; }, memberNote: (p, t) => { p.memberNote = t; }, 'storeScope.note': (p, t) => { p.storeScope = { type: 'excludes', note: t, listUrl: null }; } };
   for (const [k, put] of Object.entries(fields)) assert.ok(check('starbucks', [good((p) => put(p, '洽 gift.tw'))]).some((e) => e.includes(`${k}: 不寫網址`)), k);
-  for (const text of ['好友分享活動不併用', '券的效期到 2026-12-18 為止', '2026/12/18-2026/12/30 的價格', '99 元、199 元、299 元三種', '滿 1000 折 100，滿 2000 折 200', '一次買 2.5 公升', 'No.1 咖啡不參加']) {
+  for (const text of ['好友分享活動不併用', '券的效期到 2026-12-18 為止', '2026/12/18-2026/12/30 的價格', '99 元、199 元、299 元三種', '滿 1000 折 100，滿 2000 折 200', '一次買 2.5 公升', 'No.1 咖啡不參加',
+    '單點 75/95/110/125 元', '限 01/05、01/12、01/19 三天', '08/01, 08/15, 08/22 適用', '115/05/28～115/12/31 的價格', '01、02、03、04 號餐', 'LINE Pay 1000 元以上', 'LINE PAY-7-11 不算', 'LINE POINTS 5000 點', 'LINE FRIENDS 杯套', '微信支付與 WeChat Pay 不適用', 'Dr. Men 洗面乳', '3.台灣啤酒', '每杯 2.5oz/份', 'β-葡聚醣飲', '一二三四五六日都適用', '拿鐵/美式/紅茶擇一', '10:00、13:00、15:00、17:00 開放']) {
     assert.ok(!check('starbucks', [good((p) => { p.conditions = [text]; })]).some((e) => /不寫|不可以有/.test(e)), text);
   }
 });

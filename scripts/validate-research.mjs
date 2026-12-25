@@ -77,24 +77,45 @@ const HOME_FILE = /^\/(?:index|default|home)(?:\.[a-z0-9]{1,5})?$/;
 // 關鍵字交叉檢查（V18 到 V21）：畫面上的「今天在活動期間內」與首頁、附近清單的篩選完全取決於結構化欄位，
 // 文字提到付款工具、會員、星期或時段，而對應的欄位是空的，這一筆就不能進主線（真正的例外寫在 source.ack）。
 // 比對前一律先正規化（全形轉半形、去掉零寬字元），所以下面的樣式只寫半形。詞表寧可多抓：誤判用 source.ack 放行。
-const fold = (v) => v.normalize('NFKC').replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, '');
+// 看不見的字元：格式字元（零寬、雙向控制、標籤字元…）、行與段落分隔、韓文填充字元、組合連接字元
+const HIDDEN = /[\p{Cf}\p{Zl}\p{Zp}\u034f\u115f\u1160\u3164\uffa0]/gu;
+const fold = (v) => v.normalize('NFKC').replace(HIDDEN, '');
 /**
  * 給人看的文字裡不該有的東西（V11）：外站的網址與網域、社群帳號、要人加好友、電話或帳號那樣的長數字、
  * 標籤用的角括號、看不見或會把文字反過來排的字元。官方內頁如果被動了手腳，這些最容易把人帶到別的地方去；
  * 要給讀者的連結一律放在 source.url 與 storeScope.listUrl（主機有白名單）。回傳原因的陣列。
+ * 這是擋常見寫法的清單，不是完整的防線：換個說法總是寫得出來。真正的防線是主機白名單、原文比對、當天重讀與人工抽查。
  */
 const DOMAIN = /[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\s?\.\s?(?:com|net|org|tw|cc|io|me|co|info|biz|shop|store|app|xyz|top|site|online|link|vip|club|live|page|gg|ly|cn|hk|jp|us|tv|dev|ai|gl|be|id|im|la|to|ws|asia|click|icu|fun|pro|win|bid|work|today)(?![a-z0-9])/i;
+// 清單以外的結尾：後面接斜線的一律算網址；短的英文字結尾只認中間沒有空白的（「Dr. Men」不是網址）
+const DOMAIN_MORE = [
+  /(?<![a-z0-9])[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\//i,
+  /[a-z0-9]\.(?:ee|is|men|space|cfd|lat|de)(?![a-z0-9])/i,
+  /[a-z\u4e00-\u9fff]\.台[灣湾]/i,
+  /(?:點|(?<![a-z])dot|[[(]\s?\.\s?[\])]|。)\s?(?:com|net|org|tw|cc|ee)(?![a-z0-9])/i,
+  /(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])/,
+];
+const CONTACT_WORDS = [
+  /加(?:入|為|個)?\s*(?:官方)?\s*(?:line|賴)?\s*(?:官方)?(?:帳號)?(?:為|成)?\s*好友|(?:加|私)\s*個?\s*(?:l\s*i\s*n\s*e|賴)|line\s*(?:id|搜尋)|私\s*訊|(?<![親秘])密我(?!們)|掃(?:描)?\s*(?:qr|二維碼)/i,
+  /追蹤\s*(?:ig|fb|line|instagram|facebook|粉專|粉絲)|(?<![a-z])(?:telegram|whatsapp)(?![a-z])|(?<![a-z])wechat(?!\s*pay|[a-z])|微信(?!\s*(?:支付|pay))/i,
+  // 「LINE:帳號」「賴 abc123」：冒號或「帳號」後面 4 個以上英數字；只隔空白的要同時有英文字母與數字（LINE POINTS、LINE Friends 是品名）
+  /(?:(?<![a-z])(?:line|ig|instagram)|賴)\s*(?:官方)?\s*(?:帳號\s*:?|:)\s*(?!pay|points|bank|friends)[a-z0-9._-]{4,}/i,
+  /(?:(?<![a-z])(?:line|ig|instagram)|賴)\s+(?!pay|points|bank|friends)(?=[a-z._-]*\d)(?=[\d._-]*[a-z])[a-z0-9._-]{4,}/i,
+];
 export function contactLike(v) {
   const out = [];
-  if (/[\u0000-\u0008\u000b-\u001f\u007f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/.test(v)) out.push('不可以有看不見的字元或改變文字方向的字元');
+  if (/[\u0000-\u0008\u000b-\u001f\u007f]/.test(v) || v.search(HIDDEN) >= 0) out.push('不可以有看不見的字元或改變文字方向的字元');
+  if (/\p{Script=Cyrillic}/u.test(v)) out.push('不可以有西里爾字母（和英文字母長得一樣，會讓假網址看起來像真的）');
   const t = fold(v);
-  if (/http|www\.|:\/\//i.test(t) || DOMAIN.test(t)) out.push('不寫網址');
+  if (/http|www\.|:\/\//i.test(t) || DOMAIN.test(t) || DOMAIN_MORE.some((re) => re.test(t))) out.push('不寫網址');
   if (/@/.test(t)) out.push('不寫社群帳號或電子郵件（@）');
-  if (/加(?:入|為|個)?\s*(?:官方)?\s*(?:line|賴)?\s*(?:官方)?(?:帳號)?(?:為|成)?\s*好友|(?:加|私)\s*(?:line|賴)|line\s*(?:id|搜尋)|私訊|掃(?:描)?\s*(?:qr|二維碼)/i.test(t)) out.push('不寫要人加好友、私訊或掃碼的話');
+  if (CONTACT_WORDS.some((re) => re.test(t))) out.push('不寫要人加好友、私訊或掃碼的話，也不寫社群帳號');
   if (/[<>]/.test(t)) out.push('不可以有角括號');
   // 電話、帳號：把連字號、空白、括號、點拿掉後有 8 個以上連著的數字。先拿掉日期（2026-12-18、2026/12/18）與時間（11:00-14:00），那些不是號碼
   const plain = t.replace(/(?<!\d)20\d{2}\s?[-/.]\s?\d{1,2}\s?[-/.]\s?\d{1,2}(?!\d)/g, '日').replace(/(?<!\d)\d{1,2}:\d{2}(?!\d)/g, '時');
-  if (/\d(?:[-‐-―\s().+]{0,3}\d){7,}/.test(plain)) out.push('不寫連續 8 個以上的數字（電話、帳號，中間有連字號或空白的也算）');
+  // 用斜線、逗號、頓號、波浪號、底線或「轉」隔開的只看 0 開頭的，不然「75/95/110/125 元」會被當成電話；先拿掉月/日與民國年/月/日，並要有 3 個以上連著的數字
+  const phone = (plain.replace(/(?<![\d/])(?:1\d{2}\/)?(?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])(?![\d/])/g, '日').match(/(?<![\d.,/])0\d(?:(?:[-‐-―\s().+/,、~_]{0,3}|\s?轉\s?)\d){6,}/g) || []).some((x) => /\d{3}/.test(x));
+  if (phone || /\d(?:[-‐-―\s().+]{0,3}\d){7,}/.test(plain) || /[零〇一二三四五六七八九]{8,}/.test(t)) out.push('不寫連續 8 個以上的數字（電話、帳號，中間有連字號或空白的也算）');
   return out;
 }
 const PAY_WORDS = /聯名卡|信用卡|刷卡|簽帳|pay|支付|icash|悠遊|一卡通|卡友|持卡|刷[^,;，。；、\s]{0,6}卡|憑(?!卡)(?![^,;，。；、\s]{0,6}(?:會員|福利)卡)[^,;，。；、\s]{1,6}卡|街口|儲值|隨行卡|錢包/i;

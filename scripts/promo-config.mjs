@@ -271,7 +271,8 @@ export function validatePromoState(state) {
     for (const k of ['todoAsked', 'todoRead']) if (b[k] !== undefined && !isInt(b[k], 0, 1e6)) err(`${p}.${k} 必須是不小於 0 的整數（可以不寫）`);
     if (typeof b.recent !== 'string' || !/^[01]{0,7}$/.test(b.recent)) err(`${p}.recent 必須是最多 7 個 0 或 1`);
     for (const k of ['review', 'paused']) if (typeof b[k] !== 'boolean') err(`${p}.${k} 必須是 true 或 false`);
-    if (b.vanished !== undefined && (!Array.isArray(b.vanished) || !b.vanished.length || new Set(b.vanished).size !== b.vanished.length || b.vanished.some((x) => typeof x !== 'string' || !/^[a-z0-9][a-z0-9-]{1,119}$/.test(x)))) err(`${p}.vanished 必須是不重複、不是空的紀錄 id 陣列（可以不寫）`);
+    for (const k of ['vanished', 'partial']) if (b[k] !== undefined && (!Array.isArray(b[k]) || !b[k].length || new Set(b[k]).size !== b[k].length || b[k].some((x) => typeof x !== 'string' || !/^[a-z0-9][a-z0-9-]{1,119}$/.test(x)))) err(`${p}.${k} 必須是不重複、不是空的紀錄 id 陣列（可以不寫）`);
+    if (Array.isArray(b.partial) && b.partial.some((x) => !(Array.isArray(b.vanished) && b.vanished.includes(x)))) err(`${p}.partial 的每一個 id 都要同時在 vanished 裡`);
   }
   if (!isObj(state.seen)) err('seen 必須是物件');
   else for (const [id, items] of Object.entries(state.seen)) {
