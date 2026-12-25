@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildIndex, rank, headlineTier, headlineRate } from '../src/assets/engine.js';
-import { resultsList, matchLabel, answerLine, isPick, isFree, bestFree, pickNote, scopeNote, pendingText, safeUrl, sourceLine, rewardRow, rateCell, tierRange, rewardDetail, placeSummary, interestCell, textItem, untilText, hasCap, capText, capBrief, capUnit, CAP_BRIEF_MAX } from '../src/assets/render.js';
+import { resultsList, matchLabel, answerLine, isPick, isFree, bestFree, pickNote, scopeNote, pendingText, safeUrl, sourceLine, rewardRow, rateCell, tierRange, rewardDetail, placeSummary, interestCell, textItem, untilText, hasCap, capText, capBrief, capUnit, CAP_BRIEF_MAX, payNoteLine } from '../src/assets/render.js';
 
 const T = '2026-12-24';
 const src = { url: 'https://example.com/a', title: '官方頁', verifiedAt: '2026-12-23', confidence: 'high', method: 'page' };
@@ -384,6 +384,17 @@ test('真實資料：每一筆回饋上限放進收合列的短句，都帶單�
   }
   // 讀不出單位的只能是少數（目前 1 筆：說明裡沒有寫出合計的數字）
   assert.ok(withUnit >= caps.filter((c) => capBrief(c) !== c.text).length - 3, `讀得出單位的 ${withUnit} 筆`);
+});
+
+test('payOnly 的通路：排行上方的說明由通路資料帶入；只看自己的卡而列不出來時說明原因', () => {
+  const target = { id: 'club', name: '會員賣場', payOnly: true, payNote: '只收現金與<聯名卡>', paySource: { url: 'https://example.com/pay' }, chain: ['club'] };
+  assert.equal(payNoteLine(target), '<p class="pay-note">只收現金與&lt;聯名卡&gt;，所以這裡只列指名這個通路的回饋。 <a href="https://example.com/pay" target="_blank" rel="noopener nofollow">官方說明 ↗</a></p>');
+  assert.equal(payNoteLine({ id: 'x', name: 'x', chain: ['x'] }), '');
+  assert.ok(!payNoteLine({ ...target, paySource: { url: 'javascript:alert(1)' } }).includes('<a '));
+  const ctx = { kind: 'card', target, ownedOnly: true, ownGone: [] };
+  assert.match(resultsList([], ctx), /你勾選的卡裡，沒有查到指名這個通路的現行回饋。這裡只收指定的付款方式/);
+  assert.match(placeSummary([], ctx), /只收現金與&lt;聯名卡&gt;；你勾選的卡裡沒有查到指名這個通路的現行回饋/);
+  assert.match(resultsList([], { ...ctx, target: { id: 'x', chain: ['x'] } }), /目前沒有查到適用此通路的現行回饋資料/);
 });
 
 test('placeSummary：兩列時比對層級跟著各自那一列；每一列都只命中一般消費才加 only-general；長的上限說明不帶進摘要', () => {

@@ -92,7 +92,7 @@ for (const key of processOrder) {
   if (consolidate) { writeFileSync(join(catalogDir, `${key}.json`), JSON.stringify({ ...doc, verified, polished }, null, 1) + '\n'); console.log(`catalog/${key}.json ← ${verified ? (polished ? '整理版' : '查核版') : '蒐集版（未查核）'}`); continue; }
   for (const h of doc.blockedHosts || []) report.blockedHosts.add(h);
   for (const n of doc.newChannels || []) {
-    if (!chanIds.has(n.id)) { const ch = { id: n.id, name: n.name, category: n.category, kind: n.kind || 'both', aliases: n.aliases || [] }; keyOf.set(ch, key); addedChannels.push(ch); chanIds.add(n.id); }
+    if (!chanIds.has(n.id)) { const ch = { id: n.id, name: n.name, category: n.category, kind: n.kind || 'both', aliases: n.aliases || [], ...(n.payOnly ? { payOnly: true, payNote: n.payNote, paySource: n.paySource } : {}) }; keyOf.set(ch, key); addedChannels.push(ch); chanIds.add(n.id); }
   }
   let kept = 0, dropped = 0;
   // gone：剔除的過期紀錄只留到期日與適用通路，寫在該筆資料的 expired 欄位。

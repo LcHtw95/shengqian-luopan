@@ -116,6 +116,8 @@ html:not(.js) .site-header { position: static; }
 .finder .grow, .finder .opts, .finder .field-err { grid-column: 1 / -1; }
 @media (min-width: 48rem) { .finder { grid-template-columns: 1.6fr 1.2fr .8fr; } .finder .grow { grid-column: auto; } .calc { grid-template-columns: 16rem 1fr; align-items: end; } }
 /* 一行答案：通路頁在查詢器之前先給結論 */
+.pay-note { margin: .7rem 0; font-weight: 600; }
+.pay-note a { font-weight: 400; white-space: nowrap; }
 .answer { background: var(--brand-soft); border-left: 5px solid var(--brand); border-radius: 10px; padding: .6rem .9rem; margin: .7rem 0 0; }
 .answer-k { display: inline-block; margin-right: .5rem; font-size: .78rem; font-weight: 700; background: var(--brand); color: var(--brand-ink); border-radius: 999px; padding: .05rem .6rem; vertical-align: middle; white-space: nowrap; }
 .answer a { margin-left: .4rem; white-space: nowrap; font-weight: 600; }

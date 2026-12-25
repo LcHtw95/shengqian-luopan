@@ -1,6 +1,6 @@
 // 省錢羅盤｜瀏覽器端互動（查詢器、到期標示、我的卡、帳戶試算；附近店點與「我的羅盤」是另外動態載入的模組）
-import { buildIndex, rank, validity, todayTaipei, daysBetween, fmtDate, fmtMoney, searchChannels, accountInterest, headlineTier, endedPromoDate, windowItems, allExpired, pendingStats } from './engine.js';
-import { esc, resultsList, interestCell, answerLine, rateCell, isPick, bestFree, pickNote, scopeNote, pendingText, untilText, TOP_N, MAX_AMOUNT, pendingBrief, pendingListText, nextChip, ownGoneNote } from './render.js';
+import { buildIndex, rank, validity, todayTaipei, daysBetween, fmtDate, fmtMoney, searchChannels, accountInterest, headlineTier, endedPromoDate, windowItems, allExpired, goneAt, pendingStats } from './engine.js';
+import { esc, resultsList, interestCell, answerLine, rateCell, isPick, bestFree, pickNote, scopeNote, pendingText, untilText, TOP_N, MAX_AMOUNT, pendingBrief, pendingListText, nextChip, ownGoneNote, payNoteLine, PAY_ONLY_NONE } from './render.js';
 
 // 這個模組（連同它匯入的 engine.js、render.js）載入成功的記號。theme.js 在 DOMContentLoaded 時看不到這個記號，
 // 就把 <html> 的 js 類別拿掉，版面退回「沒有 JavaScript」的樣子（選單展開、只靠指令運作的元件不顯示）。
@@ -469,8 +469,9 @@ async function initFinder(finder, more) {
     const cardList = rank(data.cards, target, opts);
     const payList = rank(data.payments, target, { ...opts, owned: null });
     // 只看自己的卡時，其中優惠全數到期的：有排行時寫在說明列，沒有排行時由空清單說明（附卡片連結）
-    const ownGone = own.checked && owned.size ? data.cards.filter((c) => owned.has(c.id) && allExpired(c, TODAY)) : [];
-    const cctx = { today: TODAY, amount, ownerHref: (id) => href(`cards/${id}/`), kind: 'card', target, channelName, free: bestFree(cardList), ownGone };
+    const ownedOnly = own.checked && owned.size > 0;
+    const ownGone = ownedOnly ? goneAt(data.cards.filter((c) => owned.has(c.id) && allExpired(c, TODAY)), target) : [];
+    const cctx = { today: TODAY, amount, ownerHref: (id) => href(`cards/${id}/`), kind: 'card', target, channelName, free: bestFree(cardList), ownGone, ownedOnly };
     // 支付工具連到支付頁的該段落（單頁版的網址只有路由，不能再接錨點）
     const pctx = { today: TODAY, amount, ownerHref: (id) => href('payments/') + (SPA ? '' : `#${id}`), kind: 'payment', target, channelName, free: bestFree(payList) };
     const ownNote = own.checked ? (owned.size ? `你勾選了只看自己的 ${owned.size} 張卡。${cardList.length ? ownGoneNote(ownGone) : ''}` : '你還沒有勾選任何卡，請到「信用卡」頁勾選「我有這張」。') : '';
@@ -497,7 +498,7 @@ async function initFinder(finder, more) {
       // 手機會捲到排行、看不到頁首那一則提醒，所以標題下面放一行短版；頁首那一則這時不再給螢幕閱讀器唸，免得同一件事聽兩次
       const brief = pendingBrief(pend.full, pend.partial);
       if (brief) pendNote?.setAttribute('aria-hidden', 'true'); else pendNote?.removeAttribute('aria-hidden');
-      box.innerHTML = `<h2 id="r-cards" tabindex="-1">${esc(target.name)}：信用卡回饋排行</h2>${brief ? `<p class="n-pending small" id="r-pending">${esc(brief)}</p>` : ''}<p class="muted">${esc(note)}</p>${cardsHtml}` +
+      box.innerHTML = `<h2 id="r-cards" tabindex="-1">${esc(target.name)}：信用卡回饋排行</h2>${brief ? `<p class="n-pending small" id="r-pending">${esc(brief)}</p>` : ''}${payNoteLine(target)}<p class="muted">${esc(note)}</p>${cardsHtml}` +
         (payList.length ? `<h2>支付工具本身的回饋</h2>${resultsList(payList, pctx)}` : '') +
         `<p><a class="btn" href="${esc(href(`channels/${target.id}/`))}">看${esc(target.name)}的完整頁面（含會員疊加攻略）→</a></p>`;
     }
@@ -508,7 +509,7 @@ async function initFinder(finder, more) {
       const best = cardList[0];
       const text = (bad && amtErr ? `${amtErr.textContent}目前仍以 ${fmtMoney(amount)} 估算。` : '') + `${target.name}：消費 ${fmtMoney(amount)}，比較 ${cardList.length} 張卡，` + (isPick(best)
         ? `估算最高 ${best.owner.issuer} ${best.owner.name}${pickNote(best.reward) ? `（${pickNote(best.reward)}）` : ''}，約回饋 ${fmtMoney(best.est.value)}。`
-        : cardList.length ? '沒有可列為首選的資料。' : ownGone.length ? `沒有查到現行回饋資料，你的卡中有 ${ownGone.length} 張優惠已全數到期、新一期權益查核中。` : '沒有查到現行回饋資料。');
+        : cardList.length ? '沒有可列為首選的資料。' : ownGone.length ? `沒有查到現行回饋資料，你的卡中有 ${ownGone.length} 張優惠已全數到期、新一期權益查核中。` : ownedOnly && target.payOnly ? PAY_ONLY_NONE : '沒有查到現行回饋資料。');
       if (announce) say(text, true); else sayQuiet(text);
     }
     if (reason === 'day') return;

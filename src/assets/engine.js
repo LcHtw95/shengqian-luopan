@@ -41,14 +41,18 @@ export const isLive = (rec, today) => {
   return v === 'active' || v === 'ending';
 };
 
-/** 建立通路索引：id → 通路或類別，並附上回退類別鏈。 */
+/**
+ * 建立通路索引：id → 通路或類別，並附上回退類別鏈。
+ * payOnly 的通路只收指定的付款方式（例如好市多賣場只收現金與聯名卡），比對鏈只留它自己：
+ * 沒有指名它的一般消費與類別回饋都不適用，所有用到排行的地方都從這裡得到同樣的結果。
+ */
 export function buildIndex(channelsDoc) {
   const cats = new Map(channelsDoc.categories.map((c) => [c.id, c]));
   const byId = new Map();
   for (const c of channelsDoc.categories) byId.set(c.id, { ...c, isCategory: true, chain: [c.id, ...(c.fallback || [])] });
   for (const c of channelsDoc.channels) {
     const cat = cats.get(c.category);
-    byId.set(c.id, { ...c, isCategory: false, chain: [c.id, c.category, ...((cat && cat.fallback) || [])] });
+    byId.set(c.id, { ...c, isCategory: false, chain: c.payOnly ? [c.id] : [c.id, c.category, ...((cat && cat.fallback) || [])] });
   }
   return byId;
 }
@@ -145,12 +149,15 @@ function compare(a, b) {
   return (a.reward.requirements?.length || 0) - (b.reward.requirements?.length || 0);
 }
 
+/** 優惠已全數到期的卡（gone）裡，和這個通路有關的：payOnly 的通路只留回饋曾經指名它的卡，其他卡本來就不能用，不說成等新一期。 */
+export const goneAt = (gone, target) => (target?.payOnly ? gone.filter((c) => [...(c.rewards || []), ...(c.expired || [])].some((r) => (r.channels || []).includes(target.id))) : gone);
+
 /** 收錄的回饋全數到期的卡（沒有任何一筆現行或已公告的回饋）。 */
 export const allExpired = (card, today) => !(card.rewards || []).some((r) => validity(r, today) !== 'expired');
 
 /**
  * 這張卡在 day 當天已到期、又沒有收錄到接續的回饋（卡片頁的清單、信用卡列表的標示、換期提醒的張數都用這一個判斷）。
- * 接續＝到期日更晚、適用同一個通路（或它直接所屬類別）的另一筆。限新戶的不算接續一般回饋；
+ * 接續＝到期日更晚、適用同一個通路（或它直接所屬類別；payOnly 的通路不看類別）的另一筆。限新戶的不算接續一般回饋；
  * 待確認的資料只接續適用對象相同的回饋，不拿來頂替沒有門檻的基本回饋。
  * 沒有門檻的一般消費回饋，只有同樣沒有門檻的才算接續；以類別接續時，條款排除的通路不算。
  * 一筆回饋的通路全部沒有接續，或一般消費沒有接續時才列；只少了其中幾個通路的是新一期改了內容，不說成「查核中」。
@@ -160,7 +167,7 @@ export function lapsedRewards(card, index, day) {
   const all = [...(card.rewards || []), ...(card.expired || [])].filter((r) => Array.isArray(r.channels) && r.channels.length);
   const covers = (s, r, id) => (!s.validUntil || s.validUntil > r.validUntil) && (s.audience !== 'new' || r.audience === 'new')
     && (s.source?.confidence !== 'low' || s.audience === r.audience) && (id !== 'cat-general' || r.audience !== 'all' || s.audience === 'all')
-    && (s.channels.includes(id) || (s.channels.includes(index.get(id)?.category) && !(s.excludeChannels || []).includes(id)));
+    && (s.channels.includes(id) || (!index.get(id)?.payOnly && s.channels.includes(index.get(id)?.category) && !(s.excludeChannels || []).includes(id)));
   return all.filter((r) => r.validUntil && r.validUntil < day).filter((r) => {
     const open = r.channels.filter((id) => !all.some((s) => s !== r && covers(s, r, id)));
     return open.length === r.channels.length || open.includes('cat-general');

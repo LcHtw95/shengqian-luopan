@@ -852,3 +852,22 @@ test('數位帳戶與支付：換期後重建的頁面，和舊頁面配新日�
   assert.equal(roll(p0), p1);
   assert.match(readFileSync(join(root, 'src/assets/app.js'), 'utf8'), /untilText\(el\.dataset\.textUntil, TODAY\)/);
 });
+
+test('只收指定付款方式的通路（payOnly）：通路頁只列指名它的回饋，第一屏寫明原因；同品牌的線上購物不受影響', () => {
+  for (const [id, words] of [['costco', '好市多賣場只收現金與好市多聯名卡'], ['costco-gas', '好市多自助加油站只收好市多聯名卡與現金儲值卡']]) {
+    const t = index.get(id);
+    assert.equal(t.payOnly, true, id);
+    for (const list of [site.cards, site.payments]) for (const e of rank(list, t, { today: site.builtAt, amount: 50000, includeNew: true })) {
+      for (const x of [e, ...e.alternatives]) assert.ok(x.reward.channels.includes(id), `${id} ${e.owner.id}`);
+    }
+    const html = read(main.dir, `channels/${id}/index.html`);
+    assert.ok(!/一般消費回饋<\/small>|類別適用<\/small>/.test(html), id);
+    const at = html.indexOf('<p class="pay-note">');
+    assert.ok(at > 0 && at < html.indexOf('id="r-answer"') && at < html.indexOf('id="finder"'), `${id}：說明在答案與查詢器之前`);
+    assert.ok(html.slice(at).startsWith(`<p class="pay-note">${words}`), id);
+    assert.match(html.slice(at, at + 600), /所以這裡只列指名這個通路的回饋。 <a href="https:\/\/www\.costco\.com\.tw\//, id);
+  }
+  assert.ok(!index.get('costco-online').payOnly);
+  assert.ok(!read(main.dir, 'channels/costco-online/index.html').includes('class="pay-note"'));
+  assert.ok(rank(site.cards, index.get('costco-online'), { today: site.builtAt, amount: 1000 }).some((e) => e.matchedId === 'cat-general'));
+});

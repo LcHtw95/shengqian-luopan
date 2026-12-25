@@ -295,3 +295,19 @@ test('提醒：命令列印出提醒，但結束碼仍是 0', () => {
     assert.match(r.stderr, /提醒 1 項，不影響驗證結果[\s\S]*zz-wide/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('通路的付款限制：合併時帶進 newChannels 的 payOnly、payNote、paySource；缺說明或來源、值不對時驗證擋下', () => {
+  const club = { id: 'club-gas', name: '會員加油站', category: 'cat-fuel', aliases: [], payOnly: true, payNote: '只收聯名卡與儲值卡', paySource: src };
+  const doc = (o) => cardsDoc([card('card-a')], { newChannels: [{ ...club, ...o }] });
+  const m = runMerge({ 'cards-a': doc({}) });
+  try {
+    assert.equal(m.res.status, 0, m.res.stderr);
+    const c = m.read('channels.json').channels.find((x) => x.id === 'club-gas');
+    assert.deepEqual([c.payOnly, c.payNote, c.paySource], [true, club.payNote, src]);
+  } finally { m.cleanup(); }
+  assert.deepEqual(validateDoc(doc({})), []);
+  for (const [o, re] of [[{ payOnly: 'yes' }, /payOnly: 只能是 true/], [{ payNote: undefined }, /payNote: payOnly 的通路必填/], [{ payNote: '只收現金。' }, /payNote: 結尾不要加標點/],
+    [{ paySource: undefined }, /paySource: source 必填/], [{ paySource: { ...src, url: 'http://example.com' } }, /paySource\.url/], [{ payOnly: undefined }, /payNote: 只有 payOnly/]]) {
+    assert.match(validateDoc(doc(o)).join('\n'), re, JSON.stringify(o));
+  }
+});

@@ -15,7 +15,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { buildIndex, rank, upcoming, validity, isLive, matchLevel, addDays, todayTaipei, fmtDate, fmtRate, fmtMoney, headlineTier, endedPromoDate, daysBetween, accountInterest, pendingStats, lapsedRewards } from './src/assets/engine.js';
-import { esc, safeUrl, resultsList, rewardRow, sourceLine, validityBadge, confidenceLabel, interestCell, answerLine, bestFree, isFree, reqChips, pendingText, scopeNote, tierRange, rateCell, textItem, TOP_N, MAX_AMOUNT, pendingListText, nextChip } from './src/assets/render.js';
+import { esc, safeUrl, resultsList, rewardRow, sourceLine, validityBadge, confidenceLabel, interestCell, answerLine, bestFree, isFree, reqChips, pendingText, scopeNote, tierRange, rateCell, textItem, TOP_N, MAX_AMOUNT, pendingListText, nextChip, payNoteLine } from './src/assets/render.js';
 import { withNextTerm } from './scripts/next-term.mjs';
 import { sliceCells, inTaiwan, validBranch } from './src/assets/geo.js';
 import { validatePlaces, validateAreas } from './scripts/geo-match.mjs';
@@ -977,6 +977,7 @@ ${kids}
     const body = `<h1>${esc(label)}：刷哪張、怎麼付回饋較高</h1>
 ${target.aliases?.length ? `<p class="muted">也稱：${target.aliases.map(esc).join('、')}</p>` : ''}
 ${pendingNote()}
+${payNoteLine(target)}
 <p class="answer" id="r-answer"${answer ? '' : ' hidden'}>${answer}</p>
 ${finderBox(c, target)}
 ${channelResults(c, target, cardList)}
@@ -1386,7 +1387,7 @@ const pickKeys = (o, keys) => {
 const slimReward = (r) => ({ ...pickKeys(r, KEEP), channels: r.channels || [], ...(r.source ? { source: pickKeys(r.source, KEEP_SOURCE) } : {}) });
 const siteData = {
   builtAt: TODAY,
-  channels: channelsDoc,
+  channels: { ...channelsDoc, channels: channelsDoc.channels.map((c) => (c.paySource ? { ...c, paySource: pickKeys(c.paySource, ['url']) } : c)) },
   // 查詢器不列「整個類別」的類別（沒有整類適用的回饋）；noPage 是其中沒有類別頁的
   emptyCats, noPage: [...noPage],
   cards: cards.map((c) => ({ id: c.id, issuer: c.issuer, name: c.name, rewards: c.rewards.map(slimReward),

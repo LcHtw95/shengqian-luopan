@@ -13,8 +13,8 @@
 // 會發的事件：emit('luopan:place', { ch, cat })（展開清單的一個通路時；不帶座標、格子與門市名）。
 // 會聽的事件：document 上的 luopan:prefs（查詢器的金額與篩選條件有變動，detail 是 { amount, owned, includeNew, noCondition }）、
 //   luopan:owned（「我有這張」有變動）。
-import { buildIndex, rank, allExpired, pendingStats, daysBetween, fmtMoney } from './engine.js';
-import { esc, safeUrl, resultsList, placeSummary, bestFree, pendingBrief, MAX_AMOUNT } from './render.js';
+import { buildIndex, rank, allExpired, goneAt, pendingStats, daysBetween, fmtMoney } from './engine.js';
+import { esc, safeUrl, resultsList, placeSummary, payNoteLine, bestFree, pendingBrief, MAX_AMOUNT } from './render.js';
 import { cellsAround, decodeCell, groupNearby, pickMarkers, densePoint, inTaiwan, fmtDistance } from './geo.js';
 
 const RADII = [500, 1000, 2000, 5000];
@@ -265,7 +265,7 @@ function loadSite() {
 /** 換期提醒的張數（和查詢器上方那一則同一個函式）。 */
 const pendingNow = () => pendingStats(ui.site.data.cards, ui.site.index, ui.deps.TODAY);
 /** 只看自己的卡時，其中優惠全數到期的那幾張；沒有這樣篩選時是空的。 */
-const ownGone = () => (ownedOnly() ? ui.site.data.cards.filter((c) => ui.deps.owned.has(c.id) && allExpired(c, ui.deps.TODAY)) : []);
+const ownGone = (target) => (ownedOnly() ? goneAt(ui.site.data.cards.filter((c) => ui.deps.owned.has(c.id) && allExpired(c, ui.deps.TODAY)), target) : []);
 
 /** 一個通路的排行，每個通路只算一次；查詢器的設定變了就整個清掉重算。 */
 function bestFor(ch) {
@@ -570,7 +570,7 @@ function renderPick() {
   const c = index.get(g.ch);
   const it = g.items[cur ? cur.i : 0];
   const b = bestFor(g.ch);
-  const sum = placeSummary(b.cardList, { kind: 'card', target: b.target, channelName: (id) => index.get(id)?.name || '', ownedOnly: ownedOnly(), ownGone: ownGone() });
+  const sum = placeSummary(b.cardList, { kind: 'card', target: b.target, channelName: (id) => index.get(id)?.name || '', ownedOnly: ownedOnly(), ownGone: ownGone(b.target) });
   const pend = pendingNow();
   // 手機上這張卡比清單早看到，也要說排行少了哪些卡；清單上方另有完整的一則，所以這一行不給螢幕閱讀器重複唸
   const pendTexts = [pend.full ? `排行不含 ${pend.full} 張優惠已到期的卡` : '', pend.partial ? `${pend.full ? '另' : ''}有 ${pend.partial} 張卡的部分優惠已到期` : ''].filter(Boolean);
@@ -742,7 +742,7 @@ function rowHtml(g) {
   const cur = mem.current?.ch === g.ch;
   const note = (mem.index.channels.find((x) => x && x.id === g.ch) || {}).note;
   const meta = [cat ? cat.name : '', `範圍內 ${g.count} 間門市`, g.nearest.branch ? `最近的是${g.nearest.branch}` : ''].filter(Boolean).join('・');
-  const sum = placeSummary(b.cardList, { kind: 'card', target: b.target, channelName: (id) => index.get(id)?.name || '', ownedOnly: ownedOnly(), ownGone: ownGone() });
+  const sum = placeSummary(b.cardList, { kind: 'card', target: b.target, channelName: (id) => index.get(id)?.name || '', ownedOnly: ownedOnly(), ownGone: ownGone(b.target) });
   return `<li class="n-row${open ? ' is-open' : ''}" data-ch="${esc(g.ch)}" data-cat="${esc(c.category || '')}"${cur ? ' aria-current="true"' : ''}>
   <h4><button type="button" class="n-row-btn" aria-expanded="${open}" aria-controls="n-d-${esc(g.ch)}"><span class="n-name">${esc(c.name)}</span><span class="n-dist">${esc(fmtDistance(g.nearest.d))}・${esc(g.nearest.dir)}</span></button></h4>${promoPart('nearbyPromoLine', g.ch)}
   <p class="n-meta">${esc(meta)}</p>
@@ -762,7 +762,7 @@ function detailHtml(g) {
   const channelName = (id) => index.get(id)?.name || '';
   const href = ui.deps.href;
   const base = { today: ui.deps.TODAY, amount: f.amount, target: b.target, channelName, heading: 'h6' };
-  const cards = resultsList(b.cardList.slice(0, 3), { ...base, kind: 'card', ownGone: ownGone(), ownerHref: (id) => href(`cards/${id}/`), free: bestFree(b.cardList) });
+  const cards = resultsList(b.cardList.slice(0, 3), { ...base, kind: 'card', ownedOnly: ownedOnly(), ownGone: ownGone(b.target), ownerHref: (id) => href(`cards/${id}/`), free: bestFree(b.cardList) });
   // 支付工具連到支付頁的該段落（單頁版的網址只有路由，不能再接錨點）
   const pays = b.payList.length ? resultsList(b.payList.slice(0, 2), { ...base, kind: 'payment', ownerHref: (id) => href('payments/') + (cfg.spa ? '' : `#${id}`), free: bestFree(b.payList) }) : '';
   const page = noPage.has(g.ch) ? '' : `<p><a href="${esc(href(`channels/${g.ch}/`))}">看${esc(c.name)}的完整排行與會員疊加攻略 →</a></p>`;
@@ -777,7 +777,7 @@ function detailHtml(g) {
       : `${manual ? '除了標示「本站人工標註」的以外，' : ''}門市位置來自 OpenStreetMap，可能已經搬遷或歇業，也不是完整的門市清單。${tail}${toOsm}`;
   return `<h5>信用卡估算回饋前 3 名</h5>
 <p class="muted small">依消費 ${esc(fmtMoney(f.amount))} 估算，沿用上面查詢器的金額與篩選。</p>
-${cards}
+${payNoteLine(b.target)}${cards}
 ${pays ? `<h5>支付工具本身的回饋</h5>${pays}` : ''}${promoPart('nearbyPromoDetail', g.ch)}
 <h5>範圍內的門市</h5>
 <div class="n-stores-wrap">${storesHtml(g)}</div>

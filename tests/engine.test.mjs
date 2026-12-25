@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validity, estimate, buildIndex, matchLevel, rank, accountInterest, endedPromoDate, headlineRate, searchChannels, todayTaipei, upcoming, addMonths, addDays } from '../src/assets/engine.js';
+import { validity, estimate, buildIndex, matchLevel, rank, accountInterest, endedPromoDate, headlineRate, searchChannels, todayTaipei, upcoming, addMonths, addDays, goneAt, lapsedRewards } from '../src/assets/engine.js';
 
 const T = '2026-12-24';
 const src = { confidence: 'high', method: 'page' };
@@ -298,4 +298,28 @@ test('searchChannels：依相關程度排序，名稱開頭優先於別名或名
   assert.deepEqual(ids('pay'), ['linepay', 'apple-pay', 'pxpay-plus']);
   assert.deepEqual(ids('a').slice(0, 1), ['apple-pay']);
   assert.equal(searchChannels(ix, '  ').length, ix.size);
+});
+
+test('payOnly 的通路只比對指名它的回饋：一般消費與類別回饋都不適用，信用卡、支付與即將生效都一樣', () => {
+  const ix = buildIndex({ ...channels, channels: [...channels.channels, { id: 'club', name: '會員賣場', category: 'cat-supermarket', payOnly: true, payNote: '只收現金與聯名卡' }] });
+  const club = ix.get('club');
+  assert.deepEqual(club.chain, ['club']);
+  const owners = [
+    { id: 'general', rewards: [R({ rate: 5 })] },
+    { id: 'category', rewards: [R({ rate: 4, channels: ['cat-supermarket'] }), R({ rate: 9, validFrom: '2027-01-01' })] },
+    { id: 'named', rewards: [R({ rate: 2, channels: ['club'] }), R({ rate: 6 })] },
+  ];
+  const got = rank(owners, club, { today: T, amount: 1000 });
+  assert.deepEqual(got.map((e) => [e.owner.id, e.reward.rate, e.matchedId, e.alternatives.length]), [['named', 2, 'club', 0]]);
+  assert.deepEqual(upcoming(owners, club, T), []);
+  // 同類別的其他通路不受影響
+  assert.deepEqual(rank(owners, ix.get('pxmart'), { today: T, amount: 1000 }).map((e) => e.owner.id), ['named', 'general', 'category']);
+  // 指名它的回饋到期後，類別回饋不算接續
+  const card = { id: 'x', rewards: [R({ rate: 4, channels: ['cat-supermarket'] })], expired: [{ validUntil: '2026-12-01', channels: ['club'], rate: 2, audience: 'all' }] };
+  assert.equal(lapsedRewards(card, ix, T).length, 1);
+  assert.equal(lapsedRewards({ ...card, expired: [{ ...card.expired[0], channels: ['pxmart'] }] }, ix, T).length, 0);
+  // 優惠全數到期的卡：只有曾經指名它的才和它有關
+  const gone = [{ id: 'g', rewards: [], expired: [{ channels: ['cat-general'] }] }, { id: 'n', rewards: [], expired: [{ channels: ['club'] }] }];
+  assert.deepEqual(goneAt(gone, club).map((c) => c.id), ['n']);
+  assert.deepEqual(goneAt(gone, ix.get('pxmart')).map((c) => c.id), ['g', 'n']);
 });

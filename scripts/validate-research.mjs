@@ -714,6 +714,34 @@ export function validatePromoSite(site, { siteChannels } = {}) {
   return e;
 }
 
+function sourceIssues(s, p, err) {
+  if (!s || typeof s !== 'object') return err(p, 'source 必填');
+  if (!isUrl(s.url)) err(`${p}.url`, '必須是 https 網址');
+  if (!isStr(s.title)) err(`${p}.title`, '必填');
+  if (!['official', 'gov', 'merchant'].includes(s.type)) err(`${p}.type`, 'official|gov|merchant');
+  if (!['page', 'pdf', 'search'].includes(s.method)) err(`${p}.method`, 'page|pdf|search');
+  if (!isDate(s.verifiedAt)) err(`${p}.verifiedAt`, 'YYYY-MM-DD');
+  if (!['high', 'medium', 'low'].includes(s.confidence)) err(`${p}.confidence`, 'high|medium|low');
+  if (s.method === 'search' && s.confidence === 'high') err(`${p}.confidence`, 'method=search 時最高只能 medium');
+  if (s.method !== 'search' && !isStr(s.quote)) err(`${p}.quote`, 'method 為 page/pdf 時必填原文短句');
+  if (isStr(s.quote) && [...s.quote].length > 120) err(`${p}.quote`, '引句過長（上限 80 字，寬限 120）');
+}
+
+/** 通路的付款限制（data/channels.json 與各檔的 newChannels 共用）：payOnly 只能是 true，而且要一起寫說明文字與官方來源。err(path, msg)。 */
+export function payOnlyIssues(c, p, err) {
+  if (c.payOnly === undefined) {
+    for (const k of ['payNote', 'paySource']) if (c[k] !== undefined) err(`${p}.${k}`, '只有 payOnly 為 true 的通路才能填');
+    return;
+  }
+  if (c.payOnly !== true) err(`${p}.payOnly`, '只能是 true（沒有付款限制就不要寫這個欄位）');
+  if (!isStr(c.payNote)) err(`${p}.payNote`, 'payOnly 的通路必填（只收哪些付款方式）');
+  else {
+    if (/[。，；、！？.!?\s]$/.test(c.payNote)) err(`${p}.payNote`, '結尾不要加標點，畫面會接「，所以這裡只列…」');
+    for (const m of wordingIssues(c.payNote)) err(`${p}.payNote`, m.replace(/^: /, ''));
+  }
+  sourceIssues(c.paySource, `${p}.paySource`, err);
+}
+
 /**
  * opts.legacy：驗證首次建站留下的 data/research 原始紀錄時使用，
  * 略過之後才加入的規則（cap.scope 必填、顯示文字用語、有門檻的回饋不可標成 all、提到月數時 durationMonths 必須明填），其餘規則相同。
@@ -733,18 +761,8 @@ export function validateDoc(doc, file = '', { legacy = false, promoConfig } = {}
     extraIds.add(n.id);
   }
 
-  const checkSource = (s, p) => {
-    if (!s || typeof s !== 'object') return err(p, 'source 必填');
-    if (!isUrl(s.url)) err(`${p}.url`, '必須是 https 網址');
-    if (!isStr(s.title)) err(`${p}.title`, '必填');
-    if (!['official', 'gov', 'merchant'].includes(s.type)) err(`${p}.type`, 'official|gov|merchant');
-    if (!['page', 'pdf', 'search'].includes(s.method)) err(`${p}.method`, 'page|pdf|search');
-    if (!isDate(s.verifiedAt)) err(`${p}.verifiedAt`, 'YYYY-MM-DD');
-    if (!['high', 'medium', 'low'].includes(s.confidence)) err(`${p}.confidence`, 'high|medium|low');
-    if (s.method === 'search' && s.confidence === 'high') err(`${p}.confidence`, 'method=search 時最高只能 medium');
-    if (s.method !== 'search' && !isStr(s.quote)) err(`${p}.quote`, 'method 為 page/pdf 時必填原文短句');
-    if (isStr(s.quote) && [...s.quote].length > 120) err(`${p}.quote`, '引句過長（上限 80 字，寬限 120）');
-  };
+  const checkSource = (s, p) => sourceIssues(s, p, err);
+  for (const [i, n] of (doc.newChannels || []).entries()) payOnlyIssues(n, `newChannels[${i}]`, err);
   const checkDates = (o, p) => {
     for (const k of ['validFrom', 'validUntil']) {
       if (!(k in o)) err(`${p}.${k}`, '必填（可為 null）');
