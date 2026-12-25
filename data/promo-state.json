@@ -3,8 +3,8 @@
   "paused": false,
   "run": {
     "date": "2026-12-25",
-    "runs": 3,
-    "requests": 156,
+    "runs": 5,
+    "requests": 172,
     "images": 28,
     "brandImages": {
       "seven-eleven": 1,
@@ -12,7 +12,7 @@
       "pxmart": 4,
       "cosmed": 3
     },
-    "minutes": 13,
+    "minutes": 15,
     "brandsOk": 6,
     "brandsFailed": 0,
     "backlog": 36,
@@ -27,8 +27,8 @@
       "recent": "11",
       "listed": 23,
       "backlog": 0,
-      "todoAsked": 5,
-      "todoRead": 5,
+      "todoAsked": 0,
+      "todoRead": 0,
       "review": false,
       "paused": false
     },
@@ -93,7 +93,7 @@
       "listed": 46,
       "backlog": 8,
       "todoAsked": 8,
-      "todoRead": 8,
+      "todoRead": 0,
       "review": false,
       "paused": false
     }
@@ -137,21 +137,24 @@
         "dh": "b5b6b36bb32bcda6",
         "first": "2026-12-24",
         "last": "2026-12-25",
-        "cls": "promo"
+        "cls": "promo",
+        "read": "2026-12-25"
       },
       "n5520": {
         "fp": "020e162e0ef6779e",
         "dh": "6018feaa12d56804",
         "first": "2026-12-24",
         "last": "2026-12-25",
-        "cls": "promo"
+        "cls": "promo",
+        "read": "2026-12-25"
       },
       "n5541": {
         "fp": "99ce30797821be2c",
         "dh": "08dbb983bfed5264",
         "first": "2026-12-24",
         "last": "2026-12-25",
-        "cls": "promo"
+        "cls": "promo",
+        "read": "2026-12-25"
       },
       "n5441": {
         "fp": "0d1b6394840a1207",
@@ -166,7 +169,8 @@
         "dh": "d6f62db25d1e1e33",
         "first": "2026-12-24",
         "last": "2026-12-25",
-        "cls": "promo"
+        "cls": "promo",
+        "read": "2026-12-25"
       },
       "n4952": {
         "fp": "ba48a4ab60dbe54b",
@@ -1616,15 +1620,15 @@
       "reads": 1
     },
     "starbucks-20261202-n5542": {
-      "at": "2026-12-24",
+      "at": "2026-12-25",
       "kind": "text",
-      "h": "743516757f9adf6d",
+      "h": "e47a4f3cb1865c61",
       "reads": 1
     },
     "starbucks-20261202-n5520": {
-      "at": "2026-12-24",
+      "at": "2026-12-25",
       "kind": "text",
-      "h": "fa0fac82f3229b48",
+      "h": "33dc0d274a3fe65c",
       "reads": 1
     },
     "pxmart-20261218-bb-20261218-7796b5": {
@@ -1640,21 +1644,21 @@
       "reads": 1
     },
     "starbucks-20261202-n5541": {
-      "at": "2026-12-24",
+      "at": "2026-12-25",
       "kind": "text",
-      "h": "cba67306cc74dbb3",
+      "h": "7233ac152b202378",
       "reads": 1
     },
     "starbucks-20260701-n5404-mon": {
-      "at": "2026-12-24",
+      "at": "2026-12-25",
       "kind": "text",
-      "h": "84bd3b2a6b738fec",
+      "h": "a7968e47ecf1c51b",
       "reads": 1
     },
     "starbucks-20260701-n5404-tue": {
-      "at": "2026-12-24",
+      "at": "2026-12-25",
       "kind": "text",
-      "h": "f48214b6957885b1",
+      "h": "f4df66eef52429b9",
       "reads": 1
     },
     "pxmart-20261218-bb-20261218-698e2c": {
@@ -1666,7 +1670,7 @@
     "starbucks-ongoing-n2313": {
       "at": "2026-12-25",
       "kind": "text",
-      "h": "6936a9d78a21a0ac",
+      "h": "a9ae2fe346ca23c6",
       "reads": 1
     },
     "starbucks-ongoing-n4353": {
@@ -1780,7 +1784,7 @@
     "cosmed-20261215-id2999": {
       "at": "2026-12-25",
       "kind": "text",
-      "h": "2b1fa96e7d8b1c9c",
+      "h": "b6bce5d49f5d713c",
       "reads": 1
     }
   }
