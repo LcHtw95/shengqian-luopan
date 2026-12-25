@@ -764,7 +764,9 @@ test('舊頁面配新日期：信用卡列表頁與卡片頁和同一天重建�
 test('舊頁面配新日期（app.js）：依日期切換片段；卡片頁沒有新一期可移入時，過期的回饋也排到後面並說明', () => {
   const js = readFileSync(join(root, 'src/assets/app.js'), 'utf8');
   const fn = (name) => js.match(new RegExp(`\\nfunction ${name}\\([\\s\\S]*?\\n}\\n`))[0];
-  assert.match(js, /function initPage\(\) \{\n  refreshDays\(\);\n  refreshValidity\(\);\n  refreshGroups\(\);/);
+  // 依日期重算的三步收在 refreshToday()，開頁（initPage）與換日（rollDay）都走它，順序不能換
+  assert.match(js, /function refreshToday\(\) \{\n  refreshDays\(\);\n  refreshValidity\(\);\n  refreshGroups\(\);\n  staleNotice\(\);\n\}/);
+  assert.match(fn('initPage'), /\n  dayTasks = \[\];\n  refreshToday\(\);\n/);
   const days = (TODAY) => {
     const els = [{ dayUntil: '2026-12-31' }, { dayFrom: '2027-01-01', dayUntil: '2027-06-30' }, { dayFrom: '2027-07-01' }].map((dataset, i) => ({ dataset, hidden: i > 0 }));
     new Function('$$', 'TODAY', 'document', `${fn('refreshDays')}refreshDays();`)(() => els, TODAY, {});
