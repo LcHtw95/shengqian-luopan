@@ -1238,6 +1238,10 @@ test('P51 data-pr.yml 的 check 每一個指令步驟都在 promos:precheck 裡�
     'PROMOS_PREVIEW=1 OUT_DIR=dist-precheck node build.mjs', 'node scripts/check-dist.mjs dist-precheck',
   ]);
   assert.ok(steps.includes('node scripts/promo-guard.mjs --base=HEAD^1'), '護欄用 HEAD^1 當比較基準');
+  // 護欄只在「含 data/ 以外檔案」的請求略過（那種請求不會自動合併）；判斷不出來時照樣跑
+  assert.match(check, /- id: scope\n\s+name: .+\n\s+run: \|\n\s+if git diff --name-only HEAD\^1 HEAD \| grep -qv '\^data\/'; then\n\s+echo "data_only=false" >> "\$GITHUB_OUTPUT"\n/);
+  assert.match(check, /- run: node scripts\/promo-guard\.mjs --base=HEAD\^1\n\s+if: steps\.scope\.outputs\.data_only != 'false'\n/);
+  assert.equal([...check.matchAll(/^\s+if: /gm)].length, 1, '只有護欄這一步有條件，其他檢查每個請求都跑');
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   const precheck = pkg.scripts?.['promos:precheck'];
   assert.ok(precheck, 'package.json 要有 promos:precheck');

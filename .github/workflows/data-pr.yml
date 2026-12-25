@@ -35,8 +35,21 @@ jobs:
       - run: PROMOS_STRICT=1 node scripts/validate-research.mjs data/catalog/*.json
       - run: node scripts/merge-research.mjs
       - run: PROMOS_STRICT=1 node scripts/validate-site-data.mjs
+      # 護欄的規則是給「只改資料」的每日請求用的。含 data/ 以外檔案的請求（程式與資料一起改）一律人工審核、
+      # 下面的 merge 也不會自動合併它，所以不跑護欄；否則程式的合併請求一定會被 G12 擋成紅燈。
+      # 看的是合併提交和它第一個上代（主線）之間變更的檔案；判斷不出來時照樣跑護欄
+      - id: scope
+        name: 這個請求是不是只改資料
+        run: |
+          if git diff --name-only HEAD^1 HEAD | grep -qv '^data/'; then
+            echo "data_only=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::這個請求含 data/ 以外的檔案：不會自動合併，店家活動的護欄不執行，請人工審核資料的變更"
+          else
+            echo "data_only=true" >> "$GITHUB_OUTPUT"
+          fi
       # 店家活動的護欄：和主線比，暴增、大量消失、把期限改晚、沒有核對憑據都擋下（沒動到店家活動的請求直接通過）
       - run: node scripts/promo-guard.mjs --base=HEAD^1
+        if: steps.scope.outputs.data_only != 'false'
       - run: node scripts/promo-render-check.mjs
       - run: node --test tests/*.test.mjs
       - run: node build.mjs && node scripts/check-dist.mjs
