@@ -308,6 +308,58 @@
     "quote": "金卡來店禮 消費享 2017/1/1-1/31 星巴克指定品項99元優惠券乙張",
     "note": "引句抄自活動圖。這一段的年份印成 2017。"
    }
+  },
+  {
+   "id": "cosmed-20261215-id2999",
+   "sourceKey": "id2999",
+   "title": "金卡會員指定三個週二消費點數 30 倍",
+   "summary": "金卡會員在實體門市消費，點數 30 倍（含平常週二的 6 倍），活動多給的點數每人每天最多 792 點。",
+   "mechanic": "member-day",
+   "items": [],
+   "validFrom": "2026-12-15",
+   "validUntil": "2026-12-29",
+   "ongoing": false,
+   "period": {
+    "text": "2026/12/15 、12/22、12/29",
+    "basis": "listed-dates",
+    "alt": null
+   },
+   "weekdays": null,
+   "onDates": [
+    "2026-12-15",
+    "2026-12-22",
+    "2026-12-29"
+   ],
+   "timeText": null,
+   "howLimit": "限實體門市，結帳前出示會員卡或報電話",
+   "conditions": [
+    "不少品類不算點數，例如奶粉、尿布、紙品、隱形眼鏡、部分保健與藥妝品牌，還有買一送一與兩件五折的商品",
+    "排除的品項各場次略有不同，是否適用以門市結帳系統為準",
+    "點數照折扣後的實際結帳金額算，結帳時入點，效期到 2027/3/31",
+    "只限實體門市"
+   ],
+   "needsMembership": true,
+   "memberNote": "康是美金卡會員",
+   "payLimit": null,
+   "storeScope": {
+    "type": "unstated",
+    "note": null,
+    "listUrl": null
+   },
+   "firstSeenAt": "2026-12-25",
+   "withdrawnAt": null,
+   "supersedes": null,
+   "hold": null,
+   "source": {
+    "url": "https://www.cosmed.com.tw/news_detail.aspx?id=2999",
+    "title": "12/15、12/22、12/29週二金卡消費享點數30倍*實體門市限定*",
+    "type": "merchant",
+    "method": "page",
+    "verifiedAt": "2026-12-25",
+    "confidence": "high",
+    "quote": "活動期間每 日 每人活動點數最高送 792 點 ( 不限發票筆數 )",
+    "note": "內文寫 30 倍含週二點數 6 倍加活動點數 24 倍；每日上限 792 點指的是活動點數。12/29 的排除品牌比 12/15、12/22 多 OZIO、PUNERA。三個日期都是週二，標題與內文一致。"
+   }
   }
  ]
 }

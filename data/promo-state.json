@@ -3,19 +3,19 @@
   "paused": false,
   "run": {
     "date": "2026-12-25",
-    "runs": 1,
-    "requests": 65,
-    "images": 17,
+    "runs": 2,
+    "requests": 126,
+    "images": 28,
     "brandImages": {
       "seven-eleven": 1,
-      "mos": 9,
+      "mos": 20,
       "pxmart": 4,
       "cosmed": 3
     },
-    "minutes": 6,
+    "minutes": 10,
     "brandsOk": 6,
     "brandsFailed": 0,
-    "backlog": 68,
+    "backlog": 52,
     "pruned": 0
   },
   "brands": {
@@ -26,9 +26,9 @@
       "failStreak": 0,
       "recent": "11",
       "listed": 23,
-      "backlog": 5,
-      "todoAsked": 4,
-      "todoRead": 4,
+      "backlog": 0,
+      "todoAsked": 5,
+      "todoRead": 5,
       "review": false,
       "paused": false
     },
@@ -40,8 +40,8 @@
       "recent": "11",
       "listed": 5,
       "backlog": 0,
-      "todoAsked": 1,
-      "todoRead": 1,
+      "todoAsked": 0,
+      "todoRead": 0,
       "review": false,
       "paused": false
     },
@@ -52,9 +52,9 @@
       "failStreak": 0,
       "recent": "11",
       "listed": 87,
-      "backlog": 37,
-      "todoAsked": 4,
-      "todoRead": 4,
+      "backlog": 36,
+      "todoAsked": 1,
+      "todoRead": 1,
       "review": false,
       "paused": false
     },
@@ -65,9 +65,9 @@
       "failStreak": 0,
       "recent": "11",
       "listed": 10,
-      "backlog": 5,
-      "todoAsked": 4,
-      "todoRead": 4,
+      "backlog": 0,
+      "todoAsked": 5,
+      "todoRead": 5,
       "review": false,
       "paused": false
     },
@@ -78,9 +78,9 @@
       "failStreak": 0,
       "recent": "11",
       "listed": 41,
-      "backlog": 1,
-      "todoAsked": 2,
-      "todoRead": 2,
+      "backlog": 0,
+      "todoAsked": 1,
+      "todoRead": 1,
       "review": false,
       "paused": false
     },
@@ -91,9 +91,9 @@
       "failStreak": 0,
       "recent": "11",
       "listed": 46,
-      "backlog": 20,
-      "todoAsked": 1,
-      "todoRead": 1,
+      "backlog": 16,
+      "todoAsked": 4,
+      "todoRead": 4,
       "review": false,
       "paused": false
     }
@@ -249,6 +249,51 @@
         "last": "2026-12-25",
         "cls": "skip",
         "why": "用星星或點數兌換，不是門市優惠"
+      },
+      "n5484": {
+        "fp": "8526ed99598c0449",
+        "dh": null,
+        "first": "2026-12-25",
+        "last": "2026-12-25",
+        "cls": "skip",
+        "why": "單一門市（典藏 DREAM PLAZA 台北）的內用回饋，而且要用隨行卡或 App 付款",
+        "read": "2026-12-25"
+      },
+      "n5559": {
+        "fp": "33ab4140e0b74201",
+        "dh": null,
+        "first": "2026-12-25",
+        "last": "2026-12-25",
+        "cls": "skip",
+        "why": "會員提前一天購買新品，沒有折扣、贈品或組合價，不屬於收錄的活動類型",
+        "read": "2026-12-25"
+      },
+      "n5493": {
+        "fp": "2f410660cb540c79",
+        "dh": null,
+        "first": "2026-12-25",
+        "last": "2026-12-25",
+        "cls": "skip",
+        "why": "滿額贈星，要全額用隨行卡或 App 行動支付才給，屬於點數回饋與付款工具優惠",
+        "read": "2026-12-25"
+      },
+      "n5555": {
+        "fp": "ad9b4ccb0bc8ac45",
+        "dh": null,
+        "first": "2026-12-25",
+        "last": "2026-12-25",
+        "cls": "skip",
+        "why": "指定門市購買指定品項贈星，要全額用隨行卡或 App 付款，屬於點數回饋",
+        "read": "2026-12-25"
+      },
+      "n5032": {
+        "fp": "8eeb8ace08af8db7",
+        "dh": null,
+        "first": "2026-12-25",
+        "last": "2026-12-25",
+        "cls": "skip",
+        "why": "LINE 官方帳號的訂閱方案，只在 LINE 上辦理，也沒寫結束日",
+        "read": "2026-12-25"
       }
     },
     "louisa": {
@@ -702,6 +747,15 @@
         "last": "2026-12-25",
         "cls": "skip",
         "why": "這一項只有集點活動、沒有快閃購期間，要累積或用點數兌換"
+      },
+      "news-c020-20261027002": {
+        "fp": "06098614acc85503",
+        "dh": null,
+        "first": "2026-12-25",
+        "last": "2026-12-25",
+        "cls": "skip",
+        "why": "要累積點數才能兌換的集點活動，而且在 App 內兌換",
+        "read": "2026-12-25"
       }
     },
     "mos": {
@@ -744,6 +798,49 @@
         "last": "2026-12-25",
         "cls": "skip",
         "why": "周邊加價購，活動圖與頁面都沒有寫活動期間",
+        "read": "2026-12-25"
+      },
+      "id1035": {
+        "fp": "a35930c8ced5919c",
+        "dh": null,
+        "first": "2026-12-25",
+        "last": "2026-12-25",
+        "cls": "skip",
+        "why": "車道點餐優惠只印在活動圖上，期間 2026/7/1 到 12/31 長達半年，超過圖片來源可收的 120 天上限",
+        "read": "2026-12-25"
+      },
+      "id1068": {
+        "fp": "12a3f9c3d6fa39c1",
+        "dh": null,
+        "first": "2026-12-25",
+        "last": "2026-12-25",
+        "cls": "skip",
+        "why": "只有百貨年終慶的適用門市名單與價格欄，活動內容與條件不在這一頁",
+        "read": "2026-12-25"
+      },
+      "id1040": {
+        "fp": "8500f6781a11a742",
+        "dh": null,
+        "first": "2026-12-25",
+        "last": "2026-12-25",
+        "cls": "skip",
+        "why": "自助點餐機加購優惠只印在活動圖上，期間 2026/7/1 到 12/31 長達半年，超過圖片來源可收的 120 天上限",
+        "read": "2026-12-25"
+      },
+      "id1069": {
+        "fp": "8ed88cbe51b386a8",
+        "dh": "debbfe96182ba1c4",
+        "first": "2026-12-25",
+        "last": "2026-12-25",
+        "cls": "promo",
+        "read": "2026-12-25"
+      },
+      "id1066": {
+        "fp": "8acfe9ab16729d68",
+        "dh": "56f00d529c16c3ab",
+        "first": "2026-12-25",
+        "last": "2026-12-25",
+        "cls": "promo",
         "read": "2026-12-25"
       }
     },
@@ -1074,6 +1171,15 @@
         "last": "2026-12-25",
         "cls": "skip",
         "why": "統一發票開獎號碼，不是活動"
+      },
+      "lt-e8fd56": {
+        "fp": "50d0b87150c3398f",
+        "dh": null,
+        "first": "2026-12-25",
+        "last": "2026-12-25",
+        "cls": "skip",
+        "why": "PX Pay App 內的個人化任務與抽獎，內容每人不同，只在 App 才有",
+        "read": "2026-12-25"
       }
     },
     "cosmed": {
@@ -1314,6 +1420,41 @@
         "last": "2026-12-25",
         "cls": "skip",
         "why": "門市清單，不是活動"
+      },
+      "id2999": {
+        "fp": "63d615ee04ab4325",
+        "dh": "0de0dd28805d6b0f",
+        "first": "2026-12-25",
+        "last": "2026-12-25",
+        "cls": "promo",
+        "read": "2026-12-25"
+      },
+      "id3110": {
+        "fp": "d346110108985d9c",
+        "dh": null,
+        "first": "2026-12-25",
+        "last": "2026-12-25",
+        "cls": "skip",
+        "why": "刷星展信用卡滿額贈品，銀行與通路合辦，屬於付款工具優惠",
+        "read": "2026-12-25"
+      },
+      "id3096": {
+        "fp": "c7c98eaeab646117",
+        "dh": null,
+        "first": "2026-12-25",
+        "last": "2026-12-25",
+        "cls": "skip",
+        "why": "限用台北市敬老或愛心悠遊卡付款的滿額折，屬於付款工具優惠",
+        "read": "2026-12-25"
+      },
+      "id3030": {
+        "fp": "3bd5e1e231a87b1b",
+        "dh": null,
+        "first": "2026-12-25",
+        "last": "2026-12-25",
+        "cls": "skip",
+        "why": "悠遊卡、聯名卡等卡友付款優惠的總表，屬於付款工具優惠",
+        "read": "2026-12-25"
       }
     }
   },
@@ -1478,6 +1619,24 @@
       "at": "2026-12-25",
       "kind": "image",
       "h": "c868cb99c746027b",
+      "reads": 1
+    },
+    "mos-20261001-id1069": {
+      "at": "2026-12-25",
+      "kind": "image",
+      "h": "d24bb10bb35ed208",
+      "reads": 1
+    },
+    "mos-20261001-id1066": {
+      "at": "2026-12-25",
+      "kind": "image",
+      "h": "cea5f7c5e42eee84",
+      "reads": 1
+    },
+    "cosmed-20261215-id2999": {
+      "at": "2026-12-25",
+      "kind": "text",
+      "h": "2b1fa96e7d8b1c9c",
       "reads": 1
     }
   }

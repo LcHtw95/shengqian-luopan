@@ -367,6 +367,112 @@
         "quote": "2026.12.23~12.27 超級大麥海洋珍珠堡+摩斯鱈魚堡 優惠價$359(原價$420)",
         "note": "引句抄自活動圖。供應時間寫 10:30AM後。圖上寫「將月曆中的活動起始日填入代碼 1225??，使用APP或自助點餐機輸入」；兩種管道都能用，所以不是只有 App 才有。"
       }
+    },
+    {
+      "id": "mos-20261001-id1069",
+      "sourceKey": "id1069",
+      "title": "週二咖啡日：大杯摩斯咖啡 49 元",
+      "summary": "每週二大杯摩斯咖啡 49 元（原價 60 元）；早餐時段摩斯豬排堡加中杯摩斯咖啡 89 元（原價 100 元）。",
+      "mechanic": "price-off",
+      "items": [
+        "摩斯咖啡(L)",
+        "摩斯豬排堡＋摩斯咖啡(M)"
+      ],
+      "validFrom": "2026-10-01",
+      "validUntil": "2026-12-31",
+      "ongoing": false,
+      "period": {
+        "text": "2026/10/1–12/31每週二",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": [
+        2
+      ],
+      "onDates": null,
+      "timeText": "豬排堡組合 5:00 到 10:30 供應",
+      "howLimit": null,
+      "conditions": [
+        "只有每週二適用",
+        "豬排堡加咖啡的組合只在早餐時段 5:00 到 10:30 供應，大杯咖啡全時段供應",
+        "豬排堡組合加 20 元可多一份方塊薯餅（3 個）",
+        "大杯咖啡加 10 元可升級精選咖啡，只有部分門市供應"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-25",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.mos.com.tw/news/news.aspx?id=1069",
+        "title": "2026Q4週二摩斯咖啡日",
+        "type": "merchant",
+        "method": "image",
+        "image": "https://www.mos.com.tw/Upload/images/202610/202610-%E9%80%B1%E4%BA%8C%E5%92%96%E5%95%A1%E6%97%A5-%E7%B6%B2%E8%B7%AF%E5%9C%96_%E5%AE%98%E7%B6%B2_FB%E9%95%B7%E6%A2%9D%E5%9C%961200x1800px(%E7%84%A1%E8%AD%A6%E8%AA%9E%E7%89%88).jpg",
+        "verifiedAt": "2026-12-25",
+        "confidence": "medium",
+        "quote": "2026/10/1–12/31每週二 摩斯咖啡(L) 優惠價$49(原價$60)",
+        "note": "引句與期間抄自活動圖。圖上另寫官方點餐 App 同享優惠、活動詳情見官網公告；沒有寫門市範圍，只有加 10 元升級精選咖啡標了限店供應。"
+      }
+    },
+    {
+      "id": "mos-20261001-id1066",
+      "sourceKey": "id1066",
+      "title": "座位掃碼點餐的專屬組合優惠價",
+      "summary": "在座位掃碼點餐，點心、早餐與套餐組合有優惠價，例如月亮薯條加摩斯經典奶茶 99 元（原價 125 元）、摩斯鱈魚堡套餐 190 元（原價 219 元）。",
+      "mechanic": "bundle",
+      "items": [
+        "月亮薯條＋摩斯經典奶茶",
+        "摩斯鱈魚堡＋月亮薯條＋摩斯雞塊＋冰紅茶"
+      ],
+      "validFrom": "2026-10-01",
+      "validUntil": "2026-12-31",
+      "ongoing": false,
+      "period": {
+        "text": "2026.10.1~12.31",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": "點心與套餐 10:30 後，早餐 5:00 到 10:30",
+      "howLimit": "限座位掃碼點餐",
+      "conditions": [
+        "只有提供座位點餐的門市才有，要在座位上掃碼點餐",
+        "點心與套餐組合上午 10:30 之後供應，早餐組合 5:00 到 10:30 供應",
+        "不能折抵現金，也不能和其他優惠活動合併使用",
+        "其他組合與價格以門市座位點餐頁面顯示的為準"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "excludes",
+        "note": "只有提供座位點餐的門市適用，官方沒有列出門市",
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-25",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.mos.com.tw/news/news.aspx?id=1066",
+        "title": "202610 座位點餐",
+        "type": "merchant",
+        "method": "image",
+        "image": "https://www.mos.com.tw/Upload/images/202610/202610-%E5%BA%A7%E4%BD%8D%E9%BB%9E%E9%A4%90_EDM.jpg",
+        "verifiedAt": "2026-12-25",
+        "confidence": "medium",
+        "quote": "活動時間:2026.10.1~12.31 座位點餐專屬優惠 月亮薯條+摩斯經典奶茶 $99 原價$125",
+        "note": "引句與期間抄自活動圖。圖上共列點心 6 組、早餐 3 組、套餐 3 組，這裡只舉兩組；摩斯鱈魚堡套餐含月亮薯條、摩斯雞塊 4 個與大杯冰紅茶。登入會員另送優惠券的回饋發到會員訊息匣，沒有收。"
+      }
     }
   ]
 }
