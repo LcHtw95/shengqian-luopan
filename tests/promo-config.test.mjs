@@ -502,12 +502,12 @@ test('固定資料的合併輸出（site/promos.json）：照規格 3.10 的形�
   assert.equal(site.promos.find((p) => p.id === 'starbucks-ongoing-n2313').effectiveUntil, null);
 });
 
-test('官網存檔（raw/）：清單和檔案一致，只有自動對照的品牌，整個資料夾不超過 3 MB', () => {
+test('官網頁面的自製樣本（raw/）：清單和檔案一致，只有自動對照的品牌，整個資料夾不超過 300 KB', () => {
   const RAW = join(FIX, 'raw');
   const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
   const files = walk(RAW);
   const total = files.reduce((n, f) => n + statSync(f).size, 0);
-  assert.ok(total <= 3 * 1024 * 1024, `raw/ 共 ${total} 位元組`);
+  assert.ok(total <= 300 * 1024, `raw/ 共 ${total} 位元組`);
   const manifest = json(join(RAW, 'manifest.json'));
   assert.deepEqual(manifest.files.map((f) => f.file).sort(), files.map((f) => relative(RAW, f)).filter((f) => f !== 'manifest.json').sort());
   const cfg = fixConfig(); // 固定資料的設定：站主之後把某個品牌改成不自動讀取，存檔照樣有效
@@ -526,6 +526,9 @@ test('官網存檔（raw/）：清單和檔案一致，只有自動對照的品�
     // 設定檔列的每一個清單入口都有存檔
     for (const u of promoBrand(cfg, id).listUrls) assert.ok(mine.some((f) => f.url === u), `${id} 的清單入口 ${u} 沒有存檔`);
   }
+  // 只放自製的樣本：沒有外部腳本、追蹤碼、內嵌樣式與 base64 資源
+  for (const f of manifest.files.filter((x) => x.kind !== 'image'))
+    assert.doesNotMatch(readFileSync(join(RAW, f.file), 'utf8'), /<script[^>]*\ssrc=|<style|;base64,|google-analytics|googletagmanager|gtag\(|fbq\(/i, f.file);
   // 圖片只留小的
   const images = manifest.files.filter((f) => f.kind === 'image');
   assert.ok(images.length >= 1 && images.length <= 2);

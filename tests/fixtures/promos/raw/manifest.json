@@ -1,14 +1,14 @@
 {
   "kind": "promo-raw-archive",
   "savedAt": "2026-12-24",
-  "about": "品牌官網頁面的存檔，給轉接器的解析測試用。內容是各品牌的，原樣保存、不在網站上顯示；測試不連網路。",
+  "about": "依品牌官網頁面結構自製的樣本，給轉接器的解析測試用。內容為虛構，不代表任何品牌的實際活動（見 tests/fixtures/promos/README.md）；測試不連網路。savedAt 是當初參考的官方頁面結構的日期。",
   "files": [
     {
       "channel": "starbucks",
       "file": "starbucks/allevent.html",
       "kind": "list",
       "url": "https://www.starbucks.com.tw/stores/allevent.jspx",
-      "bytes": 28602
+      "bytes": 5311
     },
     {
       "channel": "starbucks",
@@ -16,7 +16,7 @@
       "kind": "detail",
       "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5542",
       "note": "規格範例 2 的內頁",
-      "bytes": 12510
+      "bytes": 1321
     },
     {
       "channel": "starbucks",
@@ -24,7 +24,7 @@
       "kind": "detail",
       "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5404",
       "note": "規格範例 5 的內頁（只有週一、限定付款方式）",
-      "bytes": 14927
+      "bytes": 1644
     },
     {
       "channel": "starbucks",
@@ -32,7 +32,7 @@
       "kind": "detail",
       "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=2313",
       "note": "只寫起始日、沒有結束日",
-      "bytes": 12838
+      "bytes": 1276
     },
     {
       "channel": "starbucks",
@@ -40,14 +40,14 @@
       "kind": "detail",
       "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5520",
       "note": "內頁有一張活動圖（n5520.jpg）",
-      "bytes": 13116
+      "bytes": 1415
     },
     {
       "channel": "starbucks",
       "file": "starbucks/show-n4982.html",
       "kind": "detail",
       "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=4982",
-      "bytes": 12841
+      "bytes": 1191
     },
     {
       "channel": "starbucks",
@@ -55,22 +55,22 @@
       "kind": "not-detail",
       "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5558",
       "note": "這個編號沒有內頁：官網回 200，內容卻是活動清單。isDetail 要回 false",
-      "bytes": 28602
+      "bytes": 5311
     },
     {
       "channel": "starbucks",
       "file": "starbucks/n5520.jpg",
       "kind": "image",
-      "url": "https://www.starbucks.com.tw/common/objects/images/storeevent/2026112416075493_20.jpg",
-      "note": "show-n5520.html 裡的活動圖，1080x660",
-      "bytes": 231163
+      "url": "https://www.starbucks.com.tw/common/objects/images/storeevent/sample-n5520_20.jpg",
+      "note": "show-n5520.html 裡的活動圖（自製的純色圖），1080x660",
+      "bytes": 9220
     },
     {
       "channel": "starbucks",
       "file": "starbucks/robots.txt",
       "kind": "robots",
       "url": "https://www.starbucks.com.tw/robots.txt",
-      "bytes": 45
+      "bytes": 43
     },
     {
       "channel": "louisa",
@@ -78,30 +78,30 @@
       "kind": "list",
       "url": "https://www.louisacoffee.co/news",
       "note": "第 1 頁",
-      "bytes": 40467
+      "bytes": 6347
     },
     {
       "channel": "louisa",
       "file": "louisa/news-older-1.html",
       "kind": "list",
       "url": "https://www.louisacoffee.co/news?page=2",
-      "note": "較舊的一頁；存檔時沒有記下頁碼，網址是依內容推定的",
-      "bytes": 44353
+      "note": "第 2 頁（較舊的消息）",
+      "bytes": 6025
     },
     {
       "channel": "louisa",
       "file": "louisa/news-older-2.html",
       "kind": "list",
       "url": "https://www.louisacoffee.co/news?page=3",
-      "note": "更舊的一頁；存檔時沒有記下頁碼，網址是依內容推定的",
-      "bytes": 66302
+      "note": "第 3 頁（更舊的消息）",
+      "bytes": 5972
     },
     {
       "channel": "louisa",
       "file": "louisa/newsDetail-466.html",
       "kind": "detail",
       "url": "https://www.louisacoffee.co/newsDetail/466",
-      "bytes": 21992
+      "bytes": 1588
     },
     {
       "channel": "louisa",
@@ -116,7 +116,7 @@
       "kind": "list",
       "url": "https://www.7-11.com.tw/readxml.aspx",
       "note": "用 POST 送表單 num=0 取得；清單就是內容（detailOnList）",
-      "bytes": 311924
+      "bytes": 26396
     },
     {
       "channel": "seven-eleven",
@@ -124,7 +124,7 @@
       "kind": "list",
       "url": "https://www.7-11.com.tw/event/epointprima/index.aspx",
       "note": "清單就是內容（detailOnList）",
-      "bytes": 377075
+      "bytes": 62379
     },
     {
       "channel": "seven-eleven",
@@ -132,7 +132,7 @@
       "kind": "other",
       "url": "https://www.7-11.com.tw/special/newsList.aspx",
       "note": "官方入口頁（promoUrl），不是對照用的清單",
-      "bytes": 65834
+      "bytes": 850
     },
     {
       "channel": "seven-eleven",
@@ -140,7 +140,7 @@
       "kind": "other",
       "url": "https://www.7-11.com.tw/special/article_new.aspx?item=Food_G045",
       "note": "商品情報的文章頁",
-      "bytes": 53032
+      "bytes": 1329
     },
     {
       "channel": "mos",
@@ -148,7 +148,7 @@
       "kind": "list",
       "url": "https://www.mos.com.tw/index.aspx",
       "note": "只從這一頁進入，不讀根網址",
-      "bytes": 15636
+      "bytes": 1290
     },
     {
       "channel": "mos",
@@ -156,7 +156,7 @@
       "kind": "list",
       "url": "https://www.mos.com.tw/news/news.aspx?id=1034",
       "note": "當月活動總覽頁，連到各個活動內頁",
-      "bytes": 7432
+      "bytes": 3909
     },
     {
       "channel": "mos",
@@ -164,21 +164,21 @@
       "kind": "detail",
       "url": "https://www.mos.com.tw/news/news.aspx?id=1091",
       "note": "規格範例 1 的內頁；內容只有一張活動圖",
-      "bytes": 1922
+      "bytes": 581
     },
     {
       "channel": "mos",
       "file": "mos/news-1069.html",
       "kind": "detail",
       "url": "https://www.mos.com.tw/news/news.aspx?id=1069",
-      "bytes": 2035
+      "bytes": 623
     },
     {
       "channel": "mos",
       "file": "mos/news-1094.html",
       "kind": "detail",
       "url": "https://www.mos.com.tw/news/news.aspx?id=1094",
-      "bytes": 3919
+      "bytes": 889
     },
     {
       "channel": "mos",
@@ -186,30 +186,30 @@
       "kind": "blocked",
       "url": "https://www.mos.com.tw/",
       "note": "讀根網址時官網防護回的驗證頁，不是活動內容",
-      "bytes": 407
+      "bytes": 191
     },
     {
       "channel": "mos",
       "file": "mos/robots-404.txt",
       "kind": "robots",
       "url": "https://www.mos.com.tw/robots.txt",
-      "note": "官網回 404，這是 404 頁的文字",
-      "bytes": 72
+      "note": "官網回 404；檔案內容是自製的說明文字",
+      "bytes": 37
     },
     {
       "channel": "pxmart",
       "file": "pxmart/campaign-latest.html",
       "kind": "list",
       "url": "https://www.pxmart.com.tw/campaign/latest",
-      "bytes": 210288
+      "bytes": 21408
     },
     {
       "channel": "pxmart",
       "file": "pxmart/campaign-latest-item.html",
       "kind": "detail",
-      "url": "https://www.pxmart.com.tw/campaign/latest/2026.12%E7%A6%8F%E5%88%A9%E4%BB%BB%E5%8B%99",
-      "note": "最新活動的一個內頁（福利任務，內容只在 App 裡，屬於不收錄的例子）",
-      "bytes": 85735
+      "url": "https://www.pxmart.com.tw/campaign/latest/2026.12%E6%A8%A3%E6%9C%AC%E4%BB%BB%E5%8B%99",
+      "note": "最新活動的一個內頁（內容只在 App 裡，屬於不收錄的例子）",
+      "bytes": 2445
     },
     {
       "channel": "pxmart",
@@ -225,7 +225,7 @@
       "kind": "detail",
       "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/%E6%9C%AC%E6%AA%94%E5%BF%85%E8%B2%B7",
       "note": "第一個分頁，頁面上有其他分頁的連結",
-      "bytes": 69110
+      "bytes": 7254
     },
     {
       "channel": "pxmart",
@@ -233,14 +233,14 @@
       "kind": "detail",
       "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/%E6%86%91%E5%8D%A1%E8%B2%B7%E4%B8%80%E9%80%81%E4%B8%80",
       "note": "限福利卡的分頁",
-      "bytes": 101427
+      "bytes": 4832
     },
     {
       "channel": "pxmart",
       "file": "pxmart/best-buy-tab-daily.html",
       "kind": "detail",
       "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/%E5%A4%A9%E5%A4%A9%E7%9C%81%E6%9B%B4%E5%A4%9A",
-      "bytes": 53666
+      "bytes": 2953
     },
     {
       "channel": "pxmart",
@@ -248,7 +248,7 @@
       "kind": "detail",
       "url": "https://www.pxmart.com.tw/campaign/life-will/edm",
       "note": "檔期頁，本身就是內容頁",
-      "bytes": 121154
+      "bytes": 1705
     },
     {
       "channel": "pxmart",
@@ -263,7 +263,7 @@
       "file": "cosmed/news-c1.html",
       "kind": "list",
       "url": "https://www.cosmed.com.tw/news.aspx?c=1",
-      "bytes": 58528
+      "bytes": 23255
     },
     {
       "channel": "cosmed",
@@ -271,7 +271,7 @@
       "kind": "detail",
       "url": "https://www.cosmed.com.tw/news_detail.aspx?id=3205",
       "note": "規格範例 3 的內頁",
-      "bytes": 32731
+      "bytes": 1170
     },
     {
       "channel": "cosmed",
@@ -279,30 +279,30 @@
       "kind": "detail",
       "url": "https://www.cosmed.com.tw/news_detail.aspx?id=3066",
       "note": "內頁有活動圖（member-card-poster.jpg）",
-      "bytes": 31880
+      "bytes": 1258
     },
     {
       "channel": "cosmed",
       "file": "cosmed/news_detail-3176.html",
       "kind": "detail",
       "url": "https://www.cosmed.com.tw/news_detail.aspx?id=3176",
-      "note": "單一門市的開幕活動（不收錄的例子）",
-      "bytes": 30756
+      "note": "內頁只有一張圖、沒有文字",
+      "bytes": 1013
     },
     {
       "channel": "cosmed",
       "file": "cosmed/member-card-poster.jpg",
       "kind": "image",
-      "url": "https://www.cosmed.com.tw/upload/images/Member/115%E5%B9%B412%E6%AA%94/%E5%AE%98%E7%B6%B2-%E9%87%91%E5%8D%A11.jpg",
-      "note": "news_detail-3066.html 裡的活動圖，650x716",
-      "bytes": 124535
+      "url": "https://www.cosmed.com.tw/upload/images/Member/115%E5%B9%B412%E6%AA%94/%E6%A8%A3%E6%9C%AC-%E9%87%91%E5%8D%A11.jpg",
+      "note": "news_detail-3066.html 裡的活動圖（自製的純色圖），650x716",
+      "bytes": 6979
     },
     {
       "channel": "cosmed",
       "file": "cosmed/robots.txt",
       "kind": "robots",
       "url": "https://www.cosmed.com.tw/robots.txt",
-      "bytes": 15
+      "bytes": 14
     }
   ]
 }

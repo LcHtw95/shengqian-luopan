@@ -1,5 +1,5 @@
 // 店家活動的每日對照：轉接器（P46）、受控請求（P47）、--apply（P48）、流程一致（P51）。
-// 全部用 tests/fixtures/promos/raw/ 的存檔與注入的假執行器，不連網路、不碰品牌官網。
+// 全部用 tests/fixtures/promos/raw/ 的自製樣本（依官方頁面結構編寫、內容虛構）與注入的假執行器，不連網路、不碰品牌官網。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -41,7 +41,7 @@ test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: tru
 const reply = (status, body = '', headers = {}) => ({ exit: 0, connect: 200, status, headers, body: Buffer.isBuffer(body) ? body : Buffer.from(body) });
 const html = (body) => reply(200, body, { 'content-type': 'text/html; charset=utf-8' });
 
-// 全聯的存檔只有六個分頁裡的三個；另外三個用最小的內嵌資料合成（測試樣本，不是官網內容）
+// 全聯的樣本只有六個分頁裡的三個；另外三個用最小的內嵌資料合成（測試樣本，不是官網內容）
 const PX_TAB1 = pxmart.nextData(raw('pxmart/best-buy-tab-1.html'));
 const pxTab = (name, goods) => `<html><body><script id="__NEXT_DATA__" type="application/json">${JSON.stringify({
   props: { pageProps: { parentCategories: PX_TAB1.props.pageProps.parentCategories, categories: [{ group: goods }] } }, query: { parentCategory: name },
@@ -105,11 +105,11 @@ const envOf = (today = TODAY) => ({ BUILD_DATE: today });
 function rec(id, sourceKey, over = {}) {
   const { source, period, ...rest } = over;
   return {
-    id, sourceKey, title: '經典套餐組合價', summary: '指定可頌加蛋糕的組合 199 元。', mechanic: 'bundle', items: [],
+    id, sourceKey, title: '樣本套餐價', summary: '樣本可頌加蛋糕的組合 188 元。', mechanic: 'bundle', items: [],
     validFrom: '2026-12-02', validUntil: '2026-12-28', ongoing: false,
     period: { text: '2026/12/2–12/28', basis: 'stated', alt: null, ...period },
     weekdays: null, onDates: null, firstSeenAt: TODAY, withdrawnAt: null, supersedes: null, hold: null,
-    source: { url: `https://www.starbucks.com.tw/stores/allevent/show.jspx?n=${sourceKey.slice(1)}`, type: 'merchant', method: 'page', image: null, verifiedAt: TODAY, confidence: 'high', quote: '套餐組合 199元', ...source },
+    source: { url: `https://www.starbucks.com.tw/stores/allevent/show.jspx?n=${sourceKey.slice(1)}`, type: 'merchant', method: 'page', image: null, verifiedAt: TODAY, confidence: 'high', quote: '樣本套餐 188元', ...source },
     ...rest,
   };
 }
@@ -174,7 +174,7 @@ test('P46 星巴克：只收全門市活動與星禮程兩區，重要公告列�
   assert.equal(starbucks.isDetail(res('starbucks/show-n5542.html', sbUrl(5542))), true);
   assert.equal(starbucks.isDetail(res('starbucks/show-n5558-list-instead.html', sbUrl(5558))), false, '網址是內頁、內容卻是清單');
   assert.equal(starbucks.isDetail(res('starbucks/show-n5542.html', SB_LIST)), false, '被轉回清單頁');
-  assert.deepEqual(starbucks.detailAssets(raw('starbucks/show-n5520.html'), sbUrl(5520)), ['https://www.starbucks.com.tw/common/objects/images/storeevent/2026112416075493_20.jpg']);
+  assert.deepEqual(starbucks.detailAssets(raw('starbucks/show-n5520.html'), sbUrl(5520)), ['https://www.starbucks.com.tw/common/objects/images/storeevent/sample-n5520_20.jpg']);
 });
 
 test('P46 路易莎：清單日期是公告日；往後翻頁只翻到有紀錄的 key 都出現為止，最多三頁', async () => {
@@ -279,7 +279,7 @@ test('P46 康是美：四種樣式類別都收、標題先解字元實體、清�
   const res = { status: 200, finalUrl: 'https://www.cosmed.com.tw/news_detail.aspx?id=3066', text: () => raw('cosmed/news_detail-3066.html') };
   assert.equal(cosmed.isDetail(res), true);
   assert.equal(cosmed.isDetail({ ...res, finalUrl: 'https://www.cosmed.com.tw/news.aspx?c=1' }), false);
-  assert.ok(cosmed.detailAssets(raw('cosmed/news_detail-3066.html'), res.finalUrl).some((u) => decodeURIComponent(u).endsWith('官網-金卡1.jpg')));
+  assert.ok(cosmed.detailAssets(raw('cosmed/news_detail-3066.html'), res.finalUrl).some((u) => decodeURIComponent(u).endsWith('樣本-金卡1.jpg')));
 });
 
 // =====================================================================================
@@ -510,7 +510,7 @@ test('P47 高度 4644 的圖切成 4 段以上、相鄰兩段重疊，每段計�
   const dir2 = makeRoot({ state });
   const out2 = tmp('luopan-promo-out-');
   await runProbe({ root: dir2, env: envOf(), outDir: out2, only: ['mos'], deps: depsOf(a, c) });
-  const poster = 'https://www.mos.com.tw/Upload/images/202612/202612-MF%E8%81%96%E8%AA%95%E6%AD%A1%E8%81%9A%E7%B6%B2%E8%B7%AF%E5%9C%96_EDM.jpg';
+  const poster = 'https://www.mos.com.tw/Upload/images/202612/202612-%E6%A8%A3%E6%9C%AC%E6%AD%A1%E8%81%9A%E7%B6%B2%E8%B7%AF%E5%9C%96_EDM.jpg';
   const a2 = archive({ [poster]: reply(200, 'fake image bytes', { 'content-type': 'image/jpeg' }) });
   const r2 = await runFetch({ root: dir2, env: envOf(), outDir: out2, brandId: 'mos', keys: ['id1091'], images: true, deps: depsOf(a2, c, fakeTools(4644 * 2)) });
   const m = r2.items.mos.id1091;
@@ -575,7 +575,7 @@ test('P48 原文比對：period.text 不在取回的文字裡 → 結束碼 2 �
   setDoc(dir, 'starbucks', [rec('starbucks-20261202-n5520', 'n5520', {})]);
   assert.deepEqual(codes(d.apply()), ['no-content:starbucks-20261202-n5520']);
   // 改正：逐字抄官方的期間與一句原文（空白、全形半形不影響）
-  setDoc(dir, 'starbucks', [rec(id, 'n5542', { period: { text: '2026/12/2 – 12/28' }, source: { quote: '套餐組合　１９９元' } })]);
+  setDoc(dir, 'starbucks', [rec(id, 'n5542', { period: { text: '2026/12/2 – 12/28' }, source: { quote: '樣本套餐　１８８元' } })]);
   const r3 = cli(['--apply', `--out=${d.out}`]);
   assert.equal(r3.status, 0, r3.stdout + r3.stderr);
   const st = stateOf(dir);
@@ -606,7 +606,7 @@ test('P48 清單日期交叉比對：紀錄期間超出清單上寫的期間 →
   assert.deepEqual(codes(d.apply()), []);
 });
 
-const POSTER = 'https://www.mos.com.tw/Upload/images/202612/202612-MF%E8%81%96%E8%AA%95%E6%AD%A1%E8%81%9A%E7%B6%B2%E8%B7%AF%E5%9C%96_EDM.jpg';
+const POSTER = 'https://www.mos.com.tw/Upload/images/202612/202612-%E6%A8%A3%E6%9C%AC%E6%AD%A1%E8%81%9A%E7%B6%B2%E8%B7%AF%E5%9C%96_EDM.jpg';
 const MOS_EXTRA = { [POSTER]: reply(200, 'poster bytes (test sample)', { 'content-type': 'image/jpeg' }) };
 const mosRec = (over = {}) => rec('mos-20261201-id1091-hotdog', 'id1091', {
   title: 'MOS 熱狗第二件半價', summary: '上午 10:30 以後一次買兩支，合計 75 元。', validFrom: '2026-12-01', validUntil: '2027-01-03',
@@ -789,7 +789,7 @@ test('P48 筆數檢查：比上次少一半以上 → shrunk，不產生 gone，
   gone.d.apply();
   assert.equal(stateOf(gone.dir).brands.starbucks.reconciledAt, TODAY);
   // 星禮程那一區是 0
-  const [t1] = nine([[5542, '經典滿足套餐', '2026/12/2(三) - 12/28(一)'], [9101, '樣本', null], [9102, '樣本', null], [9103, '樣本', null]]);
+  const [t1] = nine([[5542, '樣本滿足套餐', '2026/12/2(三) - 12/28(一)'], [9101, '樣本', null], [9102, '樣本', null], [9103, '樣本', null]]);
   const zero = await run(sbList(t1, []));
   assert.deepEqual([zero.b.status, zero.b.listed, zero.b.diff.gone], ['structure', 9, []]);
   assert.match(zero.b.note, /tabs-3/);
@@ -854,14 +854,14 @@ test('P48 重讀省工：內容雜湊相同 → 程式把查核日改成今天�
 
   // 內頁的文字改了（清單上看不出來）
   const changed = copy(dir);
-  const page = raw('starbucks/show-n5542.html').replace('199元', '209元');
+  const page = raw('starbucks/show-n5542.html').replace('188元', '198元');
   const d3 = await probeDay(changed, { extra: { [sbUrl(5542)]: html(page) } });
   const f3 = await d3.fetch('starbucks', ['n5542']);
   assert.equal(f3.items.starbucks.n5542.vs, 'changed');
   assert.deepEqual(codes(d3.apply()), ['reread-changed:n5542']);
   assert.equal(docOf(changed, 'starbucks')[0].source.verifiedAt, first, '程式不替人更新查核日');
   // 照 changed 處理之後就不再是問題
-  setDoc(changed, 'starbucks', [rec(id, 'n5542', { firstSeenAt: first, summary: '指定可頌加蛋糕的組合 209 元。', source: { verifiedAt: TODAY, quote: '套餐組合 209元' } })]);
+  setDoc(changed, 'starbucks', [rec(id, 'n5542', { firstSeenAt: first, summary: '樣本可頌加蛋糕的組合 198 元。', source: { verifiedAt: TODAY, quote: '樣本套餐 198元' } })]);
   assert.deepEqual(codes(d3.apply()), []);
   assert.notEqual(stateOf(changed).seen.starbucks.n5542.dh, dh);
 
@@ -1128,7 +1128,7 @@ test('同一則公告只剩一部分的多日演練：公告還在清單上，�
 test('改了已上架紀錄看得到的內容卻沒有今天重讀過：--apply 列為問題', async () => {
   const dir = makeRoot();
   const id = 'starbucks-20261202-n5542';
-  const r = rec(id, 'n5542', { source: { quote: '套餐組合' } });
+  const r = rec(id, 'n5542', { source: { quote: '樣本套餐' } });
   r.firstSeenAt = '2026-12-23'; r.source.verifiedAt = '2026-12-23'; r.conditions = ['每人限購一組', '外送不適用'];
   setDoc(dir, 'starbucks', [r]);
   writeFileSync(join(dir, 'data/promo-state.json'), JSON.stringify({ ...emptyPromoState(), attest: { [id]: { at: '2026-12-23', kind: 'text', h: promoAttestHash(r), reads: 1 } } }));
@@ -1853,9 +1853,9 @@ test('摩斯的標題：清單沒有文字就寫「摩斯活動 id…」並標�
   const it = items.find((x) => x.key === 'id1094');
   assert.deepEqual([it.title, it.untitled], ['摩斯活動 id1094', true]);
   assert.ok(items.every((x) => !/看板|\d{3,4}x\d{3}/.test(x.title)), '圖檔檔名不當標題');
-  assert.equal(it.fp, fingerprint({ ...it, title: '官網大看板1980x693 (2)' }), '既有的指紋不會因為換了標題的寫法全部變成 changed');
+  assert.equal(it.fp, fingerprint({ ...it, title: '樣本大看板1980x693 (2)' }), '既有的指紋不會因為換了標題的寫法全部變成 changed');
   const e = (await d.fetch('mos', ['id1091'])).items.mos.id1091;
-  assert.equal(e.title, '2026聖誕歡聚');
+  assert.equal(e.title, '2026樣本歡聚');
   assert.match(d.probe.notes[0], /source\.image 一律抄 fetch\.json/);
 });
 
