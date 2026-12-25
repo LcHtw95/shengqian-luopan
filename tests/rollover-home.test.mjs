@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildIndex, isLive, validity, daysBetween, pendingStats, allExpired, windowItems, rank } from '../src/assets/engine.js';
 import { pendingText, pendingBrief, pendingListText, nextChip, ownGoneNote, resultsList, placeSummary } from '../src/assets/render.js';
-import { withNextTerm, termlessId } from '../scripts/next-term.mjs';
+import { withNextTerm, termlessId, briefText } from '../scripts/next-term.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(SITE_URL|REPO_URL|OUT_DIR|DATA_DIR|LINK_STYLE|SPA|CI|GITHUB_ACTIONS|VERCEL.*|CF_PAGES.*|GEO_DIR|MAP_CONFIG|GAME_CONFIG|GEO_STRICT|PROMO_CONFIG|PROMO_STATE|PROMOS_.*|BUILD_DATE)$/.test(k)));
@@ -281,4 +281,30 @@ test('換期提醒：只收指定付款方式的通路（payOnly）只算指名�
   assert.deepEqual([part('club'), part('cat-general')], [1, 0]);
   assert.match(now('channels/costco/index.html'), /id="pending-note" hidden><\/p>/);
   assert.match(readFileSync(join(root, 'src/assets/app.js'), 'utf8'), /pendingStats\(data\.cards, index, TODAY, index\.get\(current\)\)/);
+});
+
+test('到期清單的項目文字：不切在數字、英文字或括號中間，切了有刪節號', () => {
+  assert.equal(briefText('OPEN 錢包綁 uniopen 聯名卡，用「行動隨時取」線上支付，單筆滿 300 元享 10% OPENPOINT。'), 'OPEN 錢包綁 uniopen 聯名卡，用「行動隨時取」線上支付…');
+  assert.equal(briefText('短的文字，照原文。'), '短的文字，照原文。');
+  assert.equal(briefText('字'.repeat(40)), '字'.repeat(40));
+  // 沒有標點可以停：退到數字（連同小數點、千分位與單位）、英文字、括號之前
+  assert.equal(briefText(`${'字'.repeat(37)} 1,888 元折抵`), `${'字'.repeat(37)}…`);
+  assert.equal(briefText(`${'字'.repeat(38)}0.5%折抵`), `${'字'.repeat(38)}…`);
+  assert.equal(briefText(`${'字'.repeat(36)}OPENPOINT`), `${'字'.repeat(36)}…`);
+  assert.equal(briefText(`${'字'.repeat(30)}（官方活動期間 2026/7/1～12/31）`), `${'字'.repeat(30)}…`);
+  // 單筆滿 300：剛好切在數字和單位之間也不行
+  assert.equal(briefText(`${'字'.repeat(35)}滿 300 元${'字'.repeat(9)}`), `${'字'.repeat(35)}滿…`);
+});
+
+test('到期清單頁：通路項目不是硬切 40 個字', () => {
+  const dir = join(dataDir, 'site/merchants.json');
+  const before = readFileSync(dir, 'utf8');
+  const doc = JSON.parse(before);
+  doc[1].tips = [{ text: 'OPEN 錢包綁 uniopen 聯名卡，用「行動隨時取」線上支付，單筆滿 300 元享 10% OPENPOINT。', validFrom: null, validUntil: '2026-12-31', source }];
+  writeFileSync(dir, JSON.stringify(doc));
+  try {
+    const html = build('2026-12-26')('deadlines/index.html');
+    assert.ok(html.includes('線上支付…</a>'));
+    assert.ok(!html.includes('滿 30</a>'));
+  } finally { writeFileSync(dir, before); }
 });

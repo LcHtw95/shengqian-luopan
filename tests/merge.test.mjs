@@ -319,3 +319,17 @@ test('通路的付款限制：合併時帶進 newChannels 的 payOnly、payNote�
     assert.match(validateDoc(doc(o)).join('\n'), re, JSON.stringify(o));
   }
 });
+
+test('驗證與合併：applyUntil 選填；格式錯誤、填 null 或晚於回饋到期日不接受；合併後原樣帶到 data/site', () => {
+  const doc = (o) => cardsDoc([card('c', { rewards: [reward({ id: 'c-general', validUntil: '2027-03-31', ...o })] })]);
+  assert.deepEqual(validateDoc(doc({})), []);
+  assert.deepEqual(validateDoc(doc({ applyUntil: '2026-12-31' })), []);
+  assert.deepEqual(validateDoc(doc({ applyUntil: '2027-03-31' })), []);
+  for (const v of ['2026/12/31', '2026-02-30', null, '', '2027-04-01']) {
+    const errs = validateDoc(doc({ applyUntil: v }));
+    assert.equal(errs.length, 1, String(v));
+    assert.match(errs[0], /c-general\)\.applyUntil/);
+  }
+  const m = runMerge({ cards: doc({ applyUntil: '2026-12-31' }) });
+  try { assert.equal(m.read('cards.json')[0].rewards[0].applyUntil, '2026-12-31'); } finally { m.cleanup(); }
+});

@@ -24,7 +24,7 @@ const today = process.env.BUILD_DATE || new Date(Date.now() + 8 * 3600000).toISO
 const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json')) : [];
 const keys = [...new Set(files.map((f) => f.replace(/\.(verified|final)\.json$|\.json$/, '')))].sort();
 // 整理版（final）必須與查核版（verified）的事實欄位完全一致，否則退回查核版
-const FACT = ['id', 'rate', 'baseRate', 'minSpend', 'audience', 'needRegistration', 'validFrom', 'validUntil', 'from', 'upTo', 'group', 'value', 'asOf'];
+const FACT = ['id', 'rate', 'baseRate', 'minSpend', 'audience', 'needRegistration', 'validFrom', 'validUntil', 'applyUntil', 'from', 'upTo', 'group', 'value', 'asOf'];
 function factSig(doc) {
   const out = [];
   const rec = (r) => { if (!r || typeof r !== 'object') return; out.push(FACT.map((k) => JSON.stringify(r[k] ?? null)).join('|') + '|' + JSON.stringify(r.channels ?? null) + '|' + JSON.stringify(r.cap ? [r.cap.type, r.cap.amount ?? null, r.cap.period ?? null] : null) + '|' + JSON.stringify(r.source ? [r.source.url, r.source.method, r.source.confidence, r.source.verifiedAt] : null)); };

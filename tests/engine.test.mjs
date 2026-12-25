@@ -373,3 +373,11 @@ test('payOnly 的通路只比對指名它的回饋：一般消費與類別回饋
   assert.deepEqual(goneAt(gone, club).map((c) => c.id), ['n']);
   assert.deepEqual(goneAt(gone, ix.get('pxmart')).map((c) => c.id), ['g', 'n']);
 });
+
+test('rank：申辦期限（applyUntil）過了之後，勾了包含新戶也不進排行；截止日當天還算', () => {
+  const owners = [{ id: 'a', rewards: [R({ id: 'a1', channels: ['pxmart'], rate: 7, audience: 'new', applyUntil: '2026-12-31', validUntil: '2027-03-31' }), R({ id: 'a2' })] }, { id: 'b', rewards: [R({ id: 'b1', rate: 2 })] }];
+  const at = (today) => rank(owners, idx.get('pxmart'), { today, amount: 1000, includeNew: true }).map((e) => [e.owner.id, e.reward.id, e.alternatives.length]);
+  assert.deepEqual(at('2026-12-31'), [['a', 'a1', 1], ['b', 'b1', 0]]);
+  // 過了就整筆不列（也不出現在「其他方案」），同一張卡的其他回饋照常
+  assert.deepEqual(at('2027-01-01'), [['b', 'b1', 0], ['a', 'a2', 0]]);
+});

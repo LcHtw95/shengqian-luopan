@@ -7,8 +7,8 @@ import { readFileSync, writeFileSync, existsSync, mkdtempSync, mkdirSync, cpSync
 import { tmpdir, networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildIndex, rank, validity, addDays, accountView, compareAccounts, pendingStats } from '../src/assets/engine.js';
-import { esc, resultsList, bestFree, rateCell, interestCell, untilText } from '../src/assets/render.js';
+import { buildIndex, rank, validity, addDays, accountView, compareAccounts, pendingStats, accountInterest, headlineTier, endedPromoDate, applyClosed } from '../src/assets/engine.js';
+import { esc, resultsList, bestFree, rateCell, interestCell, untilText, applyText } from '../src/assets/render.js';
 import { resolveSiteUrl, DEFAULT_SITE_URL } from '../scripts/site-url.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -776,11 +776,11 @@ test('舊頁面配新日期（app.js）：依日期切換片段；卡片頁沒�
   assert.deepEqual(days('2027-01-01'), [false, true, false]);
   assert.deepEqual(days('2027-07-01'), [false, false, true]);
   // 只有現行區塊的卡片頁：假的節點只回答 refreshGroups 會問的選擇器
-  const groups = (states, rates = [], orders = []) => {
+  const groups = (states, rates = [], orders = [], sel = '#live-rewards') => {
     const list = { children: states.map((s, i) => ({ id: `${s}${i}`, textContent: `${rates[i] ?? 1}%`, className: `badge ${s}`, dataset: orders.length ? { order: String(orders[i]) } : {} })), append(row) { this.children = [...this.children.filter((r) => r !== row), row]; } };
     const [some, gone, count, moved] = [{ hidden: true }, { hidden: true }, {}, { hidden: true }];
     const g = { dataset: { liveGroup: 'count' } };
-    const map = { '#live-rewards': [list], '[data-live-group]': [g], '[data-live-some]': [some], '[data-live-gone]': [gone], '[data-live-count]': [count], '[data-live-moved]': [moved] };
+    const map = { [sel]: [list], '[data-live-group]': [g], '[data-live-some]': [some], '[data-live-gone]': [gone], '[data-live-count]': [count], '[data-live-moved]': [moved] };
     new Function('$', '$$', 'document', `${fn('refreshGroups')}refreshGroups();`)((s, row) => row, (s) => (s === '[data-reward]' ? list.children : map[s] || []), {});
     return { order: list.children.map((r) => r.id), some: !some.hidden, gone: !gone.hidden, count: count.textContent };
   };
@@ -795,6 +795,8 @@ test('舊頁面配新日期（app.js）：依日期切換片段；卡片頁沒�
   assert.deepEqual(orders(tied('2026-12-25')), [['新戶 7%', '1'], ['新一期 7%', '0']]);
   assert.deepEqual(orders(tied('2027-01-01')), [['新一期 7%', '0'], ['新戶 7%', '1']]);
   assert.deepEqual(groups(['expired', 'expired']), { order: ['expired0', 'expired1'], some: false, gone: true, count: 0 });
+  // 支付頁：一樣把過期的排到後面，但不看回饋率，照資料裡的順序
+  assert.deepEqual(groups(['expired', 'active', 'ending'], [2, 1, 3], [0, 1, 2], '[data-live-order]'), { order: ['active1', 'ending2', 'expired0'], some: true, gone: false, count: 2 });
   assert.deepEqual(groups(['active', 'ending']), { order: ['active0', 'ending1'], some: false, gone: false, count: 2 });
   assert.match(read(rolledPair().old.dir, `cards/${site.cards[3].id}/index.html`), /<p class="stale" data-live-some hidden>/);
 });
@@ -895,4 +897,48 @@ test('來源監看：通路付款限制的官方依據（paySource）也會監�
   const want = site.channels.channels.filter((c) => c.payOnly);
   assert.ok(want.length >= 2);
   assert.deepEqual(stale.map((x) => [x.id, x.url]).sort(), want.map((c) => [c.id, c.paySource.url]).sort());
+});
+
+test('申辦期已截止的新戶回饋：卡片頁仍列出並標示，前端資料檔帶 applyUntil，舊頁面由 app.js 改寫標籤', () => {
+  const list = [fixReward('ap-1', { title: '新申辦 7%', rate: 7, audience: 'new', validUntil: '2027-03-31', applyUntil: '2026-12-31' }), fixReward('ap-2', { title: '基本 1%', validUntil: null }), fixReward('ap-3', { title: '限期加入 5%', rate: 5, audience: 'condition', validUntil: '2027-03-31', applyUntil: '2026-12-31' })];
+  const at = (day) => build({ BUILD_DATE: day, DATA_DIR: dataCopy((edit) => edit('site/cards.json', (cards) => { cards[0].rewards = list; delete cards[0].pendingRefresh; delete cards[0].expired; })) });
+  const [before, after] = [at('2026-12-25'), at('2027-01-01')];
+  const id = site.cards[0].id;
+  const page = (t) => read(t.dir, `cards/${id}/index.html`);
+  assert.equal(before.status, 0, before.out);
+  assert.equal(after.status, 0, after.out);
+  assert.match(page(before), /新申辦 7% [\s\S]*?申辦截止 2026\/12\/31/);
+  assert.match(page(after), /新申辦 7% [\s\S]*?限 2026\/12\/31 前申辦者，現在申辦不適用/);
+  // 信用卡列表的代表數字：截止後不再用這一筆，舊頁面換日後也一樣
+  const line = (t, day) => plain(seenOn(listItem(read(t.dir, 'cards/index.html'), id), day));
+  assert.match(line(before), /最高 5%/);
+  for (const s of [line(before, '2027-01-01'), line(after)]) assert.match(s, /最高 1%/);
+  // 排行說明要講清楚：勾了包含新戶，申辦期限已過的也不列入，已經申辦的人要到卡片頁看
+  assert.match(plain(read(after.dir, 'about/index.html')), /限新戶的優惠預設不列入，可以自行勾選加入。申辦期限已過的，勾選後也不列入；期限內已經申辦的人，請到該卡片頁看/);
+  // 舊頁面的資料檔配新日期，也不進排行
+  const doc = JSON.parse(read(before.dir, 'data/site-data.json'));
+  assert.equal(doc.cards[0].rewards[0].applyUntil, '2026-12-31');
+  const best = (today) => rank([doc.cards[0]], index.get('cat-general'), { today, amount: 1000, includeNew: true })[0].reward.title;
+  assert.deepEqual([best('2026-12-31'), best('2027-01-01')], ['新申辦 7%', '基本 1%']);
+  const js = readFileSync(join(root, 'src/assets/app.js'), 'utf8');
+  const el = { dataset: { applyUntil: '2026-12-31' }, classList: { toggle(k, on) { el.warn = on; } } };
+  const roll = (TODAY) => { new Function('$$', 'TODAY', 'document', 'applyText', 'applyClosed', `${js.match(/\nfunction refreshValidity\([\s\S]*?\n}\n/)[0]}refreshValidity();`)((s) => (s === '[data-apply-until]' ? [el] : []), TODAY, {}, applyText, applyClosed); return [el.textContent, el.warn]; };
+  assert.deepEqual(roll('2026-12-31'), ['申辦截止 2026/12/31', false]);
+  assert.deepEqual(roll('2027-01-01'), ['限 2026/12/31 前申辦者，現在申辦不適用', true]);
+});
+
+test('支付頁：每個工具的回饋都能依日期重排並說明；重建版不列已過期的，全數過期時寫目前沒有收錄', () => {
+  const at = (day) => build({ BUILD_DATE: day, DATA_DIR: dataCopy((edit) => edit('site/payments.json', (list) => {
+    list[0].rewards = [fixReward('py-1', { title: '聖誕 2%', rate: 2 }), fixReward('py-2', { title: '長期 1%', validUntil: null })];
+    list[1].rewards = [fixReward('py-3', { title: '只到年底 3%', rate: 3 })];
+  })) });
+  const [before, after] = [at('2026-12-25'), at('2027-01-01')];
+  const sec = (t, i) => read(t.dir, 'payments/index.html').split(`<section class="pay" id="${site.payments[i].id}">`)[1].split('</section>')[0];
+  for (const i of [0, 1]) {
+    assert.match(sec(before, i), /<div data-live-group="count"><p class="stale" data-live-gone hidden>目前沒有收錄此支付工具自身的現行回饋活動。/);
+    assert.match(sec(before, i), /data-live-some hidden>[\s\S]*<ul class="rewards" data-live-order><li class="reward" data-reward data-order="0">/);
+  }
+  assert.ok(sec(after, 0).includes('長期 1%') && !sec(after, 0).includes('聖誕 2%'));
+  assert.match(sec(after, 1), /<p class="muted">目前沒有收錄此支付工具自身的現行回饋活動。<\/p>/);
+  assert.ok(!sec(after, 1).includes('只到年底'));
 });

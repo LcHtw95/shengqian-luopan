@@ -73,6 +73,7 @@
           "audience": "all | new | condition",
           "validFrom": "2026-07-01",
           "validUntil": "2026-12-31",
+          "applyUntil": "2026-12-31",
           "source": { "…": "…" }
         }
       ]
@@ -91,7 +92,10 @@
   - 條款看不出來、或同一筆有兩層各自的加碼上限而無法用單一數字表示時，填 `total`（寧可低估），並在 `cap.text` 把實際規則寫清楚。
   - **每筆固定加碼**（例：單筆滿 1,000 元每筆加碼 45 點）：`rate` 填剛好達門檻時的總回饋率、`minSpend` 填門檻、`cap` 填 `{"type": "reward", "scope": "bonus", "amount": 45, "period": "transaction"}`，每月筆數限制寫在 `cap.text`。這樣金額再高也只會算一次固定加碼。
 - `cap.period`：上限的計算週期；`transaction`＝每筆交易。
-- `audience`：`all` 所有持卡人；`new` 限新戶；`condition` 需達成特定條件（帳戶自扣、指定等級等，條件寫在 `requirements`）。`all` 的回饋會出現在「不需資格或登錄，估算最高」的答案裡，所以**要另外申請或設定才拿得到的回饋不可填 `all`**：`requirements` 寫了須申請／申辦、電子帳單（帳單 e 化）、自動扣繳這類門檻，而 `audience` 是 `all`、`needRegistration` 是 `false` 時，驗證會失敗（`scripts/validate-research.mjs` 的 `gatedRequirement`）。
+- `applyUntil`（選填，信用卡與支付工具的回饋都可用）：申辦或取得資格的截止日，`YYYY-MM-DD`，含當天；沒有就整個欄位不填。`validUntil` 仍填**回饋**的到期日，`applyUntil` 不可以晚於它。
+  - 限某段期間內申辦才有的新戶、新申辦回饋，官方寫了申辦（申請、開戶）截止日就要填。核卡期限不是申辦截止日，寫在 `requirements`。
+  - 過了那一天，這筆不再進排行與「估算最高」（勾了「包含新戶限定優惠」也一樣）；卡片頁與支付頁仍列出，標示「限 YYYY/MM/DD 前申辦者，現在申辦不適用」。沒有重建的頁面由瀏覽器依當天日期判斷。
+- `audience`：`all` 所有持卡人；`new` 限新戶（「限某段期間內新申辦」的回饋也填 `new`，既有卡友首次申辦算不算寫在 `requirements`）；`condition` 需達成特定條件（帳戶自扣、指定等級等，條件寫在 `requirements`）。`all` 的回饋會出現在「不需資格或登錄，估算最高」的答案裡，所以**要另外申請或設定才拿得到的回饋不可填 `all`**：`requirements` 寫了須申請／申辦、電子帳單（帳單 e 化）、自動扣繳這類門檻，而 `audience` 是 `all`、`needRegistration` 是 `false` 時，驗證會失敗（`scripts/validate-research.mjs` 的 `gatedRequirement`）。
 - 每張卡至少要有一筆 `cat-general` 的基本回饋；有海外回饋的卡加一筆 `cat-overseas`。
 - 每家銀行只收「主流、現行可申辦」的卡，寧少勿錯。停發卡不收。
 

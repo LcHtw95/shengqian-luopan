@@ -41,6 +41,9 @@ export const isLive = (rec, today) => {
   return v === 'active' || v === 'ending';
 };
 
+/** 申辦（或取得資格）的截止日已經過了：回饋可能還在發，但現在才申辦的人拿不到。沒有填 applyUntil 的一律算還沒截止。 */
+export const applyClosed = (rec, today) => !!rec.applyUntil && rec.applyUntil < today;
+
 /**
  * 建立通路索引：id → 通路或類別，並附上回退類別鏈。
  * payOnly 的通路只收指定的付款方式（例如好市多賣場只收現金與聯名卡），比對鏈只留它自己：
@@ -109,6 +112,7 @@ const CONF = { high: 0, medium: 1, low: 2 };
 /**
  * 依通路與金額排出各卡（或各支付工具）的最佳回饋。
  * opts：{ today, amount, includeNew, owned(Set|null), includeUpcoming }
+ * 申辦期限已過的回饋（applyClosed）不列，includeNew 也一樣：現在才申辦的人拿不到。
  * 回傳陣列：{ owner, reward, level, matchedId, est, status, alternatives[] }，由高到低。
  */
 export function rank(owners, target, opts) {
@@ -120,7 +124,7 @@ export function rank(owners, target, opts) {
     for (const reward of owner.rewards || []) {
       const level = matchLevel(reward, target);
       if (level < 0) continue;
-      if (!isLive(reward, today)) continue;
+      if (!isLive(reward, today) || applyClosed(reward, today)) continue;
       if (!includeNew && reward.audience === 'new') continue;
       if (noCondition && reward.audience === 'condition') continue;
       const est = estimate(reward, amount);
