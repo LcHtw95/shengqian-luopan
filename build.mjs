@@ -14,7 +14,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, rea
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import { buildIndex, rank, upcoming, validity, isLive, matchLevel, addDays, todayTaipei, fmtDate, fmtRate, fmtMoney, headlineTier, endedPromoDate, daysBetween, accountInterest, pendingStats, lapsedRewards } from './src/assets/engine.js';
+import { buildIndex, rank, upcoming, validity, isLive, matchLevel, addDays, todayTaipei, fmtDate, fmtRate, fmtMoney, headlineTier, endedPromoDate, daysBetween, accountInterest, pendingStats, lapsedRewards, goneAt } from './src/assets/engine.js';
 import { esc, safeUrl, resultsList, rewardRow, sourceLine, validityBadge, confidenceLabel, interestCell, answerLine, bestFree, isFree, reqChips, pendingText, scopeNote, tierRange, rateCell, textItem, TOP_N, MAX_AMOUNT, pendingListText, nextChip, payNoteLine } from './src/assets/render.js';
 import { withNextTerm } from './scripts/next-term.mjs';
 import { sliceCells, inTaiwan, validBranch } from './src/assets/geo.js';
@@ -703,7 +703,7 @@ function finderBox(ctx, target) {
 }
 
 /** 換期提醒：有卡片的優惠全數到期（或部分到期而沒有接續）、新一期還沒補上時，說明排行為什麼變少。沒有這種卡時輸出隱藏的空位，瀏覽器端依當天日期再判斷一次。 */
-const pendingNote = () => { const t = pendingText(pending.full, cards.length, pending.partial); return `<p class="stale" id="pending-note"${t ? '' : ' hidden'}>${esc(t)}</p>`; };
+const pendingNote = (target = null) => { const p = target ? pendingStats(cards, index, TODAY, target) : pending; const t = pendingText(p.full, cards.length, p.partial); return `<p class="stale" id="pending-note"${t ? '' : ' hidden'}>${esc(t)}</p>`; };
 
 function channelResults(ctx, target, cardList) {
   const payList = rank(payments, target, { today: TODAY, amount: REF_AMOUNT });
@@ -976,16 +976,16 @@ ${kids}
       : `${label}的信用卡回饋整理：本站收錄的 ${cards.length} 張卡目前沒有查到適用的現行回饋資料。這不代表沒有優惠，請以各發卡機構的官方公告為準。`;
     const body = `<h1>${esc(label)}：刷哪張、怎麼付回饋較高</h1>
 ${target.aliases?.length ? `<p class="muted">也稱：${target.aliases.map(esc).join('、')}</p>` : ''}
-${pendingNote()}
+${pendingNote(target)}
 ${payNoteLine(target)}
 <p class="answer" id="r-answer"${answer ? '' : ' hidden'}>${answer}</p>
 ${finderBox(c, target)}
 ${channelResults(c, target, cardList)}
 ${target.isCategory ? `<section><h2>這個類別的通路</h2>${kids}</section>` : ''}`;
     const m = merchantBy.get(target.id);
-    // 有卡片的優惠全數到期時，每個通路頁都會出現換期提醒，所以那一天也算這一頁的變動
+    // 有卡片的優惠全數到期時，通路頁會出現換期提醒，所以那一天也算這一頁的變動（payOnly 的通路只看指名它的卡）
     const lastmod = changedOf([...rank(cards, target, { ...RANK, includeNew: true }), ...rank(payments, target, { ...RANK, includeNew: true }), ...upcoming(cards, target, TODAY), ...upcoming(payments, target, TODAY)].map((e) => e.reward).concat(m?.tips || []),
-      [...goneFor(target), ...(m?.expired || []), ...cards.map((c) => ({ validUntil: c.pendingRefresh }))]);
+      [...goneFor(target), ...(m?.expired || []), ...goneAt(cards, target).map((c) => ({ validUntil: c.pendingRefresh }))]);
     // 完全沒有資料（沒有回饋、也沒有會員攻略）的通路頁不列入 sitemap
     page(`channels/${target.id}/`, { title: `${shortName(target.name)}${target.isCategory ? '類別' : ''}刷哪張卡？信用卡回饋比較`, description: desc, body, crumbs: trail, lastmod, noindex: emptyIds.has(target.id) && !m });
   }

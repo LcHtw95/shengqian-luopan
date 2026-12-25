@@ -262,8 +262,8 @@ function loadSite() {
   }).catch((e) => { mem.site = null; throw e; }));
 }
 
-/** 換期提醒的張數（和查詢器上方那一則同一個函式）。 */
-const pendingNow = () => pendingStats(ui.site.data.cards, ui.site.index, ui.deps.TODAY);
+/** 換期提醒的張數（和查詢器上方那一則同一個函式）。target：只講某一個通路時傳它；整份清單的提醒不傳。 */
+const pendingNow = (target = null) => pendingStats(ui.site.data.cards, ui.site.index, ui.deps.TODAY, target);
 /** 只看自己的卡時，其中優惠全數到期的那幾張；沒有這樣篩選時是空的。 */
 const ownGone = (target) => (ownedOnly() ? goneAt(ui.site.data.cards.filter((c) => ui.deps.owned.has(c.id) && allExpired(c, ui.deps.TODAY)), target) : []);
 
@@ -571,7 +571,7 @@ function renderPick() {
   const it = g.items[cur ? cur.i : 0];
   const b = bestFor(g.ch);
   const sum = placeSummary(b.cardList, { kind: 'card', target: b.target, channelName: (id) => index.get(id)?.name || '', ownedOnly: ownedOnly(), ownGone: ownGone(b.target) });
-  const pend = pendingNow();
+  const pend = pendingNow(b.target);
   // 手機上這張卡比清單早看到，也要說排行少了哪些卡；清單上方另有完整的一則，所以這一行不給螢幕閱讀器重複唸
   const pendTexts = [pend.full ? `排行不含 ${pend.full} 張優惠已到期的卡` : '', pend.partial ? `${pend.full ? '另' : ''}有 ${pend.partial} 張卡的部分優惠已到期` : ''].filter(Boolean);
   const pendHtml = pendTexts.length ? `<p class="n-pick-pend small" aria-hidden="true">換期提醒：${pendTexts.join('，')}。</p>\n` : '';

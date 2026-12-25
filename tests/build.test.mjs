@@ -871,3 +871,17 @@ test('只收指定付款方式的通路（payOnly）：通路頁只列指名它�
   assert.ok(!read(main.dir, 'channels/costco-online/index.html').includes('class="pay-note"'));
   assert.ok(rank(site.cards, index.get('costco-online'), { today: site.builtAt, amount: 1000 }).some((e) => e.matchedId === 'cat-general'));
 });
+
+test('來源監看：通路付款限制的官方依據（paySource）也會監看並列入定期複查', () => {
+  const dir = dataCopy(() => {});
+  mkdirSync(join(dir, 'data'));
+  mkdirSync(join(dir, 'scripts'));
+  cpSync(join(dir, 'site'), join(dir, 'data/site'), { recursive: true });
+  cpSync(join(root, 'scripts/check-sources.mjs'), join(dir, 'scripts/check-sources.mjs'));
+  const r = spawnSync(process.execPath, ['scripts/check-sources.mjs', '--offline'], { cwd: dir, env: { ...baseEnv, BUILD_DATE: '2099-01-01' }, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const stale = JSON.parse(readFileSync(join(dir, 'data/freshness.json'), 'utf8')).stale.filter((x) => x.section === 'channels');
+  const want = site.channels.channels.filter((c) => c.payOnly);
+  assert.ok(want.length >= 2);
+  assert.deepEqual(stale.map((x) => [x.id, x.url]).sort(), want.map((c) => [c.id, c.paySource.url]).sort());
+});

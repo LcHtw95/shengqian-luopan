@@ -149,7 +149,7 @@ function compare(a, b) {
   return (a.reward.requirements?.length || 0) - (b.reward.requirements?.length || 0);
 }
 
-/** 優惠已全數到期的卡（gone）裡，和這個通路有關的：payOnly 的通路只留回饋曾經指名它的卡，其他卡本來就不能用，不說成等新一期。 */
+/** 這些卡（gone，通常是優惠已全數到期的）裡，和這個通路有關的：payOnly 的通路只留回饋曾經指名它的卡，其他卡本來就不能用，不說成等新一期。 */
 export const goneAt = (gone, target) => (target?.payOnly ? gone.filter((c) => [...(c.rewards || []), ...(c.expired || [])].some((r) => (r.channels || []).includes(target.id))) : gone);
 
 /** 收錄的回饋全數到期的卡（沒有任何一筆現行或已公告的回饋）。 */
@@ -178,12 +178,13 @@ export function lapsedRewards(card, index, day) {
  * 換期提醒用的張數（建置、查詢器與附近清單共用，重建版與還沒重建的舊頁面才會算出同樣的數字）。
  * full：收錄的回饋全數到期的卡。
  * partial：還有其他回饋，但有過期的回饋沒有接續的卡（見 lapsedRewards），和信用卡列表標示「部分回饋已到期」的是同一批。
+ * target：選填，提醒放在哪個通路的排行。payOnly 的通路只算指名它的回饋：其他卡、或同一張卡在別處的回饋到期，都不影響那裡的名次。
  */
-export function pendingStats(cards, index, today) {
+export function pendingStats(cards, index, today, target = null) {
   let full = 0, partial = 0;
-  for (const c of cards) {
+  for (const c of goneAt(cards, target)) {
     if (allExpired(c, today)) full++;
-    else if (lapsedRewards(c, index, today).length) partial++;
+    else if (lapsedRewards(c, index, today).some((r) => !target?.payOnly || r.channels.includes(target.id))) partial++;
   }
   return { full, partial };
 }

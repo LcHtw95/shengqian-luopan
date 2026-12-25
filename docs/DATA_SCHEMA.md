@@ -217,9 +217,9 @@
 - reward 的 `excludeChannels`（選填，通路或類別 id 陣列）：條款**明確寫出不適用**的通路或類別。查詢器遇到被排除的通路時，這筆回饋不會出現（即使它是以 `cat-general` 回退適用）。只在官方文字明確排除時才填；同一個 id 不可同時出現在 `channels`。
 - account tier 的 `durationMonths`（選填，正整數或 `null`）：優惠只給開戶或達成條件後的前幾個月時填寫。這時 `validUntil` 代表申請期限，利息試算會把這個利率計入前幾個月，不受 `validUntil` 截斷。**有月數限制就請明填**；`condition` 只要提到月數或天數（「N 個月」「N 天」，包含資格的回溯期、完成期限、回饋入帳時間），這個欄位就是必填：沒有月數限制時填 `null`，沒填驗證會失敗，該檔案不會被採用。條件文字沒有寫出月數或天數、也沒填這個欄位時，合併腳本才會從文字推測（例如「至次月底」），推得的結果列在 `data/site/merge-report.json` 的 `inferredDurations`，合併與驗證時會提醒補填。
 - 利息試算（「放一年估算利息」）逐月計算：沒有 `durationMonths` 的級距只在 `validFrom`～`validUntil` 之間計入，到期後改用已收錄的下一期級距（另一筆 `validFrom` 較晚的 tier）或沒有期限的牌告利率級距。到期後沒有任何級距可接續時，那段期間不計息，頁面會註明從哪一天起未計入。所以官方已公告下一期利率時請另外新增一筆 tier，也盡量收錄牌告利率。
-- 通路的 `payOnly`（選填，只能是 `true`；寫在 `data/channels.json` 的通路，或各檔 `newChannels` 的通路）：官方寫明**這個通路只收指定的付款方式**（例如好市多賣場只收現金與聯名卡）。查詢器、通路頁與附近清單的排行只列 `channels` 直接指名這個通路的回饋，不套用所屬類別與 `cat-general`；信用卡與行動支付都一樣。填了就要一起填：
+- 通路的 `payOnly`（選填，只能是 `true`；寫在 `data/channels.json` 的通路，或各檔 `newChannels` 的通路）：官方寫明**這個通路只收指定的付款方式**（例如好市多賣場只收現金與聯名卡）。查詢器、通路頁與附近清單的排行只列 `channels` 直接指名這個通路的回饋，不套用所屬類別與 `cat-general`；信用卡與行動支付都一樣；換期提醒的張數在這種通路也只算指名它的回饋。填了就要一起填：
   - `payNote`：只收哪些付款方式，一句話、結尾不加標點，顯示在排行上方（畫面會接「，所以這裡只列指名這個通路的回饋。」）。
-  - `paySource`：官方依據，格式和其他 `source` 相同。沒有官方說法就不要填 `payOnly`；同一個品牌的賣場、加油站、線上購物是不同通路，要分開查證。
+  - `paySource`：官方依據，格式和其他 `source` 相同，每天的來源監看（`scripts/check-sources.mjs`）也會檢查它。沒有官方說法就不要填 `payOnly`；同一個品牌的賣場、加油站、線上購物是不同通路，要分開查證。
 - `expired`（合併時自動加上，不要手填）：卡片、支付、帳戶、通路攻略底下被剔除的過期紀錄只留下 `validUntil` 與適用通路（`channels`、`excludeChannels`）。信用卡另外留 `title`、`rate`、`audience`（待確認的再留 `source.confidence`），卡片頁用來列出「哪一筆已到期、新一期查核中」。建置用它算 sitemap 的 `lastmod`：有回饋到期或新一期生效的頁面，`lastmod` 會前進到到期的隔天或生效日（不超過建置日），不只看查核日期。
 - 所有會顯示給讀者的文字（title、summary、annualFee、cap.text、requirements、paymentNote、exclusions、condition、notes、tips、body）不得出現資料欄位名稱或整理過程的說明，這類說明請寫在 `source.note`（不顯示）。用語以台灣慣用說法為準（例：實體通路，不寫「線下」）。驗證會擋下這些字眼：本筆、同上、待複核、未能讀取、此處參照、低信心、搜尋摘要、搜尋結果摘要、線下（清單在 `scripts/validate-research.mjs` 的 `BANNED_WORDING`）。
 - 同一個 id 不可出現在兩個檔案。合併時若遇到重複，會保留已查核檔案（`verified` 不是 `false`）的那一筆，其次取檔名在前者，並在合併報告與檢查輸出中提醒。

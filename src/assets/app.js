@@ -391,12 +391,14 @@ async function initFinder(finder, more) {
   // 換期提醒與首頁的規則筆數：依今天的日期算（站台還沒重建時也算得出來，和重建版同一套算法）
   const pendNote = $('#pending-note');
   let pend = { full: 0, partial: 0 };
+  const syncPend = () => {
+    pend = pendingStats(data.cards, index, TODAY, index.get(current));
+    if (!pendNote) return;
+    pendNote.textContent = pendingText(pend.full, data.cards.length, pend.partial);
+    pendNote.hidden = !pendNote.textContent;
+  };
   const syncDay = () => {
-    pend = pendingStats(data.cards, index, TODAY);
-    if (pendNote) {
-      pendNote.textContent = pendingText(pend.full, data.cards.length, pend.partial);
-      pendNote.hidden = !pendNote.textContent;
-    }
+    syncPend();
     const rules = $('#stat-rules');
     if (rules) rules.textContent = data.cards.reduce((n, c) => n + c.rewards.filter((r) => validity(r, TODAY) !== 'expired').length, 0);
   };
@@ -464,6 +466,7 @@ async function initFinder(finder, more) {
       emit('luopan:prefs', prefs);
     }
     if (!target) { if (bad && announce && amtErr) say(amtErr.textContent); return; }
+    syncPend(); // 首頁換了通路：只收指定付款方式的通路，張數和其他通路不同
     const cat = target.isCategory ? target.id : target.category;
     const opts = { today: TODAY, amount, includeNew: neu.checked, noCondition: noc.checked, owned: own.checked ? owned : null };
     const cardList = rank(data.cards, target, opts);

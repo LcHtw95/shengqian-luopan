@@ -269,3 +269,16 @@ test('緩衝天數：舊頁面至少 30 天內不會漏掉該列出的項目', (
   assert.match(sec, /data-live-buffer="30" data-live-max="8"/);
   for (const m of old('deadlines/index.html').matchAll(/data-live-row data-until="([^"]+)" data-items/g)) assert.ok(daysBetween(OLD, m[1]) <= 90);
 });
+
+test('換期提醒：只收指定付款方式的通路（payOnly）只算指名它的回饋，舊頁面與重建版相同；其他通路照舊', () => {
+  const card = (id, channels) => ({ id, rewards: [{ channels, rate: 1, audience: 'all', validFrom: null, validUntil: OLD }] });
+  const ix = buildIndex({ categories: [{ id: 'cat-x', name: 'x' }], channels: [{ id: 'club', name: 'c', category: 'cat-x', payOnly: true }, { id: 'shop', name: 's', category: 'cat-x' }] });
+  const cs = [card('a', ['cat-general']), card('b', ['cat-x']), card('c', ['club'])];
+  assert.deepEqual(['club', 'shop'].map((id) => pendingStats(cs, ix, NEW, ix.get(id)).full), [1, 3]);
+  assert.deepEqual(pendingStats(cs, ix, NEW), { full: 3, partial: 0 });
+  // 還有現行回饋的卡：到期的那一筆指名這個通路才算部分到期，同一張卡在別處的回饋到期不算
+  const part = (ch) => pendingStats([{ id: 'd', rewards: [...card('d', [ch]).rewards, { channels: ['shop'], rate: 1, audience: 'all', validFrom: null, validUntil: null }] }], ix, NEW, ix.get('club')).partial;
+  assert.deepEqual([part('club'), part('cat-general')], [1, 0]);
+  assert.match(now('channels/costco/index.html'), /id="pending-note" hidden><\/p>/);
+  assert.match(readFileSync(join(root, 'src/assets/app.js'), 'utf8'), /pendingStats\(data\.cards, index, TODAY, index\.get\(current\)\)/);
+});
