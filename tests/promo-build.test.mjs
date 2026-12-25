@@ -101,6 +101,23 @@ test('卡片：四樣不拆，付款限制排最前面，data-* 屬性齊全，�
   assert.deepEqual(checkPromoCard(html, { hosts: ['www.starbucks.com.tw'] }), []);
 });
 
+test('卡片：品項兩項以上註明不一定列全（資料最多記 6 項、沒有總項數），只有一項的不加註；建置輸出與瀏覽器端用同一份', () => {
+  const what = (items) => promoCard({ ...rec('starbucks-20261202-n5542'), items }, CTX).match(/<p class="p-what">[^<]*(?:<br>([^<]*))?<\/p>/)[1];
+  assert.equal(what([]), undefined);
+  assert.equal(what(['熱狗']), '品項：熱狗');
+  assert.equal(what(['甲', '乙']), '品項（不一定列全）：甲、乙');
+  assert.equal(what(['甲', '乙', '丙', '丁', '戊', '己']), '品項（不一定列全）：甲、乙、丙、丁、戊、己');
+  // 建置好的店家活動頁：每一張有品項的卡片都照同一個規則寫
+  let some = 0;
+  for (const p of pub.promos.filter((x) => x.items?.length)) {
+    const line = `<br>${p.items.length > 1 ? '品項（不一定列全）' : '品項'}：${p.items.join('、')}</p>`;
+    if (promosPage.includes(`id="p-${p.id}"`)) { some++; assert.ok(promosPage.includes(line), `${p.id}：${line}`); }
+  }
+  assert.ok(some > 0);
+  // 只填一項代表官方只有一項：這是資料規格的約定，畫面才可以不加註
+  assert.match(readFileSync(join(root, 'docs/DATA_SCHEMA.md'), 'utf8'), /只填一項代表官方就只有這一項/);
+});
+
 test('卡片：官方來源與門市名單連結的名稱帶這張卡片的標題（看得見的字不變），用到的 id 在整頁不重複', () => {
   // 同一個品牌的每張卡片，連結上的字都一樣；名稱由「連結自己＋卡片標題」組成，螢幕閱讀器的連結清單才分得出是哪一筆
   for (const ctx of [CTX, { ...CTX, idPrefix: 'hp-', variant: 'compact' }, { ...CTX, idPrefix: 'np-', heading: 'h6', variant: 'compact' }]) {

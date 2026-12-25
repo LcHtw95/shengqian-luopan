@@ -146,7 +146,7 @@ export function promoCard(p, ctx) {
   ].join(' ');
 
   const items = list(p.items);
-  const what = `<p class="p-what">${esc(text(p.summary))}${items.length ? `<br>${esc(fill(T.card.items, { items: items.join(T.date.join) }))}` : ''}</p>`;
+  const what = `<p class="p-what">${esc(text(p.summary))}${items.length ? `<br>${esc(fill(items.length > 1 ? T.card.itemsSome : T.card.itemOnly, { items: items.join(T.date.join) }))}` : ''}</p>`;
   const whenHtml = `<p class="p-when"><span class="p-status" data-p-status>${esc(statusText)}</span>${esc(when)}${timeText ? `<br><span class="p-time">${esc(timeText)}</span>` : ''}</p>`;
 
   // 每張卡片的連結文字都一樣（「官方來源：某品牌官方活動頁」），脫離卡片就分不出是哪一筆：

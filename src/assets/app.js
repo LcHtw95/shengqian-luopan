@@ -806,6 +806,52 @@ async function route(focus) {
   if (focus) { window.scrollTo(0, 0); main.setAttribute('tabindex', '-1'); main.focus({ preventScroll: true }); }
 }
 
+/**
+ * 網址帶頁內錨點（例如 channels/<通路>/#promos）時，讓那一段的標題一直停在黏頂頁首下面。
+ * 瀏覽器只在開頭捲一次，平滑捲動的終點也在那時就定好；排行載入資料後重畫、上方的高度變了，標題就會停在頁首後面。
+ * 這裡在高度改變、畫面還沒畫出來之前重新對齊：還在捲的改捲到新的位置，已經停好的直接補上差額，看起來不會再跳一次。
+ * 使用者一有操作（滾輪、觸控、按鍵、點按），或停好之後位置被別的方式捲走（輔助工具、捲軸），就不再動。
+ */
+function keepAnchor() {
+  if (typeof ResizeObserver === 'undefined') return;
+  let el = null, arrived = false, height = 0;
+  const root = document.documentElement;
+  const px = (v) => parseFloat(v) || 0;
+  /** 還差多少才對齊；頁尾附近的錨點捲不到頂，以捲得到的最遠處為準。 */
+  const gap = () => {
+    const y = scrollY + el.getBoundingClientRect().top - px(getComputedStyle(root).scrollPaddingTop) - px(getComputedStyle(el).scrollMarginTop);
+    return Math.min(Math.max(y, 0), root.scrollHeight - root.clientHeight) - scrollY;
+  };
+  const sizes = new ResizeObserver(() => {
+    if (!el) return;
+    height = root.scrollHeight;
+    if (!el.getClientRects().length || Math.abs(gap()) < 2) return; // 這一段目前沒有顯示，或已經對齊
+    el.scrollIntoView({ block: 'start', behavior: arrived || calm() ? 'instant' : 'smooth' });
+  });
+  const stop = () => { el = null; sizes.disconnect(); };
+  const start = () => {
+    stop();
+    let id = location.hash.slice(1);
+    try { id = decodeURIComponent(id); } catch { /* 不是合法的編碼：照原字找 */ }
+    el = id ? document.getElementById(id) : null;
+    arrived = !!el && el.getClientRects().length > 0 && Math.abs(gap()) < 2;
+    height = root.scrollHeight;
+    if (el) sizes.observe(body);
+  };
+  addEventListener('scroll', () => {
+    if (!el || !el.getClientRects().length) return;
+    if (Math.abs(gap()) < 2) arrived = true;
+    else if (arrived && root.scrollHeight === height) stop(); // 高度沒變卻離開了：是使用者捲走的
+  }, { passive: true });
+  for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(t, stop, { passive: true, capture: true });
+  // 重新整理，或按上一頁、下一頁時（包括同一頁的兩個錨點之間），瀏覽器會放回使用者離開時的位置，不要搶：只有點連結換錨點才對齊
+  let clicked = '';
+  document.addEventListener('click', (e) => { clicked = e.target.closest?.('a[href*="#"]')?.href || ''; });
+  addEventListener('hashchange', () => { if (clicked === location.href) start(); else stop(); clicked = ''; });
+  const nav = performance.getEntriesByType?.('navigation')[0];
+  if (!nav || nav.type === 'navigate') start();
+}
+
 if (SPA) {
   // 頁內連結（跳到主要內容、看排行）不能改 hash：hash 是路由，改掉後重新整理會掉回首頁
   document.addEventListener('click', (e) => {
@@ -829,5 +875,6 @@ if (SPA) {
   const start = location.hash.slice(1);
   if (start && start !== 'home' && isRoute(start)) route(false); else initPage();
 } else {
+  keepAnchor();
   initPage();
 }

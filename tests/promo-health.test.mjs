@@ -358,3 +358,52 @@ test('P50 H10 用的歷史：從 git 讀主線在某個台灣日期結束時的�
   assert.equal(await stateOn(dir, '2026-12-21'), null, '那一天還沒有狀態檔');
   assert.equal(await stateOn(tmp('luopan-promo-health-nogit-'), '2026-12-23'), null);
 });
+
+test('看門狗的議題流程實際跑一遍（假的 gh）：只認自己那張標題，排程代理用同一個標籤開的議題不覆蓋、不關閉、不拿來比對', () => {
+  const wf = readFileSync(join(root, '.github/workflows/promos-daily.yml'), 'utf8');
+  const TITLE = wf.match(/\n {6}HEALTH_TITLE: (.+)\n/)?.[1];
+  assert.ok(TITLE, '看門狗的標題只寫在一個地方');
+  assert.ok(readFileSync(join(root, 'docs/PROMOS_RUNBOOK.md'), 'utf8').includes(TITLE), '手冊寫的標題要和流程一致');
+  const script = (from, to) => { const s = wf.slice(wf.indexOf(from), wf.indexOf(to)); return s.slice(s.indexOf('run: |\n') + 7).replace(/^ {10}/gm, ''); };
+  const find = script('- id: issue\n', '      - id: health\n');
+  const act = script('- name: 開立、更新或關閉看門狗議題', '      - name: 每週一更新抽查樣本');
+  const dir = tmp('luopan-promo-health-issue-');
+  mkdirSync(join(dir, 'bin'));
+  // 假的 gh：issue list 回傳準備好的清單（有 --jq 就照樣套用），其餘的呼叫記下來
+  writeFileSync(join(dir, 'bin/gh'), `#!/bin/bash
+if [ -n "$GH_FAIL" ]; then exit 1; fi
+if [ "$1 $2" = "issue list" ]; then
+  while [ $# -gt 0 ]; do if [ "$1" = "--jq" ]; then jq -r "$2" "$ISSUES"; exit; fi; shift; done
+  cat "$ISSUES"; exit
+fi
+echo "$@" >> "$CALLS"
+if [ "$1 $2" = "issue view" ]; then echo "body $3"; fi
+`, { mode: 0o755 });
+  const agent = { number: 9, title: 'promo-probe 出錯 2026-12-25' }, own = { number: 5, title: TITLE };
+  const go = (issues, HEALTH, extra = {}) => {
+    const f = { ISSUES: join(dir, 'issues.json'), CALLS: join(dir, 'calls'), GITHUB_OUTPUT: join(dir, 'out') };
+    writeJson(f.ISSUES, issues);
+    for (const x of [f.CALLS, f.GITHUB_OUTPUT]) writeFileSync(x, '');
+    const env = { ...process.env, ...f, ...extra, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, RUNNER_TEMP: dir, HEALTH_TITLE: TITLE, HEALTH, NOTIFY: 'yes' };
+    const a = spawnSync('bash', ['-e', '-c', find], { env, encoding: 'utf8' });
+    if (a.status !== 0) return { failed: true };
+    const n = readFileSync(f.GITHUB_OUTPUT, 'utf8').match(/^number=(.*)$/m)[1];
+    const prev = readFileSync(join(dir, 'promo-health-prev.md'), 'utf8').trim();
+    const b = spawnSync('bash', ['-e', '-c', act], { env: { ...env, n }, encoding: 'utf8' });
+    assert.equal(b.status, 0, b.stderr);
+    return { n, prev, calls: readFileSync(f.CALLS, 'utf8').split('\n').filter((l) => /^issue (create|edit|comment|close)/.test(l)) };
+  };
+  // 只有代理的議題：有狀況就另外開一張自己的；正常時什麼都不做
+  const a = go([agent], 'open');
+  assert.deepEqual([a.n, a.prev, a.calls.length], ['', '', 1]);
+  assert.ok(a.calls[0].startsWith(`issue create --title ${TITLE} --label promo-health `), a.calls[0]);
+  assert.deepEqual(go([agent], 'close').calls, []);
+  // 兩張都開著（代理那張比較新、排在前面）：只動自己那張
+  const b = go([agent, own], 'open');
+  assert.deepEqual([b.n, b.prev], ['5', 'body 5']);
+  assert.deepEqual(b.calls.map((l) => l.split(' ').slice(0, 3).join(' ')), ['issue comment 5', 'issue edit 5']);
+  const c = go([agent, own], 'close').calls;
+  assert.ok(c.length === 1 && c[0].startsWith('issue close 5 '), c.join());
+  // 讀不到議題清單：整步失敗，不當成「沒有議題」又多開一張
+  assert.ok(go([own], 'open', { GH_FAIL: '1' }).failed);
+});

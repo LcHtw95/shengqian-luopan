@@ -1286,6 +1286,9 @@ test('P51 ci.yml 開與關各跑一輪；promos-daily.yml 的排程、權限與�
   assert.match(rebuild, /printf '\{"date":"%s"\}\\n' "\$today" > data\/rebuild-stamp\.json/);
   assert.match(rebuild, /git fetch origin main\n\s+git reset --hard origin\/main/, '寫戳記前先接上最新的 main');
   assert.match(rebuild, /今天（\$today）的戳記已經在 main 上，不再提交/);
+  // 人手動執行：不看當天有沒有戳記，戳記多帶這次執行的編號（實際跑一遍的測試在下一個）
+  assert.match(rebuild, /if \[ "\$EVENT" != "workflow_dispatch" \] && \[ -f data\/rebuild-stamp\.json \]/);
+  assert.match(rebuild, /RUN: \$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}/);
   assert.match(rebuild, /contents: write/);
   assert.ok(!/secrets\./.test(rebuild.replace('${{ secrets.DEPLOY_HOOK_URL }}', '')), '只用到這一個選用的密鑰');
   // 看門狗：只有讀取權限加議題；不留權杖；不讀品牌官網
@@ -1296,6 +1299,41 @@ test('P51 ci.yml 開與關各跑一輪；promos-daily.yml 的排程、權限與�
   assert.match(health, /--label promo-audit/);
   const hosts = CFG.brands.flatMap((b) => b.hosts || []);
   assert.ok(hosts.every((h) => !daily.includes(h)));
+});
+
+test('P51 半夜重建實際跑一遍（本機的假遠端）：排程一天只提交一次；手動執行每次都有提交，之後的排程照樣不重複', () => {
+  const wf = readFileSync(join(root, '.github/workflows/promos-daily.yml'), 'utf8');
+  const step = wf.slice(wf.indexOf('- name: 觸發重新部署'), wf.indexOf('\n  # 看門狗。'));
+  const script = step.slice(step.indexOf('run: |\n') + 7).replace(/^ {10}/gm, '');
+  const dir = tmp('luopan-promo-rebuild-');
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' };
+  for (const k of Object.keys(env)) if (/^GIT_(DIR|WORK_TREE|INDEX_FILE|PREFIX)$/.test(k)) delete env[k];
+  const git = (cwd, ...a) => { const r = spawnSync('git', a, { cwd, env, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
+  const remote = join(dir, 'remote.git'), work = join(dir, 'work');
+  git(dir, 'init', '-q', '--bare', '-b', 'main', remote);
+  git(dir, 'clone', '-q', remote, work);
+  git(work, 'checkout', '-q', '-B', 'main');
+  writeJson(join(work, 'promos.config.json'), { enabled: true });
+  mkdirSync(join(work, 'data'), { recursive: true });
+  writeFileSync(join(work, 'data/keep'), '');
+  git(work, 'add', '.');
+  git(work, 'commit', '-q', '-m', 'init');
+  git(work, 'push', '-q', 'origin', 'HEAD:main');
+  const count = () => Number(git(remote, 'rev-list', '--count', 'main'));
+  const stamp = () => JSON.parse(git(remote, 'show', 'main:data/rebuild-stamp.json'));
+  const go = (EVENT, RUN) => { const r = spawnSync('bash', ['-e', '-c', script], { cwd: work, env: { ...env, EVENT, RUN, DEPLOY_HOOK_URL: '' }, encoding: 'utf8' }); assert.equal(r.status, 0, r.stdout + r.stderr); return r.stdout; };
+  assert.match(go('schedule', '11-1'), /已推送/);
+  assert.equal(count(), 2);
+  assert.deepEqual(Object.keys(stamp()), ['date']);
+  assert.match(go('schedule', '12-1'), /不再提交/);
+  assert.equal(count(), 2, '排程當天第二次不提交');
+  assert.match(go('workflow_dispatch', '13-1'), /已推送/);
+  assert.equal(count(), 3, '手動執行一定有新的提交');
+  assert.equal(stamp().run, '13-1');
+  go('workflow_dispatch', '13-2');
+  assert.equal(count(), 4, '同一次手動執行按重跑也有');
+  assert.match(go('schedule', '14-1'), /不再提交/);
+  assert.equal(count(), 4, '手動提交過的戳記，排程也認得');
 });
 
 test('P51 手冊與設定：流程文件存在、指示全文附在手冊裡、預設的用戶端名稱不帶網站名稱', () => {
