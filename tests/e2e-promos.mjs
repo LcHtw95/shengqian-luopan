@@ -924,6 +924,23 @@ await scenario('R8', '頁內錨點', async () => {
     ok(`R8 ${width}px #${id}：標題完整露出，停在頁首下面`, p.top >= p.bar && p.top <= p.bar + 40, p);
     await f.ctx.close();
   }
+  // 同一頁的兩個錨點之間按上一頁：捲到哪裡由瀏覽器決定，程式不拉回錨點。無頭 Chromium 自己就會捲到錨點、看不出差別，
+  // 所以換成 scrollRestoration = 'manual'（瀏覽器完全不動），畫面還會動就是程式做的
+  {
+    const f = await fresh(ON, DAY, { viewport: { width: 390, height: 800 } });
+    await go(f.page, `${ON}/channels/starbucks/#promos`);
+    await f.page.waitForTimeout(1500);
+    await f.page.evaluate(() => { history.scrollRestoration = 'manual'; const a = document.createElement('a'); a.id = 't-jump'; a.href = '#r-pay'; a.textContent = '跳'; a.style.cssText = 'position:fixed;top:200px;left:50px;z-index:9999;padding:20px'; document.body.append(a); });
+    await f.page.click('#t-jump');
+    await f.page.waitForTimeout(1500);
+    const there = await at(f.page);
+    ok('R8 點頁內連結換錨點：標題完整露出', there.top >= there.bar && there.top <= there.bar + 40, there);
+    await f.page.evaluate(() => { history.scrollRestoration = 'manual'; history.back(); });
+    await f.page.waitForTimeout(1500);
+    const back = await at(f.page);
+    ok('R8 按上一頁：程式不自己捲到錨點', back.top !== there.top && back.y === there.y && f.page.url().endsWith('#promos'), { there, back });
+    await f.ctx.close();
+  }
   // 資料很晚才到：停好之後才重畫，標題在畫面上不動；使用者先捲走的，不拉回來
   for (const moved of [false, true]) {
     const f = await fresh(ON, DAY, { viewport: { width: 390, height: 800 } });

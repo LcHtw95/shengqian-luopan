@@ -844,8 +844,10 @@ function keepAnchor() {
     else if (arrived && root.scrollHeight === height) stop(); // 高度沒變卻離開了：是使用者捲走的
   }, { passive: true });
   for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(t, stop, { passive: true, capture: true });
-  addEventListener('hashchange', start);
-  // 重新整理或從上一頁下一頁回來時，瀏覽器會放回使用者離開時的位置，不要搶
+  // 重新整理，或按上一頁、下一頁時（包括同一頁的兩個錨點之間），瀏覽器會放回使用者離開時的位置，不要搶：只有點連結換錨點才對齊
+  let clicked = '';
+  document.addEventListener('click', (e) => { clicked = e.target.closest?.('a[href*="#"]')?.href || ''; });
+  addEventListener('hashchange', () => { if (clicked === location.href) start(); else stop(); clicked = ''; });
   const nav = performance.getEntriesByType?.('navigation')[0];
   if (!nav || nav.type === 'navigate') start();
 }
