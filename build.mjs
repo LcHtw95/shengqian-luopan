@@ -1045,7 +1045,7 @@ ${c.notes?.length ? `<h2>注意事項</h2><ul class="plain">${c.notes.map((n) =>
   <th scope="row"><strong>${esc(a.bank)}</strong><br>${esc(a.name)}${safeUrl(a.officialUrl) ? `<br><a href="${esc(safeUrl(a.officialUrl))}" target="_blank" rel="noopener nofollow">官方頁 ↗</a>` : ''}</th>
   <td class="num" data-cell="rate">${rateCell(headlineTier(a, TODAY), endedPromoDate(a, TODAY))}</td>
   <td class="num" data-cell="interest">${interestCell(accountInterest(a, 100000, TODAY))}</td>
-  <td><details class="more tiers-wrap"><summary>看 ${a.tiers.length} 個利率級距、條件與官方來源</summary><ul class="tiers">${a.tiers.map((t) => `<li data-reward><b>${esc(fmtRate(t.rate))}</b>　${esc(tierRange(t))}${t.audience === 'new' ? ' <span class="chip warn">限新戶</span>' : ''}${t.audience === 'condition' ? ' <span class="chip">需達成條件</span>' : ''}${t.durationMonths ? ` <span class="chip warn">限前 ${esc(num(t.durationMonths))} 個月</span>` : ''} ${validityBadge(t, TODAY)}${t.condition ? `<br><span class="muted">${esc(t.condition)}</span>` : ''}${sourceLine(t)}</li>`).join('')}</ul>
+  <td><details class="more tiers-wrap" data-live-group="count"><summary>看 <span data-live-count>${a.tiers.length}</span> 個利率級距、條件與官方來源</summary><ul class="tiers">${a.tiers.map((t) => `<li data-reward><b>${esc(fmtRate(t.rate))}</b>　${esc(tierRange(t))}${t.audience === 'new' ? ' <span class="chip warn">限新戶</span>' : ''}${t.audience === 'condition' ? ' <span class="chip">需達成條件</span>' : ''}${t.durationMonths ? ` <span class="chip warn">限前 ${esc(num(t.durationMonths))} 個月</span>` : ''} ${validityBadge(t, TODAY)}${t.condition ? `<br><span class="muted">${esc(t.condition)}</span>` : ''}${sourceLine(t)}</li>`).join('')}</ul>
   ${perks(a)}</details></td>
 </tr>`).join('')}</tbody></table></div>
 <h2>看利率之前先知道</h2>

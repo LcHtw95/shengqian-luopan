@@ -823,6 +823,8 @@ export function validateDoc(doc, file = '', { legacy = false, promoConfig } = {}
         if (!Array.isArray(c.rewards) || c.rewards.length === 0) err(`${p}.rewards`, '至少一筆');
         (c.rewards || []).forEach((r, j) => checkReward(r, `${p}.rewards[${j}](${r.id})`, seen));
         if (!(c.rewards || []).some((r) => (r.channels || []).includes('cat-general'))) err(`${p}.rewards`, '缺少 cat-general 基本回饋');
+        // 卡片頁的注意事項只支援純文字；寫成 { text, validUntil } 會顯示成 [object Object]
+        if (c.notes != null && !(Array.isArray(c.notes) && c.notes.every((n) => typeof n === 'string'))) err(`${p}.notes`, '必須是文字陣列（有期限的寫法只支援帳戶與支付工具）');
       });
       break;
     }

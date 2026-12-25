@@ -676,6 +676,8 @@ test('數位帳戶與支付：換期後重建的頁面，和舊頁面配新日�
   assert.match(cell(h0, 't-next', 'interest'), /超過 NT\$50,000 的部分，全年或部分期間的利率未收錄，未計入/);
   assert.match(cell(h1, 't-next', 'interest'), /超過 NT\$80,000 的部分利率未收錄，未計入/);
   assert.match(h1, /存款超過已收錄級距的額度時/);
+  // 級距筆數：重建後不含已到期的；舊頁面由前端依 data-live-count 重算（實機驗收另外檢查）
+  for (const [h, n] of [[h0, 2], [h1, 1]]) assert.ok(h.split('<tr id="t-ended"')[1].split('</tr>')[0].includes(`<details class="more tiers-wrap" data-live-group="count"><summary>看 <span data-live-count>${n}</span> 個利率級距`), String(n));
   // 前端用的資料檔：舊的與重建後的，在同一天都要算出重建頁面上的內容
   for (const t of [before, after]) {
     const list = JSON.parse(read(t.dir, 'data/site-data.json')).accounts;

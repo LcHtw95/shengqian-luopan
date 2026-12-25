@@ -248,6 +248,9 @@ test('驗證：帳戶與支付工具的權益、說明可以寫成 { text, valid
   }
   assert.match(validateDoc(acct({ notes: '一句話' }))[0], /notes: 必須是陣列/);
   assert.match(validateDoc(acct({ perks: [] }))[0], /perks: 必須是物件/);
+  // 卡片頁的注意事項還不支援有期限的寫法，要擋下來
+  assert.deepEqual(validateDoc(cardsDoc([{ ...card('c'), notes: ['純文字'] }])), []);
+  assert.match(validateDoc(cardsDoc([{ ...card('c'), notes: [dated] }]))[0], /notes: 必須是文字陣列/);
   // 有期限的文字一樣檢查用語
   assert.equal(validateDoc(acct({ notes: [{ text: '線下通路', validUntil: null }] })).length, 1);
   const m = runMerge({ accounts: good });
