@@ -354,7 +354,9 @@ test('site-data.json 只帶瀏覽器端用得到的欄位，畫出來的排行�
   assert.ok(site.cards.every((c) => c.rewards.every((r) => !('id' in r) && !('type' in (r.source || {})))));
   assert.ok(raw.length < JSON.stringify(full).length, '比完整資料小');
   const ctx = (target) => ({ today: site.builtAt, amount: 3000, kind: 'card', target, channelName: (id) => index.get(id)?.name || '', ownerHref: (id) => `cards/${id}/` });
-  const strip = (html) => html.replace(/<span class="conf low">官方頁面[^<]*<\/span>/g, ''); // changedSince 是建置時依來源監看結果加上的
+  // changedSince 是建置時依來源監看結果加上的。重點那一行的標籤前面帶一個空白（render.js 的 keyLine），要一起拿掉，
+  // 否則每日檢查一標出有更新的來源，這項測試就會因為多一個空白而失敗
+  const strip = (html) => html.replace(/ ?<span class="conf low">官方頁面[^<]*<\/span>/g, '');
   for (const id of ['pxmart', 'momo', 'japan', 'cat-general', 'insurance-premium'].filter((x) => index.has(x))) {
     const t = index.get(id);
     const a = rank(full, t, { today: site.builtAt, amount: 3000, includeNew: true });
