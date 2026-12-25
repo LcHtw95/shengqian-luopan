@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, existsSync, mkdtempSync, mkdirSync, cpSync
 import { tmpdir, networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildIndex, rank, validity, addDays, accountView, compareAccounts, pendingStats, accountInterest, headlineTier, endedPromoDate, applyClosed } from '../src/assets/engine.js';
+import { buildIndex, rank, validity, addDays, accountView, compareAccounts, pendingStats, applyClosed } from '../src/assets/engine.js';
 import { esc, resultsList, bestFree, rateCell, interestCell, untilText, applyText } from '../src/assets/render.js';
 import { resolveSiteUrl, DEFAULT_SITE_URL } from '../scripts/site-url.mjs';
 
