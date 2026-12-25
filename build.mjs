@@ -14,7 +14,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, rea
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import { buildIndex, rank, upcoming, validity, isLive, matchLevel, addDays, todayTaipei, fmtDate, fmtRate, fmtMoney, headlineTier, endedPromoDate, daysBetween, accountInterest, pendingStats, lapsedRewards, goneAt } from './src/assets/engine.js';
+import { buildIndex, rank, upcoming, validity, isLive, matchLevel, addDays, todayTaipei, fmtDate, fmtRate, fmtMoney, daysBetween, pendingStats, lapsedRewards, goneAt, accountView, compareAccounts } from './src/assets/engine.js';
 import { esc, safeUrl, resultsList, rewardRow, sourceLine, validityBadge, confidenceLabel, interestCell, answerLine, bestFree, isFree, reqChips, pendingText, scopeNote, tierRange, rateCell, textItem, TOP_N, MAX_AMOUNT, pendingListText, nextChip, payNoteLine } from './src/assets/render.js';
 import { withNextTerm } from './scripts/next-term.mjs';
 import { sliceCells, inTaiwan, validBranch } from './src/assets/geo.js';
@@ -1097,7 +1097,7 @@ ${c.notes?.length ? `<h2>注意事項</h2><ul class="plain">${c.notes.map((n) =>
 // ---------- 數位帳戶 ----------
 {
   const ctx = mk('accounts/');
-  const sorted = [...accounts].sort((a, b) => accountInterest(b, 100000, TODAY).interest - accountInterest(a, 100000, TODAY).interest);
+  const sorted = accounts.map((a) => ({ a, v: accountView(a, 100000, TODAY) })).sort((x, y) => compareAccounts(x.v, y.v));
   const body = `<h1>數位帳戶與高利活存比較</h1>
 <p class="lead">比較本站收錄的 ${accounts.length} 個帳戶的活存利率級距、適用金額、條件與期限。高利活存多半有金額上限、期間或任務條件，請看清楚再搬錢。</p>
 <form class="calc" id="acct-calc" novalidate>
@@ -1106,15 +1106,15 @@ ${c.notes?.length ? `<h2>注意事項</h2><ul class="plain">${c.notes.map((n) =>
 </form>
 <p class="muted" id="acct-note" role="status">依存入 ${fmtMoney(100000)} 放一年估算稅前利息，假設各級距的條件都有達成。</p>
 <details class="more calc-how"><summary>估算方式與假設</summary>
-<p class="muted small">假設今天存入並放滿一年，逐月計算。每個利率只在自己的有效期間內計入，到期後改用已收錄的下一期利率或牌告利率；標示「限前 N 個月」的短期優惠只計入那幾個月。到期後如果沒有收錄後續利率，那段期間不計息，金額下方會註明從哪一天起未計入。存款超過已收錄級距的額度時，超過的部分同樣不計息，金額下方會註明從多少錢以上未計入；實際上銀行多半會以牌告利率計息，所以這類帳戶的估算可能偏低。假設任務條件都有達成；實際利息以銀行計算為準。</p>
+<p class="muted small">假設今天存入並放滿一年，逐月計算。每個利率只在自己的有效期間內計入，到期後改用已收錄的下一期利率或牌告利率；標示「限前 N 個月」的短期優惠只計入那幾個月。到期後如果沒有收錄後續利率，那段期間不計息，金額下方會註明從哪一天起未計入。存款超過已收錄級距的額度時，超過的部分同樣不計息，金額下方會註明從多少錢以上未計入；實際上銀行多半會以牌告利率計息，所以這類帳戶的估算可能偏低。同一家銀行有不能同時適用的方案（例如限新戶與限舊戶）時，各方案分開算，只採計利息最高的一種，最高年利率也列那一種的。標示「待確認」的利率不計入估算與排序，除非那個帳戶沒有其他現行利率。假設任務條件都有達成；實際利息以銀行計算為準。</p>
 </details>
 <p class="js-only"><button type="button" class="btn-ghost" id="tiers-toggle">展開全部級距與條件</button></p>
 <div class="table-wrap"><table class="accounts" id="acct-table">
 <thead><tr><th scope="col">帳戶</th><th scope="col">最高年利率</th><th scope="col">估算一年利息</th><th scope="col">利率級距與條件</th></tr></thead>
-<tbody>${sorted.map((a) => `<tr id="${esc(a.id)}" data-account="${esc(a.id)}">
+<tbody>${sorted.map(({ a, v }) => `<tr id="${esc(a.id)}" data-account="${esc(a.id)}">
   <th scope="row"><strong>${esc(a.bank)}</strong><br>${esc(a.name)}${safeUrl(a.officialUrl) ? `<br><a href="${esc(safeUrl(a.officialUrl))}" target="_blank" rel="noopener nofollow">官方頁 ↗</a>` : ''}</th>
-  <td class="num" data-cell="rate">${rateCell(headlineTier(a, TODAY), endedPromoDate(a, TODAY))}</td>
-  <td class="num" data-cell="interest">${interestCell(accountInterest(a, 100000, TODAY))}</td>
+  <td class="num" data-cell="rate">${rateCell(v.tier, v.ended, v)}</td>
+  <td class="num" data-cell="interest">${interestCell(v)}</td>
   <td><details class="more tiers-wrap" data-live-group="count"><summary>看 <span data-live-count>${a.tiers.length}</span> 個利率級距、條件與官方來源</summary><ul class="tiers">${a.tiers.map((t) => `<li data-reward><b>${esc(fmtRate(t.rate))}</b>　${esc(tierRange(t))}${t.audience === 'new' ? ' <span class="chip warn">限新戶</span>' : ''}${t.audience === 'condition' ? ' <span class="chip">需達成條件</span>' : ''}${t.durationMonths ? ` <span class="chip warn">限前 ${esc(num(t.durationMonths))} 個月</span>` : ''} ${validityBadge(t, TODAY)}${t.condition ? `<br><span class="muted">${esc(t.condition)}</span>` : ''}${sourceLine(t)}</li>`).join('')}</ul>
   ${perks(a)}</details></td>
 </tr>`).join('')}</tbody></table></div>
@@ -1394,7 +1394,7 @@ const siteData = {
     // 合併時剔除的過期回饋（只留 lapsedRewards 判斷有沒有接續要用的欄位）：換期提醒的張數要用
     ...(c.expired?.length ? { expired: c.expired.map((r) => ({ ...pickKeys(r, ['channels', 'excludeChannels', 'validUntil', 'audience']), ...(r.source?.confidence === 'low' ? { source: { confidence: 'low' } } : {}) })) } : {}) })),
   payments: payments.map((p) => ({ id: p.id, name: p.name, rewards: (p.rewards || []).map(slimReward) })),
-  accounts: accounts.map((a) => ({ id: a.id, tiers: a.tiers.map((t) => ({ rate: t.rate, from: t.from, upTo: t.upTo, audience: t.audience, validFrom: t.validFrom, validUntil: t.validUntil, durationMonths: t.durationMonths || null, ...(t.source?.confidence === 'low' ? { source: { confidence: 'low' } } : {}) })), ...(a.expired?.length ? { expired: a.expired.map((x) => ({ validUntil: x.validUntil })) } : {}) })),
+  accounts: accounts.map((a) => ({ id: a.id, tiers: a.tiers.map((t) => ({ rate: t.rate, from: t.from, upTo: t.upTo, audience: t.audience, validFrom: t.validFrom, validUntil: t.validUntil, durationMonths: t.durationMonths || null, ...(t.group ? { group: t.group } : {}), ...(t.source?.confidence === 'low' ? { source: { confidence: 'low' } } : {}) })), ...(a.expired?.length ? { expired: a.expired.map((x) => ({ validUntil: x.validUntil })) } : {}) })),
 };
 writeFileSync(join(dist, 'data/site-data.json'), JSON.stringify(siteData));
 // 店家活動另外一個檔（不併進 site-data.json）：只有附近清單會讀

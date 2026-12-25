@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validity, estimate, buildIndex, matchLevel, rank, accountInterest, endedPromoDate, headlineRate, searchChannels, todayTaipei, upcoming, addMonths, addDays, goneAt, lapsedRewards } from '../src/assets/engine.js';
+import { validity, estimate, buildIndex, matchLevel, rank, accountInterest, endedPromoDate, headlineRate, searchChannels, todayTaipei, upcoming, addMonths, addDays, goneAt, lapsedRewards, accountView, compareAccounts, headlineTier } from '../src/assets/engine.js';
 
 const T = '2026-12-24';
 const src = { confidence: 'high', method: 'page' };
@@ -241,6 +241,56 @@ test('accountInterest：存款超過所有級距的額度時，回報從多少�
   const ending = accountInterest({ tiers: [t({ validUntil: '2026-12-31' })] }, 1000000, T);
   assert.deepEqual([ending.uncoveredFrom, ending.uncoveredAbove, ending.uncoveredPartial], ['2027-01-01', 150000, false]);
   assert.deepEqual(at([now], 1000000, '2027-01-01'), [null, false]);
+});
+test('accountInterest：標了不同 group 的級距不疊用，取利息最高的一組，最高利率也只看那一組', () => {
+  const base = { rate: 0.8, from: 0, upTo: null, audience: 'all', validFrom: null, validUntil: null };
+  const neu = { ...base, rate: 3.5, upTo: 300000, audience: 'new', group: '新戶' };
+  const old = { ...base, rate: 1.8, upTo: 1000000, audience: 'condition', group: '舊戶' };
+  const acct = { tiers: [neu, old, base] };
+  const at = (n, opts) => { const v = accountView(acct, n, T, opts); return [v.interest, v.group, v.tier.rate]; };
+  // 手算：50 萬新戶 10500＋1600、舊戶 9000；100 萬新戶 10500＋5600、舊戶 18000；500 萬新戶 10500＋37600、舊戶 18000＋32000
+  assert.deepEqual(at(500000), [12100, '新戶', 3.5]);
+  assert.deepEqual(at(1000000), [18000, '舊戶', 1.8]);
+  assert.deepEqual(at(5000000), [50000, '舊戶', 1.8]);
+  assert.deepEqual(at(500000, { includeNew: false }), [9000, null, 1.8], '只剩一組就不用選');
+  assert.deepEqual(at(0), [0, '新戶', 3.5], '利息一樣時取利率較高的');
+  // 沒有標 group 的維持原本的行為：逐段取最高
+  assert.equal(accountInterest({ tiers: [neu, old, base].map(({ group, ...t }) => t) }, 1000000, T).interest, 10500 + 12600);
+  // 其中一組到期後，還留著過期級距的舊資料和剔除後的資料結果相同
+  const ended = { ...neu, validUntil: '2026-12-31' };
+  assert.deepEqual(accountView({ tiers: [ended, old, base] }, 1000000, '2027-01-01'), accountView({ tiers: [old, base], expired: [{ validUntil: '2026-12-31' }] }, 1000000, '2027-01-01'));
+});
+test('Richart 收錄的級距：50 萬、100 萬、500 萬的試算等於新戶與舊戶分開手算後較高的一方', () => {
+  // 固定一份 2026-12-25 收錄的數字，日後改資料不影響這個測試
+  const p = { validFrom: '2026-07-02', validUntil: '2027-04-01' };
+  const acct = { tiers: [
+    { rate: 3.5, from: 0, upTo: 300000, audience: 'new', group: '新戶', ...p },
+    { rate: 1.8, from: 0, upTo: 1000000, audience: 'condition', group: '舊戶', ...p },
+    { rate: 0.8, from: 0, upTo: null, audience: 'all', validFrom: null, validUntil: null },
+  ] };
+  // 1/1 起算：1～3 月整月有優利，第 4 個月（30 天）只有 4/1 一天，其餘照牌告 0.8%
+  const promo = (3 + 1 / 30) / 12;
+  const hand = (n, rate, cap) => n * 0.008 + Math.min(n, cap) * (rate - 0.8) / 100 * promo;
+  for (const [n, neu, old] of [[500000, 6047, 5264], [1000000, 10048, 10528], [5000000, 42048, 42528]]) {
+    // 50 萬新戶手算是 6047.5，剛好在四捨五入的邊界，容許半元
+    assert.ok(Math.abs(hand(n, 3.5, 300000) - neu) <= 0.501 && Math.abs(hand(n, 1.8, 1000000) - old) <= 0.501, String(n));
+    const r = accountInterest(acct, n, '2027-01-01');
+    assert.deepEqual([r.interest, r.group], neu > old ? [neu, '新戶'] : [old, '舊戶'], String(n));
+  }
+});
+test('帳戶排序：待確認的級距不計入利息與最高利率；只有待確認級距的帳戶排在後面', () => {
+  const low = { confidence: 'low' };
+  const t = (o) => ({ rate: 1.4, from: 0, upTo: null, audience: 'all', validFrom: null, validUntil: null, ...o });
+  const mixed = { tiers: [t(), t({ rate: 3.4, upTo: 50000, audience: 'condition', durationMonths: 6, source: low })] };
+  const sure = { tiers: [t({ rate: 2.3, upTo: 100000 })] };
+  const only = { tiers: [t({ rate: 9, source: low })] };
+  const [m, s, o] = [mixed, sure, only].map((a) => accountView(a, 50000, T));
+  assert.deepEqual([m.interest, m.tier.rate, m.low, m.omitted.rate], [700, 1.4, false, 3.4]);
+  assert.deepEqual([o.interest, o.tier.rate, o.low, o.omitted], [4500, 9, true, null]);
+  assert.deepEqual([o, m, s].sort(compareAccounts), [s, m, o]);
+  assert.equal(headlineTier(mixed, T), mixed.tiers[0]);
+  // 有確認資料的級距還沒生效時，現行的只有待確認的：照樣算，但標成 low
+  assert.equal(accountView({ tiers: [only.tiers[0], t({ validFrom: '2027-06-01' })] }, 50000, T).low, true);
 });
 test('endedPromoDate：優利都到期、只剩牌告級距時回傳到期日；重建與未重建的資料結果相同', () => {
   const base = { rate: 0.8, from: 0, upTo: null, audience: 'all', validFrom: null, validUntil: null };

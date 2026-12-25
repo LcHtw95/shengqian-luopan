@@ -1,5 +1,5 @@
 // 省錢羅盤｜瀏覽器端互動（查詢器、到期標示、我的卡、帳戶試算；附近店點與「我的羅盤」是另外動態載入的模組）
-import { buildIndex, rank, validity, todayTaipei, daysBetween, fmtDate, fmtMoney, searchChannels, accountInterest, headlineTier, endedPromoDate, windowItems, allExpired, goneAt, pendingStats } from './engine.js';
+import { buildIndex, rank, validity, todayTaipei, daysBetween, fmtDate, fmtMoney, searchChannels, accountInterest, headlineTier, endedPromoDate, windowItems, allExpired, goneAt, pendingStats, accountView, compareAccounts } from './engine.js';
 import { esc, resultsList, interestCell, answerLine, rateCell, isPick, bestFree, pickNote, scopeNote, pendingText, untilText, TOP_N, MAX_AMOUNT, pendingBrief, pendingListText, nextChip, ownGoneNote, payNoteLine, PAY_ONLY_NONE } from './render.js';
 
 // 這個模組（連同它匯入的 engine.js、render.js）載入成功的記號。theme.js 在 DOMContentLoaded 時看不到這個記號，
@@ -628,13 +628,12 @@ function startCalc() {
       const includeNew = neu.checked;
       const rows = $$('tr[data-account]', tbody).map((tr) => {
         const a = byId.get(tr.dataset.account);
-        const res = a ? accountInterest(a, balance, TODAY, { includeNew }) : { interest: 0, effective: 0 };
-        const head = a ? headlineTier(a, TODAY, { includeNew }) : null;
-        $('[data-cell="rate"]', tr).innerHTML = rateCell(head, a ? endedPromoDate(a, TODAY) : null);
-        $('[data-cell="interest"]', tr).innerHTML = interestCell(res);
-        return { tr, interest: res.interest, head: head ? head.rate : 0 };
+        const v = a ? accountView(a, balance, TODAY, { includeNew }) : { interest: 0, effective: 0, tier: null };
+        $('[data-cell="rate"]', tr).innerHTML = rateCell(v.tier, v.ended, v);
+        $('[data-cell="interest"]', tr).innerHTML = interestCell(v);
+        return { tr, v };
       });
-      rows.sort((x, y) => y.interest - x.interest || y.head - x.head).forEach((r) => tbody.appendChild(r.tr));
+      rows.sort((x, y) => compareAccounts(x.v, y.v)).forEach((r) => tbody.appendChild(r.tr));
       // role=status：內容沒變就不重寫，進頁面的第一次計算才不會被播報
       const text = `依存入 ${fmtMoney(balance)} 放一年估算稅前利息，假設各級距的條件都有達成。${includeNew ? '' : '已排除新戶限定利率。'}`;
       if (note.textContent !== text) note.textContent = text;

@@ -98,6 +98,14 @@ test('合併：優惠月數以明填為準；沒填才由條件文字推得並�
   } finally { m.cleanup(); }
 });
 
+test('帳戶級距的 group：格式不對擋下，合併時原樣帶進 data/site', () => {
+  const doc = (...t) => ({ kind: 'accounts', verified: true, accounts: [account('a', t.map((x) => tier(x)))] });
+  for (const group of ['', ' 新戶', 1, '一二三四五六七八九十一二三']) assert.match(validateDoc(doc({ group })).join(), /tiers\[0\]\.group/, String(group));
+  assert.deepEqual(validateDoc(doc({ group: '新戶' }, { group: null }, {})), []);
+  const m = runMerge({ accounts: doc({ group: '新戶' }, { group: '舊戶' }, {}) });
+  try { assert.deepEqual(m.read('accounts.json')[0].tiers.map((t) => t.group), ['新戶', '舊戶', undefined]); } finally { m.cleanup(); }
+});
+
 test('驗證：條件文字提到月數或天數的級距必須明填 durationMonths，不靠程式猜', () => {
   const doc = (t) => ({ kind: 'accounts', accounts: [account('a', [tier(t)])] });
   for (const condition of ['限新戶；開戶前 6 個月未持有任何本行帳戶者適用，優惠至 2027-06-30', '新戶自開戶日起 6 個月內，10 萬元以內享 4% 優惠利率', '優惠自開戶成功日起算 180 天', '開戶後前三個月享優利']) {

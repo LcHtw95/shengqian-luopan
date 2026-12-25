@@ -270,7 +270,7 @@ node scripts/check-sources.mjs --report=freshness-report.md   # 在 GitHub Actio
 5. 條款明寫排除的通路，填進 `excludeChannels`（例如一般消費不含超商、全聯）。
 6. 顯示給使用者看的文字（`title`、`exclusions`、`paymentNote`、`requirements`、`notes`、`condition`）不可出現欄位名稱或內部用語，用語以台灣慣用說法為準；查核過程的說明寫在 `source.note`。
 7. 有回饋上限（`cap.type` 為 `reward`）時，對照條款填 `cap.scope`：上限只限加碼部分填 `bonus`，含基本回饋的合計上限填 `total`，看不出來填 `total`。每筆固定加碼的寫法見 DATA_SCHEMA.md。
-8. 帳戶利率有「只給前 N 個月」的限制時明填 `durationMonths`；條件文字只要提到月數或天數（資格的回溯期、完成期限、入帳時間也算）就必須明填，沒有月數限制填 `null`，否則驗證不會通過。官方已公告下一期利率時另外新增一筆級距，利息試算才接得上。
+8. 帳戶利率有「只給前 N 個月」的限制時明填 `durationMonths`；條件文字只要提到月數或天數（資格的回溯期、完成期限、入帳時間也算）就必須明填，沒有月數限制填 `null`，否則驗證不會通過。官方已公告下一期利率時另外新增一筆級距，利息試算才接得上。同一個帳戶有不能同時適用的級距（限新戶與限舊戶、條款寫明不得併用）時填 `group`，寫法見 DATA_SCHEMA.md。
 9. 回饋要另外申請或設定才拿得到（電子帳單、帳戶自動扣繳、須申辦的方案）時，`audience` 填 `condition`，不可填 `all`；驗證會擋下 `requirements` 寫了這類門檻卻標成 `all` 的回饋。
 
 ### 4. 驗證

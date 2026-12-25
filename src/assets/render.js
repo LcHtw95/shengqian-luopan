@@ -338,9 +338,11 @@ export function tierRange(t) {
   return t.from > 0 ? `${fmtMoney(t.from)}–${fmtMoney(t.upTo)}` : `${fmtMoney(t.upTo)} 以內`;
 }
 
-/** 帳戶「最高年利率」儲存格：利率之外，把這個利率的適用金額、對象與期限寫在下面，級距收合時也看得到。t 是 headlineTier 的結果；ended 是 endedPromoDate 的結果（選填）。 */
-export function rateCell(t, ended = null) {
-  const note = ended ? `<small class="ended">優利已於 ${esc(fmtDate(ended))} 到期，本站尚未收錄新一期</small>` : '';
+/** 帳戶「最高年利率」儲存格：利率之外，把這個利率的適用金額、對象與期限寫在下面，級距收合時也看得到。t 是 headlineTier 的結果；ended、group、omitted 是 accountView 的同名欄位（選填）。 */
+export function rateCell(t, ended = null, { group = null, omitted = null } = {}) {
+  const note = (group ? `<small class="grp">以「${esc(group)}」的級距試算，不和其他方案疊用</small>` : '')
+    + (omitted ? `<small class="omit">另有 ${esc(fmtRate(omitted.rate))}（${esc(tierRange(omitted))}）待確認，未計入估算與排序</small>` : '')
+    + (ended ? `<small class="ended">優利已於 ${esc(fmtDate(ended))} 到期，本站尚未收錄新一期</small>` : '');
   if (!t) return `—${note}`;
   const bits = [tierRange(t)];
   if (t.audience === 'new') bits.push('限新戶');

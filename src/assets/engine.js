@@ -218,11 +218,38 @@ export function upcoming(owners, target, today) {
  * - 某段期間沒有任何收錄的利率時，那段期間不計息，並以 uncoveredFrom 回報最早的日期，供畫面註明。
  * - 存款超過所有級距涵蓋的額度時，超額部分不計息，並以 uncoveredAbove 回報從多少錢以上沒有收錄利率（各時段中最低的那個金額）；
  *   只有部分時段如此、或各時段的額度不同時，uncoveredPartial 是 true。整段期間都沒有利率的時段由 uncoveredFrom 說明，不算在這裡。
- * 回傳 { interest, effective, uncoveredFrom, uncoveredAbove, uncoveredPartial }。
+ * - 級距標了不同 group 的不能疊用（例如限新戶與限舊戶）：每一組和沒有標的級距合起來各算一次，取利息最高的一組；
+ *   一樣高時取利率較高的，再一樣就取排在前面的。採用的組名放在 group；不用選（沒有標，或只剩一組）時是 null。
+ * - 待確認的級距不計入（見 usableTiers）；只有待確認的級距可算時才用，這時 low 是 true。
+ * 回傳 { interest, effective, uncoveredFrom, uncoveredAbove, uncoveredPartial, group, low }。
  */
 export function accountInterest(account, balance, today, { includeNew = true } = {}) {
+  const pool = usableTiers(account, today, includeNew);
+  const groups = [...new Set(pool.map((t) => t.group).filter(Boolean))];
+  let best = null;
+  for (const group of groups.length > 1 ? groups : [null]) {
+    const own = pool.filter((t) => inGroup(t, group));
+    const x = { ...yearInterest(own, balance, today), group, top: topTier(own, today)?.rate ?? 0 };
+    if (!best || x.interest > best.interest || (x.interest === best.interest && x.top > best.top)) best = x;
+  }
+  const { top, ...res } = best;
+  return { ...res, low: pool.some((t) => isLive(t, today) && isLow(t)) };
+}
+
+const isLow = (t) => t.source?.confidence === 'low';
+const inGroup = (t, group) => !group || !t.group || t.group === group;
+/** 還沒到期、可以拿來試算的級距。和信用卡排行同一條規則：有其他現行級距時不用待確認的，只有待確認的可用時才用。 */
+function usableTiers(account, today, includeNew) {
+  const all = (account.tiers || []).filter((t) => validity(t, today) !== 'expired' && (includeNew || t.audience !== 'new'));
+  const sure = all.filter((t) => !isLow(t));
+  return sure.some((t) => isLive(t, today)) ? sure : all;
+}
+/** 現行級距中利率最高的（同利率取排在前面的）；沒有時回傳 null。 */
+const topTier = (tiers, today) => tiers.filter((t) => isLive(t, today)).reduce((a, t) => (!a || t.rate > a.rate ? t : a), null);
+
+/** 一組可以同時適用的級距，今天存入、放滿一年的利息。 */
+function yearInterest(pool, balance, today) {
   const none = { interest: 0, effective: 0, uncoveredFrom: null, uncoveredAbove: null, uncoveredPartial: false };
-  const pool = (account.tiers || []).filter((t) => includeNew || t.audience !== 'new');
   if (!pool.some((t) => isLive(t, today)) || !(balance > 0)) return none;
   const liveOn = (t, d) => !(t.validFrom && t.validFrom > d) && !(t.validUntil && t.validUntil < d);
   let total = 0;
@@ -289,15 +316,25 @@ export function endedPromoDate(account, today) {
   return [...tiers, ...(account.expired || [])].map((t) => t.validUntil).filter((d) => d && d < today).sort().pop() || null;
 }
 
-/** 帳戶現行利率最高的那一個級距（同利率取排在前面的）；沒有現行級距時回傳 null。 */
-export function headlineTier(account, today, { includeNew = true } = {}) {
-  let best = null;
-  for (const t of account.tiers || []) {
-    if (!isLive(t, today)) continue;
-    if (!includeNew && t.audience === 'new') continue;
-    if (!best || t.rate > best.rate) best = t;
-  }
-  return best;
+/** 帳戶現行利率最高的那一個級距；沒有現行級距時回傳 null。待確認的規則同試算；group 填試算採用的那一組，就不會挑到別組的利率。 */
+export function headlineTier(account, today, { includeNew = true, group = null } = {}) {
+  return topTier(usableTiers(account, today, includeNew).filter((t) => inGroup(t, group)), today);
+}
+
+/**
+ * 帳戶列表一列要顯示的內容（建置與瀏覽器共用）：accountInterest 的結果，加上
+ * tier（採用的那一組裡利率最高的級距）、ended（endedPromoDate）、omitted（因為待確認而沒有計入的現行級距中利率最高的，沒有就是 null）。
+ */
+export function accountView(account, balance, today, { includeNew = true } = {}) {
+  const res = accountInterest(account, balance, today, { includeNew });
+  const low = (account.tiers || []).filter((t) => isLow(t) && (includeNew || t.audience !== 'new'));
+  return { ...res, tier: headlineTier(account, today, { includeNew, group: res.group }), ended: endedPromoDate(account, today), omitted: res.low ? null : topTier(low, today) };
+}
+
+/** 帳戶列表的排序（比較兩個 accountView）：待確認的不排在前面，再比利息、最高利率。 */
+export function compareAccounts(a, b) {
+  const zero = (x) => (x.interest > 0 ? 0 : 1);
+  return zero(a) - zero(b) || (a.low ? 1 : 0) - (b.low ? 1 : 0) || b.interest - a.interest || (b.tier?.rate ?? 0) - (a.tier?.rate ?? 0);
 }
 
 /** 帳戶的最高現行年利率（供排序）。 */
