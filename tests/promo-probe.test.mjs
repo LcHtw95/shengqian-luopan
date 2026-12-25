@@ -1301,7 +1301,8 @@ test('P51 ci.yml 開與關各跑一輪；promos-daily.yml 的排程、權限與�
   assert.ok(hosts.every((h) => !daily.includes(h)));
 });
 
-test('P51 半夜重建實際跑一遍（本機的假遠端）：排程一天只提交一次；手動執行每次都有提交，之後的排程照樣不重複', () => {
+// 從流程檔取出「觸發重新部署」的腳本，對本機的假遠端實際跑
+function rebuildRig({ enabled = true } = {}) {
   const wf = readFileSync(join(root, '.github/workflows/promos-daily.yml'), 'utf8');
   const step = wf.slice(wf.indexOf('- name: 觸發重新部署'), wf.indexOf('\n  # 看門狗。'));
   const script = step.slice(step.indexOf('run: |\n') + 7).replace(/^ {10}/gm, '');
@@ -1313,7 +1314,7 @@ test('P51 半夜重建實際跑一遍（本機的假遠端）：排程一天只�
   git(dir, 'init', '-q', '--bare', '-b', 'main', remote);
   git(dir, 'clone', '-q', remote, work);
   git(work, 'checkout', '-q', '-B', 'main');
-  writeJson(join(work, 'promos.config.json'), { enabled: true });
+  writeJson(join(work, 'promos.config.json'), { enabled });
   mkdirSync(join(work, 'data'), { recursive: true });
   writeFileSync(join(work, 'data/keep'), '');
   git(work, 'add', '.');
@@ -1321,7 +1322,13 @@ test('P51 半夜重建實際跑一遍（本機的假遠端）：排程一天只�
   git(work, 'push', '-q', 'origin', 'HEAD:main');
   const count = () => Number(git(remote, 'rev-list', '--count', 'main'));
   const stamp = () => JSON.parse(git(remote, 'show', 'main:data/rebuild-stamp.json'));
-  const go = (EVENT, RUN) => { const r = spawnSync('bash', ['-e', '-c', script], { cwd: work, env: { ...env, EVENT, RUN, DEPLOY_HOOK_URL: '' }, encoding: 'utf8' }); assert.equal(r.status, 0, r.stdout + r.stderr); return r.stdout; };
+  const go = (EVENT, RUN, AUTO = '') => { const r = spawnSync('bash', ['-e', '-c', script], { cwd: work, env: { ...env, EVENT, RUN, AUTO, DEPLOY_HOOK_URL: '' }, encoding: 'utf8' }); assert.equal(r.status, 0, r.stdout + r.stderr); return r.stdout; };
+  const subject = () => git(remote, 'log', '-1', '--format=%s', 'main');
+  return { go, count, stamp, subject };
+}
+
+test('P51 半夜重建實際跑一遍（本機的假遠端）：排程一天只提交一次；手動執行每次都有提交，之後的排程照樣不重複', () => {
+  const { go, count, stamp } = rebuildRig();
   assert.match(go('schedule', '11-1'), /已推送/);
   assert.equal(count(), 2);
   assert.deepEqual(Object.keys(stamp()), ['date']);
@@ -1334,6 +1341,75 @@ test('P51 半夜重建實際跑一遍（本機的假遠端）：排程一天只�
   assert.equal(count(), 4, '同一次手動執行按重跑也有');
   assert.match(go('schedule', '14-1'), /不再提交/);
   assert.equal(count(), 4, '手動提交過的戳記，排程也認得');
+});
+
+test('派工代替排程（auto=yes）：觸發兩次只提交一次，之後遲到的排程也不再提交；戳記與提交訊息和排程那一種相同；人手動執行仍然每次都提交', () => {
+  const { go, count, stamp, subject } = rebuildRig();
+  assert.match(go('workflow_dispatch', '21-1', 'yes'), /已推送/);
+  assert.equal(count(), 2);
+  assert.deepEqual(Object.keys(stamp()), ['date'], '戳記是排程那一種，不帶執行編號');
+  assert.equal(subject(), `半夜重建：日期戳記 ${stamp().date}`);
+  assert.match(go('workflow_dispatch', '22-1', 'yes'), /不再提交/);
+  assert.equal(count(), 2, '派工重複觸發不重複部署');
+  assert.match(go('schedule', '23-1'), /不再提交/);
+  assert.equal(count(), 2, 'GitHub 的排程晚到，不重複部署');
+  // 人手動執行：不帶輸入（空字串）或留在預設的 no，都一定再部署一次
+  go('workflow_dispatch', '24-1');
+  assert.equal(count(), 3);
+  go('workflow_dispatch', '25-1', 'no');
+  assert.equal(count(), 4);
+  assert.equal(stamp().run, '25-1');
+  assert.equal(subject(), `手動重建：日期戳記 ${stamp().date}（執行 25-1）`);
+  assert.match(go('workflow_dispatch', '26-1', 'yes'), /不再提交/);
+  assert.equal(count(), 4, '人手動重建過，派工也認得');
+});
+
+test('總開關關著：派工代替排程（auto=yes）不提交，人手動執行照做', () => {
+  const { go, count } = rebuildRig({ enabled: false });
+  assert.match(go('workflow_dispatch', '31-1', 'yes'), /總開關關著/);
+  assert.match(go('schedule', '32-1'), /總開關關著/);
+  assert.equal(count(), 1);
+  assert.match(go('workflow_dispatch', '33-1', 'no'), /已推送/);
+  assert.equal(count(), 2);
+});
+
+test('派工的輸入：預設不是自動、接到重建的腳本；兩份文件的指令和流程檔的輸入一致', () => {
+  const wf = readFileSync(join(root, '.github/workflows/promos-daily.yml'), 'utf8');
+  assert.match(wf, /\n {6}auto: \{ [^\n]*type: choice, options: \['no', 'yes'\], default: 'no' \}\n/);
+  assert.match(wf.slice(0, wf.indexOf('\n  health:\n')), /\n {10}AUTO: \$\{\{ github\.event\.inputs\.auto \}\}\n/);
+  for (const doc of ['docs/AUTO_UPDATE.md', 'docs/PROMOS_RUNBOOK.md']) {
+    const text = readFileSync(join(root, doc), 'utf8');
+    for (const job of ['rebuild', 'health']) assert.ok(text.includes(`gh api -X POST repos/LcHtw95/shengqian-luopan/actions/workflows/promos-daily.yml/dispatches -f ref=main -f 'inputs[job]=${job}' -f 'inputs[auto]=yes'`), `${doc} 的 ${job} 指令`);
+  }
+});
+
+test('遲到的排程看門狗：跨過台灣午夜才開始的略過，準時或當天晚到的照樣檢查；手動與派工不受限', () => {
+  const wf = readFileSync(join(root, '.github/workflows/promos-daily.yml'), 'utf8');
+  const health = wf.slice(wf.indexOf('\n  health:\n'));
+  const steps = health.slice(health.indexOf('\n    steps:\n') + 12).split(/^ {6}- /m).slice(1);
+  assert.match(steps[0], /^id: due\n/, '第一步就要判斷');
+  const script = steps[0].slice(steps[0].indexOf('run: |\n') + 7).replace(/^ {10}/gm, '');
+  const out = join(tmp('luopan-promo-late-'), 'out');
+  const go = (EVENT, at) => {
+    writeFileSync(out, '');
+    const r = spawnSync('bash', ['-e', '-c', script], { env: { ...process.env, TZ: 'UTC', EVENT, GITHUB_OUTPUT: out, HEALTH_NOW: String(Date.parse(`${at}+08:00`) / 1000) }, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    const got = readFileSync(out, 'utf8');
+    const late = /^late=yes$/m.test(got);
+    assert.equal(/前一天的排程遲到了/.test(r.stdout), late, '略過時要印說明，沒略過時不印');
+    return [late, got.match(/^today=(.*)$/m)[1]];
+  };
+  // 準時、早幾秒、當天晚到（2026-12-25 實際是 23:57）
+  for (const t of ['16:37:00', '16:36:55', '16:30:00', '18:00:00', '23:57:00', '23:59:59']) assert.deepEqual(go('schedule', `2026-12-25T${t}`), [false, '2026-12-25'], t);
+  // 跨過午夜：午夜整、補零的時間（不能當成八進位）、更新之前與之後、門檻前一秒
+  for (const t of ['00:00:00', '00:08:00', '08:09:00', '11:23:00', '15:07:00', '16:29:59']) assert.deepEqual(go('schedule', `2026-12-26T${t}`), [true, '2026-12-26'], t);
+  for (const t of ['00:00:00', '08:09:00', '16:37:00']) assert.equal(go('workflow_dispatch', `2026-12-26T${t}`)[0], false, `手動與派工 ${t}`);
+  // 判斷要真的管到後面每一步；最後一步看 health 的輸出，health 略過時沒有輸出，自然不執行
+  assert.ok(steps.length >= 8);
+  for (const s of steps.slice(1, -1)) assert.match(s, /^ {8}if: steps\.due\.outputs\.late != 'yes'$/m, s.split('\n')[0]);
+  assert.match(steps.at(-1), /^ {8}if: steps\.health\.outputs\.audit == 'yes'$/m);
+  // 檢查的日期用開始時的那一天，跑到一半跨過午夜不會改查新的一天
+  assert.match(steps.find((s) => s.startsWith('id: health\n')), /^ {10}BUILD_DATE: \$\{\{ steps\.due\.outputs\.today \}\}$/m);
 });
 
 test('P51 手冊與設定：流程文件存在、指示全文附在手冊裡、預設的用戶端名稱不帶網站名稱', () => {
