@@ -70,7 +70,7 @@
    "verified": true,
    "polished": true,
    "status": "ok",
-   "kept": 25,
+   "kept": 27,
    "dropped": 0
   },
   {
@@ -88,7 +88,7 @@
    "verified": true,
    "polished": true,
    "status": "ok",
-   "kept": 56,
+   "kept": 62,
    "dropped": 0
   },
   {
@@ -97,7 +97,7 @@
    "verified": true,
    "polished": true,
    "status": "ok",
-   "kept": 22,
+   "kept": 23,
    "dropped": 0
   },
   {
@@ -124,7 +124,7 @@
    "verified": true,
    "polished": true,
    "status": "ok",
-   "kept": 40,
+   "kept": 44,
    "dropped": 0
   },
   {
@@ -133,7 +133,7 @@
    "verified": true,
    "polished": true,
    "status": "ok",
-   "kept": 11,
+   "kept": 12,
    "dropped": 0
   }
  ],
@@ -203,7 +203,6 @@
   "www.carrefour.com.tw",
   "www.cht.com.tw",
   "www.cosmed.com.tw",
-  "www.costco.com.tw",
   "www.cpc.com.tw",
   "www.etax.nat.gov.tw",
   "www.ey.gov.tw",
@@ -233,7 +232,6 @@
   "www.skm.com.tw",
   "www.sogo.com.tw",
   "www.spotify.com",
-  "www.starbucks.com.tw",
   "www.taipower.com.tw",
   "www.taiwanmobile.com",
   "www.taiwanpay.com.tw",
@@ -252,7 +250,7 @@
   "wwwfile.megabank.com.tw"
  ],
  "overrides": {
-  "applied": 14,
+  "applied": 17,
   "unused": []
  },
  "counts": {
