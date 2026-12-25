@@ -150,7 +150,8 @@ test('合併：剔除的過期紀錄留下到期日與適用通路（建置用�
     assert.equal(m.res.status, 0, m.res.stderr);
     const c = m.read('cards.json')[0];
     assert.deepEqual(c.rewards.map((r) => r.id), ['a-general']);
-    assert.deepEqual(c.expired, [{ validUntil: '2026-11-30', channels: ['pxmart'], excludeChannels: ['costco'] }]);
+    // 信用卡另外留名稱、回饋率與適用對象，卡片頁用來列出「哪一筆已到期、新一期查核中」；帳戶等其他資料不變
+    assert.deepEqual(c.expired, [{ validUntil: '2026-11-30', channels: ['pxmart'], excludeChannels: ['costco'], title: '一般消費 1%', rate: 1, audience: 'all' }]);
     assert.deepEqual(m.read('accounts.json')[0].expired, [{ validUntil: '2026-10-31' }]);
   } finally { m.cleanup(); }
 });

@@ -96,10 +96,12 @@ for (const key of processOrder) {
   }
   let kept = 0, dropped = 0;
   // gone：剔除的過期紀錄只留到期日與適用通路，寫在該筆資料的 expired 欄位。
-  // 建置時用來判斷「這一頁的內容在哪一天因為優惠到期而改變」（sitemap 的 lastmod），不顯示在網站上。
+  // 建置時用來判斷「這一頁的內容在哪一天因為優惠到期而改變」（sitemap 的 lastmod）；除了信用卡（見 goneCard），不顯示在網站上。
   const goneOf = (r) => ({ validUntil: r.validUntil, ...(r.channels ? { channels: r.channels } : {}), ...(r.excludeChannels?.length ? { excludeChannels: r.excludeChannels } : {}) });
-  const cleanRewards = (list, ownerId, gone) => (list || []).filter((r) => {
-    if (expired(r)) { dropped++; gone.push(goneOf(r)); report.dropped.push(`${ownerId}/${r.id}：已過期（${r.validUntil}）`); return false; }
+  // 信用卡另外留名稱、回饋率與適用對象：卡片頁要列出「哪一筆已到期、新一期查核中」
+  const goneCard = (r) => ({ ...goneOf(r), title: r.title, rate: r.rate, audience: r.audience, ...(r.source?.confidence === 'low' ? { source: { confidence: 'low' } } : {}) });
+  const cleanRewards = (list, ownerId, gone, keep = goneOf) => (list || []).filter((r) => {
+    if (expired(r)) { dropped++; gone.push(keep(r)); report.dropped.push(`${ownerId}/${r.id}：已過期（${r.validUntil}）`); return false; }
     if (seen.rewards.has(r.id)) { dropped++; dup('reward', `${ownerId}/${r.id}`, key); return false; }
     seen.rewards.add(r.id);
     if (!verified) downgrade(r.source);
@@ -111,7 +113,7 @@ for (const key of processOrder) {
       if (seen.cards.has(c.id)) { dup('card', c.id, key); continue; }
       const lastUntil = (c.rewards || []).map((r) => r.validUntil).filter(Boolean).sort().pop() || null;
       const gone = [];
-      c.rewards = cleanRewards(c.rewards, c.id, gone);
+      c.rewards = cleanRewards(c.rewards, c.id, gone, goneCard);
       if (gone.length) c.expired = gone;
       // 收錄的回饋全數到期時保留卡片頁並標示「更新中」，避免整張卡在換期當天消失
       if (!c.rewards.length) { c.pendingRefresh = lastUntil || today; report.dropped.push(`card ${c.id}：收錄的回饋都已到期（${lastUntil}），卡片頁標示更新中`); }

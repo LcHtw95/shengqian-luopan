@@ -83,6 +83,13 @@ function refreshValidity(rootEl = document) {
     if (host) host.classList.toggle('is-expired', v === 'expired');
   }
 }
+/** 隨日期改變的片段（信用卡列表頁與卡片頁）：建置時每一段日期各輸出一份，這裡依今天的日期只顯示對應的那一份（見 build.mjs 的 byDay）。 */
+function refreshDays(rootEl = document) {
+  for (const el of $$('[data-day-from], [data-day-until]', rootEl)) {
+    const { dayFrom, dayUntil } = el.dataset;
+    el.hidden = !!((dayFrom && TODAY < dayFrom) || (dayUntil && TODAY > dayUntil));
+  }
+}
 /**
  * 站台還沒重建、頁面上的資料已經過了期限時：清單、筆數與標題跟著今天的日期改，不把已過期的資料當成現行的。
  * 區塊標 data-live-group：hide＝過期的列收起來；upcoming＝只留尚未生效的；count＝不收，只重算筆數（卡片頁的現行回饋）。
@@ -97,9 +104,13 @@ function refreshGroups(rootEl = document) {
     const rows = dest ? $$('[data-live-row]', g).filter((row) => stateOf(row) !== 'upcoming') : [];
     if (!rows.length) continue;
     for (const row of rows) { row.removeAttribute('data-live-row'); dest.append(row); }
-    // 還有效的排前面，已過期的留在後面對照
-    for (const row of [...dest.children].filter((r) => stateOf(r) === 'expired')) dest.append(row);
     for (const n of $$('[data-live-moved]', dest.closest('[data-live-group]') || rootEl)) n.hidden = false;
+  }
+  // 卡片頁的現行回饋：還有效的排前面，已過期的留在後面對照（沒有新一期可以移入時也一樣）；同一段裡照回饋率高到低，和建置時的順序一樣
+  const rank = (row) => [stateOf(row) === 'expired' ? 1 : 0, -(parseFloat($('.rate-sm', row)?.textContent) || 0)];
+  for (const list of $$('#live-rewards', rootEl)) {
+    const rows = [...list.children].map((row) => ({ row, k: rank(row) })).sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1]);
+    for (const { row } of rows) list.append(row);
   }
   for (const g of $$('[data-live-group]', rootEl)) {
     const mode = g.dataset.liveGroup;
@@ -117,6 +128,8 @@ function refreshGroups(rootEl = document) {
     for (const n of $$('[data-live-empty]', g)) n.hidden = shown > 0 || (mode === 'count' && gone > 0);
     for (const n of $$('[data-live-total]', g)) n.hidden = gone > 0; // 建置當時算的總數已經不準，收起來
     for (const n of $$('[data-live-gone]', g)) n.hidden = !(gone > 0 && shown === 0);
+    // 部分到期的說明；有新一期移入時由 data-live-moved 說明，不重複
+    for (const n of $$('[data-live-some]', g)) n.hidden = !(gone > 0 && shown > 0) || $$('[data-live-moved]', g).some((m) => !m.hidden);
     if ('liveHideEmpty' in g.dataset) g.hidden = shown === 0;
   }
 }
@@ -570,6 +583,7 @@ import('./game-ui.js').then((m) => { m.init(deps); gameUi = m; m.page(); }).catc
 });
 
 function initPage() {
+  refreshDays();
   refreshValidity();
   refreshGroups();
   staleNotice();
