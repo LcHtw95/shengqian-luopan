@@ -176,12 +176,42 @@ export function scopeNote({ amount, total, matched, own = '' }) {
     '排序只看估算回饋金額，「估算最高」是指本站收錄的卡片之中，不代表市面上所有卡片；標示「待確認」的資料不列為首選。';
 }
 
-/** 換期提醒的文字（未跳脫）：n 張卡的優惠全數到期、新一期還沒補上。 */
-export const pendingText = (n, total) => `換期提醒：本站收錄的 ${total} 張卡中，有 ${n} 張的優惠已經到期、新一期權益還在查核，目前的排行不含這些卡，名次可能和實際情況不同。請以各發卡機構的官方公告為準。`;
+// ----- 換期提醒的文字（都未跳脫）：n 張卡的優惠全數到期、partial 張卡只有部分優惠到期而沒有接續（engine.js 的 pendingStats）。兩個都是 0 時回傳空字串 -----
+const PARTIAL = '部分優惠（例如一般消費）';
+/** 完整版：首頁與通路頁最上面。 */
+export function pendingText(n, total, partial = 0) {
+  const tail = '名次可能和實際情況不同。';
+  const official = '請以各發卡機構的官方公告為準。';
+  if (n) return `換期提醒：本站收錄的 ${total} 張卡中，有 ${n} 張的優惠已經到期、新一期權益還在查核，目前的排行不含這些卡，${tail}${partial ? `另有 ${partial} 張卡的${PARTIAL}也已到期、尚未補上新一期。` : ''}${official}`;
+  return partial ? `換期提醒：本站收錄的 ${total} 張卡中，有 ${partial} 張的${PARTIAL}已經到期、尚未補上新一期，目前的排行不含這些優惠，${tail}${official}` : '';
+}
+/** 短版：首頁查詢結果與附近清單的排行旁邊。 */
+export function pendingBrief(n, partial = 0) {
+  if (n) return `換期提醒：目前的排行不含 ${n} 張優惠已到期、新一期還在查核的卡${partial ? `；另有 ${partial} 張卡的${PARTIAL}也已到期、尚未補上新一期` : ''}。`;
+  return partial ? `換期提醒：有 ${partial} 張卡的${PARTIAL}已到期、尚未補上新一期，目前的排行不含這些優惠。` : '';
+}
+/** 到期清單頁：這一頁沒有排行，說的是「為什麼清單裡看不到它們」。 */
+export function pendingListText(n, total, partial = 0) {
+  if (!n && !partial) return '';
+  const a = n ? `有 ${n} 張的優惠已經全數到期、新一期權益還在查核` : '';
+  const b = partial ? `${n ? '另有' : '有'} ${partial} 張的${PARTIAL}${n ? '也' : ''}已到期、尚未補上新一期` : '';
+  return `換期提醒：本站收錄的 ${total} 張卡中，${[a, b].filter(Boolean).join('；')}。已經到期的優惠不列在這份清單裡，後續請以各發卡機構的官方公告為準。`;
+}
 
-/** 排行結果清單。ctx：{ today, amount, ownerHref(id), kind: 'card'|'payment', target, channelName(id), free, heading }；offset：這一段在整份排行的起始名次。free 是 bestFree(整份排行)；heading 是卡片名稱的標題標籤（預設 'h3'）。 */
+/** 到期清單一組（同一天、同一張卡）的後續權益標籤：n 筆裡有 m 筆已收錄下一期。 */
+export const nextChip = (m, n) => (m >= n ? '<span class="chip">已收錄後續權益</span>'
+  : m > 0 ? `<span class="chip warn">部分已收錄後續權益（${m}／${n} 筆）</span>` : '<span class="chip warn">後續權益未見公告</span>');
+
+/** 只看自己的卡時，說明其中哪幾張是因為優惠全數到期才不在排行裡（未跳脫）。gone：那幾張卡；沒有就回傳空字串。 */
+export const ownGoneNote = (gone) => (gone.length ? `你的卡中有 ${gone.length} 張優惠已全數到期、新一期權益查核中，不在排行裡：${gone.map((c) => `${c.issuer} ${c.name}`).join('、')}。` : '');
+
+/** 排行結果清單。ctx：{ today, amount, ownerHref(id), kind: 'card'|'payment', target, channelName(id), free, heading }；offset：這一段在整份排行的起始名次。ownGone：只看自己的卡時，其中優惠全數到期的那幾張（空清單要說明原因）。free 是 bestFree(整份排行)；heading 是卡片名稱的標題標籤（預設 'h3'）。 */
 export function resultsList(list, ctx, offset = 0) {
   if (!list.length) {
+    if (ctx?.ownGone?.length) {
+      const names = ctx.ownGone.map((c) => { const t = esc(`${c.issuer} ${c.name}`); return ctx.ownerHref ? `<a href="${esc(ctx.ownerHref(c.id))}">${t}</a>` : t; });
+      return `<p class="empty">你勾選的卡在這裡目前沒有現行回饋資料。其中 ${ctx.ownGone.length} 張的優惠已全數到期、新一期權益查核中：${names.join('、')}。這不代表沒有優惠，請以各發卡機構官方公告為準。</p>`;
+    }
     return '<p class="empty">目前沒有查到適用此通路的現行回饋資料。這不代表沒有優惠，請以各發卡機構官方公告為準。</p>';
   }
   return `<ol class="results"${offset ? ` start="${offset + 1}"` : ''}>${list.map((e, i) => resultItem(e, i + offset, ctx)).join('')}</ol>`;
@@ -231,7 +261,7 @@ export function answerLine(list, ctx) {
 
 /**
  * 附近清單一列的回饋摘要：只有回饋率、上限與條件標籤，**不含金額**（金額估算要展開那一列才出現）。
- * cardList：rank() 對這個通路的結果；ctx：{ kind, target, channelName(id), ownedOnly }。
+ * cardList：rank() 對這個通路的結果；ctx：{ kind, target, channelName(id), ownedOnly, ownGone }（ownGone 同 resultsList）。
  * - 列哪幾筆和 answerLine 相同（一筆或兩筆）。**每一筆後面各自接它的比對層級**（指名此通路／某類別適用／一般消費回饋）：
  *   兩筆常常不是同一個層級（例如不需條件的是聯名卡指名此通路，達成條件後的是一般消費回饋），標籤要跟著各自那一筆。
  * - 顯示出來的**每一筆**都只命中「一般消費回饋」時，外層才加 class only-general（較淡的樣式）。
@@ -239,7 +269,7 @@ export function answerLine(list, ctx) {
  */
 export function placeSummary(cardList, ctx) {
   const list = cardList || [];
-  if (!list.length) return `<p class="n-sum none">${ctx.ownedOnly ? '你勾選的卡在這裡沒有查到現行回饋資料。' : '目前沒有查到適用的現行回饋資料。'}</p>`;
+  if (!list.length) return `<p class="n-sum none">${ctx.ownedOnly ? `你勾選的卡在這裡沒有查到現行回饋資料${ctx.ownGone?.length ? `（其中 ${ctx.ownGone.length} 張的優惠已全數到期、新一期權益查核中）` : ''}。` : '目前沒有查到適用的現行回饋資料。'}</p>`;
   const rows = answerRows(list);
   if (!rows.length) return '<p class="n-sum none">沒有可列為首選的資料。</p>';
   const isGeneral = (e) => (e.matchedId ?? ctx.target?.chain?.[e.level]) === GENERAL;

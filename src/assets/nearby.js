@@ -13,8 +13,8 @@
 // 會發的事件：emit('luopan:place', { ch, cat })（展開清單的一個通路時；不帶座標、格子與門市名）。
 // 會聽的事件：document 上的 luopan:prefs（查詢器的金額與篩選條件有變動，detail 是 { amount, owned, includeNew, noCondition }）、
 //   luopan:owned（「我有這張」有變動）。
-import { buildIndex, rank, validity, daysBetween, fmtMoney } from './engine.js';
-import { esc, safeUrl, resultsList, placeSummary, bestFree, MAX_AMOUNT } from './render.js';
+import { buildIndex, rank, allExpired, pendingStats, daysBetween, fmtMoney } from './engine.js';
+import { esc, safeUrl, resultsList, placeSummary, bestFree, pendingBrief, MAX_AMOUNT } from './render.js';
 import { cellsAround, decodeCell, groupNearby, pickMarkers, densePoint, inTaiwan, fmtDistance } from './geo.js';
 
 const RADII = [500, 1000, 2000, 5000];
@@ -43,7 +43,7 @@ const mem = {
   index: null, // data/geo/index.json
   areas: null, // 地名表
   cells: new Map(), // 格子 → Promise<店點陣列>；失敗的不留
-  site: null, // Promise<{ data, index, pending }>
+  site: null, // Promise<{ data, index, noPage }>
   best: new Map(), // 通路 → { cardList, payList }
   promos: null, // 店家活動資料（deps.loadPromos 的結果）；還沒載到之前是 null，功能關閉時是 { ok: false, off: true }
   expanded: new Set(), // 展開中的通路
@@ -254,16 +254,18 @@ function loadCell(key) {
 /** 卡片與通路資料（和查詢器共用同一次下載）。 */
 function loadSite() {
   return (mem.site ||= ui.deps.loadData().then((data) => {
-    const today = ui?.deps.TODAY;
     return {
       data,
       index: buildIndex(data.channels),
       noPage: new Set(data.noPage || []),
-      // 換期提醒：有幾張卡的優惠全數到期（和查詢器上方那一則算法相同）
-      pending: today ? data.cards.filter((c) => !(c.rewards || []).some((r) => validity(r, today) !== 'expired')).length : 0,
     };
   }).catch((e) => { mem.site = null; throw e; }));
 }
+
+/** 換期提醒的張數（和查詢器上方那一則同一個函式）。 */
+const pendingNow = () => pendingStats(ui.site.data.cards, ui.site.index, ui.deps.TODAY);
+/** 只看自己的卡時，其中優惠全數到期的那幾張；沒有這樣篩選時是空的。 */
+const ownGone = () => (ownedOnly() ? ui.site.data.cards.filter((c) => ui.deps.owned.has(c.id) && allExpired(c, ui.deps.TODAY)) : []);
 
 /** 一個通路的排行，每個通路只算一次；查詢器的設定變了就整個清掉重算。 */
 function bestFor(ch) {
@@ -568,14 +570,17 @@ function renderPick() {
   const c = index.get(g.ch);
   const it = g.items[cur ? cur.i : 0];
   const b = bestFor(g.ch);
-  const sum = placeSummary(b.cardList, { kind: 'card', target: b.target, channelName: (id) => index.get(id)?.name || '', ownedOnly: ownedOnly() });
+  const sum = placeSummary(b.cardList, { kind: 'card', target: b.target, channelName: (id) => index.get(id)?.name || '', ownedOnly: ownedOnly(), ownGone: ownGone() });
+  const pend = pendingNow();
+  // 手機上這張卡比清單早看到，也要說排行少了哪些卡；清單上方另有完整的一則，所以這一行不給螢幕閱讀器重複唸
+  const pendHtml = pend.full ? `<p class="n-pick-pend small" aria-hidden="true">換期提醒：排行不含 ${pend.full} 張優惠已到期的卡${pend.partial ? `，另有 ${pend.partial} 張的部分優惠到期` : ''}。</p>\n` : '';
   const where = [it.branch, `${fmtDistance(it.d)}・${it.dir}`].filter(Boolean).join('・');
   const label = cur ? '地圖上選取的門市' : '最近的通路';
   const had = el.contains(document.activeElement) ? (document.activeElement.classList.contains('n-pick-list') ? '.n-pick-list' : '.n-pick-row') : '';
   el.setAttribute('aria-label', label);
   el.innerHTML = `<p class="n-pick-name" id="n-pick-name"><span class="n-pick-k">${label}</span> <strong>${esc(c.name)}</strong> <span class="muted">${esc(where)}</span></p>
 <div class="n-best">${sum}</div>
-<p class="n-pick-act"><button type="button" class="btn-ghost n-pick-row" data-ch="${esc(g.ch)}" aria-describedby="n-pick-name">看排行與門市</button><button type="button" class="btn-ghost n-pick-list">看清單（${groups.length} 個通路）</button></p>`;
+${pendHtml}<p class="n-pick-act"><button type="button" class="btn-ghost n-pick-row" data-ch="${esc(g.ch)}" aria-describedby="n-pick-name">看排行與門市</button><button type="button" class="btn-ghost n-pick-list">看清單（${groups.length} 個通路）</button></p>`;
   el.hidden = false;
   if (had) el.querySelector(had)?.focus({ preventScroll: true });
 }
@@ -703,14 +708,15 @@ function renderSummary() {
   }
   // 換期提醒：首頁上方那一則在手機上、還沒有排行時是收起來的，所以清單自己帶一則（放在出處下面、清單上面）
   let pend = $('#n-pending');
-  const n = groups.length ? ui.site.pending : 0;
+  const { full, partial } = groups.length ? pendingNow() : { full: 0, partial: 0 };
+  const n = full + partial;
   if (n && !pend) {
     pend = document.createElement('p');
     pend.id = 'n-pending';
     pend.className = 'n-pending small';
     ($('#n-attr') || el).after(pend);
   }
-  if (pend) { pend.hidden = !n; pend.textContent = n ? `換期提醒：目前的排行不含 ${n} 張優惠已到期、新一期還在查核的卡。` : ''; }
+  if (pend) { pend.hidden = !n; pend.textContent = pendingBrief(full, partial); }
 }
 
 /** 地圖只標出畫面裡放得下的門市：有門市沒標出來時在摘要照實說明（清單展開後列得出每一間）。 */
@@ -735,7 +741,7 @@ function rowHtml(g) {
   const cur = mem.current?.ch === g.ch;
   const note = (mem.index.channels.find((x) => x && x.id === g.ch) || {}).note;
   const meta = [cat ? cat.name : '', `範圍內 ${g.count} 間門市`, g.nearest.branch ? `最近的是${g.nearest.branch}` : ''].filter(Boolean).join('・');
-  const sum = placeSummary(b.cardList, { kind: 'card', target: b.target, channelName: (id) => index.get(id)?.name || '', ownedOnly: ownedOnly() });
+  const sum = placeSummary(b.cardList, { kind: 'card', target: b.target, channelName: (id) => index.get(id)?.name || '', ownedOnly: ownedOnly(), ownGone: ownGone() });
   return `<li class="n-row${open ? ' is-open' : ''}" data-ch="${esc(g.ch)}" data-cat="${esc(c.category || '')}"${cur ? ' aria-current="true"' : ''}>
   <h4><button type="button" class="n-row-btn" aria-expanded="${open}" aria-controls="n-d-${esc(g.ch)}"><span class="n-name">${esc(c.name)}</span><span class="n-dist">${esc(fmtDistance(g.nearest.d))}・${esc(g.nearest.dir)}</span></button></h4>${promoPart('nearbyPromoLine', g.ch)}
   <p class="n-meta">${esc(meta)}</p>
@@ -755,7 +761,7 @@ function detailHtml(g) {
   const channelName = (id) => index.get(id)?.name || '';
   const href = ui.deps.href;
   const base = { today: ui.deps.TODAY, amount: f.amount, target: b.target, channelName, heading: 'h6' };
-  const cards = resultsList(b.cardList.slice(0, 3), { ...base, kind: 'card', ownerHref: (id) => href(`cards/${id}/`), free: bestFree(b.cardList) });
+  const cards = resultsList(b.cardList.slice(0, 3), { ...base, kind: 'card', ownGone: ownGone(), ownerHref: (id) => href(`cards/${id}/`), free: bestFree(b.cardList) });
   // 支付工具連到支付頁的該段落（單頁版的網址只有路由，不能再接錨點）
   const pays = b.payList.length ? resultsList(b.payList.slice(0, 2), { ...base, kind: 'payment', ownerHref: (id) => href('payments/') + (cfg.spa ? '' : `#${id}`), free: bestFree(b.payList) }) : '';
   const page = noPage.has(g.ch) ? '' : `<p><a href="${esc(href(`channels/${g.ch}/`))}">看${esc(c.name)}的完整排行與會員疊加攻略 →</a></p>`;
@@ -1372,6 +1378,15 @@ async function boot() {
 /** 店家活動的「今天」換了（頁面開著跨過午夜，由 app.js 呼叫）：重畫一次清單，收合列的那一行與展開區改依新的日期判斷。 */
 export function promoDayChanged() {
   if (ui?.alive && ui.site && mem.groups && mem.promos && !mem.promos.off) renderList({ keepSpot: true });
+}
+
+/** 頁面開著換了日期（由 app.js 呼叫，deps.TODAY 已經是新的）：排行、摘要與換期提醒依新的日期重算。首頁不在畫面上時只清掉舊的排行。 */
+export function dayChanged() {
+  mem.best.clear();
+  if (!ui?.alive || !ui.site || !mem.groups) return;
+  renderList({ keepSpot: true });
+  renderSummary();
+  renderPick();
 }
 
 /** 單頁版換頁、#nearby 不在文件裡時由 app.js 呼叫：停掉計時器與監聽、移除地圖。記憶體裡的基準點與資料留著。 */

@@ -27,6 +27,7 @@ node scripts/make-og.mjs                # 重新產生分享預覽圖 src/assets
 node tests/e2e.mjs http://localhost:4173 # 桌機與手機的實機驗收（需 Playwright）
 SPA=1 OUT_DIR=dist-spa node build.mjs && node tests/e2e-spa.mjs http://localhost:4174 # 單頁版（只用 #hash 路由）的實機驗收，需先用 serve.mjs 服務 dist-spa
 node tests/e2e-game.mjs http://localhost:4173 # 「我的羅盤」的實機驗收（約七分鐘；會自己另外建置「預設關閉」與單頁版兩份來驗）
+node tests/e2e-rollover.mjs <舊頁面網址> <重建版網址> # 換期日的實機驗收：還沒重建的舊頁面、當天重建的版本、開著跨日的分頁要說同樣的話
 node tests/e2e-promos.mjs               # 店家活動的實機驗收（自己用固定資料建置與預覽，不需要先開伺服器）
 # 地圖的實機驗收用示範店點（tests/fixtures/geo，虛構的門市），不依賴 repo 裡的真實快照，也不連外部圖磚：
 GEO_DIR=tests/fixtures/geo OUT_DIR=dist-map node build.mjs && node scripts/serve.mjs dist-map 4175 &

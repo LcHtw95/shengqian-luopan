@@ -145,6 +145,39 @@ function compare(a, b) {
   return (a.reward.requirements?.length || 0) - (b.reward.requirements?.length || 0);
 }
 
+/** 收錄的回饋全數到期的卡（沒有任何一筆現行或已公告的回饋）。 */
+export const allExpired = (card, today) => !(card.rewards || []).some((r) => validity(r, today) !== 'expired');
+
+/**
+ * 換期提醒用的張數（建置、查詢器與附近清單共用，重建版與還沒重建的舊頁面才會算出同樣的數字）。
+ * full：收錄的回饋全數到期的卡。
+ * partial：還有其他回饋，但有過期的回饋沒有接續的卡——它適用的通路裡，至少有一個已經沒有任何現行或已公告的回饋。
+ * 過期的回饋有兩個來源：還留在 rewards 裡的（頁面是舊的），以及合併時剔除、記在 expired 的（重建過的）。
+ */
+export function pendingStats(cards, index, today) {
+  let full = 0, partial = 0;
+  for (const c of cards) {
+    if (allExpired(c, today)) { full++; continue; }
+    const keep = c.rewards.filter((r) => validity(r, today) !== 'expired');
+    const gone = [...c.rewards, ...(c.expired || [])].filter((r) => Array.isArray(r.channels) && validity(r, today) === 'expired');
+    const lost = gone.some((r) => r.channels.some((id) => {
+      const t = index.get(id);
+      return t && matchLevel(r, t) >= 0 && !keep.some((k) => matchLevel(k, t) >= 0);
+    }));
+    if (lost) partial++;
+  }
+  return { full, partial };
+}
+
+/**
+ * 到期清單的一組（同一個到期日）在 today 要列出哪幾筆：現行而且 days 天內到期的。
+ * spec 是建置時寫在 HTML 的「生效日|有沒有下一期」（逗號分隔）；回傳逐筆的 [{ on, next }]。
+ */
+export const windowItems = (until, spec, days, today) => spec.split(',').map((x) => {
+  const [from, next] = x.split('|');
+  return { on: isLive({ validFrom: from || null, validUntil: until }, today) && daysBetween(today, until) <= days, next: next === '1' };
+});
+
 /** 尚未生效但已公告的回饋（供「即將生效」區塊）。 */
 export function upcoming(owners, target, today) {
   const out = [];
