@@ -137,6 +137,113 @@ for (const path of ['deadlines/', 'guides/']) {
     await p.context().close(); await q.context().close();
   }
 }
+// ----- 分頁開著跨日：焦點、給螢幕閱讀器的狀態文字、「我的羅盤」、店點資料的天數 -----
+const shift = (d, n) => new Date(at(d).getTime() + 86400000 * n).toISOString().slice(0, 10);
+const EVE = shift(day, -2);
+const roll = async (p, d = day) => { await p.clock.setFixedTime(at(d)); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(500); };
+/** 平滑捲動停下來之後，排行標題在畫面上的位置（上方多出換期提醒時瀏覽器會自己補償 scrollY，所以不比 scrollY）。 */
+const still = async (p) => { let y = null; for (let i = 0; i < 50; i++) { const now = await p.evaluate(() => Math.round(document.querySelector('#r-cards').getBoundingClientRect().top)); if (now === y) break; y = now; await p.waitForTimeout(150); } return y; };
+/** 目前焦點在哪裡：標籤、所屬的卡、連結。 */
+const spot = (p) => p.evaluate(() => { const a = document.activeElement; return JSON.stringify([a.tagName, a.id, a.closest('.result')?.dataset.owner || '', a.getAttribute('href') || '', a.closest('details.more') ? 'more' : '']); });
+for (const path of ['', 'channels/momo/']) {
+  const name = path || '首頁';
+  // 換日前後的前 12 名各看一次：挑一筆兩邊都在的、一筆換日後不在的
+  const list = async (d) => { const p = await open(`${oldBase}/${path}`, { time: at(d) }); if (!path) await pick(p, 'momo'); const x = await p.evaluate(() => [...document.querySelector('#results .results').children].map((li) => li.dataset.owner)); await p.context().close(); return x; };
+  const [was, is] = [await list(EVE), await list(day)];
+  const stay = was.find((x) => is.includes(x)), gone = was.find((x) => !is.includes(x));
+  const cases = [
+    ['條件的摺疊標題', `#results .result[data-owner="${stay}"] details.cond > summary`, true],
+    ['卡片名稱的連結', `#results .result[data-owner="${stay}"] h3 a`, true],
+    ['顯示其餘幾張', '#results details.more > summary', true],
+    ['排行標題', '#r-cards', true],
+    ...(path ? [['最上方答案的連結', '#r-answer a', true]] : []),
+    ...(gone ? [['換日後不在排行裡的卡', `#results .result[data-owner="${gone}"] h3 a`, false]] : []),
+  ];
+  for (const [what, sel, keep] of cases) {
+    const p = await open(`${oldBase}/${path}`, { time: at(EVE, '23:50:00') });
+    if (!path) await pick(p, 'momo');
+    await p.locator(sel).first().focus();
+    const a = await spot(p), node = await p.locator(sel).first().elementHandle(), y = await still(p);
+    await roll(p);
+    const b = await spot(p), left = await node.evaluate((n) => !n.isConnected);
+    ok(`分頁開著跨日（${name}）：焦點在${what}，重畫後${keep ? '還在同一個地方' : '放到排行標題'}`, (left || what === '排行標題') && (keep ? a === b : JSON.parse(b)[1] === 'r-cards'), `${a} → ${b}`);
+    if (what === '條件的摺疊標題') { const y2 = await still(p); ok(`分頁開著跨日（${name}）：放回焦點時不捲動畫面`, Math.abs(y2 - y) <= 5, `${y} → ${y2}`); }
+    await p.context().close();
+  }
+  // 狀態文字：換成當天的，而且換字的當下 aria-live 是關的；下一次操作照常播報
+  const p = await open(`${oldBase}/${path}`, { time: at(EVE, '23:50:00') });
+  await p.evaluate(() => {
+    window.__said = [];
+    const s = document.querySelector('#r-status');
+    new MutationObserver(() => { if (s.textContent) window.__said.push([s.getAttribute('aria-live') || 'on', s.textContent]); }).observe(s, { childList: true, characterData: true, subtree: true });
+  });
+  if (!path) await pick(p, 'momo');
+  else { await p.fill('#f-amount', '1500'); await p.locator('#f-amount').blur(); }
+  const before = await p.locator('#r-status').textContent();
+  await p.evaluate(() => { window.__said = []; });
+  await roll(p);
+  const after = await p.locator('#r-status').textContent(), said = await p.evaluate(() => window.__said);
+  const q = await open(`${oldBase}/${path}`);
+  if (!path) await pick(q, 'momo'); else { await q.fill('#f-amount', '1500'); await q.locator('#f-amount').blur(); }
+  const fresh = await q.locator('#r-status').textContent();
+  await q.context().close();
+  ok(`分頁開著跨日（${name}）：狀態文字換成當天的比較結果`, before !== after && after === fresh, `${before}\n      ${after}\n      ${fresh}`);
+  ok(`分頁開著跨日（${name}）：換日時不播報`, said.length > 0 && said.every(([live]) => live === 'off'), JSON.stringify(said));
+  await p.clock.resume();
+  await p.evaluate(() => { window.__said = []; });
+  await p.fill('#f-amount', '2500');
+  await p.locator('#f-amount').blur();
+  await p.clock.runFor(200);
+  const next = await p.evaluate(() => window.__said);
+  ok(`分頁開著跨日（${name}）：之後的操作照常播報`, next.length === 1 && next[0][0] === 'on' && next[0][1].includes('NT$2,500'), JSON.stringify(next));
+  await p.context().close();
+}
+{
+  // 還沒有播報過任何結果的通路頁：換日後狀態文字仍是空的
+  const p = await open(`${oldBase}/channels/momo/`, { time: at(EVE, '23:50:00') });
+  await roll(p);
+  ok('分頁開著跨日：沒有播報過結果的頁面，狀態文字維持空白', (await p.locator('#r-status').textContent()) === '');
+  await p.context().close();
+}
+{
+  const site = await (await fetch(`${oldBase}/data/site-data.json`)).json();
+  const mine = site.cards.slice(0, 12).map((c) => c.id);
+  const line = (p) => p.evaluate(() => document.querySelector('#me-ending')?.textContent || '');
+  const p = await open(`${oldBase}/me/`, { time: at(EVE, '23:50:00'), owned: mine });
+  await p.waitForSelector('#me-ending');
+  await p.click('#me-stored > summary');
+  await p.click('#me-clear-game');
+  await p.locator('#me-stored > summary').focus();
+  const before = await line(p);
+  await p.evaluate(() => { window.__sum = document.activeElement; });
+  await roll(p);
+  const q = await open(`${oldBase}/me/`, { owned: mine });
+  await q.waitForSelector('#me-un-0');
+  const [a, b] = [await line(p), await line(q)];
+  ok('分頁開著跨日（我的羅盤）：到期筆數和當天才打開的一樣', before !== a && a === b, `${before}｜${a}｜${b}`);
+  ok('分頁開著跨日（我的羅盤）：焦點、展開的區塊與確認中的問句都沒有被動到', await p.evaluate(() => document.activeElement === window.__sum && window.__sum.isConnected && document.querySelector('#me-stored').open && !!document.querySelector('#me-clear-game-ask')));
+  await p.context().close(); await q.context().close();
+  // 焦點停在那一句的連結上、換日後那一句不見了
+  const r = await open(`${oldBase}/me/`, { time: at(EVE, '23:50:00'), owned: mine });
+  await r.locator('#me-ending a').focus();
+  await roll(r);
+  ok('分頁開著跨日（我的羅盤）：焦點在到期那一句時不會掉回頁首', await r.evaluate(() => { const x = document.activeElement; return x.id === 'me-cards-h' || !!x.closest('#me-ending'); }));
+  await r.context().close();
+}
+{
+  const p = await open(`${oldBase}/`, { time: at(EVE, '23:50:00') });
+  if (await p.locator('#nearby').count()) {
+    const old = () => p.evaluate(() => [...document.querySelectorAll('#n-old')].map((x) => x.textContent));
+    const days = (t) => Number(t[0]?.match(/店點資料是 (\d+) 天前的/)?.[1]);
+    const t0 = await old();
+    await roll(p, shift(day, 60));
+    const t1 = await old();
+    await roll(p, shift(day, 61));
+    const t2 = await old();
+    ok('分頁開著跨日（附近）：跨過 35 天門檻補上店點資料的天數，再換日只更新天數', !t0.length && t1.length === 1 && days(t1) > 35 && t2.length === 1 && days(t2) === days(t1) + 1, JSON.stringify([t0, t1, t2]));
+  }
+  await p.context().close();
+}
 ok('沒有 JavaScript 錯誤', !errs.length, errs.join('\n'));
 await browser.close();
 console.log(`${results.filter(Boolean).length}/${results.length} 通過`);

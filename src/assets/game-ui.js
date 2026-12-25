@@ -858,11 +858,23 @@ function cardsSection() {
       card ? h('a', { id: `me-card-${i}`, href: deps.href(`cards/${id}/`) }, label) : h('span', { class: 'muted' }, label),
       h('button', { type: 'button', class: 'btn-ghost', id: `me-un-${i}`, 'aria-label': `取消勾選：${label}`, onclick: () => uncheck(id, label) }, '取消勾選'));
   })));
-  // 純資訊：勾選的卡裡 14 天內到期的回饋有幾筆（和卡片頁的到期標示同一個算法）
-  const t = today();
-  const ending = known.reduce((n, id) => n + names.cards.get(id).rewards.filter((r) => validity(r, t) === 'ending').length, 0);
-  if (ending) sec.append(h('p', { id: 'me-ending' }, `你勾選的卡有 ${ending} 筆回饋 14 天內到期，新一期內容請以官方公告為準。`, h('a', { href: deps.href('deadlines/') }, '看到期清單')));
+  syncEnding(sec);
   return sec;
+}
+/** 純資訊：勾選的卡裡 14 天內到期的回饋有幾筆（和卡片頁的到期標示同一個算法）。只動這一句，換日時單獨重算。 */
+function syncEnding(sec) {
+  const t = today();
+  const ending = names.order.filter((id) => deps.owned.has(id)).reduce((n, id) => n + names.cards.get(id).rewards.filter((r) => validity(r, t) === 'ending').length, 0);
+  const old = sec.querySelector('#me-ending');
+  if (!ending) {
+    const had = !!old && old.contains(document.activeElement);
+    old?.remove();
+    if (had) byId('me-cards-h')?.focus({ preventScroll: true }); // 焦點在這一句的連結上：放到這一區的標題
+    return;
+  }
+  const text = `你勾選的卡有 ${ending} 筆回饋 14 天內到期，新一期內容請以官方公告為準。`;
+  if (old) old.firstChild.textContent = text; // 連結留在原處，焦點不會掉
+  else sec.append(h('p', { id: 'me-ending' }, text, h('a', { href: deps.href('deadlines/') }, '看到期清單')));
 }
 
 const yesNo = (v) => (v === true ? '是' : '否');
@@ -1104,4 +1116,10 @@ export function page() {
     // 單頁版換頁時 app.js 在這之後才把焦點放到主要內容並捲到頁首：等它做完再捲到「我的卡」
     if (deps.SPA) setTimeout(revealCards, 0); else revealCards();
   } else wantCards = false;
+}
+
+/** 頁面開著換了日期（由 app.js 呼叫）：「我的羅盤」頁只更新到期筆數那一句，不整頁重畫——焦點、展開的區塊與進行到一半的確認都留著。 */
+export function dayChanged() {
+  const sec = ready && byId('me-app') && byId('cards');
+  if (sec && deps.owned.size && names.state === 'ready') syncEnding(sec); // 名稱還在載入時，載完會依當天日期重畫
 }

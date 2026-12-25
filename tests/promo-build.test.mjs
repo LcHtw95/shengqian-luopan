@@ -801,7 +801,7 @@ test('接線：app.js 只在有店家活動的建置才動態匯入，並把 ini
   // initPromos 與附近清單的活動段落只在有店家活動的建置才重跑
   assert.match(app, /^let TODAY = todayTaipei\(\);/m);
   assert.match(app, /let promoDay = TODAY;\ndeps\.today = \(\) => promoDay;/);
-  assert.match(app, /\nfunction rollDay\(\) \{\n[\s\S]*?if \(!\(now > TODAY\)\) return;\n  TODAY = promoDay = deps\.TODAY = now;\n  for \(const task of \[refreshToday, \.\.\.dayTasks, \(\) => nearbyMod\?\.dayChanged\(\)\]\)[^\n]*\n  if \(body\.dataset\.promos === '1'\) \{\n    startPromos\(\);\n    try \{ nearbyMod\?\.promoDayChanged\?\.\(\); \}[^\n]*\n  \}\n\}\n/);
+  assert.match(app, /\nfunction rollDay\(\) \{\n[\s\S]*?if \(!\(now > TODAY\)\) return;\n  TODAY = promoDay = deps\.TODAY = now;\n  for \(const task of \[refreshToday, \.\.\.dayTasks, \(\) => nearbyMod\?\.dayChanged\(\), \(\) => gameUi\?\.dayChanged\(\)\]\)[^\n]*\n  if \(body\.dataset\.promos === '1'\) \{\n    startPromos\(\);\n    try \{ nearbyMod\?\.promoDayChanged\?\.\(\); \}[^\n]*\n  \}\n\}\n/);
   assert.match(app, /\ndocument\.addEventListener\('visibilitychange', rollDay\);\naddEventListener\('pageshow', rollDay\);\naddEventListener\('focus', rollDay\);\n/);
   const nearby = readFileSync(join(root, 'src/assets/nearby.js'), 'utf8');
   assert.match(nearby, /<\/button><\/h4>\$\{promoPart\('nearbyPromoLine', g\.ch\)\}\n/);
