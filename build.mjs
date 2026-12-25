@@ -972,6 +972,46 @@ ${target.isCategory ? `<section><h2>這個類別的通路</h2>${kids}</section>`
 if (PROMOS) page('promos/', promoPage());
 
 // ---------- 信用卡 ----------
+/** 這張卡在 day 當天如果收錄的回饋已經全數到期，回傳最晚的到期日；還有沒到期的（含尚未生效的）就回傳 null。 */
+function cardPendingAt(c, day) {
+  if (c.rewards.some((r) => validity(r, day) !== 'expired')) return null;
+  return c.pendingRefresh || maxDate([...c.rewards, ...(c.expired || [])].map((r) => r.validUntil));
+}
+/**
+ * 這張卡在 day 當天已到期、又沒有收錄到接續的回饋。
+ * 接續＝到期日更晚、適用同一個通路（或它所屬類別）的另一筆。限新戶的不算接續一般回饋；
+ * 待確認的資料只接續適用對象相同的回饋，不拿來頂替沒有門檻的基本回饋。
+ * 一筆回饋的通路全部沒有接續，或一般消費沒有接續時才列；只少了其中幾個通路的是新一期改了內容，不說成「查核中」。
+ */
+function cardLapsedAt(c, day) {
+  const all = [...c.rewards, ...(c.expired || [])].filter((r) => Array.isArray(r.channels) && r.channels.length);
+  const covers = (s, r, id) => (!s.validUntil || s.validUntil > r.validUntil) && (s.audience !== 'new' || r.audience === 'new')
+    && (s.source?.confidence !== 'low' || s.audience === r.audience) && (s.channels.includes(id) || s.channels.includes(index.get(id)?.category));
+  return all.filter((r) => isDay(r.validUntil) && r.validUntil < day).filter((r) => {
+    const open = r.channels.filter((id) => !all.some((s) => s !== r && covers(s, r, id)));
+    return open.length === r.channels.length || open.includes('cat-general');
+  }).sort((a, b) => b.validUntil.localeCompare(a.validUntil) || b.rate - a.rate || (lapsedName(a) < lapsedName(b) ? -1 : 1));
+}
+const lapsedName = (r) => {
+  const name = r.title || r.channels.map(channelName).filter(Boolean).join('、') || '部分通路';
+  return /%/.test(name) || !Number.isFinite(r.rate) ? name : `${name} ${fmtRate(r.rate)}`;
+};
+/**
+ * 內容會隨日期改變的片段：從建置日起，每逢這張卡有回饋生效或到期就算一段，每段各輸出一份，只有建置日那一段不隱藏。
+ * 頁面沒有重建時，瀏覽器端依當天日期換成對應的那一段（app.js 的 refreshDays）；挑選與計算的規則只在這裡寫一次。
+ * fn(day, attrs)：回傳那一天的 HTML（attrs 放進最外層標籤），沒有內容就回傳空字串。
+ */
+function byDay(c, fn) {
+  const cuts = [...new Set([...c.rewards, ...(c.expired || [])].flatMap((r) => [r.validFrom, dayAfter(r.validUntil)]))].filter((d) => isDay(d) && d > TODAY).sort();
+  const segs = [];
+  for (const day of [TODAY, ...cuts]) {
+    const html = fn(day, '');
+    if (!segs.length || segs[segs.length - 1].html !== html) segs.push({ day, html });
+  }
+  return segs.map((s, i) => fn(s.day, `${i ? ` data-day-from="${s.day}"` : ''}${segs[i + 1] ? ` data-day-until="${addDays(segs[i + 1].day, -1)}"` : ''}${i ? ' hidden' : ''}`)).join('');
+}
+/** 摘要前面的說明：優惠全數到期後，摘要寫的是哪一天以前的內容。 */
+const summaryAsOf = (c) => byDay(c, (day, attrs) => { const p = cardPendingAt(c, day); return p ? `<span${attrs}>${esc(fmtDate(p))} 以前的內容：</span>` : ''; });
 {
   const ctx = mk('cards/');
   const issuers = [...new Set(cards.map((c) => c.issuer))];
@@ -981,15 +1021,20 @@ if (PROMOS) page('promos/', promoPage());
 <input id="card-filter" class="filter" type="search" placeholder="篩選銀行或卡名" aria-label="篩選銀行或卡名">
 <p id="filter-status" class="filter-status" role="status"></p>
 ${issuers.map((iss) => `<section data-filter-group><h2>${esc(iss)}</h2><ul class="card-list">${cards.filter((c) => c.issuer === iss).map((c) => {
-    // 代表數字不用「待確認」的資料（排行與卡片頁也不把它列為首選）；整張卡只有待確認的資料時才用，並標出來
-    const liveList = [...c.rewards].filter((r) => isLive(r, TODAY) && r.audience !== 'new').sort((a, b) => b.rate - a.rate);
-    const best = liveList.find((r) => r.source?.confidence !== 'low') || liveList[0];
-    // 回饋率旁邊一定帶條件標籤與有效狀態；有效狀態由瀏覽器端依當天日期更新，過期後會改標「已過期」
-    const bestHtml = best ? `<span class="card-best" data-reward>收錄的回饋中最高 <b>${esc(fmtRate(best.rate))}</b>（${esc(best.title)}）${reqChips(best)}${best.source?.confidence === 'low' ? ' <span class="conf low">待確認</span>' : ''} ${validityBadge(best, TODAY)}</span>　·　` : '';
+    const line = byDay(c, (day, attrs) => {
+      const pending = cardPendingAt(c, day);
+      if (pending) return `<p class="muted"${attrs}>本站收錄的優惠已於 ${esc(fmtDate(pending))} 到期，新一期權益查核中</p>`;
+      // 代表數字不用「待確認」的資料（排行與卡片頁也不把它列為首選）；整張卡只有待確認的資料時才用，並標出來
+      const liveList = [...c.rewards].filter((r) => isLive(r, day) && r.audience !== 'new').sort((a, b) => b.rate - a.rate);
+      const best = liveList.find((r) => r.source?.confidence !== 'low') || liveList[0];
+      // 回饋率旁邊一定帶條件標籤與有效狀態；有效狀態由瀏覽器端依當天日期更新
+      const bestHtml = best ? `<span class="card-best" data-reward>收錄的回饋中最高 <b>${esc(fmtRate(best.rate))}</b>（${esc(best.title)}）${reqChips(best)}${best.source?.confidence === 'low' ? ' <span class="conf low">待確認</span>' : ''} ${validityBadge(best, TODAY)}</span>　·　` : '';
+      return `<p class="muted"${attrs}>${bestHtml}${c.rewards.filter((r) => validity(r, day) !== 'expired').length} 筆回饋規則${cardLapsedAt(c, day).length ? '　·　部分回饋已到期，新一期查核中' : ''}</p>`;
+    });
     return `<li class="card" data-filter-item="${esc((c.issuer + ' ' + c.name).toLowerCase())}">
   <h3><a href="${ctx.href(`cards/${c.id}/`)}">${esc(c.name)}</a></h3>
-  <p>${esc(c.summary)}</p>
-  <p class="muted">${c.pendingRefresh ? `本站收錄的優惠已於 ${esc(fmtDate(c.pendingRefresh))} 到期，新一期權益查核中` : `${bestHtml}${c.rewards.length} 筆回饋規則`}</p>
+  <p>${summaryAsOf(c)}${esc(c.summary)}</p>
+  ${line}
   <label class="own"><input type="checkbox" data-own="${esc(c.id)}"> 我有這張</label>
 </li>`;
   }).join('')}</ul></section>`).join('')}`;
@@ -1003,8 +1048,15 @@ ${issuers.map((iss) => `<section data-filter-group><h2>${esc(iss)}</h2><ul class
     const rctx = { today: TODAY, channelName, channelHref: (id) => (hasPage(id) ? cc.href(`channels/${id}/`) : null) };
     const official = safeUrl(c.officialUrl);
     const officialLink = official ? `<a href="${esc(official)}" target="_blank" rel="noopener nofollow">官方卡片頁 ↗</a>` : '';
+    const pending = cardPendingAt(c, TODAY);
+    const lapsed = pending ? [] : cardLapsedAt(c, TODAY);
+    // 全數到期的提醒放在標題之後、摘要之前（手機第一屏就看得到）；部分到期的列在「現行回饋」底下
+    const pendingHtml = byDay(c, (day, attrs) => { const p = cardPendingAt(c, day); return p ? `<p class="stale" role="status"${attrs}>本站收錄的這張卡優惠已於 ${esc(fmtDate(p))} 到期，新一期權益還在查核。請先以${officialLink || '官方卡片頁'}為準。</p>\n` : ''; });
+    const partial = (day) => (cardPendingAt(c, day) ? [] : cardLapsedAt(c, day));
+    const leadNote = byDay(c, (day, attrs) => (partial(day).length ? `<span${attrs}>（部分回饋已到期，請以下方「現行回饋」為準）</span>` : ''));
+    const lapsedHtml = byDay(c, (day, attrs) => { const l = partial(day); return l.length ? `<div class="stale"${attrs}><ul class="plain">${l.map((r) => `<li>${esc(lapsedName(r))} 已於 ${esc(fmtDate(r.validUntil))} 到期，新一期查核中</li>`).join('')}</ul></div>\n` : ''; });
     const body = `<h1>${esc(c.issuer)} ${esc(c.name)}</h1>
-<p class="lead">${esc(c.summary)}</p>
+${pendingHtml}<p class="lead">${summaryAsOf(c)}${esc(c.summary)}${leadNote}</p>
 <dl class="facts">
   <div><dt>發卡機構</dt><dd>${esc(c.issuer)}</dd></div>
   ${c.networks?.length ? `<div><dt>卡別</dt><dd>${c.networks.map(esc).join('、')}</dd></div>` : ''}
@@ -1012,15 +1064,20 @@ ${issuers.map((iss) => `<section data-filter-group><h2>${esc(iss)}</h2><ul class
   ${c.rewardCurrency ? `<div><dt>回饋形式</dt><dd>${esc(c.rewardCurrency)}</dd></div>` : ''}
 </dl>
 <p><label class="own"><input type="checkbox" data-own="${esc(c.id)}"> 我有這張（查詢時可只比較我有的卡）</label>　${officialLink}</p>
-${c.pendingRefresh ? `<div><p class="stale" role="status">本站收錄的這張卡優惠已於 ${esc(fmtDate(c.pendingRefresh))} 到期，新一期權益還在查核。請先以${officialLink || '官方卡片頁'}為準。</p></div>` : `<section data-live-group="count"><h2>現行回饋（<span data-live-count>${live.length}</span> 筆）</h2>
+${pending ? '' : `<section data-live-group="count"><h2>現行回饋（<span data-live-count>${live.length}</span> 筆）</h2>
 <p class="stale" data-live-gone hidden>這一頁產生之後，下面列出的回饋都已經到期，僅供對照。新一期權益請以${officialLink || '官方卡片頁'}為準。</p>
 <p class="stale" data-live-moved hidden>這一頁產生之後，原本列在「已公告、尚未生效」的回饋已經生效，改列在這裡；已經到期的回饋排在後面並標示「已過期」。</p>
-<p class="muted" data-live-empty${live.length ? ' hidden' : ''}>目前沒有生效中的回饋。</p>
+<p class="stale" data-live-some hidden>這一頁產生之後，有部分回饋已經到期，排在後面並標示「已過期」，僅供對照。</p>
+${lapsedHtml}<p class="muted" data-live-empty${live.length ? ' hidden' : ''}>目前沒有生效中的回饋。</p>
 <ul class="rewards" id="live-rewards">${live.map((r) => rewardRow(r, rctx)).join('')}</ul></section>`}
 ${soon.length ? `<section data-live-group="upcoming" data-live-move="live-rewards" data-live-hide-empty><h2>已公告、尚未生效（<span data-live-count>${soon.length}</span> 筆）</h2><ul class="rewards">${soon.map((r) => rewardRow(r, rctx, ' data-live-row')).join('')}</ul></section>` : ''}
 ${c.notes?.length ? `<h2>注意事項</h2><ul class="plain">${c.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
 <p class="muted">本頁為自行整理的摘要，未包含全部條款。申辦或消費前請以${esc(c.issuer)}官方公告為準。</p>`;
-    page(`cards/${c.id}/`, { title: `${c.issuer} ${shortName(c.name)} 回饋整理`, description: `${c.issuer} ${c.name}的現行回饋率、上限、條件與到期日整理：${c.summary}`, body, crumbs: [['', '首頁'], ['cards/', '信用卡'], [null, `${c.issuer} ${c.name}`]], lastmod: changedOf(c.rewards, [...(c.expired || []), { validUntil: c.pendingRefresh }]) });
+    // 搜尋結果與社群分享只看得到這一段：有回饋到期、新一期還沒收錄時，不把摘要裡的回饋率寫成現行
+    const description = pending ? `${c.issuer} ${c.name}：本站收錄的優惠已於 ${fmtDate(pending)} 到期，新一期權益查核中，請先以官方公告為準。`
+      : lapsed.length ? `${c.issuer} ${c.name}的回饋整理：${lapsed.slice(0, 2).map(lapsedName).join('、')}${lapsed.length > 2 ? ` 等 ${lapsed.length} 筆回饋` : ' '}已到期，新一期查核中；其餘 ${c.rewards.filter((r) => validity(r, TODAY) !== 'expired').length} 筆的回饋率、上限、條件與到期日附官方來源。`
+        : `${c.issuer} ${c.name}的現行回饋率、上限、條件與到期日整理：${c.summary}`;
+    page(`cards/${c.id}/`, { title: `${c.issuer} ${shortName(c.name)} 回饋整理`, description, body, crumbs: [['', '首頁'], ['cards/', '信用卡'], [null, `${c.issuer} ${c.name}`]], lastmod: changedOf(c.rewards, [...(c.expired || []), { validUntil: c.pendingRefresh }]) });
   }
 }
 
