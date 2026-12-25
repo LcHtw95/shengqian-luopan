@@ -854,6 +854,8 @@ test('數位帳戶與支付：換期後重建的頁面，和舊頁面配新日�
     }
     assert.deepEqual(views.sort((x, y) => compareAccounts(x.v, y.v)).map((x) => x.id), order(h1));
   }
+  // 同分的先後：前端重排時照資料順序，不沿用畫面上前一天的先後（分頁開著跨日才會和重新打開的頁面一樣）
+  assert.match(readFileSync(join(root, 'src/assets/app.js'), 'utf8'), /rows\.sort\(\(x, y\) => compareAccounts\(x\.v, y\.v\) \|\| x\.i - y\.i\)/);
   // 有期限的權益與說明：把舊頁面的標示依新日期改寫（和 app.js 同一個函式），等於重建後的內容
   const texts = (html, file = 't-ended') => html.split(`id="${file}"`)[1].match(/<ul class="plain small">([\s\S]*?)<\/ul>/)[1];
   const roll = (html) => html.replace(/<span class="text-until[^"]*" data-text-until="([^"]+)">[^<]*<\/span>/g, (_, d) => `<span class="text-until${d < day ? ' ended' : ''}" data-text-until="${d}">${untilText(d, day)}</span>`);

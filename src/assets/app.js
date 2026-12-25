@@ -630,6 +630,8 @@ function startCalc() {
   table.addEventListener('toggle', syncToggle, true);
   loadData().then((data) => {
     const byId = new Map(data.accounts.map((a) => [a.id, a]));
+    // 利息與利率都相同時照資料裡的順序排（和建置時一樣），不沿用畫面上前一次的先後
+    const seq = new Map(data.accounts.map((a, i) => [a.id, i]));
     const run = () => {
       const balance = Math.min(Math.max(0, Math.round(Number(bal.value) || 0)), 1e12);
       const includeNew = neu.checked;
@@ -638,9 +640,9 @@ function startCalc() {
         const v = a ? accountView(a, balance, TODAY, { includeNew }) : { interest: 0, effective: 0, tier: null };
         $('[data-cell="rate"]', tr).innerHTML = rateCell(v.tier, v.ended, v);
         $('[data-cell="interest"]', tr).innerHTML = interestCell(v);
-        return { tr, v };
+        return { tr, v, i: seq.get(tr.dataset.account) ?? 1e9 };
       });
-      rows.sort((x, y) => compareAccounts(x.v, y.v)).forEach((r) => tbody.appendChild(r.tr));
+      rows.sort((x, y) => compareAccounts(x.v, y.v) || x.i - y.i).forEach((r) => tbody.appendChild(r.tr));
       // role=status：內容沒變就不重寫，進頁面的第一次計算才不會被播報
       const text = `依存入 ${fmtMoney(balance)} 放一年估算稅前利息，假設各級距的條件都有達成。${includeNew ? '' : '已排除新戶限定利率。'}`;
       if (note.textContent !== text) note.textContent = text;
