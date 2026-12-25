@@ -13,8 +13,8 @@
 // 會發的事件：emit('luopan:place', { ch, cat })（展開清單的一個通路時；不帶座標、格子與門市名）。
 // 會聽的事件：document 上的 luopan:prefs（查詢器的金額與篩選條件有變動，detail 是 { amount, owned, includeNew, noCondition }）、
 //   luopan:owned（「我有這張」有變動）。
-import { buildIndex, rank, allExpired, pendingStats, daysBetween, fmtMoney } from './engine.js';
-import { esc, safeUrl, resultsList, placeSummary, bestFree, pendingBrief, MAX_AMOUNT } from './render.js';
+import { buildIndex, rank, allExpired, goneAt, pendingStats, daysBetween, fmtMoney } from './engine.js';
+import { esc, safeUrl, resultsList, placeSummary, payNoteLine, bestFree, pendingBrief, MAX_AMOUNT } from './render.js';
 import { cellsAround, decodeCell, groupNearby, pickMarkers, densePoint, inTaiwan, fmtDistance } from './geo.js';
 
 const RADII = [500, 1000, 2000, 5000];
@@ -262,10 +262,10 @@ function loadSite() {
   }).catch((e) => { mem.site = null; throw e; }));
 }
 
-/** 換期提醒的張數（和查詢器上方那一則同一個函式）。 */
-const pendingNow = () => pendingStats(ui.site.data.cards, ui.site.index, ui.deps.TODAY);
+/** 換期提醒的張數（和查詢器上方那一則同一個函式）。target：只講某一個通路時傳它；整份清單的提醒不傳。 */
+const pendingNow = (target = null) => pendingStats(ui.site.data.cards, ui.site.index, ui.deps.TODAY, target);
 /** 只看自己的卡時，其中優惠全數到期的那幾張；沒有這樣篩選時是空的。 */
-const ownGone = () => (ownedOnly() ? ui.site.data.cards.filter((c) => ui.deps.owned.has(c.id) && allExpired(c, ui.deps.TODAY)) : []);
+const ownGone = (target) => (ownedOnly() ? goneAt(ui.site.data.cards.filter((c) => ui.deps.owned.has(c.id) && allExpired(c, ui.deps.TODAY)), target) : []);
 
 /** 一個通路的排行，每個通路只算一次；查詢器的設定變了就整個清掉重算。 */
 function bestFor(ch) {
@@ -570,8 +570,8 @@ function renderPick() {
   const c = index.get(g.ch);
   const it = g.items[cur ? cur.i : 0];
   const b = bestFor(g.ch);
-  const sum = placeSummary(b.cardList, { kind: 'card', target: b.target, channelName: (id) => index.get(id)?.name || '', ownedOnly: ownedOnly(), ownGone: ownGone() });
-  const pend = pendingNow();
+  const sum = placeSummary(b.cardList, { kind: 'card', target: b.target, channelName: (id) => index.get(id)?.name || '', ownedOnly: ownedOnly(), ownGone: ownGone(b.target) });
+  const pend = pendingNow(b.target);
   // 手機上這張卡比清單早看到，也要說排行少了哪些卡；清單上方另有完整的一則，所以這一行不給螢幕閱讀器重複唸
   const pendTexts = [pend.full ? `排行不含 ${pend.full} 張優惠已到期的卡` : '', pend.partial ? `${pend.full ? '另' : ''}有 ${pend.partial} 張卡的部分優惠已到期` : ''].filter(Boolean);
   const pendHtml = pendTexts.length ? `<p class="n-pick-pend small" aria-hidden="true">換期提醒：${pendTexts.join('，')}。</p>\n` : '';
@@ -742,7 +742,7 @@ function rowHtml(g) {
   const cur = mem.current?.ch === g.ch;
   const note = (mem.index.channels.find((x) => x && x.id === g.ch) || {}).note;
   const meta = [cat ? cat.name : '', `範圍內 ${g.count} 間門市`, g.nearest.branch ? `最近的是${g.nearest.branch}` : ''].filter(Boolean).join('・');
-  const sum = placeSummary(b.cardList, { kind: 'card', target: b.target, channelName: (id) => index.get(id)?.name || '', ownedOnly: ownedOnly(), ownGone: ownGone() });
+  const sum = placeSummary(b.cardList, { kind: 'card', target: b.target, channelName: (id) => index.get(id)?.name || '', ownedOnly: ownedOnly(), ownGone: ownGone(b.target) });
   return `<li class="n-row${open ? ' is-open' : ''}" data-ch="${esc(g.ch)}" data-cat="${esc(c.category || '')}"${cur ? ' aria-current="true"' : ''}>
   <h4><button type="button" class="n-row-btn" aria-expanded="${open}" aria-controls="n-d-${esc(g.ch)}"><span class="n-name">${esc(c.name)}</span><span class="n-dist">${esc(fmtDistance(g.nearest.d))}・${esc(g.nearest.dir)}</span></button></h4>${promoPart('nearbyPromoLine', g.ch)}
   <p class="n-meta">${esc(meta)}</p>
@@ -762,7 +762,7 @@ function detailHtml(g) {
   const channelName = (id) => index.get(id)?.name || '';
   const href = ui.deps.href;
   const base = { today: ui.deps.TODAY, amount: f.amount, target: b.target, channelName, heading: 'h6' };
-  const cards = resultsList(b.cardList.slice(0, 3), { ...base, kind: 'card', ownGone: ownGone(), ownerHref: (id) => href(`cards/${id}/`), free: bestFree(b.cardList) });
+  const cards = resultsList(b.cardList.slice(0, 3), { ...base, kind: 'card', ownedOnly: ownedOnly(), ownGone: ownGone(b.target), ownerHref: (id) => href(`cards/${id}/`), free: bestFree(b.cardList) });
   // 支付工具連到支付頁的該段落（單頁版的網址只有路由，不能再接錨點）
   const pays = b.payList.length ? resultsList(b.payList.slice(0, 2), { ...base, kind: 'payment', ownerHref: (id) => href('payments/') + (cfg.spa ? '' : `#${id}`), free: bestFree(b.payList) }) : '';
   const page = noPage.has(g.ch) ? '' : `<p><a href="${esc(href(`channels/${g.ch}/`))}">看${esc(c.name)}的完整排行與會員疊加攻略 →</a></p>`;
@@ -777,7 +777,7 @@ function detailHtml(g) {
       : `${manual ? '除了標示「本站人工標註」的以外，' : ''}門市位置來自 OpenStreetMap，可能已經搬遷或歇業，也不是完整的門市清單。${tail}${toOsm}`;
   return `<h5>信用卡估算回饋前 3 名</h5>
 <p class="muted small">依消費 ${esc(fmtMoney(f.amount))} 估算，沿用上面查詢器的金額與篩選。</p>
-${cards}
+${payNoteLine(b.target)}${cards}
 ${pays ? `<h5>支付工具本身的回饋</h5>${pays}` : ''}${promoPart('nearbyPromoDetail', g.ch)}
 <h5>範圍內的門市</h5>
 <div class="n-stores-wrap">${storesHtml(g)}</div>
@@ -1200,6 +1200,17 @@ function fillAreas() {
   syncLast();
 }
 
+/** 店點資料超過 OLD_DAYS 天時的那一句；頁面開著換日時再呼叫一次，跨過門檻就補上、已經有的更新天數。 */
+function syncOld() {
+  const attr = $('#n-attr');
+  const { geoDate } = ui.cfg;
+  const age = geoDate ? daysBetween(geoDate, ui.deps.TODAY) : 0;
+  if (!attr || age <= OLD_DAYS) return;
+  let s = $('#n-old');
+  if (!s) { s = document.createElement('span'); s.id = 'n-old'; attr.append(s); }
+  s.textContent = `店點資料是 ${age} 天前的，新開或歇業的門市可能沒有反映。`;
+}
+
 /**
  * 初始化附近區塊。el 是 #nearby；可重複呼叫（單頁版回到首頁時，el 是新的元素）。
  * 載入時不連第三方、不要求定位權限、不寫 localStorage。
@@ -1230,14 +1241,7 @@ export async function init(el, deps) {
   }
 
   // 店點資料超過 35 天：在出處後面加一句
-  const attr = $('#n-attr');
-  const age = cfg.geoDate ? daysBetween(cfg.geoDate, deps.TODAY) : 0;
-  if (attr && age > OLD_DAYS && !$('#n-old')) {
-    const s = document.createElement('span');
-    s.id = 'n-old';
-    s.textContent = `店點資料是 ${age} 天前的，新開或歇業的門市可能沒有反映。`;
-    attr.append(s);
-  }
+  syncOld();
 
   // 「了解詳情」：單純跳到錨點不會自己展開，這裡把詳細說明打開並把焦點移到它的標題
   on(my.root.querySelector('#n-privacy a[href="#n-privacy-more"]'), 'click', (e) => {
@@ -1381,10 +1385,12 @@ export function promoDayChanged() {
   if (ui?.alive && ui.site && mem.groups && mem.promos && !mem.promos.off) renderList({ keepSpot: true });
 }
 
-/** 頁面開著換了日期（由 app.js 呼叫，deps.TODAY 已經是新的）：排行、摘要與換期提醒依新的日期重算。首頁不在畫面上時只清掉舊的排行。 */
+/** 頁面開著換了日期（由 app.js 呼叫，deps.TODAY 已經是新的）：店點資料的天數、排行、摘要與換期提醒依新的日期重算。首頁不在畫面上時只清掉舊的排行。 */
 export function dayChanged() {
   mem.best.clear();
-  if (!ui?.alive || !ui.site || !mem.groups) return;
+  if (!ui?.alive) return;
+  syncOld(); // 還沒選位置、沒有清單時也要更新
+  if (!ui.site || !mem.groups) return;
   renderList({ keepSpot: true });
   renderSummary();
   renderPick();

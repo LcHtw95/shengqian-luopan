@@ -50,6 +50,12 @@ for (const section of SECTIONS) {
     walk(owner, { section, ownerId, owner: owner.name || owner.title || channelName.get(owner.channelId) || ownerId });
   }
 }
+// 通路的付款限制（payOnly）決定排行列哪些卡，官方依據 paySource 也要監看與定期複查
+try {
+  for (const c of JSON.parse(readFileSync(join(root, 'data/site/channels.json'), 'utf8')).channels || []) {
+    if (c.payOnly && c.paySource?.url) records.push({ section: 'channels', ownerId: c.id, owner: c.name, id: c.id, title: `付款限制：${c.payNote}`, validUntil: null, verifiedAt: c.paySource.verifiedAt || null, url: c.paySource.url });
+  }
+} catch { /* 還沒合併過時沒有這個檔 */ }
 
 // ---- 2. 讀官方頁面，比對內容指紋 ----
 function normalize(html) {

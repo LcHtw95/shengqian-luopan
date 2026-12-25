@@ -1,5 +1,5 @@
 // 省錢羅盤｜共用版面片段（建置時與瀏覽器端用同一份，確保兩邊顯示一致）
-import { validity, fmtDate, fmtMoney, fmtRate, daysBetween, estimate } from './engine.js';
+import { validity, applyClosed, fmtDate, fmtMoney, fmtRate, daysBetween, estimate } from './engine.js';
 
 export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -93,6 +93,14 @@ export function validityBadge(rec, today) {
     return `<span class="badge ending" ${attrs}>${d <= 0 ? '今天到期' : `剩 ${d} 天`}</span>`;
   }
   return `<span class="badge active" ${attrs}>有效</span>`;
+}
+
+/** 申辦期限的文字（未跳脫）：截止日當天還算申辦得到。建置與瀏覽器共用。 */
+export const applyText = (until, today) => (applyClosed({ applyUntil: until }, today) ? `限 ${fmtDate(until)} 前申辦者，現在申辦不適用` : `申辦截止 ${fmtDate(until)}`);
+/** 申辦期限的標籤；沒有 applyUntil 就回傳空字串。標上 data-apply-until，舊頁面由瀏覽器依當天日期改寫（app.js 的 refreshValidity）。 */
+export function applyChip(rec, today) {
+  if (!rec.applyUntil) return '';
+  return ` <span class="chip apply${applyClosed(rec, today) ? ' warn' : ''}" data-apply-until="${esc(rec.applyUntil)}">${esc(applyText(rec.applyUntil, today))}</span>`;
 }
 
 /** 有效期間的文字（未跳脫）。 */
@@ -206,13 +214,23 @@ export const nextChip = (m, n) => (m >= n ? '<span class="chip">已收錄後續�
 /** 只看自己的卡時，說明其中哪幾張是因為優惠全數到期才不在排行裡（未跳脫）。gone：那幾張卡；沒有就回傳空字串。 */
 export const ownGoneNote = (gone) => (gone.length ? `你的卡中有 ${gone.length} 張優惠已全數到期、新一期權益查核中，不在排行裡：${gone.map((c) => `${c.issuer} ${c.name}`).join('、')}。` : '');
 
-/** 排行結果清單。ctx：{ today, amount, ownerHref(id), kind: 'card'|'payment', target, channelName(id), free, heading }；offset：這一段在整份排行的起始名次。ownGone：只看自己的卡時，其中優惠全數到期的那幾張（空清單要說明原因）。free 是 bestFree(整份排行)；heading 是卡片名稱的標題標籤（預設 'h3'）。 */
+/** 只收指定付款方式的通路（payOnly）放在排行上方的說明；文字與來源由通路資料的 payNote、paySource 帶入。其他通路回傳空字串。 */
+export function payNoteLine(target) {
+  if (!target?.payOnly || !target.payNote) return '';
+  const url = safeUrl(target.paySource?.url);
+  return `<p class="pay-note">${esc(target.payNote)}，所以這裡只列指名這個通路的回饋。${url ? ` <a href="${esc(url)}" target="_blank" rel="noopener nofollow">官方說明 ↗</a>` : ''}</p>`;
+}
+/** payOnly 的通路在只看自己的卡、又沒有一張列得出來時的原因（未跳脫）。 */
+export const PAY_ONLY_NONE = '你勾選的卡裡，沒有查到指名這個通路的現行回饋。這裡只收指定的付款方式，一般消費與類別回饋都不適用。';
+
+/** 排行結果清單。ctx：{ today, amount, ownerHref(id), kind: 'card'|'payment', target, channelName(id), free, heading, ownedOnly }；offset：這一段在整份排行的起始名次。ownGone：只看自己的卡時，其中優惠全數到期的那幾張（空清單要說明原因）。free 是 bestFree(整份排行)；heading 是卡片名稱的標題標籤（預設 'h3'）。 */
 export function resultsList(list, ctx, offset = 0) {
   if (!list.length) {
     if (ctx?.ownGone?.length) {
       const names = ctx.ownGone.map((c) => { const t = esc(`${c.issuer} ${c.name}`); return ctx.ownerHref ? `<a href="${esc(ctx.ownerHref(c.id))}">${t}</a>` : t; });
       return `<p class="empty">你勾選的卡在這裡目前沒有現行回饋資料。其中 ${ctx.ownGone.length} 張的優惠已全數到期、新一期權益查核中：${names.join('、')}。這不代表沒有優惠，請以各發卡機構官方公告為準。</p>`;
     }
+    if (ctx?.ownedOnly && ctx.target?.payOnly) return `<p class="empty">${esc(PAY_ONLY_NONE)}</p>`;
     return '<p class="empty">目前沒有查到適用此通路的現行回饋資料。這不代表沒有優惠，請以各發卡機構官方公告為準。</p>';
   }
   return `<ol class="results"${offset ? ` start="${offset + 1}"` : ''}>${list.map((e, i) => resultItem(e, i + offset, ctx)).join('')}</ol>`;
@@ -270,6 +288,7 @@ export function answerLine(list, ctx) {
  */
 export function placeSummary(cardList, ctx) {
   const list = cardList || [];
+  if (!list.length && ctx.ownedOnly && ctx.target?.payOnly && !ctx.ownGone?.length) return `<p class="n-sum none">${esc(ctx.target.payNote ? `${ctx.target.payNote}；` : '')}你勾選的卡裡沒有查到指名這個通路的現行回饋。</p>`;
   if (!list.length) return `<p class="n-sum none">${ctx.ownedOnly ? `你勾選的卡在這裡沒有查到現行回饋資料${ctx.ownGone?.length ? `（其中 ${ctx.ownGone.length} 張的優惠已全數到期、新一期權益查核中）` : ''}。` : '目前沒有查到適用的現行回饋資料。'}</p>`;
   const rows = answerRows(list);
   if (!rows.length) return '<p class="n-sum none">沒有可列為首選的資料。</p>';
@@ -307,7 +326,7 @@ function resultItem(e, i, ctx) {
     <div class="rate"><b>${esc(fmtRate(r.rate))}</b><small>${esc(matchLabel(e, ctx))}</small></div>
     <div class="who">
       <${H}>${href ? `<a href="${esc(href)}">${name}</a>` : name}${top ? `<span class="pick">估算最高${note ? `（${note}）` : ''}</span>` : ''}${freeTop ? '<span class="pick-free">不需資格或登錄的最高</span>' : ''}</${H}>
-      <p class="title">${esc(r.title)} ${reqChips(r)} ${validityBadge(r, ctx.today)}</p>
+      <p class="title">${esc(r.title)} ${reqChips(r)} ${validityBadge(r, ctx.today)}${applyChip(r, ctx.today)}</p>
       <p>${est}</p>
     </div>
   </div>
@@ -327,9 +346,11 @@ export function tierRange(t) {
   return t.from > 0 ? `${fmtMoney(t.from)}–${fmtMoney(t.upTo)}` : `${fmtMoney(t.upTo)} 以內`;
 }
 
-/** 帳戶「最高年利率」儲存格：利率之外，把這個利率的適用金額、對象與期限寫在下面，級距收合時也看得到。t 是 headlineTier 的結果；ended 是 endedPromoDate 的結果（選填）。 */
-export function rateCell(t, ended = null) {
-  const note = ended ? `<small class="ended">優利已於 ${esc(fmtDate(ended))} 到期，本站尚未收錄新一期</small>` : '';
+/** 帳戶「最高年利率」儲存格：利率之外，把這個利率的適用金額、對象與期限寫在下面，級距收合時也看得到。t 是 headlineTier 的結果；ended、group、omitted 是 accountView 的同名欄位（選填）。 */
+export function rateCell(t, ended = null, { group = null, omitted = null } = {}) {
+  const note = (group ? `<small class="grp">以「${esc(group)}」的級距試算，不和其他方案疊用</small>` : '')
+    + (omitted ? `<small class="omit">另有 ${esc(fmtRate(omitted.rate))}（${esc(tierRange(omitted))}）待確認，未計入估算與排序</small>` : '')
+    + (ended ? `<small class="ended">優利已於 ${esc(fmtDate(ended))} 到期，本站尚未收錄新一期</small>` : '');
   if (!t) return `—${note}`;
   const bits = [tierRange(t)];
   if (t.audience === 'new') bits.push('限新戶');
@@ -363,7 +384,7 @@ export function rewardRow(r, ctx, attrs = '') {
   }).filter(Boolean);
   return `<li class="reward" data-reward${attrs}>
   <div class="reward-head"><span class="rate-sm">${esc(fmtRate(r.rate))}</span>
-    <div><h3>${esc(r.title)} ${reqChips(r)} ${validityBadge(r, ctx.today)}</h3>
+    <div><h3>${esc(r.title)} ${reqChips(r)} ${validityBadge(r, ctx.today)}${applyChip(r, ctx.today)}</h3>
     <p class="muted">適用：${chs.join('、') || '—'}</p></div></div>
   ${rewardDetail(r)}
   ${sourceLine(r)}

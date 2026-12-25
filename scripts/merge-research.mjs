@@ -24,7 +24,7 @@ const today = process.env.BUILD_DATE || new Date(Date.now() + 8 * 3600000).toISO
 const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json')) : [];
 const keys = [...new Set(files.map((f) => f.replace(/\.(verified|final)\.json$|\.json$/, '')))].sort();
 // 整理版（final）必須與查核版（verified）的事實欄位完全一致，否則退回查核版
-const FACT = ['id', 'rate', 'baseRate', 'minSpend', 'audience', 'needRegistration', 'validFrom', 'validUntil', 'from', 'upTo', 'value', 'asOf'];
+const FACT = ['id', 'rate', 'baseRate', 'minSpend', 'audience', 'needRegistration', 'validFrom', 'validUntil', 'applyUntil', 'from', 'upTo', 'group', 'value', 'asOf'];
 function factSig(doc) {
   const out = [];
   const rec = (r) => { if (!r || typeof r !== 'object') return; out.push(FACT.map((k) => JSON.stringify(r[k] ?? null)).join('|') + '|' + JSON.stringify(r.channels ?? null) + '|' + JSON.stringify(r.cap ? [r.cap.type, r.cap.amount ?? null, r.cap.period ?? null] : null) + '|' + JSON.stringify(r.source ? [r.source.url, r.source.method, r.source.confidence, r.source.verifiedAt] : null)); };
@@ -92,7 +92,7 @@ for (const key of processOrder) {
   if (consolidate) { writeFileSync(join(catalogDir, `${key}.json`), JSON.stringify({ ...doc, verified, polished }, null, 1) + '\n'); console.log(`catalog/${key}.json ← ${verified ? (polished ? '整理版' : '查核版') : '蒐集版（未查核）'}`); continue; }
   for (const h of doc.blockedHosts || []) report.blockedHosts.add(h);
   for (const n of doc.newChannels || []) {
-    if (!chanIds.has(n.id)) { const ch = { id: n.id, name: n.name, category: n.category, kind: n.kind || 'both', aliases: n.aliases || [] }; keyOf.set(ch, key); addedChannels.push(ch); chanIds.add(n.id); }
+    if (!chanIds.has(n.id)) { const ch = { id: n.id, name: n.name, category: n.category, kind: n.kind || 'both', aliases: n.aliases || [], ...(n.payOnly ? { payOnly: true, payNote: n.payNote, paySource: n.paySource } : {}) }; keyOf.set(ch, key); addedChannels.push(ch); chanIds.add(n.id); }
   }
   let kept = 0, dropped = 0;
   // gone：剔除的過期紀錄只留到期日與適用通路，寫在該筆資料的 expired 欄位。

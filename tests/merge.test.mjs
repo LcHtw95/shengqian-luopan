@@ -98,6 +98,14 @@ test('合併：優惠月數以明填為準；沒填才由條件文字推得並�
   } finally { m.cleanup(); }
 });
 
+test('帳戶級距的 group：格式不對擋下，合併時原樣帶進 data/site', () => {
+  const doc = (...t) => ({ kind: 'accounts', verified: true, accounts: [account('a', t.map((x) => tier(x)))] });
+  for (const group of ['', ' 新戶', 1, '一二三四五六七八九十一二三']) assert.match(validateDoc(doc({ group })).join(), /tiers\[0\]\.group/, String(group));
+  assert.deepEqual(validateDoc(doc({ group: '新戶' }, { group: null }, {})), []);
+  const m = runMerge({ accounts: doc({ group: '新戶' }, { group: '舊戶' }, {}) });
+  try { assert.deepEqual(m.read('accounts.json')[0].tiers.map((t) => t.group), ['新戶', '舊戶', undefined]); } finally { m.cleanup(); }
+});
+
 test('驗證：條件文字提到月數或天數的級距必須明填 durationMonths，不靠程式猜', () => {
   const doc = (t) => ({ kind: 'accounts', accounts: [account('a', [tier(t)])] });
   for (const condition of ['限新戶；開戶前 6 個月未持有任何本行帳戶者適用，優惠至 2027-06-30', '新戶自開戶日起 6 個月內，10 萬元以內享 4% 優惠利率', '優惠自開戶成功日起算 180 天', '開戶後前三個月享優利']) {
@@ -294,4 +302,34 @@ test('提醒：命令列印出提醒，但結束碼仍是 0', () => {
     assert.match(r.stdout, /✓ /);
     assert.match(r.stderr, /提醒 1 項，不影響驗證結果[\s\S]*zz-wide/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('通路的付款限制：合併時帶進 newChannels 的 payOnly、payNote、paySource；缺說明或來源、值不對時驗證擋下', () => {
+  const club = { id: 'club-gas', name: '會員加油站', category: 'cat-fuel', aliases: [], payOnly: true, payNote: '只收聯名卡與儲值卡', paySource: src };
+  const doc = (o) => cardsDoc([card('card-a')], { newChannels: [{ ...club, ...o }] });
+  const m = runMerge({ 'cards-a': doc({}) });
+  try {
+    assert.equal(m.res.status, 0, m.res.stderr);
+    const c = m.read('channels.json').channels.find((x) => x.id === 'club-gas');
+    assert.deepEqual([c.payOnly, c.payNote, c.paySource], [true, club.payNote, src]);
+  } finally { m.cleanup(); }
+  assert.deepEqual(validateDoc(doc({})), []);
+  for (const [o, re] of [[{ payOnly: 'yes' }, /payOnly: 只能是 true/], [{ payNote: undefined }, /payNote: payOnly 的通路必填/], [{ payNote: '只收現金。' }, /payNote: 結尾不要加標點/],
+    [{ paySource: undefined }, /paySource: source 必填/], [{ paySource: { ...src, url: 'http://example.com' } }, /paySource\.url/], [{ payOnly: undefined }, /payNote: 只有 payOnly/]]) {
+    assert.match(validateDoc(doc(o)).join('\n'), re, JSON.stringify(o));
+  }
+});
+
+test('驗證與合併：applyUntil 選填；格式錯誤、填 null 或晚於回饋到期日不接受；合併後原樣帶到 data/site', () => {
+  const doc = (o) => cardsDoc([card('c', { rewards: [reward({ id: 'c-general', validUntil: '2027-03-31', ...o })] })]);
+  assert.deepEqual(validateDoc(doc({})), []);
+  assert.deepEqual(validateDoc(doc({ applyUntil: '2026-12-31' })), []);
+  assert.deepEqual(validateDoc(doc({ applyUntil: '2027-03-31' })), []);
+  for (const v of ['2026/12/31', '2026-02-30', null, '', '2027-04-01']) {
+    const errs = validateDoc(doc({ applyUntil: v }));
+    assert.equal(errs.length, 1, String(v));
+    assert.match(errs[0], /c-general\)\.applyUntil/);
+  }
+  const m = runMerge({ cards: doc({ applyUntil: '2026-12-31' }) });
+  try { assert.equal(m.read('cards.json')[0].rewards[0].applyUntil, '2026-12-31'); } finally { m.cleanup(); }
 });

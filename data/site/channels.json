@@ -244,7 +244,19 @@
    "aliases": [
     "好市多",
     "Costco"
-   ]
+   ],
+   "payOnly": true,
+   "payNote": "好市多賣場只收現金與好市多聯名卡（發卡銀行是台北富邦）",
+   "paySource": {
+    "url": "https://www.costco.com.tw/member-privileges-conditions",
+    "title": "好市多會員規章",
+    "type": "merchant",
+    "method": "page",
+    "verifiedAt": "2026-12-25",
+    "confidence": "high",
+    "quote": "好市多接受現金或好市多聯名信用卡結帳",
+    "note": "「E. 會員付款方式」第 1 點；線上購物、自助加油站另依各自規定。官網「Costco聯名卡」頁的選單與利率揭露載明發卡銀行是台北富邦。"
+   }
   },
   {
    "id": "amart",
@@ -1116,7 +1128,19 @@
    "aliases": [
     "好市多加油站",
     "Costco 加油"
-   ]
+   ],
+   "payOnly": true,
+   "payNote": "好市多自助加油站只收好市多聯名卡與現金儲值卡，不收現金",
+   "paySource": {
+    "url": "https://www.costco.com.tw/content/gasstationfaq",
+    "title": "好市多加油站常見問與答",
+    "type": "merchant",
+    "method": "page",
+    "verifiedAt": "2026-12-25",
+    "confidence": "high",
+    "quote": "接受現金儲值卡以及各地區發行之Costco聯名信用卡，來支付相關油品費用",
+    "note": "同頁另載「好市多加油站不接受現金或支票」，並且只提供給有效會員使用。"
+   }
   },
   {
    "id": "pet-care",

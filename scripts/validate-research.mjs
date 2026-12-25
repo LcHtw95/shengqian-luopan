@@ -714,6 +714,34 @@ export function validatePromoSite(site, { siteChannels } = {}) {
   return e;
 }
 
+function sourceIssues(s, p, err) {
+  if (!s || typeof s !== 'object') return err(p, 'source 必填');
+  if (!isUrl(s.url)) err(`${p}.url`, '必須是 https 網址');
+  if (!isStr(s.title)) err(`${p}.title`, '必填');
+  if (!['official', 'gov', 'merchant'].includes(s.type)) err(`${p}.type`, 'official|gov|merchant');
+  if (!['page', 'pdf', 'search'].includes(s.method)) err(`${p}.method`, 'page|pdf|search');
+  if (!isDate(s.verifiedAt)) err(`${p}.verifiedAt`, 'YYYY-MM-DD');
+  if (!['high', 'medium', 'low'].includes(s.confidence)) err(`${p}.confidence`, 'high|medium|low');
+  if (s.method === 'search' && s.confidence === 'high') err(`${p}.confidence`, 'method=search 時最高只能 medium');
+  if (s.method !== 'search' && !isStr(s.quote)) err(`${p}.quote`, 'method 為 page/pdf 時必填原文短句');
+  if (isStr(s.quote) && [...s.quote].length > 120) err(`${p}.quote`, '引句過長（上限 80 字，寬限 120）');
+}
+
+/** 通路的付款限制（data/channels.json 與各檔的 newChannels 共用）：payOnly 只能是 true，而且要一起寫說明文字與官方來源。err(path, msg)。 */
+export function payOnlyIssues(c, p, err) {
+  if (c.payOnly === undefined) {
+    for (const k of ['payNote', 'paySource']) if (c[k] !== undefined) err(`${p}.${k}`, '只有 payOnly 為 true 的通路才能填');
+    return;
+  }
+  if (c.payOnly !== true) err(`${p}.payOnly`, '只能是 true（沒有付款限制就不要寫這個欄位）');
+  if (!isStr(c.payNote)) err(`${p}.payNote`, 'payOnly 的通路必填（只收哪些付款方式）');
+  else {
+    if (/[。，；、！？.!?\s]$/.test(c.payNote)) err(`${p}.payNote`, '結尾不要加標點，畫面會接「，所以這裡只列…」');
+    for (const m of wordingIssues(c.payNote)) err(`${p}.payNote`, m.replace(/^: /, ''));
+  }
+  sourceIssues(c.paySource, `${p}.paySource`, err);
+}
+
 /**
  * opts.legacy：驗證首次建站留下的 data/research 原始紀錄時使用，
  * 略過之後才加入的規則（cap.scope 必填、顯示文字用語、有門檻的回饋不可標成 all、提到月數時 durationMonths 必須明填），其餘規則相同。
@@ -733,18 +761,8 @@ export function validateDoc(doc, file = '', { legacy = false, promoConfig } = {}
     extraIds.add(n.id);
   }
 
-  const checkSource = (s, p) => {
-    if (!s || typeof s !== 'object') return err(p, 'source 必填');
-    if (!isUrl(s.url)) err(`${p}.url`, '必須是 https 網址');
-    if (!isStr(s.title)) err(`${p}.title`, '必填');
-    if (!['official', 'gov', 'merchant'].includes(s.type)) err(`${p}.type`, 'official|gov|merchant');
-    if (!['page', 'pdf', 'search'].includes(s.method)) err(`${p}.method`, 'page|pdf|search');
-    if (!isDate(s.verifiedAt)) err(`${p}.verifiedAt`, 'YYYY-MM-DD');
-    if (!['high', 'medium', 'low'].includes(s.confidence)) err(`${p}.confidence`, 'high|medium|low');
-    if (s.method === 'search' && s.confidence === 'high') err(`${p}.confidence`, 'method=search 時最高只能 medium');
-    if (s.method !== 'search' && !isStr(s.quote)) err(`${p}.quote`, 'method 為 page/pdf 時必填原文短句');
-    if (isStr(s.quote) && [...s.quote].length > 120) err(`${p}.quote`, '引句過長（上限 80 字，寬限 120）');
-  };
+  const checkSource = (s, p) => sourceIssues(s, p, err);
+  for (const [i, n] of (doc.newChannels || []).entries()) payOnlyIssues(n, `newChannels[${i}]`, err);
   const checkDates = (o, p) => {
     for (const k of ['validFrom', 'validUntil']) {
       if (!(k in o)) err(`${p}.${k}`, '必填（可為 null）');
@@ -804,6 +822,9 @@ export function validateDoc(doc, file = '', { legacy = false, promoConfig } = {}
       if (gate) err(`${p}.audience`, `requirements 寫了要另外申請或設定才有的門檻（「${gate.slice(0, 24)}」），audience 請填 condition；標成 all 會被當成不需資格或登錄的回饋`);
     }
     checkDates(r, p);
+    // 申辦截止日（選填）：過了這一天不再進排行。晚於回饋到期日代表兩個日期填反或抄錯
+    if (r.applyUntil !== undefined && !isDay(r.applyUntil)) err(`${p}.applyUntil`, 'YYYY-MM-DD（沒有申辦截止日就不要填這個欄位）');
+    else if (r.applyUntil && isDay(r.validUntil) && r.applyUntil > r.validUntil) err(`${p}.applyUntil`, '不可以晚於 validUntil');
     checkSource(r.source, `${p}.source`);
   };
 
@@ -842,6 +863,7 @@ export function validateDoc(doc, file = '', { legacy = false, promoConfig } = {}
           if (typeof t.from !== 'number') err(`${q}.from`, '數字');
           if (t.upTo !== null && typeof t.upTo !== 'number') err(`${q}.upTo`, '數字或 null');
           if (!['all', 'new', 'condition'].includes(t.audience)) err(`${q}.audience`, 'all|new|condition');
+          if (t.group != null && !(isStr(t.group) && t.group === t.group.trim() && t.group.length <= 12)) err(`${q}.group`, '12 字以內的方案名稱（前後不留空白），沒有互斥就不要填');
           if (t.durationMonths != null && !(Number.isInteger(t.durationMonths) && t.durationMonths >= 1 && t.durationMonths <= 120)) err(`${q}.durationMonths`, '正整數（月數），或 null 表示沒有月數限制');
           if (!legacy && t.durationMonths === undefined && typeof t.condition === 'string' && MENTIONS_PERIOD.test(t.condition)) err(`${q}.durationMonths`, 'condition 提到月數或天數時必須明填：優惠只給前幾個月就填月數，沒有月數限制填 null（不填的話利息試算可能照到期日算滿）');
           checkDates(t, q);

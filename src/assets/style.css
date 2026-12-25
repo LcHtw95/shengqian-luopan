@@ -116,6 +116,8 @@ html:not(.js) .site-header { position: static; }
 .finder .grow, .finder .opts, .finder .field-err { grid-column: 1 / -1; }
 @media (min-width: 48rem) { .finder { grid-template-columns: 1.6fr 1.2fr .8fr; } .finder .grow { grid-column: auto; } .calc { grid-template-columns: 16rem 1fr; align-items: end; } }
 /* 一行答案：通路頁在查詢器之前先給結論 */
+.pay-note { margin: .7rem 0; font-weight: 600; }
+.pay-note a { font-weight: 400; white-space: nowrap; }
 .answer { background: var(--brand-soft); border-left: 5px solid var(--brand); border-radius: 10px; padding: .6rem .9rem; margin: .7rem 0 0; }
 .answer-k { display: inline-block; margin-right: .5rem; font-size: .78rem; font-weight: 700; background: var(--brand); color: var(--brand-ink); border-radius: 999px; padding: .05rem .6rem; vertical-align: middle; white-space: nowrap; }
 .answer a { margin-left: .4rem; white-space: nowrap; font-weight: 600; }
@@ -200,7 +202,7 @@ td .src { border: 0; padding: 0; margin-top: .3rem; }
 .chip { background: var(--surface-2); color: var(--text); }
 .chip.warn { background: var(--warn-soft); color: var(--warn); }
 /* 到期清單的後續權益標籤帶筆數時比較長：極窄畫面要能換行 */
-[data-live-next] .chip { white-space: normal; }
+[data-live-next] .chip, .chip.apply { white-space: normal; }
 .tag { background: var(--surface-2); color: var(--muted); border-radius: 6px; }
 
 /* 格狀與清單 */
@@ -250,8 +252,8 @@ th, td { text-align: left; vertical-align: top; padding: .75rem .8rem; border-bo
 tr:last-child > * { border-bottom: 0; }
 thead th { background: var(--surface-2); font-size: .85rem; white-space: nowrap; }
 .num { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
-.num .gap, .num .over, .num .ended, .num .cond-sum { display: block; min-width: 8.5em; max-width: 11em; margin-top: .2rem; white-space: normal; font-weight: 400; color: var(--muted); }
-.num .cond-sum, .num .ended { max-width: 14em; font-size: .8rem; line-height: 1.5; }
+.num .gap, .num .over, .num .ended, .num .grp, .num .omit, .num .cond-sum { display: block; min-width: 8.5em; max-width: 11em; margin-top: .2rem; white-space: normal; font-weight: 400; color: var(--muted); }
+.num .cond-sum, .num .ended, .num .grp, .num .omit { max-width: 14em; font-size: .8rem; line-height: 1.5; }
 .text-until { color: var(--muted); }
 .text-until.ended { color: var(--bad); }
 .cond-sum span { white-space: nowrap; }

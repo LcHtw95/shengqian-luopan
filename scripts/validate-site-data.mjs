@@ -7,7 +7,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateDoc, validatePromoSite } from './validate-research.mjs';
+import { validateDoc, validatePromoSite, payOnlyIssues } from './validate-research.mjs';
 import { validatePlaces, checkBrands, validateOverrides, validateAreas } from './geo-match.mjs';
 import { loadSiteConfig } from './site-config.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,6 +39,7 @@ for (const [label, doc] of [['data/channels.json', base], ['data/site/channels.j
     if (typeof c.name !== 'string' || !c.name.trim()) errors.push(`${label}: 通路 ${c.id} 缺少名稱`);
     if (!cats.has(c.category)) errors.push(`${label}: 通路 ${c.id} 的類別不存在 ${JSON.stringify(c.category)}`);
     if (c.aliases !== undefined && !(Array.isArray(c.aliases) && c.aliases.every((a) => typeof a === 'string'))) errors.push(`${label}: 通路 ${c.id} 的 aliases 必須是字串陣列`);
+    payOnlyIssues(c, `${label}: 通路 ${c.id}`, (p, m) => errors.push(`${p} ${m}`));
   }
 }
 // 來源監看的結果檔（程式寫入）也會被建置讀取並顯示在關於頁：數字必須是數字、日期必須是日期、網址必須是 https

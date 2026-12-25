@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validity, estimate, buildIndex, matchLevel, rank, accountInterest, endedPromoDate, headlineRate, searchChannels, todayTaipei, upcoming, addMonths, addDays } from '../src/assets/engine.js';
+import { validity, estimate, buildIndex, matchLevel, rank, accountInterest, endedPromoDate, headlineRate, searchChannels, todayTaipei, upcoming, addMonths, addDays, goneAt, lapsedRewards, accountView, compareAccounts, headlineTier } from '../src/assets/engine.js';
 
 const T = '2026-12-24';
 const src = { confidence: 'high', method: 'page' };
@@ -242,6 +242,56 @@ test('accountInterest：存款超過所有級距的額度時，回報從多少�
   assert.deepEqual([ending.uncoveredFrom, ending.uncoveredAbove, ending.uncoveredPartial], ['2027-01-01', 150000, false]);
   assert.deepEqual(at([now], 1000000, '2027-01-01'), [null, false]);
 });
+test('accountInterest：標了不同 group 的級距不疊用，取利息最高的一組，最高利率也只看那一組', () => {
+  const base = { rate: 0.8, from: 0, upTo: null, audience: 'all', validFrom: null, validUntil: null };
+  const neu = { ...base, rate: 3.5, upTo: 300000, audience: 'new', group: '新戶' };
+  const old = { ...base, rate: 1.8, upTo: 1000000, audience: 'condition', group: '舊戶' };
+  const acct = { tiers: [neu, old, base] };
+  const at = (n, opts) => { const v = accountView(acct, n, T, opts); return [v.interest, v.group, v.tier.rate]; };
+  // 手算：50 萬新戶 10500＋1600、舊戶 9000；100 萬新戶 10500＋5600、舊戶 18000；500 萬新戶 10500＋37600、舊戶 18000＋32000
+  assert.deepEqual(at(500000), [12100, '新戶', 3.5]);
+  assert.deepEqual(at(1000000), [18000, '舊戶', 1.8]);
+  assert.deepEqual(at(5000000), [50000, '舊戶', 1.8]);
+  assert.deepEqual(at(500000, { includeNew: false }), [9000, null, 1.8], '只剩一組就不用選');
+  assert.deepEqual(at(0), [0, '新戶', 3.5], '利息一樣時取利率較高的');
+  // 沒有標 group 的維持原本的行為：逐段取最高
+  assert.equal(accountInterest({ tiers: [neu, old, base].map(({ group, ...t }) => t) }, 1000000, T).interest, 10500 + 12600);
+  // 其中一組到期後，還留著過期級距的舊資料和剔除後的資料結果相同
+  const ended = { ...neu, validUntil: '2026-12-31' };
+  assert.deepEqual(accountView({ tiers: [ended, old, base] }, 1000000, '2027-01-01'), accountView({ tiers: [old, base], expired: [{ validUntil: '2026-12-31' }] }, 1000000, '2027-01-01'));
+});
+test('Richart 收錄的級距：50 萬、100 萬、500 萬的試算等於新戶與舊戶分開手算後較高的一方', () => {
+  // 固定一份 2026-12-25 收錄的數字，日後改資料不影響這個測試
+  const p = { validFrom: '2026-07-02', validUntil: '2027-04-01' };
+  const acct = { tiers: [
+    { rate: 3.5, from: 0, upTo: 300000, audience: 'new', group: '新戶', ...p },
+    { rate: 1.8, from: 0, upTo: 1000000, audience: 'condition', group: '舊戶', ...p },
+    { rate: 0.8, from: 0, upTo: null, audience: 'all', validFrom: null, validUntil: null },
+  ] };
+  // 1/1 起算：1～3 月整月有優利，第 4 個月（30 天）只有 4/1 一天，其餘照牌告 0.8%
+  const promo = (3 + 1 / 30) / 12;
+  const hand = (n, rate, cap) => n * 0.008 + Math.min(n, cap) * (rate - 0.8) / 100 * promo;
+  for (const [n, neu, old] of [[500000, 6047, 5264], [1000000, 10048, 10528], [5000000, 42048, 42528]]) {
+    // 50 萬新戶手算是 6047.5，剛好在四捨五入的邊界，容許半元
+    assert.ok(Math.abs(hand(n, 3.5, 300000) - neu) <= 0.501 && Math.abs(hand(n, 1.8, 1000000) - old) <= 0.501, String(n));
+    const r = accountInterest(acct, n, '2027-01-01');
+    assert.deepEqual([r.interest, r.group], neu > old ? [neu, '新戶'] : [old, '舊戶'], String(n));
+  }
+});
+test('帳戶排序：待確認的級距不計入利息與最高利率；只有待確認級距的帳戶排在後面', () => {
+  const low = { confidence: 'low' };
+  const t = (o) => ({ rate: 1.4, from: 0, upTo: null, audience: 'all', validFrom: null, validUntil: null, ...o });
+  const mixed = { tiers: [t(), t({ rate: 3.4, upTo: 50000, audience: 'condition', durationMonths: 6, source: low })] };
+  const sure = { tiers: [t({ rate: 2.3, upTo: 100000 })] };
+  const only = { tiers: [t({ rate: 9, source: low })] };
+  const [m, s, o] = [mixed, sure, only].map((a) => accountView(a, 50000, T));
+  assert.deepEqual([m.interest, m.tier.rate, m.low, m.omitted.rate], [700, 1.4, false, 3.4]);
+  assert.deepEqual([o.interest, o.tier.rate, o.low, o.omitted], [4500, 9, true, null]);
+  assert.deepEqual([o, m, s].sort(compareAccounts), [s, m, o]);
+  assert.equal(headlineTier(mixed, T), mixed.tiers[0]);
+  // 有確認資料的級距還沒生效時，現行的只有待確認的：照樣算，但標成 low
+  assert.equal(accountView({ tiers: [only.tiers[0], t({ validFrom: '2027-06-01' })] }, 50000, T).low, true);
+});
 test('endedPromoDate：優利都到期、只剩牌告級距時回傳到期日；重建與未重建的資料結果相同', () => {
   const base = { rate: 0.8, from: 0, upTo: null, audience: 'all', validFrom: null, validUntil: null };
   const a = { ...base, rate: 12, audience: 'new', validUntil: '2026-12-30' };
@@ -298,4 +348,36 @@ test('searchChannels：依相關程度排序，名稱開頭優先於別名或名
   assert.deepEqual(ids('pay'), ['linepay', 'apple-pay', 'pxpay-plus']);
   assert.deepEqual(ids('a').slice(0, 1), ['apple-pay']);
   assert.equal(searchChannels(ix, '  ').length, ix.size);
+});
+
+test('payOnly 的通路只比對指名它的回饋：一般消費與類別回饋都不適用，信用卡、支付與即將生效都一樣', () => {
+  const ix = buildIndex({ ...channels, channels: [...channels.channels, { id: 'club', name: '會員賣場', category: 'cat-supermarket', payOnly: true, payNote: '只收現金與聯名卡' }] });
+  const club = ix.get('club');
+  assert.deepEqual(club.chain, ['club']);
+  const owners = [
+    { id: 'general', rewards: [R({ rate: 5 })] },
+    { id: 'category', rewards: [R({ rate: 4, channels: ['cat-supermarket'] }), R({ rate: 9, validFrom: '2027-01-01' })] },
+    { id: 'named', rewards: [R({ rate: 2, channels: ['club'] }), R({ rate: 6 })] },
+  ];
+  const got = rank(owners, club, { today: T, amount: 1000 });
+  assert.deepEqual(got.map((e) => [e.owner.id, e.reward.rate, e.matchedId, e.alternatives.length]), [['named', 2, 'club', 0]]);
+  assert.deepEqual(upcoming(owners, club, T), []);
+  // 同類別的其他通路不受影響
+  assert.deepEqual(rank(owners, ix.get('pxmart'), { today: T, amount: 1000 }).map((e) => e.owner.id), ['named', 'general', 'category']);
+  // 指名它的回饋到期後，類別回饋不算接續
+  const card = { id: 'x', rewards: [R({ rate: 4, channels: ['cat-supermarket'] })], expired: [{ validUntil: '2026-12-01', channels: ['club'], rate: 2, audience: 'all' }] };
+  assert.equal(lapsedRewards(card, ix, T).length, 1);
+  assert.equal(lapsedRewards({ ...card, expired: [{ ...card.expired[0], channels: ['pxmart'] }] }, ix, T).length, 0);
+  // 優惠全數到期的卡：只有曾經指名它的才和它有關
+  const gone = [{ id: 'g', rewards: [], expired: [{ channels: ['cat-general'] }] }, { id: 'n', rewards: [], expired: [{ channels: ['club'] }] }];
+  assert.deepEqual(goneAt(gone, club).map((c) => c.id), ['n']);
+  assert.deepEqual(goneAt(gone, ix.get('pxmart')).map((c) => c.id), ['g', 'n']);
+});
+
+test('rank：申辦期限（applyUntil）過了之後，勾了包含新戶也不進排行；截止日當天還算', () => {
+  const owners = [{ id: 'a', rewards: [R({ id: 'a1', channels: ['pxmart'], rate: 7, audience: 'new', applyUntil: '2026-12-31', validUntil: '2027-03-31' }), R({ id: 'a2' })] }, { id: 'b', rewards: [R({ id: 'b1', rate: 2 })] }];
+  const at = (today) => rank(owners, idx.get('pxmart'), { today, amount: 1000, includeNew: true }).map((e) => [e.owner.id, e.reward.id, e.alternatives.length]);
+  assert.deepEqual(at('2026-12-31'), [['a', 'a1', 1], ['b', 'b1', 0]]);
+  // 過了就整筆不列（也不出現在「其他方案」），同一張卡的其他回饋照常
+  assert.deepEqual(at('2027-01-01'), [['b', 'b1', 0], ['a', 'a2', 0]]);
 });

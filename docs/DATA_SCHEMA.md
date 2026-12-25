@@ -73,6 +73,7 @@
           "audience": "all | new | condition",
           "validFrom": "2026-07-01",
           "validUntil": "2026-12-31",
+          "applyUntil": "2026-12-31",
           "source": { "…": "…" }
         }
       ]
@@ -91,7 +92,10 @@
   - 條款看不出來、或同一筆有兩層各自的加碼上限而無法用單一數字表示時，填 `total`（寧可低估），並在 `cap.text` 把實際規則寫清楚。
   - **每筆固定加碼**（例：單筆滿 1,000 元每筆加碼 45 點）：`rate` 填剛好達門檻時的總回饋率、`minSpend` 填門檻、`cap` 填 `{"type": "reward", "scope": "bonus", "amount": 45, "period": "transaction"}`，每月筆數限制寫在 `cap.text`。這樣金額再高也只會算一次固定加碼。
 - `cap.period`：上限的計算週期；`transaction`＝每筆交易。
-- `audience`：`all` 所有持卡人；`new` 限新戶；`condition` 需達成特定條件（帳戶自扣、指定等級等，條件寫在 `requirements`）。`all` 的回饋會出現在「不需資格或登錄，估算最高」的答案裡，所以**要另外申請或設定才拿得到的回饋不可填 `all`**：`requirements` 寫了須申請／申辦、電子帳單（帳單 e 化）、自動扣繳這類門檻，而 `audience` 是 `all`、`needRegistration` 是 `false` 時，驗證會失敗（`scripts/validate-research.mjs` 的 `gatedRequirement`）。
+- `applyUntil`（選填，信用卡與支付工具的回饋都可用）：申辦或取得資格的截止日，`YYYY-MM-DD`，含當天；沒有就整個欄位不填。`validUntil` 仍填**回饋**的到期日，`applyUntil` 不可以晚於它。
+  - 限某段期間內申辦才有的新戶、新申辦回饋，官方寫了申辦（申請、開戶）截止日就要填。核卡期限不是申辦截止日，寫在 `requirements`。
+  - 過了那一天，這筆不再進排行與「估算最高」（勾了「包含新戶限定優惠」也一樣）；卡片頁與支付頁仍列出，標示「限 YYYY/MM/DD 前申辦者，現在申辦不適用」。沒有重建的頁面由瀏覽器依當天日期判斷。
+- `audience`：`all` 所有持卡人；`new` 限新戶（「限某段期間內新申辦」的回饋也填 `new`，既有卡友首次申辦算不算寫在 `requirements`）；`condition` 需達成特定條件（帳戶自扣、指定等級等，條件寫在 `requirements`）。`all` 的回饋會出現在「不需資格或登錄，估算最高」的答案裡，所以**要另外申請或設定才拿得到的回饋不可填 `all`**：`requirements` 寫了須申請／申辦、電子帳單（帳單 e 化）、自動扣繳這類門檻，而 `audience` 是 `all`、`needRegistration` 是 `false` 時，驗證會失敗（`scripts/validate-research.mjs` 的 `gatedRequirement`）。
 - 每張卡至少要有一筆 `cat-general` 的基本回饋；有海外回饋的卡加一筆 `cat-overseas`。
 - 每家銀行只收「主流、現行可申辦」的卡，寧少勿錯。停發卡不收。
 
@@ -216,7 +220,14 @@
 
 - reward 的 `excludeChannels`（選填，通路或類別 id 陣列）：條款**明確寫出不適用**的通路或類別。查詢器遇到被排除的通路時，這筆回饋不會出現（即使它是以 `cat-general` 回退適用）。只在官方文字明確排除時才填；同一個 id 不可同時出現在 `channels`。
 - account tier 的 `durationMonths`（選填，正整數或 `null`）：優惠只給開戶或達成條件後的前幾個月時填寫。這時 `validUntil` 代表申請期限，利息試算會把這個利率計入前幾個月，不受 `validUntil` 截斷。**有月數限制就請明填**；`condition` 只要提到月數或天數（「N 個月」「N 天」，包含資格的回溯期、完成期限、回饋入帳時間），這個欄位就是必填：沒有月數限制時填 `null`，沒填驗證會失敗，該檔案不會被採用。條件文字沒有寫出月數或天數、也沒填這個欄位時，合併腳本才會從文字推測（例如「至次月底」），推得的結果列在 `data/site/merge-report.json` 的 `inferredDurations`，合併與驗證時會提醒補填。
+- account tier 的 `group`（選填，12 字以內的方案名稱，例如 `"新戶"`、`"舊戶"`）：同一個帳戶裡**不能同時適用**的級距才填，互斥的每一邊填不同的名稱，同一個方案的各級距填同一個名稱。沒有填的級距（例如牌告利率）和每一組都能疊用。
+  - 利息試算把每一組和沒有填的級距合起來各算一次，採用利息最高的一組；「最高年利率」與下方說明也只看採用的那一組，名稱會顯示在畫面上。
+  - 只依官方條件判斷：資格互斥（限新戶／限舊戶）或條款寫明不得併用才填。新戶優惠期滿後也能適用的級距（例如元大的階梯加碼）不算互斥，不要填；兩個級距的金額範圍相同時本來就只取較高的利率，也不用填。
+- 待確認（`source.confidence` 是 `low`）的級距不計入利息試算、最高年利率與帳戶排序，畫面另外寫「另有 N%（…）待確認，未計入估算與排序」；帳戶沒有其他現行級距時才用它，並排在有確認資料的帳戶之後。
 - 利息試算（「放一年估算利息」）逐月計算：沒有 `durationMonths` 的級距只在 `validFrom`～`validUntil` 之間計入，到期後改用已收錄的下一期級距（另一筆 `validFrom` 較晚的 tier）或沒有期限的牌告利率級距。到期後沒有任何級距可接續時，那段期間不計息，頁面會註明從哪一天起未計入。所以官方已公告下一期利率時請另外新增一筆 tier，也盡量收錄牌告利率。
+- 通路的 `payOnly`（選填，只能是 `true`；寫在 `data/channels.json` 的通路，或各檔 `newChannels` 的通路）：官方寫明**這個通路只收指定的付款方式**（例如好市多賣場只收現金與聯名卡）。查詢器、通路頁與附近清單的排行只列 `channels` 直接指名這個通路的回饋，不套用所屬類別與 `cat-general`；信用卡與行動支付都一樣；換期提醒的張數在這種通路也只算指名它的回饋。填了就要一起填：
+  - `payNote`：只收哪些付款方式，一句話、結尾不加標點，顯示在排行上方（畫面會接「，所以這裡只列指名這個通路的回饋。」）。
+  - `paySource`：官方依據，格式和其他 `source` 相同，每天的來源監看（`scripts/check-sources.mjs`）也會檢查它。沒有官方說法就不要填 `payOnly`；同一個品牌的賣場、加油站、線上購物是不同通路，要分開查證。
 - `expired`（合併時自動加上，不要手填）：卡片、支付、帳戶、通路攻略底下被剔除的過期紀錄只留下 `validUntil` 與適用通路（`channels`、`excludeChannels`）。信用卡另外留 `title`、`rate`、`audience`（待確認的再留 `source.confidence`），卡片頁用來列出「哪一筆已到期、新一期查核中」。建置用它算 sitemap 的 `lastmod`：有回饋到期或新一期生效的頁面，`lastmod` 會前進到到期的隔天或生效日（不超過建置日），不只看查核日期。
 - 所有會顯示給讀者的文字（title、summary、annualFee、cap.text、requirements、paymentNote、exclusions、condition、notes、tips、body）不得出現資料欄位名稱或整理過程的說明，這類說明請寫在 `source.note`（不顯示）。用語以台灣慣用說法為準（例：實體通路，不寫「線下」）。驗證會擋下這些字眼：本筆、同上、待複核、未能讀取、此處參照、低信心、搜尋摘要、搜尋結果摘要、線下（清單在 `scripts/validate-research.mjs` 的 `BANNED_WORDING`）。
 - 同一個 id 不可出現在兩個檔案。合併時若遇到重複，會保留已查核檔案（`verified` 不是 `false`）的那一筆，其次取檔名在前者，並在合併報告與檢查輸出中提醒。

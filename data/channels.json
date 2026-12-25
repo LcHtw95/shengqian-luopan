@@ -31,7 +31,7 @@
     {"id": "okmart", "name": "OK mart", "category": "cat-convenience", "kind": "physical", "aliases": ["OK超商", "OK便利店"]},
     {"id": "pxmart", "name": "全聯福利中心", "category": "cat-supermarket", "kind": "physical", "aliases": ["全聯", "PX Mart", "大全聯", "大潤發"]},
     {"id": "carrefour", "name": "家樂福", "category": "cat-supermarket", "kind": "physical", "aliases": ["Carrefour"]},
-    {"id": "costco", "name": "好市多 Costco", "category": "cat-supermarket", "kind": "physical", "aliases": ["好市多", "Costco"]},
+    {"id": "costco", "name": "好市多 Costco", "category": "cat-supermarket", "kind": "physical", "aliases": ["好市多", "Costco"], "payOnly": true, "payNote": "好市多賣場只收現金與好市多聯名卡（發卡銀行是台北富邦）", "paySource": {"url":"https://www.costco.com.tw/member-privileges-conditions","title":"好市多會員規章","type":"merchant","method":"page","verifiedAt":"2026-12-25","confidence":"high","quote":"好市多接受現金或好市多聯名信用卡結帳","note":"「E. 會員付款方式」第 1 點；線上購物、自助加油站另依各自規定。官網「Costco聯名卡」頁的選單與利率揭露載明發卡銀行是台北富邦。"}},
     {"id": "amart", "name": "愛買", "category": "cat-supermarket", "kind": "physical", "aliases": ["a.mart"]},
     {"id": "simplemart", "name": "美廉社", "category": "cat-supermarket", "kind": "physical", "aliases": ["Simple Mart"]},
     {"id": "watsons", "name": "屈臣氏", "category": "cat-drugstore", "kind": "both", "aliases": ["Watsons"]},

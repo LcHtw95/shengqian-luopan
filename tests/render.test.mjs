@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildIndex, rank, headlineTier, headlineRate } from '../src/assets/engine.js';
-import { resultsList, matchLabel, answerLine, isPick, isFree, bestFree, pickNote, scopeNote, pendingText, safeUrl, sourceLine, rewardRow, rateCell, tierRange, rewardDetail, placeSummary, interestCell, textItem, untilText, hasCap, capText, capBrief, capUnit, CAP_BRIEF_MAX } from '../src/assets/render.js';
+import { resultsList, matchLabel, answerLine, isPick, isFree, bestFree, pickNote, scopeNote, pendingText, safeUrl, sourceLine, rewardRow, rateCell, tierRange, rewardDetail, placeSummary, interestCell, textItem, untilText, hasCap, capText, capBrief, capUnit, CAP_BRIEF_MAX, payNoteLine } from '../src/assets/render.js';
 
 const T = '2026-12-24';
 const src = { url: 'https://example.com/a', title: '官方頁', verifiedAt: '2026-12-23', confidence: 'high', method: 'page' };
@@ -220,6 +220,9 @@ test('帳戶：最高利率的級距與它的適用條件', () => {
   assert.equal(text(rateCell(acct.tiers[0], '2026-12-31')), '1.5%不限金額・官方未載明期限優利已於 2026/12/31 到期，本站尚未收錄新一期');
   assert.equal(text(rateCell({ ...acct.tiers[2], source: { confidence: 'low' } })), '2%NT$50,000 以內・需達成條件・至 2027/06/30 止・待確認');
   assert.ok(!rateCell({ ...acct.tiers[2], source: { confidence: 'medium' } }).includes('待確認'));
+  assert.equal(text(rateCell(acct.tiers[0], null, { group: '舊戶' })), '1.5%不限金額・官方未載明期限以「舊戶」的級距試算，不和其他方案疊用');
+  assert.equal(text(rateCell(acct.tiers[0], null, { omitted: acct.tiers[2] })), '1.5%不限金額・官方未載明期限另有 2%（NT$50,000 以內）待確認，未計入估算與排序');
+  assert.ok(!rateCell(acct.tiers[0], null, { group: '<b>' }).includes('<b>'));
   assert.equal(tierRange({ from: 100001, upTo: 200000 }), 'NT$100,001–NT$200,000');
   assert.equal(tierRange({ from: 300000, upTo: null }), 'NT$300,000 以上');
 });
@@ -386,6 +389,17 @@ test('真實資料：每一筆回饋上限放進收合列的短句，都帶單�
   assert.ok(withUnit >= caps.filter((c) => capBrief(c) !== c.text).length - 3, `讀得出單位的 ${withUnit} 筆`);
 });
 
+test('payOnly 的通路：排行上方的說明由通路資料帶入；只看自己的卡而列不出來時說明原因', () => {
+  const target = { id: 'club', name: '會員賣場', payOnly: true, payNote: '只收現金與<聯名卡>', paySource: { url: 'https://example.com/pay' }, chain: ['club'] };
+  assert.equal(payNoteLine(target), '<p class="pay-note">只收現金與&lt;聯名卡&gt;，所以這裡只列指名這個通路的回饋。 <a href="https://example.com/pay" target="_blank" rel="noopener nofollow">官方說明 ↗</a></p>');
+  assert.equal(payNoteLine({ id: 'x', name: 'x', chain: ['x'] }), '');
+  assert.ok(!payNoteLine({ ...target, paySource: { url: 'javascript:alert(1)' } }).includes('<a '));
+  const ctx = { kind: 'card', target, ownedOnly: true, ownGone: [] };
+  assert.match(resultsList([], ctx), /你勾選的卡裡，沒有查到指名這個通路的現行回饋。這裡只收指定的付款方式/);
+  assert.match(placeSummary([], ctx), /只收現金與&lt;聯名卡&gt;；你勾選的卡裡沒有查到指名這個通路的現行回饋/);
+  assert.match(resultsList([], { ...ctx, target: { id: 'x', chain: ['x'] } }), /目前沒有查到適用此通路的現行回饋資料/);
+});
+
 test('placeSummary：兩列時比對層級跟著各自那一列；每一列都只命中一般消費才加 only-general；長的上限說明不帶進摘要', () => {
   const target = idx.get('momo');
   const ctx = ctxFor(target);
@@ -420,4 +434,14 @@ test('placeSummary：兩列時比對層級跟著各自那一列；每一列都�
   }
   // 展開後的結果卡照舊顯示完整的上限說明
   assert.ok(resultsList(rank([condGeneral('y')], target, opts), ctx).includes(LONG_BONUS));
+});
+
+test('申辦期限的標籤：截止前寫截止日，過了改寫成現在申辦不適用；沒有 applyUntil 的不標', () => {
+  const r = R({ audience: 'new', applyUntil: '2026-12-31', validUntil: '2027-03-31' });
+  const row = (today, x = r) => rewardRow(x, { today, channelName });
+  assert.match(row('2026-12-31'), /<span class="chip apply" data-apply-until="2026-12-31">申辦截止 2026\/12\/31<\/span>/);
+  assert.match(row('2027-01-01'), /<span class="chip apply warn" data-apply-until="2026-12-31">限 2026\/12\/31 前申辦者，現在申辦不適用<\/span>/);
+  assert.ok(!row('2027-01-01', R({})).includes('data-apply-until'));
+  const target = idx.get('momo');
+  assert.match(resultsList(rank([card('a', [r])], target, { today: T, includeNew: true }), ctxFor(target)), /申辦截止 2026\/12\/31/);
 });

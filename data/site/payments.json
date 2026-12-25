@@ -511,6 +511,7 @@
     "audience": "new",
     "validFrom": "2026-07-01",
     "validUntil": "2027-03-31",
+    "applyUntil": "2027-03-31",
     "source": {
      "url": "https://mkt.jkopay.com/en/campaign/jkopayrichart",
      "title": "街利存帳戶 付款最高 2.5% 回饋",

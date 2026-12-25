@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildIndex, isLive, validity, daysBetween, pendingStats, allExpired, windowItems, rank } from '../src/assets/engine.js';
 import { pendingText, pendingBrief, pendingListText, nextChip, ownGoneNote, resultsList, placeSummary } from '../src/assets/render.js';
-import { withNextTerm, termlessId } from '../scripts/next-term.mjs';
+import { withNextTerm, termlessId, briefText } from '../scripts/next-term.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(SITE_URL|REPO_URL|OUT_DIR|DATA_DIR|LINK_STYLE|SPA|CI|GITHUB_ACTIONS|VERCEL.*|CF_PAGES.*|GEO_DIR|MAP_CONFIG|GAME_CONFIG|GEO_STRICT|PROMO_CONFIG|PROMO_STATE|PROMOS_.*|BUILD_DATE)$/.test(k)));
@@ -79,12 +79,56 @@ test('換期提醒：全數到期與部分到期分開算；同一張卡只要�
   assert.deepEqual(pendOld, { full: 1, partial: 1 });
   assert.deepEqual(pendingStats(site.cards, index, OLD), { full: 0, partial: 0 });
   // 合併時剔除過期紀錄之後（重建版的資料形狀），張數不變
-  const merged = site.cards.map((c) => ({ ...c, rewards: c.rewards.filter((r) => validity(r, NEW) !== 'expired'), expired: c.rewards.filter((r) => validity(r, NEW) === 'expired').map(({ channels, validUntil }) => ({ channels, validUntil })) }));
+  const merged = site.cards.map((c) => ({ ...c, rewards: c.rewards.filter((r) => validity(r, NEW) !== 'expired'), expired: c.rewards.filter((r) => validity(r, NEW) === 'expired').map(({ channels, validUntil, audience }) => ({ channels, validUntil, audience })) }));
   assert.deepEqual(pendingStats(merged, index, NEW), pendOld);
-  // 指名通路的活動到期，但一般消費回饋仍適用那個通路：排行裡還有這張卡，不算
-  assert.deepEqual(pendingStats([{ rewards: [R('g', {}), R('m', { channels: ['momo'], validUntil: '2026-12-31' })] }], index, NEW), { full: 0, partial: 0 });
-  // 一般消費回饋排除了那個通路：算
-  assert.deepEqual(pendingStats([{ rewards: [R('g', { excludeChannels: ['momo'] }), R('m', { channels: ['momo'], validUntil: '2026-12-31' })] }], index, NEW), { full: 0, partial: 1 });
+  const partial = (...rewards) => pendingStats([{ rewards }], index, NEW).partial;
+  const momo = R('m', { channels: ['momo'], validUntil: '2026-12-31' });
+  // 指名通路的活動到期，只剩一般消費回饋：和信用卡列表、卡片頁一樣算部分到期（一般消費不是那一檔活動的接續）
+  assert.equal(partial(R('g', {}), momo), 1);
+  assert.equal(partial(R('g', { excludeChannels: ['momo'] }), momo), 1);
+  // 同一通路或它直接所屬的類別有到期日更晚的回饋：不算；類別的條款排除了那個通路、或只有限新戶的：算
+  const cat = (o) => R('c', { channels: [index.get('momo').category], ...o });
+  assert.equal(partial(R('g', {}), momo, R('m2', { channels: ['momo'], validUntil: '2027-06-30' })), 0);
+  assert.equal(partial(R('g', {}), momo, cat({})), 0);
+  assert.equal(partial(R('g', {}), momo, cat({ excludeChannels: ['momo'] })), 1);
+  assert.equal(partial(R('g', {}), momo, cat({ audience: 'new' })), 1);
+});
+
+test('部分到期的張數：首頁、到期清單、附近清單用的 pendingStats，和信用卡列表標示的張數在每個換期日都相同', () => {
+  // 第 5 張：指名通路的活動在緩衝天數之後到期，只剩一般消費；第 6 張：限新戶的到期，另有同通路的一般回饋接續；
+  // 第 7 張：限新戶的由下一檔限新戶的接續（不算）；第 8 張：待確認的資料不接續適用對象不同的回饋（算）。這兩張要靠重建版 expired 裡的適用對象與待確認標記才判斷得出來
+  const doc = JSON.parse(readFileSync(join(dataDir, 'site/cards.json'), 'utf8'));
+  doc[5].rewards = [R('f-general', {}), R('f-thsr', { channels: ['thsr'], validUntil: '2027-03-31', audience: 'new' })];
+  doc[6].rewards = [R('g-general', {}), R('g-thsr', { channels: ['thsr'], validUntil: '2027-03-31', audience: 'new' }), R('g-thsr-2027', { channels: ['thsr'], validUntil: '2027-12-31' })];
+  const low = { audience: 'condition', source: { ...source, confidence: 'low' } };
+  doc[7].rewards = [R('h-general', {}), R('h-thsr', { channels: ['thsr'], validUntil: '2027-03-31', audience: 'new' }), R('h-thsr-2027', { channels: ['thsr'], validUntil: '2027-12-31', audience: 'new' })];
+  doc[8].rewards = [R('i-general', {}), R('i-thsr', { channels: ['thsr'], validUntil: '2027-02-28' }), R('i-thsr-low', { ...low, channels: ['thsr'], validUntil: '2027-03-31' }), R('i-thsr-low-2027', { ...low, channels: ['thsr'], validUntil: '2027-12-31' })];
+  const listed = (html, day) => [...html.matchAll(/<li class="card"[\s\S]*?<\/li>/g)].filter(([li]) => [...li.matchAll(/<p class="muted"([^>]*)>([\s\S]*?)<\/p>/g)].some(([, a, t]) => {
+    const at = (k) => (a.match(new RegExp(`data-day-${k}="([^"]+)"`)) || [])[1];
+    return t.includes('部分回饋已到期') && !(at('from') && day < at('from')) && !(at('until') && day > at('until'));
+  })).length;
+  const from = (day, cards) => {
+    const dir = mkdtempSync(join(tmpdir(), 'luopan-roll-'));
+    made.push(dir);
+    cpSync(dataDir, dir, { recursive: true });
+    writeFileSync(join(dir, 'site/cards.json'), JSON.stringify(cards));
+    const name = `dist-test-roll-${process.pid}-n${day}`;
+    made.push(join(root, name));
+    const r = spawnSync(process.execPath, ['build.mjs'], { cwd: root, env: { ...env, OUT_DIR: name, DATA_DIR: dir, BUILD_DATE: day }, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    return { list: readFileSync(join(root, name, 'cards/index.html'), 'utf8'), data: JSON.parse(readFileSync(join(root, name, 'data/site-data.json'), 'utf8')) };
+  };
+  const stale = from(OLD, doc);
+  for (const [day, want] of [['2027-01-01', 1], ['2027-03-01', 3], ['2027-04-01', 5], ['2027-07-01', 4]]) {
+    // 重建版：過期的已經剔除，只剩 expired 裡的欄位（和 merge-research.mjs 的輸出一樣）
+    const merged = doc.map((c) => {
+      const gone = c.rewards.filter((r) => validity(r, day) === 'expired');
+      return gone.length ? { ...c, rewards: c.rewards.filter((r) => !gone.includes(r)), expired: gone.map(({ channels, validUntil, title, rate, audience, source: s }) => ({ channels, validUntil, title, rate, audience, ...(s.confidence === 'low' ? { source: { confidence: 'low' } } : {}) })) } : c;
+    });
+    const fresh = from(day, merged);
+    const n = (x) => [pendingStats(x.data.cards, index, day).partial, listed(x.list, day)];
+    assert.deepEqual([n(stale), n(fresh)], [[want, want], [want, want]], day);
+  }
 });
 
 test('換期提醒：舊頁面依新日期算出來的文字和重建版相同（首頁、通路頁、到期清單）', () => {
@@ -128,8 +172,32 @@ test('到期清單：60 天內與首頁的 21 天內，舊頁面依新日期列�
   assert.ok(visible(dl).length === 1 && visible(dl)[0].until === '2027-02-28', '換期後往前推，列出原本超出 60 天的項目');
   assert.match(dl, /<span data-live-count>1<\/span> 個項目、共 <span data-live-items>1<\/span> 筆/);
   const home = section(now('index.html'), '21 天內到期');
-  assert.match(home, /<p class="muted" data-live-empty data-over="這一頁產生時列出的項目都已到期，其他即將到期的請看到期清單。">目前沒有即將到期的資料。<\/p>/);
+  assert.match(home, /<p class="muted" data-live-empty data-over="這一頁太久沒有更新，這裡只列得到 2027\/02\/22 為止到期的項目，清單可能不完整。">目前沒有即將到期的資料。<\/p>/);
   assert.equal(visible(home).length, 0);
+  // 超過緩衝天數時到期清單也不完整：連結文字的「完整」跟著收起（data-live-sure）
+  assert.match(home, />看<span data-live-sure>完整<\/span>到期清單/);
+});
+
+test('到期清單：頁面超過緩衝天數沒重建時，不寫確定的筆數，不管還剩幾筆都說明清單不完整', () => {
+  const html = section(old('deadlines/index.html'), '天內到期（');
+  assert.match(html, /<h2>60 天內到期（<span data-live-sure>[^（）]*<\/span><span data-live-unsure hidden>清單可能不完整<\/span>）<\/h2>/);
+  const over = html.match(/data-live-empty data-over="([^"]+)"/)[1];
+  assert.equal(over, '這一頁太久沒有更新，這裡只列得到 2027/03/25 為止到期的項目，清單可能不完整。');
+  // 直接執行 app.js 的 refreshWindow：假的節點只回答它會問的選擇器
+  const js = readFileSync(join(root, 'src/assets/app.js'), 'utf8');
+  const fn = js.match(/\nfunction refreshWindow\([\s\S]*?\n}\n/)[0];
+  const on = (TODAY) => {
+    const [sure, unsure, empty] = [{ hidden: false }, { hidden: true }, { hidden: true, textContent: '目前沒有。', dataset: { over } }];
+    const rows = [...html.matchAll(/data-live-row data-until="([^"]+)" data-items="([^"]+)"/g)].map(([, until, items]) => ({ dataset: { until, items } }));
+    const map = { '[data-live-row]': rows, '[data-live-sure]': [sure], '[data-live-unsure]': [unsure], '[data-live-empty]': [empty] };
+    const g = { dataset: { liveWindow: '60', liveBuffer: '30' } };
+    new Function('$$', 'TODAY', 'built', 'daysBetween', 'windowItems', 'nextChip', 'g', `${fn}refreshWindow(g);`)((s, el) => (el === g ? map[s] || [] : []), TODAY, OLD, daysBetween, windowItems, nextChip, g);
+    return { rows: rows.filter((r) => !r.hidden).length, sure: !sure.hidden, unsure: !unsure.hidden, note: empty.hidden ? '' : empty.textContent };
+  };
+  assert.deepEqual(on('2027-01-24'), { rows: 1, sure: true, unsure: false, note: '' }, '第 30 天還在緩衝天數內');
+  assert.deepEqual(on('2027-01-25'), { rows: 1, sure: false, unsure: true, note: over }, '還有項目時也要說明');
+  assert.deepEqual(on('2027-03-20'), { rows: 0, sure: false, unsure: true, note: over });
+  assert.deepEqual(on(OLD).note, '');
 });
 
 test('到期清單：需要登錄的項目，生效前先隱藏、生效後才列；過期的收起', () => {
@@ -200,4 +268,43 @@ test('緩衝天數：舊頁面至少 30 天內不會漏掉該列出的項目', (
   const sec = section(old('index.html'), '21 天內到期');
   assert.match(sec, /data-live-buffer="30" data-live-max="8"/);
   for (const m of old('deadlines/index.html').matchAll(/data-live-row data-until="([^"]+)" data-items/g)) assert.ok(daysBetween(OLD, m[1]) <= 90);
+});
+
+test('換期提醒：只收指定付款方式的通路（payOnly）只算指名它的回饋，舊頁面與重建版相同；其他通路照舊', () => {
+  const card = (id, channels) => ({ id, rewards: [{ channels, rate: 1, audience: 'all', validFrom: null, validUntil: OLD }] });
+  const ix = buildIndex({ categories: [{ id: 'cat-x', name: 'x' }], channels: [{ id: 'club', name: 'c', category: 'cat-x', payOnly: true }, { id: 'shop', name: 's', category: 'cat-x' }] });
+  const cs = [card('a', ['cat-general']), card('b', ['cat-x']), card('c', ['club'])];
+  assert.deepEqual(['club', 'shop'].map((id) => pendingStats(cs, ix, NEW, ix.get(id)).full), [1, 3]);
+  assert.deepEqual(pendingStats(cs, ix, NEW), { full: 3, partial: 0 });
+  // 還有現行回饋的卡：到期的那一筆指名這個通路才算部分到期，同一張卡在別處的回饋到期不算
+  const part = (ch) => pendingStats([{ id: 'd', rewards: [...card('d', [ch]).rewards, { channels: ['shop'], rate: 1, audience: 'all', validFrom: null, validUntil: null }] }], ix, NEW, ix.get('club')).partial;
+  assert.deepEqual([part('club'), part('cat-general')], [1, 0]);
+  assert.match(now('channels/costco/index.html'), /id="pending-note" hidden><\/p>/);
+  assert.match(readFileSync(join(root, 'src/assets/app.js'), 'utf8'), /pendingStats\(data\.cards, index, TODAY, index\.get\(current\)\)/);
+});
+
+test('到期清單的項目文字：不切在數字、英文字或括號中間，切了有刪節號', () => {
+  assert.equal(briefText('OPEN 錢包綁 uniopen 聯名卡，用「行動隨時取」線上支付，單筆滿 300 元享 10% OPENPOINT。'), 'OPEN 錢包綁 uniopen 聯名卡，用「行動隨時取」線上支付…');
+  assert.equal(briefText('短的文字，照原文。'), '短的文字，照原文。');
+  assert.equal(briefText('字'.repeat(40)), '字'.repeat(40));
+  // 沒有標點可以停：退到數字（連同小數點、千分位與單位）、英文字、括號之前
+  assert.equal(briefText(`${'字'.repeat(37)} 1,888 元折抵`), `${'字'.repeat(37)}…`);
+  assert.equal(briefText(`${'字'.repeat(38)}0.5%折抵`), `${'字'.repeat(38)}…`);
+  assert.equal(briefText(`${'字'.repeat(36)}OPENPOINT`), `${'字'.repeat(36)}…`);
+  assert.equal(briefText(`${'字'.repeat(30)}（官方活動期間 2026/7/1～12/31）`), `${'字'.repeat(30)}…`);
+  // 單筆滿 300：剛好切在數字和單位之間也不行
+  assert.equal(briefText(`${'字'.repeat(35)}滿 300 元${'字'.repeat(9)}`), `${'字'.repeat(35)}滿…`);
+});
+
+test('到期清單頁：通路項目不是硬切 40 個字', () => {
+  const dir = join(dataDir, 'site/merchants.json');
+  const before = readFileSync(dir, 'utf8');
+  const doc = JSON.parse(before);
+  doc[1].tips = [{ text: 'OPEN 錢包綁 uniopen 聯名卡，用「行動隨時取」線上支付，單筆滿 300 元享 10% OPENPOINT。', validFrom: null, validUntil: '2026-12-31', source }];
+  writeFileSync(dir, JSON.stringify(doc));
+  try {
+    const html = build('2026-12-26')('deadlines/index.html');
+    assert.ok(html.includes('線上支付…</a>'));
+    assert.ok(!html.includes('滿 30</a>'));
+  } finally { writeFileSync(dir, before); }
 });
