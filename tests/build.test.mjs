@@ -7,8 +7,8 @@ import { readFileSync, writeFileSync, existsSync, mkdtempSync, mkdirSync, cpSync
 import { tmpdir, networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildIndex, rank, validity, addDays } from '../src/assets/engine.js';
-import { esc, resultsList, bestFree } from '../src/assets/render.js';
+import { buildIndex, rank, validity, addDays, accountInterest, headlineTier, endedPromoDate } from '../src/assets/engine.js';
+import { esc, resultsList, bestFree, rateCell, interestCell, untilText } from '../src/assets/render.js';
 import { resolveSiteUrl, DEFAULT_SITE_URL } from '../scripts/site-url.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -642,4 +642,56 @@ test('沒有 JavaScript 或模組沒載入成功時的說明：一般版指向�
   const spaHome = read(spa.dir, 'index.html');
   assert.match(spaHome, /<p class="hint no-js-only">這個單頁版需要 JavaScript 才能查詢與換頁/);
   assert.ok(!spaHome.includes('請從下方的「常用通路」'));
+});
+
+test('數位帳戶與支付：換期後重建的頁面，和舊頁面配新日期算出來的內容相同', () => {
+  const old = { url: 'https://example.com/a', title: '官方頁', type: 'official', method: 'page', verifiedAt: '2026-12-01', confidence: 'high', quote: '原文' };
+  const tier = (o) => ({ rate: 0.8, from: 0, upTo: null, audience: 'all', condition: null, durationMonths: null, validFrom: null, validUntil: null, source: old, ...o });
+  const acct = (id, tiers, o = {}) => ({ id, bank: '測試銀行', name: id, summary: '測試', officialUrl: 'https://example.com/', tiers, notes: [], ...o });
+  const dated = { text: '每月跨行轉帳 5 次', validUntil: '2026-12-31' };
+  const accounts = [
+    acct('t-ended', [tier({ rate: 5, audience: 'new', upTo: 50000, validUntil: '2026-12-31' }), tier({})], { perks: { freeTransfers: dated, freeWithdrawals: '跨行提款 3 次', other: [{ text: '其他權益', validUntil: '2027-06-30' }] }, notes: ['一般說明', { text: '試算說明', validUntil: '2026-12-31' }] }),
+    acct('t-next', [tier({ rate: 2, upTo: 50000, validUntil: '2026-12-31' }), tier({ rate: 1.5, upTo: 80000, validFrom: '2027-01-01', validUntil: '2027-12-31' })]),
+    acct('t-low', [tier({ rate: 3, audience: 'condition', source: { ...old, confidence: 'low' } }), tier({})]),
+  ];
+  const day = '2027-01-01';
+  const make = (merged) => dataCopy((edit) => {
+    // 重建前會先合併：過期級距剔除，只留下到期日
+    edit('site/accounts.json', () => accounts.map((a) => {
+      const gone = merged ? a.tiers.filter((t) => t.validUntil && t.validUntil < day).map((t) => ({ validUntil: t.validUntil })) : [];
+      return { ...a, tiers: a.tiers.filter((t) => !gone.length || !t.validUntil || t.validUntil >= day), ...(gone.length ? { expired: gone } : {}) };
+    }));
+    edit('site/payments.json', (list) => { list[0].notes = ['一般說明', dated]; });
+  });
+  const before = build({ DATA_DIR: make(false), BUILD_DATE: '2026-12-25' });
+  const after = build({ DATA_DIR: make(true), BUILD_DATE: day });
+  assert.equal(before.status, 0, before.out);
+  assert.equal(after.status, 0, after.out);
+  const [h0, h1] = [before, after].map((t) => read(t.dir, 'accounts/index.html'));
+  const cell = (html, id, k) => html.split(`<tr id="${id}"`)[1].match(new RegExp(`data-cell="${k}">([\\s\\S]*?)</td>`))[1];
+  assert.match(cell(h1, 't-ended', 'rate'), /^0\.8%[\s\S]*優利已於 2026\/12\/31 到期，新一期尚未公告/);
+  assert.ok(!h0.includes('優利已於'), '到期前不寫');
+  assert.ok(!cell(h1, 't-next', 'rate').includes('優利已於'), '已收錄下一期');
+  assert.match(cell(h0, 't-low', 'rate'), /待確認/);
+  assert.match(cell(h0, 't-next', 'interest'), /超過 NT\$50,000 的部分，全年或部分期間的利率未收錄，未計入/);
+  assert.match(cell(h1, 't-next', 'interest'), /超過 NT\$80,000 的部分利率未收錄，未計入/);
+  assert.match(h1, /存款超過已收錄級距的額度時/);
+  // 前端用的資料檔：舊的與重建後的，在同一天都要算出重建頁面上的內容
+  for (const t of [before, after]) {
+    const list = JSON.parse(read(t.dir, 'data/site-data.json')).accounts;
+    for (const a of list) {
+      assert.equal(rateCell(headlineTier(a, day), endedPromoDate(a, day)), cell(h1, a.id, 'rate'), a.id);
+      assert.equal(interestCell(accountInterest(a, 100000, day)), cell(h1, a.id, 'interest'), a.id);
+    }
+  }
+  // 有期限的權益與說明：把舊頁面的標示依新日期改寫（和 app.js 同一個函式），等於重建後的內容
+  const texts = (html, file = 't-ended') => html.split(`id="${file}"`)[1].match(/<ul class="plain small">([\s\S]*?)<\/ul>/)[1];
+  const roll = (html) => html.replace(/<span class="text-until[^"]*" data-text-until="([^"]+)">[^<]*<\/span>/g, (_, d) => `<span class="text-until${d < day ? ' ended' : ''}" data-text-until="${d}">${untilText(d, day)}</span>`);
+  assert.equal(text(texts(h0)), '每月跨行轉帳 5 次（至 2026/12/31 止）跨行提款 3 次其他權益（至 2027/06/30 止）一般說明試算說明（至 2026/12/31 止）');
+  assert.equal(text(texts(h1)), '每月跨行轉帳 5 次（已於 2026/12/31 到期）跨行提款 3 次其他權益（至 2027/06/30 止）一般說明試算說明（已於 2026/12/31 到期）');
+  assert.equal(roll(texts(h0)), texts(h1));
+  const [p0, p1] = [before, after].map((t) => texts(read(t.dir, 'payments/index.html'), site.payments[0].id));
+  assert.equal(text(p1), '一般說明每月跨行轉帳 5 次（已於 2026/12/31 到期）');
+  assert.equal(roll(p0), p1);
+  assert.match(readFileSync(join(root, 'src/assets/app.js'), 'utf8'), /untilText\(el\.dataset\.textUntil, TODAY\)/);
 });

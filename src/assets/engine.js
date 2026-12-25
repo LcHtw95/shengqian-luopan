@@ -163,15 +163,18 @@ export function upcoming(owners, target, today) {
  *   月中到期或生效時，該月依天數比例拆開計算。
  * - 短期優惠（durationMonths）的 validUntil 是申請期限而非計息期限：今天申請得到就計入前 N 個月，不受 validUntil 截斷。
  * - 某段期間沒有任何收錄的利率時，那段期間不計息，並以 uncoveredFrom 回報最早的日期，供畫面註明。
- * 回傳 { interest, effective, uncoveredFrom }。
+ * - 存款超過所有級距涵蓋的額度時，超額部分不計息，並以 uncoveredAbove 回報從多少錢以上沒有收錄利率（各時段中最低的那個金額）；
+ *   只有部分時段如此、或各時段的額度不同時，uncoveredPartial 是 true。整段期間都沒有利率的時段由 uncoveredFrom 說明，不算在這裡。
+ * 回傳 { interest, effective, uncoveredFrom, uncoveredAbove, uncoveredPartial }。
  */
 export function accountInterest(account, balance, today, { includeNew = true } = {}) {
-  const none = { interest: 0, effective: 0, uncoveredFrom: null };
+  const none = { interest: 0, effective: 0, uncoveredFrom: null, uncoveredAbove: null, uncoveredPartial: false };
   const pool = (account.tiers || []).filter((t) => includeNew || t.audience !== 'new');
   if (!pool.some((t) => isLive(t, today)) || !(balance > 0)) return none;
   const liveOn = (t, d) => !(t.validFrom && t.validFrom > d) && !(t.validUntil && t.validUntil < d);
   let total = 0;
   let uncoveredFrom = null;
+  const tops = new Set(); // 各時段的額度上緣；null 代表那個時段整筆存款都有利率
   for (let m = 1; m <= 12; m++) {
     const start = addMonths(today, m - 1);
     const end = addMonths(today, m); // 這個月涵蓋 start（含）到 end（不含）
@@ -187,19 +190,27 @@ export function accountInterest(account, balance, today, { includeNew = true } =
     xs.forEach((d, i) => {
       const ok = pool.filter((t) => (t.durationMonths ? liveOn(t, today) && m <= t.durationMonths : liveOn(t, d)));
       if (!ok.length && !uncoveredFrom) uncoveredFrom = d;
-      total += (annualByTiers(ok, balance) / 12) * (daysBetween(d, xs[i + 1] || end) / days);
+      const year = annualByTiers(ok, balance);
+      if (ok.length) tops.add(year.above);
+      total += (year.interest / 12) * (daysBetween(d, xs[i + 1] || end) / days);
     });
   }
-  return { interest: Math.round(total), effective: Math.round((total / balance) * 10000) / 100, uncoveredFrom };
+  const above = [...tops].filter((x) => x > 0);
+  return {
+    interest: Math.round(total), effective: Math.round((total / balance) * 10000) / 100, uncoveredFrom,
+    uncoveredAbove: above.length ? Math.min(...above) : null, uncoveredPartial: above.length > 0 && tops.size > 1,
+  };
 }
 
+/** 一年的利息，以及最上面沒有級距涵蓋的那一段從多少錢開始（above；整筆都涵蓋到時是 null）。 */
 function annualByTiers(tiers, balance) {
-  if (!tiers.length) return 0;
+  if (!tiers.length) return { interest: 0, above: null };
   // 同一金額區間取最高利率
   const points = new Set([0, balance]);
   for (const t of tiers) { points.add(Math.min(t.from, balance)); if (t.upTo != null) points.add(Math.min(t.upTo, balance)); }
   const xs = [...points].sort((a, b) => a - b);
   let interest = 0;
+  let above = null;
   for (let i = 0; i < xs.length - 1; i++) {
     const lo = xs[i], hi = xs[i + 1];
     if (hi <= lo) continue;
@@ -208,9 +219,21 @@ function annualByTiers(tiers, balance) {
       // 級距起點常寫成 100001（十萬零一元起），以 from-1 容許這種寫法
       if (Math.max(0, t.from - 1) <= lo && (t.upTo == null || t.upTo >= hi)) if (!best || t.rate > best.rate) best = t;
     }
-    if (best) interest += (hi - lo) * best.rate / 100;
+    if (best) { interest += (hi - lo) * best.rate / 100; above = null; } else above ??= lo;
   }
-  return interest;
+  return { interest, above };
+}
+
+/**
+ * 優利已到期、現在只剩沒有期限的牌告級距時，回傳最近一次到期的日期；其他情況回傳 null
+ * （還有其他優利、或已收錄尚未生效的下一期時，都不算）。
+ * 重建後過期級距已在合併時剔除，看 account.expired；頁面還沒重建時，看 tiers 裡已經過期的。
+ */
+export function endedPromoDate(account, today) {
+  const tiers = account.tiers || [];
+  const left = tiers.filter((t) => validity(t, today) !== 'expired');
+  if (left.some((t) => t.validUntil || t.audience !== 'all' || !isLive(t, today))) return null;
+  return [...tiers, ...(account.expired || [])].map((t) => t.validUntil).filter((d) => d && d < today).sort().pop() || null;
 }
 
 /** 帳戶現行利率最高的那一個級距（同利率取排在前面的）；沒有現行級距時回傳 null。 */

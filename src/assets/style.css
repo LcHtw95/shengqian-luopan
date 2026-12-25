@@ -246,8 +246,10 @@ th, td { text-align: left; vertical-align: top; padding: .75rem .8rem; border-bo
 tr:last-child > * { border-bottom: 0; }
 thead th { background: var(--surface-2); font-size: .85rem; white-space: nowrap; }
 .num { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
-.num .gap, .num .cond-sum { display: block; min-width: 8.5em; max-width: 11em; margin-top: .2rem; white-space: normal; font-weight: 400; color: var(--muted); }
-.num .cond-sum { max-width: 14em; font-size: .8rem; line-height: 1.5; }
+.num .gap, .num .over, .num .ended, .num .cond-sum { display: block; min-width: 8.5em; max-width: 11em; margin-top: .2rem; white-space: normal; font-weight: 400; color: var(--muted); }
+.num .cond-sum, .num .ended { max-width: 14em; font-size: .8rem; line-height: 1.5; }
+.text-until { color: var(--muted); }
+.text-until.ended { color: var(--bad); }
 .cond-sum span { white-space: nowrap; }
 .calc-how { margin: 0 0 .6rem; }
 .calc-how > summary { padding-block: .4rem; font-weight: 400; }

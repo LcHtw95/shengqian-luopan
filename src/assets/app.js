@@ -1,6 +1,6 @@
 // 省錢羅盤｜瀏覽器端互動（查詢器、到期標示、我的卡、帳戶試算；附近店點與「我的羅盤」是另外動態載入的模組）
-import { buildIndex, rank, validity, todayTaipei, daysBetween, fmtDate, fmtMoney, searchChannels, accountInterest, headlineTier } from './engine.js';
-import { esc, resultsList, interestCell, answerLine, rateCell, isPick, bestFree, pickNote, scopeNote, pendingText, TOP_N, MAX_AMOUNT } from './render.js';
+import { buildIndex, rank, validity, todayTaipei, daysBetween, fmtDate, fmtMoney, searchChannels, accountInterest, headlineTier, endedPromoDate } from './engine.js';
+import { esc, resultsList, interestCell, answerLine, rateCell, isPick, bestFree, pickNote, scopeNote, pendingText, untilText, TOP_N, MAX_AMOUNT } from './render.js';
 
 // 這個模組（連同它匯入的 engine.js、render.js）載入成功的記號。theme.js 在 DOMContentLoaded 時看不到這個記號，
 // 就把 <html> 的 js 類別拿掉，版面退回「沒有 JavaScript」的樣子（選單展開、只靠指令運作的元件不顯示）。
@@ -81,6 +81,11 @@ function refreshValidity(rootEl = document) {
     else el.textContent = '有效';
     const host = el.closest('[data-reward], .result');
     if (host) host.classList.toggle('is-expired', v === 'expired');
+  }
+  // 帳戶與支付工具有期限的權益、說明文字
+  for (const el of $$('[data-text-until]', rootEl)) {
+    el.textContent = untilText(el.dataset.textUntil, TODAY);
+    el.classList.toggle('ended', el.dataset.textUntil < TODAY);
   }
 }
 /**
@@ -485,7 +490,7 @@ function startCalc() {
         const a = byId.get(tr.dataset.account);
         const res = a ? accountInterest(a, balance, TODAY, { includeNew }) : { interest: 0, effective: 0 };
         const head = a ? headlineTier(a, TODAY, { includeNew }) : null;
-        $('[data-cell="rate"]', tr).innerHTML = rateCell(head);
+        $('[data-cell="rate"]', tr).innerHTML = rateCell(head, a ? endedPromoDate(a, TODAY) : null);
         $('[data-cell="interest"]', tr).innerHTML = interestCell(res);
         return { tr, interest: res.interest, head: head ? head.rate : 0 };
       });

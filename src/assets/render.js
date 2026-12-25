@@ -71,7 +71,8 @@ export function capUnit(cap) {
 export function interestCell(res) {
   if (!(res.interest > 0)) return '—';
   const gap = res.uncoveredFrom ? `<small class="gap">${esc(fmtDate(res.uncoveredFrom))} 起的利率尚未收錄，未計入</small>` : '';
-  return `${esc(fmtMoney(res.interest))}<br><small>約 ${esc(fmtRate(res.effective))}</small>${gap}`;
+  const over = res.uncoveredAbove ? `<small class="over">超過 ${esc(fmtMoney(res.uncoveredAbove))} 的部分${res.uncoveredPartial ? '，全年或部分期間的' : ''}利率未收錄，未計入</small>` : '';
+  return `${esc(fmtMoney(res.interest))}<br><small>約 ${esc(fmtRate(res.effective))}</small>${gap}${over}`;
 }
 
 export function confidenceLabel(src) {
@@ -296,15 +297,30 @@ export function tierRange(t) {
   return t.from > 0 ? `${fmtMoney(t.from)}–${fmtMoney(t.upTo)}` : `${fmtMoney(t.upTo)} 以內`;
 }
 
-/** 帳戶「最高年利率」儲存格：利率之外，把這個利率的適用金額、對象與期限寫在下面，級距收合時也看得到。t 是 headlineTier 的結果。 */
-export function rateCell(t) {
-  if (!t) return '—';
+/** 帳戶「最高年利率」儲存格：利率之外，把這個利率的適用金額、對象與期限寫在下面，級距收合時也看得到。t 是 headlineTier 的結果；ended 是 endedPromoDate 的結果（選填）。 */
+export function rateCell(t, ended = null) {
+  const note = ended ? `<small class="ended">優利已於 ${esc(fmtDate(ended))} 到期，新一期尚未公告</small>` : '';
+  if (!t) return `—${note}`;
   const bits = [tierRange(t)];
   if (t.audience === 'new') bits.push('限新戶');
   if (t.audience === 'condition') bits.push('需達成條件');
   if (t.durationMonths) bits.push(`限前 ${t.durationMonths} 個月`);
   bits.push(!t.validUntil ? '官方未載明期限' : t.durationMonths ? `${fmtDate(t.validUntil)} 前申請` : `至 ${fmtDate(t.validUntil)} 止`);
-  return `${esc(fmtRate(t.rate))}<small class="cond-sum">${bits.map((x) => `<span>${esc(x)}</span>`).join('・')}</small>`;
+  if (t.source?.confidence === 'low') bits.push('待確認');
+  return `${esc(fmtRate(t.rate))}<small class="cond-sum">${bits.map((x) => `<span>${esc(x)}</span>`).join('・')}</small>${note}`;
+}
+
+/** 有期限的說明文字後面接的字（未跳脫）：到期前寫到哪一天，到期後寫已經到期。建置與瀏覽器共用。 */
+export const untilText = (until, today) => (until < today ? `（已於 ${fmtDate(until)} 到期）` : `（至 ${fmtDate(until)} 止）`);
+/**
+ * 帳戶與支付工具的權益、說明文字（一個 <li>）。n 是純文字，或 { text, validUntil }。
+ * 有期限的標上 data-text-until，舊頁面由瀏覽器依當天日期改寫（app.js 的 refreshValidity）。
+ */
+export function textItem(n, today) {
+  if (typeof n === 'string') return `<li>${esc(n)}</li>`;
+  if (!n?.text) return '';
+  if (!n.validUntil) return `<li>${esc(n.text)}</li>`;
+  return `<li>${esc(n.text)}<span class="text-until${n.validUntil < today ? ' ended' : ''}" data-text-until="${esc(n.validUntil)}">${esc(untilText(n.validUntil, today))}</span></li>`;
 }
 
 /** 單筆回饋列（卡片詳情頁、支付頁使用）。ctx.channelHref(id) 有回傳網址時，適用通路會連到該通路頁。attrs：要加在這一列上的屬性（由呼叫端寫好的固定字串）。 */

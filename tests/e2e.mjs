@@ -216,6 +216,8 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
       if (res.interest > prev) sorted = false; prev = res.interest;
       if (res.uncoveredFrom) gaps++;
       const want = res.interest > 0 ? E.fmtMoney(res.interest) + '約 ' + E.fmtRate(res.effective) : '—';
+      const over = cell.querySelector('.over');
+      if (!!over !== !!(res.interest > 0 && res.uncoveredAbove) || (over && !over.textContent.includes(E.fmtMoney(res.uncoveredAbove)))) bad.push(`${tr.dataset.account}:${cell.textContent}≠超過 ${res.uncoveredAbove}`);
       if (!cell.textContent.startsWith(want) || !!gap !== !!(res.interest > 0 && res.uncoveredFrom) || (gap && !gap.textContent.includes(E.fmtDate(res.uncoveredFrom)))) bad.push(`${tr.dataset.account}:${cell.textContent}≠${want}/${res.uncoveredFrom}`);
     }
     return { n: rows.length, bad, gaps, sorted, note: document.querySelector('.calc-how')?.textContent || '' };
@@ -493,6 +495,11 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
   await page.goto(base + '/cards/', { waitUntil: 'networkidle' });
   const list = await page.evaluate(() => { const els = [...document.querySelectorAll('.card-best')]; return { n: els.length, expired: els.filter((e) => e.querySelector('.badge.expired')).length, marked: els.filter((e) => e.classList.contains('is-expired')).length, deco: getComputedStyle(els.find((e) => e.classList.contains('is-expired'))?.querySelector('b') || document.body).textDecorationLine }; });
   ok('換期日：信用卡列表的「收錄的回饋中最高」改標已過期', list.expired > 0 && list.expired === list.marked && list.deco.includes('line-through'), JSON.stringify(list));
+  // 帳戶：優利都到期、只剩沒有期限的牌告級距時，外層要寫明；其他帳戶不寫
+  await page.goto(base + '/accounts/', { waitUntil: 'networkidle' });
+  const ended = data.accounts.filter((a) => { const left = a.tiers.filter((t) => !t.validUntil || t.validUntil >= day); return left.every((t) => !t.validUntil && t.audience === 'all') && (left.length < a.tiers.length || a.expired); }).map((a) => a.id).sort();
+  const marked = await page.evaluate(() => [...document.querySelectorAll('#acct-table tr[data-account]')].filter((r) => /優利已於 .+ 到期，新一期尚未公告/.test(r.querySelector('[data-cell="rate"]').textContent)).map((r) => r.dataset.account).sort());
+  ok('換期日：帳戶列表寫明優利已到期、新一期尚未公告', JSON.stringify(marked) === JSON.stringify(ended), `${marked.join(',')}／應為 ${ended.join(',')}`);
   const gone = data.cards.find((c) => c.rewards.length && !c.rewards.some(alive));
   await page.goto(`${base}/cards/${gone.id}/`, { waitUntil: 'networkidle' });
   const card = await page.evaluate(() => { const g = document.querySelector('[data-live-group="count"]'); return { count: g?.querySelector('[data-live-count]')?.textContent, h2: g?.querySelector('h2')?.textContent }; });
