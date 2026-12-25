@@ -14,8 +14,9 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, rea
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import { buildIndex, rank, upcoming, validity, isLive, matchLevel, addDays, todayTaipei, fmtDate, fmtRate, fmtMoney, headlineTier, endedPromoDate, daysBetween, accountInterest } from './src/assets/engine.js';
-import { esc, safeUrl, resultsList, rewardRow, sourceLine, validityBadge, confidenceLabel, interestCell, answerLine, bestFree, isFree, reqChips, pendingText, scopeNote, tierRange, rateCell, textItem, TOP_N, MAX_AMOUNT } from './src/assets/render.js';
+import { buildIndex, rank, upcoming, validity, isLive, matchLevel, addDays, todayTaipei, fmtDate, fmtRate, fmtMoney, headlineTier, endedPromoDate, daysBetween, accountInterest, pendingStats } from './src/assets/engine.js';
+import { esc, safeUrl, resultsList, rewardRow, sourceLine, validityBadge, confidenceLabel, interestCell, answerLine, bestFree, isFree, reqChips, pendingText, scopeNote, tierRange, rateCell, textItem, TOP_N, MAX_AMOUNT, pendingListText, nextChip } from './src/assets/render.js';
+import { withNextTerm } from './scripts/next-term.mjs';
 import { sliceCells, inTaiwan, validBranch } from './src/assets/geo.js';
 import { validatePlaces, validateAreas } from './scripts/geo-match.mjs';
 import { resolveSiteUrl } from './scripts/site-url.mjs';
@@ -246,7 +247,7 @@ if (existsSync(join(geoDir, 'places.json'))) {
     }
   }
 }
-const pendingCards = cards.filter((c) => c.pendingRefresh || !c.rewards.some((r) => validity(r, TODAY) !== 'expired')).length;
+const pending = pendingStats(cards, index, TODAY); // 換期提醒的張數：{ full, partial }，算法和瀏覽器端相同
 const maxDate = (list) => list.filter(isDay).sort().pop() || null;
 const verifiedOf = (recs) => maxDate(recs.map((r) => r?.source?.verifiedAt));
 /**
@@ -701,8 +702,8 @@ function finderBox(ctx, target) {
 </form>`;
 }
 
-/** 換期提醒：有卡片的優惠全數到期、新一期還沒補上時，說明排行為什麼變少。沒有這種卡時輸出隱藏的空位，瀏覽器端依當天日期再判斷一次。 */
-const pendingNote = () => `<p class="stale" id="pending-note"${pendingCards ? '' : ' hidden'}>${pendingCards ? esc(pendingText(pendingCards, cards.length)) : ''}</p>`;
+/** 換期提醒：有卡片的優惠全數到期（或部分到期而沒有接續）、新一期還沒補上時，說明排行為什麼變少。沒有這種卡時輸出隱藏的空位，瀏覽器端依當天日期再判斷一次。 */
+const pendingNote = () => { const t = pendingText(pending.full, cards.length, pending.partial); return `<p class="stale" id="pending-note"${t ? '' : ' hidden'}>${esc(t)}</p>`; };
 
 function channelResults(ctx, target, cardList) {
   const payList = rank(payments, target, { today: TODAY, amount: REF_AMOUNT });
@@ -735,18 +736,37 @@ function merchantBlock(m) {
 }
 
 // ---------- 首頁 ----------
-// 把到期紀錄依「到期日＋對象」分組，並標出該對象是否已收錄尚未生效的後續權益
-function groupByOwner(items) {
+// 「N 天內到期」的清單多輸出這麼多天的項目，先隱藏；站台還沒重建時，瀏覽器端依當天日期往前推（app.js 的 refreshWindow）
+const DL_BUFFER = 30;
+/**
+ * days 天內到期的清單，依「到期日＋對象」分組。回傳 { groups, shown, count }：groups 含緩衝天數內、目前先隱藏的組。
+ * 每組：items（{ …紀錄, on: 建置當天要不要列出, next: 有沒有收錄下一期 }）、n（列出幾筆）、m（其中幾筆有下一期）。
+ * 建置時還沒生效、但會在這段期間到期的項目也收進來（先隱藏）。
+ */
+function deadlineGroups(days) {
   const all = collectDeadlines();
-  const hasNext = new Set(all.filter((i) => validity(i.rec, TODAY) === 'upcoming').map((i) => i.owner));
-  const groups = new Map();
-  for (const i of items) {
-    const key = i.rec.validUntil + '|' + i.owner;
-    if (!groups.has(key)) groups.set(key, { date: i.rec.validUntil, owner: i.owner, kind: i.kind, href: i.href, anchor: i.anchor, items: [], next: hasNext.has(i.owner) });
-    groups.get(key).items.push(i);
+  // 有沒有下一期：同一張卡（支付工具、帳戶、通路）自己的紀錄之間逐筆比
+  const own = new Map();
+  for (const i of all) { const k = `${i.kind}|${i.href}|${i.anchor}`; if (!own.has(k)) own.set(k, []); own.get(k).push(i.rec); }
+  const next = new Set([...own.values()].flatMap((recs) => [...withNextTerm(recs)]));
+  const map = new Map();
+  for (const i of all) {
+    const { rec } = i;
+    if (!rec.validUntil || validity(rec, TODAY) === 'expired' || daysBetween(TODAY, rec.validUntil) > days + DL_BUFFER) continue;
+    const key = rec.validUntil + '|' + i.owner;
+    if (!map.has(key)) map.set(key, { date: rec.validUntil, owner: i.owner, kind: i.kind, href: i.href, anchor: i.anchor, items: [] });
+    map.get(key).items.push({ ...i, on: isLive(rec, TODAY) && daysBetween(TODAY, rec.validUntil) <= days, next: next.has(rec) });
   }
-  return [...groups.values()].sort((a, b) => a.date.localeCompare(b.date) || b.items.length - a.items.length);
+  const groups = [...map.values()].map((g) => { const on = g.items.filter((i) => i.on); return { ...g, n: on.length, m: on.filter((i) => i.next).length }; })
+    .sort((a, b) => a.date.localeCompare(b.date) || b.n - a.n || b.items.length - a.items.length);
+  return { groups, shown: groups.filter((g) => g.n), count: groups.reduce((s, g) => s + g.n, 0) };
 }
+/** 一組的標記，瀏覽器端用來依當天日期重算：到期日，以及每一筆的「生效日|有沒有下一期」。 */
+const dlAttrs = (g) => ` data-live-row data-until="${esc(g.date)}" data-items="${g.items.map((i) => `${esc(i.rec.validFrom || '')}|${i.next ? 1 : 0}`).join(',')}"`;
+const dlBadge = (g) => validityBadge({ validUntil: g.date }, TODAY);
+const dlNext = (g) => ` <span data-live-next>${nextChip(g.m, g.n)}</span>`;
+/** 清單是空的時候的說明：平常寫「目前沒有」；頁面舊到超出緩衝天數時，瀏覽器端換成 data-over 那一句。 */
+const dlEmpty = (none, over, shown) => `<p class="muted" data-live-empty data-over="${esc(over)}"${shown ? ' hidden' : ''}>${esc(none)}</p>`;
 /** 到期清單的連結：帶上該頁的錨點（單頁版的網址只有路由，不能再接錨點）。 */
 const dlHref = (ctx, i) => ctx.href(i.href) + (i.anchor && !SPA ? `#${i.anchor}` : '');
 function collectDeadlines() {
@@ -848,9 +868,10 @@ function nearbyNoJs(ctx) {
 
 {
   const ctx = mk('');
-  const dl = collectDeadlines().filter((i) => i.rec.validUntil && isLive(i.rec, TODAY) && daysBetween(TODAY, i.rec.validUntil) <= 21)
-    .sort((a, b) => a.rec.validUntil.localeCompare(b.rec.validUntil) || b.rec.rate - a.rec.rate);
-  const dlGroups = groupByOwner(dl);
+  const HOME_MAX = 8;
+  const dl = deadlineGroups(21);
+  // 先列前 8 組；其餘的（含緩衝天數內的）先隱藏，前面的到期後由瀏覽器端補上。同一天的最多只會用到 8 組，多的不輸出
+  const dlRows = dl.groups.filter((g) => dl.groups.filter((x) => x.date === g.date).indexOf(g) < HOME_MAX);
   const popular = ['pxmart', 'seven-eleven', 'costco', 'momo', 'shopee', 'ubereats', 'thsr', 'cpc', 'japan', 'agoda', 'insurance-premium', 'netflix'].filter((id) => index.has(id));
   // 有附近區塊時，這段說明搬到下面「這個站怎麼幫你省」，讓查詢器與地圖進手機的第一屏
   const lead = `<p class="lead">選通路、填金額，比較本站收錄的 ${cards.length} 張信用卡與 ${payments.length} 種支付工具的估算回饋、上限、條件與到期日。每筆資料都附官方來源與查核日，過期自動標示。</p>`;
@@ -873,14 +894,14 @@ ${geo ? `${nearbyBox()}\n${SPA ? '' : nearbyNoJs(ctx)}` : ''}
 <section class="stats">
   <ul class="grid stat-grid">
     <li><b>${cards.length}</b><span>張信用卡與簽帳卡</span></li>
-    <li><b>${cards.reduce((n, c) => n + c.rewards.length, 0)}</b><span>筆回饋規則</span></li>
+    <li><b id="stat-rules">${cards.reduce((n, c) => n + c.rewards.filter((r) => validity(r, TODAY) !== 'expired').length, 0)}</b><span>筆回饋規則</span></li>
     <li><b>${accounts.length}</b><span>個數位帳戶</span></li>
     <li><b>${payments.length}</b><span>種支付與點數</span></li>
   </ul>
 </section>
-<section data-live-group="hide">
+<section data-live-group="hide" data-live-window="21" data-live-buffer="${DL_BUFFER}" data-live-max="${HOME_MAX}">
   <h2>21 天內到期</h2>
-  ${dlGroups.length ? `<ul class="deadline-list">${dlGroups.slice(0, 8).map((g) => `<li data-live-row><span class="tag">${esc(g.kind)}</span> <a href="${esc(dlHref(ctx, g))}"><strong>${esc(g.owner)}</strong></a>　${g.items.length} 筆於 ${esc(fmtDate(g.date))} 到期 ${validityBadge(g.items[0].rec, TODAY)}${g.next ? ' <span class="chip">已收錄後續權益</span>' : ' <span class="chip warn">後續權益未見公告</span>'}</li>`).join('')}</ul><p class="muted" data-live-empty hidden>列在這裡的項目都已經到期。</p><p><a href="${ctx.href('deadlines/')}">看完整到期清單<span data-live-total>（${dlGroups.length} 個項目、共 ${dl.length} 筆）</span>→</a></p>` : '<p class="muted">目前沒有即將到期的資料。</p>'}
+  ${dlRows.length ? `<ul class="deadline-list">${dlRows.map((g) => `<li${dlAttrs(g)}${dl.shown.slice(0, HOME_MAX).includes(g) ? '' : ' hidden'}><span class="tag">${esc(g.kind)}</span> <a href="${esc(dlHref(ctx, g))}"><strong>${esc(g.owner)}</strong></a>　<span data-live-n>${g.n}</span> 筆於 ${esc(fmtDate(g.date))} 到期 ${dlBadge(g)}${dlNext(g)}</li>`).join('')}</ul>` : ''}${dlEmpty('目前沒有即將到期的資料。', '這一頁產生時列出的項目都已到期，其他即將到期的請看到期清單。', dl.shown.length)}<p><a href="${ctx.href('deadlines/')}">看完整到期清單${dl.shown.length ? `<span data-live-total>（${dl.shown.length} 個項目、共 ${dl.count} 筆）</span>` : ''}→</a></p>
 </section>
 <section class="how">
   <h2>這個站怎麼幫你省</h2>
@@ -1167,7 +1188,7 @@ ${payments.map((p) => `<section class="pay" id="${esc(p.id)}">
   <li><strong>期限：</strong>多數權益半年一換（6 月底、12 月底），到期前後記得回來看。</li>
 </ul>
 <h2>各通路的疊加攻略</h2>
-<ul class="grid chips-grid">${merchants.filter((m) => index.has(m.channelId)).map((m) => `<li><a class="tile" href="${ctx.href(`channels/${m.channelId}/`)}"><span>${esc(channelName(m.channelId))}</span><small>${m.tips?.length || 0} 個作法</small></a></li>`).join('')}</ul>`;
+<ul class="grid chips-grid">${merchants.filter((m) => index.has(m.channelId)).map((m) => `<li><a class="tile" href="${ctx.href(`channels/${m.channelId}/`)}"><span>${esc(channelName(m.channelId))}</span><small>${esc(channelName(index.get(m.channelId).category))}</small></a></li>`).join('')}</ul>`;
   page('guides/', { title: '省錢攻略：回饋怎麼疊', description: '商家會員點數、行動支付、信用卡、導購平台四層回饋的疊加順序，以及上限、登錄、海外手續費等常見陷阱。', body, crumbs: [['', '首頁'], [null, '攻略']] });
 }
 
@@ -1197,29 +1218,36 @@ ${SECTIONS.map(([id, name]) => {
 {
   const ctx = mk('deadlines/');
   const all = collectDeadlines();
-  const ending = all.filter((i) => i.rec.validUntil && isLive(i.rec, TODAY) && daysBetween(TODAY, i.rec.validUntil) <= 60)
-    .sort((a, b) => a.rec.validUntil.localeCompare(b.rec.validUntil));
+  const ending = deadlineGroups(60);
   const soon = all.filter((i) => validity(i.rec, TODAY) === 'upcoming').sort((a, b) => a.rec.validFrom.localeCompare(b.rec.validFrom));
-  const reg = all.filter((i) => i.rec.needRegistration && isLive(i.rec, TODAY));
+  // 需要登錄的：還沒生效的也輸出，先隱藏，到了生效日由瀏覽器端顯示（站台還沒重建時才不會漏掉）
+  const reg = all.filter((i) => i.rec.needRegistration && validity(i.rec, TODAY) !== 'expired');
+  const regLive = reg.filter((i) => isLive(i.rec, TODAY)).length;
   // data-live-*：站台還沒重建時，瀏覽器端依當天日期把已過期的列收起來、重算標題裡的筆數（見 app.js 的 refreshGroups）
-  const row = (i, live = false) => `<li data-reward${live ? ' data-live-row' : ''}><span class="tag">${esc(i.kind)}</span> <a href="${esc(dlHref(ctx, i))}"><strong>${esc(i.owner)}</strong>　${esc(i.title)}</a> ${validityBadge(i.rec, TODAY)}<span class="muted">　${i.rec.validFrom && validity(i.rec, TODAY) === 'upcoming' ? `${esc(fmtDate(i.rec.validFrom))} 起` : `${esc(fmtDate(i.rec.validUntil))} 止`}</span></li>`;
-  const groups = groupByOwner(ending);
-  const groupBlock = (g) => `<details class="dl-group" data-live-row data-n="${g.items.length}"><summary><span class="tag">${esc(g.kind)}</span> <strong>${esc(g.owner)}</strong>　${g.items.length} 筆 ${validityBadge(g.items[0].rec, TODAY)}${g.next ? ' <span class="chip">已收錄後續權益</span>' : ' <span class="chip warn">後續權益未見公告</span>'}</summary><ul class="deadline-list">${g.items.map((i) => row(i)).join('')}</ul></details>`;
-  const dates = [...new Set(groups.map((g) => g.date))];
+  const row = (i, { attrs = '', from = false, extra = '' } = {}) => `<li data-reward${attrs}><span class="tag">${esc(i.kind)}</span> <a href="${esc(dlHref(ctx, i))}"><strong>${esc(i.owner)}</strong>　${esc(i.title)}</a> ${validityBadge(i.rec, TODAY)}${extra}<span class="muted">　${from ? `${esc(fmtDate(i.rec.validFrom))} 起` : i.rec.validUntil ? `${esc(fmtDate(i.rec.validUntil))} 止` : '官方未載明期限'}</span></li>`;
+  const nextTag = (i) => (i.next ? ' <span class="chip">已收錄下一期</span>' : ' <span class="chip warn">未見下一期</span>');
+  const groupBlock = (g) => {
+    // 全部都有或都沒有後續時，標題的標籤已經講完；有的有、有的沒有時才逐筆標
+    const mixed = new Set(g.items.map((i) => i.next)).size > 1;
+    return `<details class="dl-group"${dlAttrs(g)}${g.n ? '' : ' hidden'}><summary><span class="tag">${esc(g.kind)}</span> <strong>${esc(g.owner)}</strong>　<span data-live-n>${g.n}</span> 筆 ${dlBadge(g)}${dlNext(g)}</summary><ul class="deadline-list">${g.items.map((i) => row(i, { attrs: ` data-live-item${i.on ? '' : ' hidden'}`, extra: mixed ? nextTag(i) : '' })).join('')}</ul></details>`;
+  };
+  const dates = [...new Set(ending.groups.map((g) => g.date))];
+  const pendList = pendingListText(pending.full, cards.length, pending.partial);
   const body = `<h1>到期與即將生效清單</h1>
 <p class="lead">60 天內到期的回饋與利率，以及已公告但尚未生效的新權益。銀行權益多在 6 月底與 12 月底換檔。</p>
-<p class="muted">「後續權益未見公告」表示查核當天在官方頁面還沒看到下一期的內容，不代表優惠一定結束；請在到期前後回官方頁面確認。</p>
-<section data-live-group="hide">
-<h2>60 天內到期（<span data-live-count>${groups.length}</span> 個項目、共 <span data-live-items>${ending.length}</span> 筆）</h2>
-${ending.length ? dates.map((d) => { const gs = groups.filter((g) => g.date === d); return `<div data-live-block><h3>${esc(fmtDate(d))} 到期（${gs.length} 個項目）</h3>${gs.map(groupBlock).join('')}</div>`; }).join('') + '<p class="muted" data-live-empty hidden>列在這裡的項目都已經到期。</p>' : '<p class="muted">目前沒有。</p>'}
+<p class="stale" id="dl-pending"${pendList ? '' : ' hidden'}>${esc(pendList)}</p>
+<p class="muted">「後續權益未見公告」表示查核當天在官方頁面還沒看到下一期的內容，不代表優惠一定結束；「部分已收錄」表示只有其中幾筆找得到同一個方案的下一期，展開可以看是哪幾筆。請在到期前後回官方頁面確認。</p>
+<section data-live-group="hide" data-live-window="60" data-live-buffer="${DL_BUFFER}">
+<h2>60 天內到期（<span data-live-count>${ending.shown.length}</span> 個項目、共 <span data-live-items>${ending.count}</span> 筆）</h2>
+${dates.map((d) => { const gs = ending.groups.filter((g) => g.date === d); const n = gs.filter((g) => g.n).length; return `<div data-live-block${n ? '' : ' hidden'}><h3>${esc(fmtDate(d))} 到期（<span data-live-block-n>${n}</span> 個項目）</h3>${gs.map(groupBlock).join('')}</div>`; }).join('')}${dlEmpty('目前沒有。', '這一頁產生時列出的項目都已到期。', ending.shown.length)}
 </section>
 <section data-live-group="upcoming">
 <h2>已公告、尚未生效（<span data-live-count>${soon.length}</span> 筆）</h2>
-${soon.length ? `<ul class="deadline-list">${soon.map((i) => row(i, true)).join('')}</ul><p class="muted" data-live-empty hidden>列在這裡的項目都已經生效或到期。</p>` : '<p class="muted">目前沒有收錄到已公告的新權益。</p>'}
+${soon.length ? `<ul class="deadline-list">${soon.map((i) => row(i, { attrs: ' data-live-row', from: true })).join('')}</ul><p class="muted" data-live-empty hidden>列在這裡的項目都已經生效或到期。</p>` : '<p class="muted">目前沒有收錄到已公告的新權益。</p>'}
 </section>
-<section data-live-group="hide">
-<h2>需要登錄才有回饋（<span data-live-count>${reg.length}</span> 筆）</h2>
-${reg.length ? `<ul class="deadline-list">${reg.map((i) => row(i, true)).join('')}</ul><p class="muted" data-live-empty hidden>列在這裡的項目都已經到期。</p>` : '<p class="muted">目前沒有。</p>'}
+<section data-live-group="live">
+<h2>需要登錄才有回饋（<span data-live-count>${regLive}</span> 筆）</h2>
+${reg.length ? `<ul class="deadline-list">${reg.map((i) => row(i, { attrs: ` data-live-row${isLive(i.rec, TODAY) ? '' : ' hidden'}` })).join('')}</ul><p class="muted" data-live-empty${regLive ? ' hidden' : ''}>${regLive ? '這一頁產生時列出的項目都已到期。' : '目前沒有。'}</p>` : '<p class="muted">目前沒有。</p>'}
 </section>`;
   page('deadlines/', { title: '到期與即將生效清單', description: '60 天內到期的信用卡回饋、數位帳戶利率與通路優惠，以及已公告尚未生效的新權益與需登錄的活動。', body, crumbs: [['', '首頁'], [null, '到期清單']], lastmod: TODAY });
 }
@@ -1372,7 +1400,9 @@ const siteData = {
   channels: channelsDoc,
   // 查詢器不列「整個類別」的類別（沒有整類適用的回饋）；noPage 是其中沒有類別頁的
   emptyCats, noPage: [...noPage],
-  cards: cards.map((c) => ({ id: c.id, issuer: c.issuer, name: c.name, rewards: c.rewards.map(slimReward) })),
+  cards: cards.map((c) => ({ id: c.id, issuer: c.issuer, name: c.name, rewards: c.rewards.map(slimReward),
+    // 合併時剔除的過期回饋（只有到期日與適用通路）：換期提醒的張數要用
+    ...(c.expired?.length ? { expired: c.expired.map((r) => pickKeys(r, ['channels', 'excludeChannels', 'validUntil'])) } : {}) })),
   payments: payments.map((p) => ({ id: p.id, name: p.name, rewards: (p.rewards || []).map(slimReward) })),
   accounts: accounts.map((a) => ({ id: a.id, tiers: a.tiers.map((t) => ({ rate: t.rate, from: t.from, upTo: t.upTo, audience: t.audience, validFrom: t.validFrom, validUntil: t.validUntil, durationMonths: t.durationMonths || null, ...(t.source?.confidence === 'low' ? { source: { confidence: 'low' } } : {}) })), ...(a.expired?.length ? { expired: a.expired.map((x) => ({ validUntil: x.validUntil })) } : {}) })),
 };

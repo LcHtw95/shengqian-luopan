@@ -797,10 +797,12 @@ test('接線：app.js 只在有店家活動的建置才動態匯入，並把 ini
   assert.equal((app.match(/import\('\.\/promo/g) || []).length, 1);
   assert.match(app, /deps\.loadPromos = \(\) => \(promosReady \? [^\n]* : Promise\.resolve\(\{ ok: false, off: true \}\)\);/);
   assert.match(app, /try \{ promosMod\?\.initPromos\(document, deps\); \} catch \(e\) \{ console\.error\(e\); \}\n\}/);
-  // 頁面開著跨過午夜：只在有店家活動的建置才掛檢查；換日時重跑 initPromos 並讓附近清單重畫，其餘功能的 TODAY 不動
-  assert.match(app, /^const TODAY = todayTaipei\(\);$/m);
+  // 頁面開著跨過午夜：不論有沒有店家活動都檢查，TODAY 與店家活動的日期一起換、重算排行與清單；
+  // initPromos 與附近清單的活動段落只在有店家活動的建置才重跑
+  assert.match(app, /^let TODAY = todayTaipei\(\);/m);
   assert.match(app, /let promoDay = TODAY;\ndeps\.today = \(\) => promoDay;/);
-  assert.match(app, /if \(body\.dataset\.promos === '1'\) \{\n  const rollDay = \(\) => \{[\s\S]*?if \(!\(now > promoDay\)\) return;\n    promoDay = now;\n    startPromos\(\);[\s\S]*?nearbyMod\?\.promoDayChanged\?\.\(\);[\s\S]*?document\.addEventListener\('visibilitychange', rollDay\);\n  addEventListener\('pageshow', rollDay\);/);
+  assert.match(app, /\nfunction rollDay\(\) \{\n[\s\S]*?if \(!\(now > TODAY\)\) return;\n  TODAY = promoDay = deps\.TODAY = now;\n  for \(const task of \[refreshToday, \.\.\.dayTasks, \(\) => nearbyMod\?\.dayChanged\(\)\]\)[^\n]*\n  if \(body\.dataset\.promos === '1'\) \{\n    startPromos\(\);\n    try \{ nearbyMod\?\.promoDayChanged\?\.\(\); \}[^\n]*\n  \}\n\}\n/);
+  assert.match(app, /\ndocument\.addEventListener\('visibilitychange', rollDay\);\naddEventListener\('pageshow', rollDay\);\naddEventListener\('focus', rollDay\);\n/);
   const nearby = readFileSync(join(root, 'src/assets/nearby.js'), 'utf8');
   assert.match(nearby, /<\/button><\/h4>\$\{promoPart\('nearbyPromoLine', g\.ch\)\}\n/);
   assert.match(nearby, /\$\{pays \? `<h5>支付工具本身的回饋<\/h5>\$\{pays\}` : ''\}\$\{promoPart\('nearbyPromoDetail', g\.ch\)\}\n<h5>範圍內的門市<\/h5>/);

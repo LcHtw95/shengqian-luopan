@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, existsSync, mkdtempSync, mkdirSync, cpSync
 import { tmpdir, networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildIndex, rank, validity, addDays, accountInterest, headlineTier, endedPromoDate } from '../src/assets/engine.js';
+import { buildIndex, rank, validity, addDays, accountInterest, headlineTier, endedPromoDate, pendingStats } from '../src/assets/engine.js';
 import { esc, resultsList, bestFree, rateCell, interestCell, untilText } from '../src/assets/render.js';
 import { resolveSiteUrl, DEFAULT_SITE_URL } from '../scripts/site-url.mjs';
 
@@ -384,7 +384,8 @@ test('換期日：卡片優惠全數到期時，首頁、通路頁、卡片頁�
   assert.match(read(t.dir, `cards/${site.cards[0].id}/index.html`), /新一期權益還在查核。請先以<a href="https:\/\//);
   assert.equal(run('scripts/check-dist.mjs', [t.name]).status, 0);
   // 平常沒有這種卡時，提醒是隱藏的空位（瀏覽器端依當天日期再判斷）
-  if (!site.cards.some((c) => !c.rewards.length)) assert.match(read(main.dir, 'index.html'), /<p class="stale" id="pending-note" hidden><\/p>/);
+  const none = pendingStats(site.cards, index, site.builtAt);
+  if (!none.full && !none.partial) assert.match(read(main.dir, 'index.html'), /<p class="stale" id="pending-note" hidden><\/p>/);
 });
 
 test('關於頁：更新機制用「設計為」描述並照實列出日期，來源說法與隱私說明和實際一致', () => {
