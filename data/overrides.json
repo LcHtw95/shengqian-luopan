@@ -14,6 +14,9 @@
     "esun-pi-tier-10k": { "excludeChannels": ["cat-convenience", "pxmart"], "reason": "排除條款載明不含四大超商、全聯交易" },
     "esun-pi-tier-30k": { "excludeChannels": ["cat-convenience", "pxmart"], "reason": "排除條款載明不含四大超商、全聯交易" },
     "icash-pay-sunday-7": { "channels": ["seven-eleven", "cosmed", "starbucks"], "reason": "官方條件為「限可使用 icash Pay 的通路」且只限週日；掛在全類別會被套到不能用 icash Pay 的商店，改列本站已收錄、確定可用 icash Pay 的統一集團通路" },
-    "easy-wallet-xmas-2": { "channels": ["cat-convenience"], "reason": "官方條件為悠遊付錢包／帳戶扣款，只在可使用悠遊付的通路成立；掛在全類別會被套到不能用悠遊付的商店，改列確定可用的四大超商" }
+    "easy-wallet-xmas-2": { "channels": ["cat-convenience"], "reason": "官方條件為悠遊付錢包／帳戶扣款，只在可使用悠遊付的通路成立；掛在全類別會被套到不能用悠遊付的商店，改列確定可用的四大超商" },
+    "easy-wallet-tier-silver-2027q1": { "channels": ["cat-convenience"], "reason": "官方條件為悠遊付錢包／帳戶扣款，只在可使用悠遊付的通路成立；掛在全類別會被套到不能用悠遊付的商店（選別種支付當付款方式時也會被推薦），改列確定可用的四大超商" },
+    "easy-wallet-tier-gold-2027q1": { "channels": ["cat-convenience"], "reason": "官方條件為悠遊付錢包／帳戶扣款，只在可使用悠遊付的通路成立；掛在全類別會被套到不能用悠遊付的商店（選別種支付當付款方式時也會被推薦），改列確定可用的四大超商" },
+    "easy-wallet-tier-platinum-2027q1": { "channels": ["cat-convenience"], "reason": "官方條件為悠遊付錢包／帳戶扣款，只在可使用悠遊付的通路成立；掛在全類別會被套到不能用悠遊付的商店（選別種支付當付款方式時也會被推薦），改列確定可用的四大超商" }
   }
 }
