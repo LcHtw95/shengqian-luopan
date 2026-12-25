@@ -383,6 +383,7 @@ id 的格式是 `<品牌>-<日期段>-<sourceKey>[-<短尾>][-r<n>]`：日期段
 | 排程 | `CRON_TZ=Asia/Taipei 23 11 * * *` | `CRON_TZ=Asia/Taipei 7 15 * * *` |
 
 - 每次開新的工作階段；環境必須開放 [AUTO_UPDATE.md](AUTO_UPDATE.md) 主機表裡那 6 個主機，而且有 `curl`、`convert`、`pdftotext`、`pdftoppm`。
+- **建立後要在每個排程的設定頁把這個 repo 附上去**（每日兩個，加上既有的每週、每月共四個）。排程開的新工作階段預設不帶任何 repo，也沒有掛 repo 的工具：沒附的話第 0 步就會結束，回報「repo 尚未授權」。2026-12-25 第一次自動執行就是這樣停下來的。附上之後系統會先把 repo clone 好並指定一個工作分支，指示的第 0 步會直接用它。
 - 指示裡的 `<repo 擁有者>/shengqian-luopan` 在建立排程時換成這個 repo 實際的位置（共 2 處）；這份文件不寫帳號名稱。
 - 既有的「每週資料複查」「每月」兩個排程，指示各加一句：「`data/catalog/promos-*.json` 與 `data/promo-state.json` 只由每日店家活動複查處理，不要讀也不要改。」
 
@@ -393,8 +394,10 @@ id 的格式是 `<品牌>-<日期段>-<sourceKey>[-<短尾>][-r<n>]`：日期段
 對照已收錄品牌官網的活動清單，把品牌自己辦的門市活動（買一送一、第二件優惠、特價、組合價、贈品、加價購、會員日）更新到資料檔。只處理店家活動，不碰信用卡、帳戶、支付與通路會員制度的資料。
 
 ## 第 0 步：確認能存取專案
-用 add_repo 掛上 GitHub repo `<repo 擁有者>/shengqian-luopan`（access 設 push），照工具回覆的指令 clone 後進入該資料夾。
-掛不上就立刻結束，只回報一句：「shengqian-luopan repo 尚未授權，本次沒有更新店家活動。」不要做其他任何事，也不要改動其他 repo。
+專案是 GitHub repo `<repo 擁有者>/shengqian-luopan`。
+- 先看系統是不是已經把它 clone 好了（排程設定有附上這個 repo 時會這樣）：在目前的工作目錄與 `/home/user` 底下找名為 `shengqian-luopan` 的資料夾，用 `git -C <資料夾> remote get-url origin` 確認是這個 repo。有就進入該資料夾，執行 `git fetch origin main`，並確認工作分支沒有落後 `origin/main`（落後就 `git merge --ff-only origin/main`；分不開就從 `origin/main` 重新開出系統指定的那個分支）。
+- 沒有的話，如果你有 add_repo 工具（工具清單裡沒看到時，先用 ToolSearch 查 `select:mcp__claude-code-remote__add_repo`），用它掛上這個 repo（access 設 push），照工具回覆的指令 clone 後進入該資料夾。
+- 兩種都不行就立刻結束，只回報一句：「shengqian-luopan repo 尚未授權，本次沒有更新店家活動。」不要做其他任何事，也不要改動其他 repo。
 
 ## 第 1 步：今天還需不需要做
 執行 `node scripts/promo-probe.mjs --today`。
