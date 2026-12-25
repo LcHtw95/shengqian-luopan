@@ -636,6 +636,23 @@ details.p-cond > summary { cursor: pointer; padding: .55rem 0; min-height: 2.75r
 #home-promos-list { display: grid; gap: .8rem; margin: .6rem 0; }
 #home-promos-list > .p-card { margin: 0; }
 #home-promos > p > a { display: inline-block; padding-block: .7rem; margin-block: -.3rem; }
+/* 首頁區塊在窄螢幕（單欄）：只留前幾張（.p-rest 由 promos.js 標記），卡片的留白收緊；留下的卡片內容一項都不少 */
+#home-promos-more { margin: .6rem 0; font-size: .92rem; color: var(--muted); }
+@media (min-width: 48rem) { #home-promos-more { display: none; } }
+@media (max-width: 47.99rem) {
+  #home-promos-list > .p-rest { display: none; }
+  #home-promos-list > .p-card { padding: .65rem .8rem .5rem; }
+  #home-promos-list .p-title { margin-bottom: .2rem; }
+  #home-promos-list :is(.p-what, .p-when, .p-facts) { margin: .15rem 0 .35rem; }
+  #home-promos-list .p-what { font-size: .95rem; line-height: 1.6; }
+  #home-promos-list .p-facts { gap: .25rem .35rem; }
+  #home-promos-list .p-facts > li { padding: .05rem .5rem; font-size: .85rem; }
+  #home-promos-list ul.p-cond { margin: .15rem 0; }
+  #home-promos-list details.p-cond { margin: 0; }
+  /* 字小一級，來源與查核日多半排得進同一列；連結的上下留白補回來，仍至少 44 像素高 */
+  #home-promos-list .p-src { margin-top: .1rem; gap: 0 .5rem; font-size: .82rem; }
+  #home-promos-list .p-src a { padding-block: .75rem; }
+}
 #promo-coverage th[scope="row"] { white-space: nowrap; }
 /* 窄螢幕：五欄擠不下，一個品牌疊成一塊（做法和數位帳戶的表格一樣），兩個短欄位並排、用欄名當小標 */
 @media (max-width: 40rem) {

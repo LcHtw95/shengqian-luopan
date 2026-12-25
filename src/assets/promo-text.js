@@ -163,10 +163,11 @@ export const PROMO_TEXT = {
     ],
   },
 
-  // 首頁區塊（規格 6.4）。{agingDays}：清單對照幾天內才列
+  // 首頁區塊（規格 6.4）。{agingDays}：清單對照幾天內才列；{shown}、{rest}：窄螢幕留下與收起的筆數
   home: {
     title: '今天在活動期間內的店家活動',
     lead: '品牌自己辦、不限付款方式的活動。只列今天在期間內、最近 {agingDays} 天內對照過官網的；能不能用還要看每一筆的條件與門市。',
+    narrowMore: '螢幕較窄，這裡先列 {shown} 筆，另外 {rest} 筆收起來了，在店家活動頁看得到。',
     all: '看全部店家活動與收錄範圍',
     noscriptLink: '店家活動',
     noscriptRest: '：品牌自己辦的門市優惠，附官方來源與期限。',
