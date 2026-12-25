@@ -358,7 +358,7 @@ id 的格式是 `<品牌>-<日期段>-<sourceKey>[-<短尾>][-r<n>]`：日期段
    - 可以多匯出 `detailBody(html)`（只留這則活動的 HTML，去掉選單與頁尾）、`detailTitle(html)`、`detailLinks(html, baseUrl)`、`imageOnly = true`（內容只在圖上：沒有切出圖就算沒讀到）。
    - 轉接器自己看得出「頁面結構變了」時，丟出 `_util.mjs` 的 `StructureError`（摩斯：有項目找不到活動圖）。品牌當天記成 `structure`，不產生 `gone`。**解析不到的項目不要默默拿掉**：`absent` 是 `gone` 的品牌，少回報一項就等於把它下架。
    - 回報的網址一律用 `_util.mjs` 的 `abs()` 組出來（正規化後的 https 網址），不要把頁面或內嵌資料裡的字串原樣往下傳；不合格的網址（含反斜線、空白、帳號密碼）程式不收。
-4. 把清單頁與兩三個內頁原樣存到 `tests/fixtures/promos/raw/<通路 id>/`、登記在 `manifest.json`，在 `tests/promo-probe.test.mjs` 加解析測試。測試不連網路。
+4. 照清單頁與兩三個內頁的結構，自己寫最小的樣本放到 `tests/fixtures/promos/raw/<通路 id>/`、登記在 `manifest.json`（內容用虛構的文字，不要把官網的頁面、文案或圖片原樣存進 repo，寫法見 `tests/fixtures/promos/README.md`），在 `tests/promo-probe.test.mjs` 加解析測試。測試不連網路。
 5. 在 `promos.config.json` 加上這個品牌（`tier`、`hosts`、`promoUrl`、`listUrls`、`absent`、`minItems`、`maxRequests`、`robots` 與 `terms` 的確認日期和摘要）。`absent` 填 `gone` 表示「不在清單上就是下架了」（只有清單保證列出全部進行中活動的品牌才能填），否則填 `ignore`。
 6. 更新 [AUTO_UPDATE.md](AUTO_UPDATE.md) 的主機表，並讓排程環境開放新的主機。
 
