@@ -217,7 +217,7 @@ test('帳戶：最高利率的級距與它的適用條件', () => {
   assert.equal(text(rateCell(acct.tiers[0])), '1.5%不限金額・官方未載明期限');
   assert.equal(rateCell(null), '—');
   // 優利已到期的說明另起一行；待確認的級距在外層就標出來
-  assert.equal(text(rateCell(acct.tiers[0], '2026-12-31')), '1.5%不限金額・官方未載明期限優利已於 2026/12/31 到期，新一期尚未公告');
+  assert.equal(text(rateCell(acct.tiers[0], '2026-12-31')), '1.5%不限金額・官方未載明期限優利已於 2026/12/31 到期，本站尚未收錄新一期');
   assert.equal(text(rateCell({ ...acct.tiers[2], source: { confidence: 'low' } })), '2%NT$50,000 以內・需達成條件・至 2027/06/30 止・待確認');
   assert.ok(!rateCell({ ...acct.tiers[2], source: { confidence: 'medium' } }).includes('待確認'));
   assert.equal(tierRange({ from: 100001, upTo: 200000 }), 'NT$100,001–NT$200,000');

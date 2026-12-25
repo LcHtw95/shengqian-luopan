@@ -163,6 +163,9 @@ test('下一期的比對：同方案的 id、同樣的適用通路、利率級�
   const end = { validUntil: '2026-12-31' }, next = { validFrom: '2027-01-01' };
   const base = R('o-overseas', { ...end, channels: ['cat-overseas'] }), general = R('o-base', end);
   assert.deepEqual([...withNextTerm([base, general, R('o-overseas-bonus-2027q1', { ...next, channels: ['cat-overseas'], rate: 6 })])], [base]);
+  // 同通路但適用對象不同（人人可用的檔期 → 會員等級制）是另一個方案，不算下一期
+  const xmas = R('wallet-xmas', { ...end, channels: ['cat-convenience'], rate: 2, audience: 'all' });
+  assert.equal(withNextTerm([xmas, R('wallet-tier-gold-2027q1', { ...next, channels: ['cat-convenience'], rate: 2, audience: 'condition' })]).size, 0);
   // 一筆新的只接一筆舊的；同時存在、不是接在到期日之後的不算
   const x = R('x', { ...end, rate: 1 }), y = R('y', { ...end, rate: 3 });
   assert.equal(withNextTerm([x, y, R('z', { ...next, rate: 3 })]).size, 1);

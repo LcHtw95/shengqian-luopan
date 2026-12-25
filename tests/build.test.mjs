@@ -817,7 +817,7 @@ test('數位帳戶與支付：換期後重建的頁面，和舊頁面配新日�
   assert.equal(after.status, 0, after.out);
   const [h0, h1] = [before, after].map((t) => read(t.dir, 'accounts/index.html'));
   const cell = (html, id, k) => html.split(`<tr id="${id}"`)[1].match(new RegExp(`data-cell="${k}">([\\s\\S]*?)</td>`))[1];
-  assert.match(cell(h1, 't-ended', 'rate'), /^0\.8%[\s\S]*優利已於 2026\/12\/31 到期，新一期尚未公告/);
+  assert.match(cell(h1, 't-ended', 'rate'), /^0\.8%[\s\S]*優利已於 2026\/12\/31 到期，本站尚未收錄新一期/);
   assert.ok(!h0.includes('優利已於'), '到期前不寫');
   assert.ok(!cell(h1, 't-next', 'rate').includes('優利已於'), '已收錄下一期');
   assert.match(cell(h0, 't-low', 'rate'), /待確認/);

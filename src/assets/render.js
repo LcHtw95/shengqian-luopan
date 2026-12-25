@@ -329,7 +329,7 @@ export function tierRange(t) {
 
 /** 帳戶「最高年利率」儲存格：利率之外，把這個利率的適用金額、對象與期限寫在下面，級距收合時也看得到。t 是 headlineTier 的結果；ended 是 endedPromoDate 的結果（選填）。 */
 export function rateCell(t, ended = null) {
-  const note = ended ? `<small class="ended">優利已於 ${esc(fmtDate(ended))} 到期，新一期尚未公告</small>` : '';
+  const note = ended ? `<small class="ended">優利已於 ${esc(fmtDate(ended))} 到期，本站尚未收錄新一期</small>` : '';
   if (!t) return `—${note}`;
   const bits = [tierRange(t)];
   if (t.audience === 'new') bits.push('限新戶');
