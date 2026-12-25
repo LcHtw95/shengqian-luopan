@@ -216,6 +216,8 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
       if (res.interest > prev) sorted = false; prev = res.interest;
       if (res.uncoveredFrom) gaps++;
       const want = res.interest > 0 ? E.fmtMoney(res.interest) + '約 ' + E.fmtRate(res.effective) : '—';
+      const over = cell.querySelector('.over');
+      if (!!over !== !!(res.interest > 0 && res.uncoveredAbove) || (over && !over.textContent.includes(E.fmtMoney(res.uncoveredAbove)))) bad.push(`${tr.dataset.account}:${cell.textContent}≠超過 ${res.uncoveredAbove}`);
       if (!cell.textContent.startsWith(want) || !!gap !== !!(res.interest > 0 && res.uncoveredFrom) || (gap && !gap.textContent.includes(E.fmtDate(res.uncoveredFrom)))) bad.push(`${tr.dataset.account}:${cell.textContent}≠${want}/${res.uncoveredFrom}`);
     }
     return { n: rows.length, bad, gaps, sorted, note: document.querySelector('.calc-how')?.textContent || '' };
@@ -501,6 +503,14 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
     return !x || x.lines !== 1 || x.expired || (n ? !x.text.includes(`${n} 筆回饋規則`) || (best && !x.text.includes(`收錄的回饋中最高 ${best.rate}%`)) : !x.text.includes('新一期權益查核中'));
   }).map((c) => c.id);
   ok('換期日：信用卡列表依當天日期重選最高回饋與筆數，全數到期的寫「新一期權益查核中」', list.length === data.cards.length && !badList.length, badList.join('、'));
+  // 帳戶：優利都到期、只剩沒有期限的牌告級距時，外層要寫明；其他帳戶不寫
+  await page.goto(base + '/accounts/', { waitUntil: 'networkidle' });
+  const ended = data.accounts.filter((a) => { const left = a.tiers.filter((t) => !t.validUntil || t.validUntil >= day); return left.every((t) => !t.validUntil && t.audience === 'all') && (left.length < a.tiers.length || a.expired); }).map((a) => a.id).sort();
+  const marked = await page.evaluate(() => [...document.querySelectorAll('#acct-table tr[data-account]')].filter((r) => /優利已於 .+ 到期，新一期尚未公告/.test(r.querySelector('[data-cell="rate"]').textContent)).map((r) => r.dataset.account).sort());
+  ok('換期日：帳戶列表寫明優利已到期、新一期尚未公告', JSON.stringify(marked) === JSON.stringify(ended), `${marked.join(',')}／應為 ${ended.join(',')}`);
+  const wantCounts = Object.fromEntries(data.accounts.map((a) => [a.id, String(a.tiers.filter((t) => !t.validUntil || t.validUntil >= day).length)]));
+  const counts = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#acct-table tr[data-account]')].map((r) => [r.dataset.account, r.querySelector('.tiers-wrap [data-live-count]').textContent])));
+  ok('換期日：帳戶的級距筆數不含已到期的', Object.entries(wantCounts).every(([id, n]) => counts[id] === n), JSON.stringify(counts));
   const gone = data.cards.find((c) => c.rewards.length && !c.rewards.some(alive));
   await page.goto(`${base}/cards/${gone.id}/`, { waitUntil: 'networkidle' });
   const card = await page.evaluate(() => { const g = document.querySelector('[data-live-group="count"]'); return { count: g?.querySelector('[data-live-count]')?.textContent, h2: g?.querySelector('h2')?.textContent }; });

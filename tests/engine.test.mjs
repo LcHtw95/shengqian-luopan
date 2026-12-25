@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validity, estimate, buildIndex, matchLevel, rank, accountInterest, headlineRate, searchChannels, todayTaipei, upcoming, addMonths, addDays } from '../src/assets/engine.js';
+import { validity, estimate, buildIndex, matchLevel, rank, accountInterest, endedPromoDate, headlineRate, searchChannels, todayTaipei, upcoming, addMonths, addDays } from '../src/assets/engine.js';
 
 const T = '2026-12-24';
 const src = { confidence: 'high', method: 'page' };
@@ -215,6 +215,46 @@ test('accountInterest：有優惠月數的級距以申請當下為準，不受 v
   // 沒有牌告利率可接：6 個月後不計息，回報缺口起始日
   const only = accountInterest({ tiers: [acct.tiers[0]] }, 50000, T);
   assert.equal(only.interest, 650); assert.equal(only.uncoveredFrom, '2027-06-24');
+});
+test('accountInterest：存款超過所有級距的額度時，回報從多少錢以上沒有收錄利率', () => {
+  const t = (o) => ({ rate: 2, from: 0, upTo: 150000, audience: 'all', validFrom: null, validUntil: null, ...o });
+  const at = (tiers, balance, today = T, opts) => { const { uncoveredAbove, uncoveredPartial } = accountInterest({ tiers }, balance, today, opts); return [uncoveredAbove, uncoveredPartial]; };
+  assert.equal(accountInterest({ tiers: [t()] }, 1000000, T).interest, 3000, '超過的部分照舊不計息');
+  assert.deepEqual(at([t()], 1000000), [150000, false]);
+  assert.deepEqual(at([t()], 150000), [null, false], '剛好等於額度');
+  // 有不限金額的牌告級距、或下一段從 150001 起接續時沒有缺口
+  assert.deepEqual(at([t(), t({ rate: 0.5, upTo: null })], 1000000), [null, false]);
+  assert.deepEqual(at([t(), t({ rate: 0.5, from: 150001, upTo: null })], 1000000), [null, false]);
+  // 換期前後的額度不同：取最低的金額，並標明只有一段期間；1/1 起（不論舊級距有沒有被剔除）只剩新一期的額度
+  const now = t({ upTo: 120000, validUntil: '2026-12-31' });
+  const next = t({ validFrom: '2027-01-01', validUntil: '2028-12-31' });
+  assert.deepEqual(at([now, next], 1000000), [120000, true]);
+  assert.deepEqual(at([now, next], 1000000, '2027-01-01'), [150000, false]);
+  assert.deepEqual(at([next], 1000000, '2027-01-01'), [150000, false]);
+  // 前幾個月由短期優惠涵蓋全額、之後只剩有額度的級距
+  assert.deepEqual(at([t(), t({ rate: 3, upTo: null, durationMonths: 3 })], 1000000), [150000, true]);
+  // 排除新戶級距後才出現缺口
+  const mixed = [t(), t({ upTo: null, audience: 'new' })];
+  assert.deepEqual(at(mixed, 1000000), [null, false]);
+  assert.deepEqual(at(mixed, 1000000, T, { includeNew: false }), [150000, false]);
+  // 整段期間沒有利率只由 uncoveredFrom 說明；完全沒有現行級距時兩者都沒有
+  const ending = accountInterest({ tiers: [t({ validUntil: '2026-12-31' })] }, 1000000, T);
+  assert.deepEqual([ending.uncoveredFrom, ending.uncoveredAbove, ending.uncoveredPartial], ['2027-01-01', 150000, false]);
+  assert.deepEqual(at([now], 1000000, '2027-01-01'), [null, false]);
+});
+test('endedPromoDate：優利都到期、只剩牌告級距時回傳到期日；重建與未重建的資料結果相同', () => {
+  const base = { rate: 0.8, from: 0, upTo: null, audience: 'all', validFrom: null, validUntil: null };
+  const a = { ...base, rate: 12, audience: 'new', validUntil: '2026-12-30' };
+  const b = { ...base, rate: 2, audience: 'condition', validUntil: '2026-12-31' };
+  const day = '2027-01-01';
+  assert.equal(endedPromoDate({ tiers: [a, b, base] }, '2026-12-31'), null, '還有一檔優利');
+  assert.equal(endedPromoDate({ tiers: [a, b, base] }, day), '2026-12-31', '頁面還沒重建');
+  assert.equal(endedPromoDate({ tiers: [base], expired: [{ validUntil: a.validUntil }, { validUntil: b.validUntil }] }, day), '2026-12-31', '重建之後');
+  assert.equal(endedPromoDate({ tiers: [base] }, day), null, '本來就只有牌告');
+  // 已收錄下一期（不論生效了沒）、或還有其他優利時不寫「尚未公告」
+  assert.equal(endedPromoDate({ tiers: [b, base, { ...b, validFrom: '2027-01-01', validUntil: '2027-06-30' }] }, day), null);
+  assert.equal(endedPromoDate({ tiers: [b, base, { ...b, validFrom: '2027-02-01', validUntil: '2027-06-30' }] }, day), null);
+  assert.equal(endedPromoDate({ tiers: [b, base, { ...base, audience: 'condition' }] }, day), null);
 });
 
 test('searchChannels：名稱與別名、不分大小寫', () => {

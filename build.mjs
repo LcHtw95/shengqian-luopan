@@ -14,8 +14,8 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, rea
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import { buildIndex, rank, upcoming, validity, isLive, matchLevel, addDays, todayTaipei, fmtDate, fmtRate, fmtMoney, headlineTier, daysBetween, accountInterest } from './src/assets/engine.js';
-import { esc, safeUrl, resultsList, rewardRow, sourceLine, validityBadge, confidenceLabel, interestCell, answerLine, bestFree, isFree, reqChips, pendingText, scopeNote, tierRange, rateCell, TOP_N, MAX_AMOUNT } from './src/assets/render.js';
+import { buildIndex, rank, upcoming, validity, isLive, matchLevel, addDays, todayTaipei, fmtDate, fmtRate, fmtMoney, headlineTier, endedPromoDate, daysBetween, accountInterest } from './src/assets/engine.js';
+import { esc, safeUrl, resultsList, rewardRow, sourceLine, validityBadge, confidenceLabel, interestCell, answerLine, bestFree, isFree, reqChips, pendingText, scopeNote, tierRange, rateCell, textItem, TOP_N, MAX_AMOUNT } from './src/assets/render.js';
 import { sliceCells, inTaiwan, validBranch } from './src/assets/geo.js';
 import { validatePlaces, validateAreas } from './scripts/geo-match.mjs';
 import { resolveSiteUrl } from './scripts/site-url.mjs';
@@ -1096,16 +1096,16 @@ ${c.notes?.length ? `<h2>注意事項</h2><ul class="plain">${c.notes.map((n) =>
 </form>
 <p class="muted" id="acct-note" role="status">依存入 ${fmtMoney(100000)} 放一年估算稅前利息，假設各級距的條件都有達成。</p>
 <details class="more calc-how"><summary>估算方式與假設</summary>
-<p class="muted small">假設今天存入並放滿一年，逐月計算。每個利率只在自己的有效期間內計入，到期後改用已收錄的下一期利率或牌告利率；標示「限前 N 個月」的短期優惠只計入那幾個月。到期後如果沒有收錄後續利率，那段期間不計息，金額下方會註明從哪一天起未計入。假設任務條件都有達成；實際利息以銀行計算為準。</p>
+<p class="muted small">假設今天存入並放滿一年，逐月計算。每個利率只在自己的有效期間內計入，到期後改用已收錄的下一期利率或牌告利率；標示「限前 N 個月」的短期優惠只計入那幾個月。到期後如果沒有收錄後續利率，那段期間不計息，金額下方會註明從哪一天起未計入。存款超過已收錄級距的額度時，超過的部分同樣不計息，金額下方會註明從多少錢以上未計入；實際上銀行多半會以牌告利率計息，所以這類帳戶的估算可能偏低。假設任務條件都有達成；實際利息以銀行計算為準。</p>
 </details>
 <p class="js-only"><button type="button" class="btn-ghost" id="tiers-toggle">展開全部級距與條件</button></p>
 <div class="table-wrap"><table class="accounts" id="acct-table">
 <thead><tr><th scope="col">帳戶</th><th scope="col">最高年利率</th><th scope="col">估算一年利息</th><th scope="col">利率級距與條件</th></tr></thead>
 <tbody>${sorted.map((a) => `<tr id="${esc(a.id)}" data-account="${esc(a.id)}">
   <th scope="row"><strong>${esc(a.bank)}</strong><br>${esc(a.name)}${safeUrl(a.officialUrl) ? `<br><a href="${esc(safeUrl(a.officialUrl))}" target="_blank" rel="noopener nofollow">官方頁 ↗</a>` : ''}</th>
-  <td class="num" data-cell="rate">${rateCell(headlineTier(a, TODAY))}</td>
+  <td class="num" data-cell="rate">${rateCell(headlineTier(a, TODAY), endedPromoDate(a, TODAY))}</td>
   <td class="num" data-cell="interest">${interestCell(accountInterest(a, 100000, TODAY))}</td>
-  <td><details class="more tiers-wrap"><summary>看 ${a.tiers.length} 個利率級距、條件與官方來源</summary><ul class="tiers">${a.tiers.map((t) => `<li data-reward><b>${esc(fmtRate(t.rate))}</b>　${esc(tierRange(t))}${t.audience === 'new' ? ' <span class="chip warn">限新戶</span>' : ''}${t.audience === 'condition' ? ' <span class="chip">需達成條件</span>' : ''}${t.durationMonths ? ` <span class="chip warn">限前 ${esc(num(t.durationMonths))} 個月</span>` : ''} ${validityBadge(t, TODAY)}${t.condition ? `<br><span class="muted">${esc(t.condition)}</span>` : ''}${sourceLine(t)}</li>`).join('')}</ul>
+  <td><details class="more tiers-wrap" data-live-group="count"><summary>看 <span data-live-count>${a.tiers.length}</span> 個利率級距、條件與官方來源</summary><ul class="tiers">${a.tiers.map((t) => `<li data-reward><b>${esc(fmtRate(t.rate))}</b>　${esc(tierRange(t))}${t.audience === 'new' ? ' <span class="chip warn">限新戶</span>' : ''}${t.audience === 'condition' ? ' <span class="chip">需達成條件</span>' : ''}${t.durationMonths ? ` <span class="chip warn">限前 ${esc(num(t.durationMonths))} 個月</span>` : ''} ${validityBadge(t, TODAY)}${t.condition ? `<br><span class="muted">${esc(t.condition)}</span>` : ''}${sourceLine(t)}</li>`).join('')}</ul>
   ${perks(a)}</details></td>
 </tr>`).join('')}</tbody></table></div>
 <h2>看利率之前先知道</h2>
@@ -1114,16 +1114,16 @@ ${c.notes?.length ? `<h2>注意事項</h2><ul class="plain">${c.notes.map((n) =>
   <li>「新戶」的定義各家不同，多數指從未開過該行任何存款帳戶。</li>
   <li>存款保險對每一存款人在同一家要保機構有最高保額，細節見<a href="${ctx.href('invest/')}">理財頁</a>。</li>
 </ul>`;
-  page('accounts/', { title: '數位帳戶與高利活存比較', description: `比較 ${accounts.length} 個數位帳戶的活存年利率、適用金額上限、新戶與任務條件、活動期限與跨行免手續費次數，附官方來源。`, body, crumbs: [['', '首頁'], [null, '數位帳戶']], lastmod: changedOf(accounts.flatMap((a) => a.tiers), accounts.flatMap((a) => a.expired || [])) });
+  page('accounts/', { title: '數位帳戶與高利活存比較', description: `比較 ${accounts.length} 個數位帳戶的活存年利率、適用金額上限、新戶與任務條件、活動期限與跨行免手續費次數，附官方來源。`, body, crumbs: [['', '首頁'], [null, '數位帳戶']], lastmod: changedOf(accounts.flatMap((a) => a.tiers), accounts.flatMap((a) => [...(a.expired || []), ...accountTexts(a)])) });
+}
+/** 帳戶的權益與說明，依顯示順序：每一項是純文字或 { text, validUntil }。 */
+function accountTexts(a) {
+  const p = a.perks || {};
+  return [p.freeTransfers, p.freeWithdrawals, ...(p.other || []), ...(a.notes || [])].filter(Boolean);
 }
 function perks(a) {
-  const p = a.perks || {};
-  const li = [];
-  if (p.freeTransfers) li.push(`<li>${esc(p.freeTransfers)}</li>`);
-  if (p.freeWithdrawals) li.push(`<li>${esc(p.freeWithdrawals)}</li>`);
-  for (const o of p.other || []) li.push(`<li>${esc(o)}</li>`);
-  for (const n of a.notes || []) li.push(`<li>${esc(n)}</li>`);
-  return li.length ? `<ul class="plain small">${li.join('')}</ul>` : '';
+  const li = accountTexts(a).map((n) => textItem(n, TODAY)).join('');
+  return li ? `<ul class="plain small">${li}</ul>` : '';
 }
 
 // ---------- 行動支付 ----------
@@ -1141,10 +1141,10 @@ ${payments.map((p) => `<section class="pay" id="${esc(p.id)}">
     <div><dt>與信用卡疊加</dt><dd>${esc(p.howItStacks)}</dd></div>
   </dl>
   ${(p.rewards || []).length ? `<ul class="rewards">${p.rewards.map((r) => rewardRow(r, rctx)).join('')}</ul>` : '<p class="muted">目前沒有收錄此支付工具自身的現行回饋活動。</p>'}
-  ${p.notes?.length ? `<ul class="plain small">${p.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+  ${p.notes?.length ? `<ul class="plain small">${p.notes.map((n) => textItem(n, TODAY)).join('')}</ul>` : ''}
   ${safeUrl(p.officialUrl) ? `<p><a href="${esc(safeUrl(p.officialUrl))}" target="_blank" rel="noopener nofollow">官方網站 ↗</a></p>` : ''}
 </section>`).join('')}`;
-  page('payments/', { title: '行動支付、電子支付與點數', description: 'LINE Pay、街口支付、全支付、icash Pay、悠遊付、Pi 拍錢包等支付工具的回饋、點數價值與信用卡疊加方式，附官方來源。', body, crumbs: [['', '首頁'], [null, '行動支付']], lastmod: changedOf(payments.flatMap((p) => p.rewards || []), payments.flatMap((p) => p.expired || [])) });
+  page('payments/', { title: '行動支付、電子支付與點數', description: 'LINE Pay、街口支付、全支付、icash Pay、悠遊付、Pi 拍錢包等支付工具的回饋、點數價值與信用卡疊加方式，附官方來源。', body, crumbs: [['', '首頁'], [null, '行動支付']], lastmod: changedOf(payments.flatMap((p) => p.rewards || []), payments.flatMap((p) => [...(p.expired || []), ...(p.notes || [])])) });
 }
 
 // ---------- 攻略 ----------
@@ -1374,7 +1374,7 @@ const siteData = {
   emptyCats, noPage: [...noPage],
   cards: cards.map((c) => ({ id: c.id, issuer: c.issuer, name: c.name, rewards: c.rewards.map(slimReward) })),
   payments: payments.map((p) => ({ id: p.id, name: p.name, rewards: (p.rewards || []).map(slimReward) })),
-  accounts: accounts.map((a) => ({ id: a.id, tiers: a.tiers.map((t) => ({ rate: t.rate, from: t.from, upTo: t.upTo, audience: t.audience, validFrom: t.validFrom, validUntil: t.validUntil, durationMonths: t.durationMonths || null })) })),
+  accounts: accounts.map((a) => ({ id: a.id, tiers: a.tiers.map((t) => ({ rate: t.rate, from: t.from, upTo: t.upTo, audience: t.audience, validFrom: t.validFrom, validUntil: t.validUntil, durationMonths: t.durationMonths || null, ...(t.source?.confidence === 'low' ? { source: { confidence: 'low' } } : {}) })), ...(a.expired?.length ? { expired: a.expired.map((x) => ({ validUntil: x.validUntil })) } : {}) })),
 };
 writeFileSync(join(dist, 'data/site-data.json'), JSON.stringify(siteData));
 // 店家活動另外一個檔（不併進 site-data.json）：只有附近清單會讀

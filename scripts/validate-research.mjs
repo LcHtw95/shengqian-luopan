@@ -752,6 +752,20 @@ export function validateDoc(doc, file = '', { legacy = false, promoConfig } = {}
     }
     if (isDate(o.validFrom) && isDate(o.validUntil) && o.validFrom > o.validUntil) err(p, 'validFrom 晚於 validUntil');
   };
+  // 權益與說明文字：純文字，或有期限時寫成 { text, validUntil }
+  const checkText = (n, p) => {
+    if (typeof n === 'string') return;
+    if (!isObj(n)) return err(p, '必須是文字，或 { text, validUntil }');
+    if (!isStr(n.text)) err(`${p}.text`, '必填');
+    if (n.validUntil != null && !isDay(n.validUntil)) err(`${p}.validUntil`, 'YYYY-MM-DD 或 null');
+    const extra = Object.keys(n).filter((k) => k !== 'text' && k !== 'validUntil');
+    if (extra.length) err(p, `只能有 text 與 validUntil，多了 ${extra.join('、')}`);
+  };
+  const checkTexts = (list, p) => {
+    if (list == null) return;
+    if (!Array.isArray(list)) return err(p, '必須是陣列');
+    list.forEach((n, i) => checkText(n, `${p}[${i}]`));
+  };
   const checkReward = (r, p, seen) => {
     if (!ID.test(r.id || '')) err(`${p}.id`, 'id 格式錯誤');
     if (seen.has(r.id)) err(`${p}.id`, `重複 id ${r.id}`);
@@ -809,6 +823,8 @@ export function validateDoc(doc, file = '', { legacy = false, promoConfig } = {}
         if (!Array.isArray(c.rewards) || c.rewards.length === 0) err(`${p}.rewards`, '至少一筆');
         (c.rewards || []).forEach((r, j) => checkReward(r, `${p}.rewards[${j}](${r.id})`, seen));
         if (!(c.rewards || []).some((r) => (r.channels || []).includes('cat-general'))) err(`${p}.rewards`, '缺少 cat-general 基本回饋');
+        // 卡片頁的注意事項只支援純文字；寫成 { text, validUntil } 會顯示成 [object Object]
+        if (c.notes != null && !(Array.isArray(c.notes) && c.notes.every((n) => typeof n === 'string'))) err(`${p}.notes`, '必須是文字陣列（有期限的寫法只支援帳戶與支付工具）');
       });
       break;
     }
@@ -831,6 +847,12 @@ export function validateDoc(doc, file = '', { legacy = false, promoConfig } = {}
           checkDates(t, q);
           checkSource(t.source, `${q}.source`);
         });
+        if (a.perks != null && !isObj(a.perks)) err(`${p}.perks`, '必須是物件');
+        else if (a.perks) {
+          for (const k of ['freeTransfers', 'freeWithdrawals']) if (a.perks[k] != null) checkText(a.perks[k], `${p}.perks.${k}`);
+          checkTexts(a.perks.other, `${p}.perks.other`);
+        }
+        checkTexts(a.notes, `${p}.notes`);
       });
       break;
     }
@@ -844,6 +866,7 @@ export function validateDoc(doc, file = '', { legacy = false, promoConfig } = {}
         if (!isUrl(a.officialUrl)) err(`${p}.officialUrl`, 'https 網址');
         if (!Array.isArray(a.rewards)) err(`${p}.rewards`, '陣列（可空）');
         (a.rewards || []).forEach((r, j) => checkReward(r, `${p}.rewards[${j}](${r.id})`, seen));
+        checkTexts(a.notes, `${p}.notes`);
       });
       break;
     }
@@ -892,7 +915,35 @@ export function validateDoc(doc, file = '', { legacy = false, promoConfig } = {}
   return errors;
 }
 
+const PERCENT = /\d\s*[%％]|百分之/;
+/**
+ * 不影響驗證結果的提醒（資料格式沒有錯，但換期或查詢時容易出問題）。overrides：data/overrides.json 的 rewards。
+ * - 支付工具的回饋掛在 cat-general，而且人工覆寫沒有收窄；
+ * - 通路的 program、ownPay、stacking 寫了百分比：這三個欄位沒有期限，活動到期後不會自動下架。
+ */
+export function dataWarnings(doc, { overrides = {} } = {}) {
+  const out = [];
+  if (!isObj(doc)) return out;
+  const each = (list) => (Array.isArray(list) ? list.filter(isObj) : []);
+  if (doc.kind === 'payments') {
+    for (const p of each(doc.payments)) for (const r of each(p.rewards)) {
+      const channels = overrides[r.id]?.channels || r.channels;
+      if (Array.isArray(channels) && channels.includes('cat-general')) out.push(`payments(${p.id}).rewards(${r.id}).channels: 掛在 cat-general，會被套到所有通路；支付工具的回饋只在收得到這個支付工具的商店成立。請改列確定可用的通路，或在 data/overrides.json 收窄 channels`);
+    }
+  }
+  if (doc.kind === 'merchants') {
+    for (const m of each(doc.merchants)) for (const k of ['program', 'ownPay', 'stacking']) {
+      for (const [i, s] of [m[k]].flat().entries()) {
+        if (typeof s === 'string' && PERCENT.test(s)) out.push(`merchants(${m.channelId}).${k}${k === 'stacking' ? `[${i}]` : ''}: 寫了百分比，但這個欄位沒有期限，活動到期後不會自動下架。有期限的回饋率請改寫在 tips（有 validUntil）或 reward；長期不變的規則可以保留`);
+      }
+    }
+  }
+  return out;
+}
+
 if (process.argv[1] && process.argv[1].endsWith('validate-research.mjs')) {
+  let overrides = {};
+  try { overrides = JSON.parse(readFileSync(join(root, 'data/overrides.json'), 'utf8')).rewards || {}; } catch { /* 沒有覆寫檔就當成沒有收窄；檔案本身的問題由合併腳本回報 */ }
   let bad = 0;
   for (const f of process.argv.slice(2)) {
     let doc;
@@ -903,6 +954,8 @@ if (process.argv[1] && process.argv[1].endsWith('validate-research.mjs')) {
     if (errors.length && soft) { console.error(`⚠ ${f}（店家活動：${errors.length} 個問題。只是警告；合併時店家活動會整個關閉，設定 PROMOS_STRICT=1 會改成失敗）`); for (const e of errors.slice(0, 60)) console.error('  - ' + e); }
     else if (errors.length) { bad++; console.error(`✗ ${f}（${errors.length} 個問題）`); for (const e of errors.slice(0, 60)) console.error('  - ' + e); }
     else console.log(`✓ ${f}`);
+    const warnings = dataWarnings(doc, { overrides });
+    if (warnings.length) console.error(`⚠ ${f}（提醒 ${warnings.length} 項，不影響驗證結果）\n${warnings.map((w) => `  - ${w}`).join('\n')}`);
   }
   process.exit(bad ? 1 : 0);
 }

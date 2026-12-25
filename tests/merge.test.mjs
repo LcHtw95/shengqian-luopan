@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { durationFromText } from '../scripts/duration.mjs';
-import { validateDoc, wordingIssues } from '../scripts/validate-research.mjs';
+import { validateDoc, dataWarnings, wordingIssues } from '../scripts/validate-research.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = { url: 'https://example.com/a', title: '官方頁', type: 'official', method: 'page', verifiedAt: '2026-12-23', confidence: 'high', quote: '原文' };
@@ -225,4 +225,73 @@ test('現行資料：data/catalog 每個檔案都通過驗證', async () => {
   for (const f of readdirSync(join(root, 'data/catalog')).filter((x) => x.endsWith('.json'))) {
     assert.deepEqual(validateDoc(JSON.parse(readFileSync(join(root, 'data/catalog', f), 'utf8')), f), [], f);
   }
+});
+
+test('驗證：帳戶與支付工具的權益、說明可以寫成 { text, validUntil }，格式不對時擋下；合併後原樣保留', () => {
+  const dated = { text: '跨行轉帳每月 5 次免手續費', validUntil: '2026-12-31' };
+  const acct = (o) => ({ kind: 'accounts', verified: true, accounts: [{ ...account('a', [tier()]), ...o }] });
+  const pay = (notes) => ({ kind: 'payments', verified: true, payments: [payment('p', { notes })] });
+  const good = acct({ perks: { freeTransfers: dated, freeWithdrawals: null, other: ['純文字', { text: '沒有期限', validUntil: null }] }, notes: [dated, '純文字'] });
+  assert.deepEqual(validateDoc(good), []);
+  assert.deepEqual(validateDoc(pay(['純文字', dated])), []);
+  for (const [bad, re] of [
+    [{ validUntil: '2026-12-31' }, /\.text: 必填/],
+    [{ text: '權益', validUntil: '2026/12/31' }, /\.validUntil: YYYY-MM-DD 或 null/],
+    [{ text: '權益', validUntil: '2026-11-31' }, /\.validUntil: YYYY-MM-DD 或 null/],
+    [{ text: '權益', until: '2026-12-31' }, /多了 until/],
+    [5, /必須是文字，或 \{ text, validUntil \}/],
+  ]) {
+    for (const doc of [acct({ perks: { freeTransfers: bad } }), acct({ perks: { freeWithdrawals: bad } }), acct({ perks: { other: [bad] } }), acct({ notes: [bad] }), pay([bad])]) {
+      const errs = validateDoc(doc);
+      assert.equal(errs.length, 1, JSON.stringify(errs));
+      assert.match(errs[0], re);
+    }
+  }
+  assert.match(validateDoc(acct({ notes: '一句話' }))[0], /notes: 必須是陣列/);
+  assert.match(validateDoc(acct({ perks: [] }))[0], /perks: 必須是物件/);
+  // 卡片頁的注意事項還不支援有期限的寫法，要擋下來
+  assert.deepEqual(validateDoc(cardsDoc([{ ...card('c'), notes: ['純文字'] }])), []);
+  assert.match(validateDoc(cardsDoc([{ ...card('c'), notes: [dated] }]))[0], /notes: 必須是文字陣列/);
+  // 有期限的文字一樣檢查用語
+  assert.equal(validateDoc(acct({ notes: [{ text: '線下通路', validUntil: null }] })).length, 1);
+  const m = runMerge({ accounts: good });
+  try {
+    assert.equal(m.res.status, 0, m.res.stderr);
+    assert.deepEqual(m.read('accounts.json')[0].notes, [dated, '純文字']);
+    assert.deepEqual(m.read('accounts.json')[0].perks.freeTransfers, dated);
+  } finally { m.cleanup(); }
+});
+
+test('提醒：支付工具的回饋掛在 cat-general 而沒有收窄；通路沒有期限的欄位寫了百分比', () => {
+  const pay = { kind: 'payments', payments: [payment('p', { rewards: [reward({ id: 'wide' }), reward({ id: 'narrow', channels: ['cat-convenience'] })] })] };
+  const w = dataWarnings(pay);
+  assert.equal(w.length, 1);
+  assert.match(w[0], /rewards\(wide\)\.channels: 掛在 cat-general[\s\S]*只在收得到這個支付工具的商店成立/);
+  assert.deepEqual(dataWarnings(pay, { overrides: { wide: { channels: ['cat-convenience'] } } }), [], '人工覆寫已收窄');
+  assert.equal(dataWarnings(pay, { overrides: { wide: { excludeChannels: ['cat-tax'] } } }).length, 1, '只排除部分通路不算收窄');
+  assert.equal(dataWarnings(pay, { overrides: { wide: { channels: ['cat-general'] } } }).length, 1);
+  assert.deepEqual(dataWarnings(cardsDoc([card('c')])), [], '信用卡的一般消費回饋不在此限');
+  assert.deepEqual(validateDoc(pay), [], '只是提醒，不算錯誤');
+
+  const shop = (o) => ({ kind: 'merchants', merchants: [{ channelId: 'pxmart', program: '會員累點', ownPay: null, tips: [], stacking: ['步驟 1：出示會員條碼'], ...o }] });
+  assert.deepEqual(dataWarnings(shop({})), []);
+  assert.deepEqual(dataWarnings(shop({ tips: [{ text: '回饋 3%', validFrom: null, validUntil: '2026-12-31', source: src }] })), [], 'tips 有期限，不提醒');
+  for (const [o, at] of [[{ program: '回饋 0.33%' }, 'program'], [{ ownPay: '自有支付回饋 3％' }, 'ownPay'], [{ stacking: ['步驟 1', '步驟 2：聯名卡 3 % 回饋'] }, 'stacking[1]']]) {
+    const r = dataWarnings(shop(o));
+    assert.equal(r.length, 1, at);
+    assert.ok(r[0].startsWith(`merchants(pxmart).${at}: `) && r[0].includes('沒有期限'), r[0]);
+    assert.deepEqual(validateDoc(shop(o)), []);
+  }
+});
+
+test('提醒：命令列印出提醒，但結束碼仍是 0', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'luopan-warn-'));
+  try {
+    const file = join(dir, 'payments.json');
+    writeFileSync(file, JSON.stringify({ kind: 'payments', payments: [payment('p', { rewards: [reward({ id: 'zz-wide' })] })] }));
+    const r = spawnSync(process.execPath, [join(root, 'scripts/validate-research.mjs'), file], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /✓ /);
+    assert.match(r.stderr, /提醒 1 項，不影響驗證結果[\s\S]*zz-wide/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
