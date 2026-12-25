@@ -1897,6 +1897,9 @@ test('7-ELEVEN：文章頁是空殼，選單與頁尾不進比對文字；連結
   for (const l of links) {
     if (l.url) assert.equal(new URL(l.url).hostname, 'www.7-11.com.tw'); else assert.ok(l.outside && !l.outside.includes('/'));
   }
+  // 同一個連結在內文裡寫了兩次，只列一次
+  assert.equal((raw('seven-eleven/readxml.xml').match(/href="https:\/\/tickets\.example\/2027sample"/g) || []).length, 2);
+  assert.deepEqual(items.find((it) => it.key.startsWith('event-e051')).links.map((l) => l.outside), ['tickets.example']);
   const g = items.find((it) => it.url.includes('Food_G045')) || items.find((it) => it.key.startsWith('food-g045'));
   await d.fetch('seven-eleven', [g.key]);
   const text = readFileSync(join(d.out, 'seven-eleven', g.key, 'content.txt'), 'utf8');

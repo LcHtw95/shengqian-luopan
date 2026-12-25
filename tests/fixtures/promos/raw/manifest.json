@@ -8,7 +8,7 @@
       "file": "starbucks/allevent.html",
       "kind": "list",
       "url": "https://www.starbucks.com.tw/stores/allevent.jspx",
-      "bytes": 5311
+      "bytes": 5275
     },
     {
       "channel": "starbucks",
@@ -55,7 +55,7 @@
       "kind": "not-detail",
       "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5558",
       "note": "這個編號沒有內頁：官網回 200，內容卻是活動清單。isDetail 要回 false",
-      "bytes": 5311
+      "bytes": 5275
     },
     {
       "channel": "starbucks",
@@ -116,7 +116,7 @@
       "kind": "list",
       "url": "https://www.7-11.com.tw/readxml.aspx",
       "note": "用 POST 送表單 num=0 取得；清單就是內容（detailOnList）",
-      "bytes": 26396
+      "bytes": 26492
     },
     {
       "channel": "seven-eleven",
@@ -263,7 +263,7 @@
       "file": "cosmed/news-c1.html",
       "kind": "list",
       "url": "https://www.cosmed.com.tw/news.aspx?c=1",
-      "bytes": 23255
+      "bytes": 23231
     },
     {
       "channel": "cosmed",
