@@ -869,6 +869,8 @@ test('申辦期已截止的新戶回饋：卡片頁仍列出並標示，前端�
   const line = (t, day) => plain(seenOn(listItem(read(t.dir, 'cards/index.html'), id), day));
   assert.match(line(before), /最高 5%/);
   for (const s of [line(before, '2027-01-01'), line(after)]) assert.match(s, /最高 1%/);
+  // 排行說明要講清楚：勾了包含新戶，申辦期限已過的也不列入，已經申辦的人要到卡片頁看
+  assert.match(plain(read(after.dir, 'about/index.html')), /限新戶的優惠預設不列入，可以自行勾選加入。申辦期限已過的，勾選後也不列入；期限內已經申辦的人，請到該卡片頁看/);
   // 舊頁面的資料檔配新日期，也不進排行
   const doc = JSON.parse(read(before.dir, 'data/site-data.json'));
   assert.equal(doc.cards[0].rewards[0].applyUntil, '2026-12-31');
