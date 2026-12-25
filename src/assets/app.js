@@ -112,10 +112,10 @@ function refreshGroups(rootEl = document) {
     for (const row of rows) { row.removeAttribute('data-live-row'); dest.append(row); }
     for (const n of $$('[data-live-moved]', dest.closest('[data-live-group]') || rootEl)) n.hidden = false;
   }
-  // 卡片頁的現行回饋：還有效的排前面，已過期的留在後面對照（沒有新一期可以移入時也一樣）；同一段裡照回饋率高到低，和建置時的順序一樣
-  const rank = (row) => [stateOf(row) === 'expired' ? 1 : 0, -(parseFloat($('.rate-sm', row)?.textContent) || 0)];
+  // 卡片頁的現行回饋：還有效的排前面，已過期的留在後面對照（沒有新一期可以移入時也一樣）；同一段裡照回饋率高到低，同率的照資料裡的順序（data-order），和建置時的順序一樣
+  const rank = (row) => [stateOf(row) === 'expired' ? 1 : 0, -(parseFloat($('.rate-sm', row)?.textContent) || 0), Number(row.dataset.order) || 0];
   for (const list of $$('#live-rewards', rootEl)) {
-    const rows = [...list.children].map((row) => ({ row, k: rank(row) })).sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1]);
+    const rows = [...list.children].map((row) => ({ row, k: rank(row) })).sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2]);
     for (const { row } of rows) list.append(row);
   }
   for (const g of $$('[data-live-group]', rootEl)) {
@@ -167,8 +167,11 @@ function refreshWindow(g) {
   }
   set(g, '[data-live-count]', shown);
   set(g, '[data-live-items]', items);
-  const old = !!built && daysBetween(built, TODAY) > (Number(g.dataset.liveBuffer) || 0); // 超出緩衝天數：空的不代表真的沒有
-  for (const n of $$('[data-live-empty]', g)) { n.hidden = shown > 0; if (old && n.dataset.over) n.textContent = n.dataset.over; }
+  const old = !!built && daysBetween(built, TODAY) > (Number(g.dataset.liveBuffer) || 0);
+  // 超出緩衝天數：有些該列的項目根本不在這一頁裡，所以不寫確定的筆數，不管還剩幾筆都說明清單不完整
+  for (const n of $$('[data-live-sure]', g)) n.hidden = old;
+  for (const n of $$('[data-live-unsure]', g)) n.hidden = !old;
+  for (const n of $$('[data-live-empty]', g)) { n.hidden = shown > 0 && !old; if (old && n.dataset.over) n.textContent = n.dataset.over; }
   for (const n of $$('[data-live-total]', g)) n.hidden = !!built && TODAY !== built; // 建置當時算的總數，換日之後就不準
 }
 const built = body.dataset.built;

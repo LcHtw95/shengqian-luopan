@@ -149,22 +149,34 @@ function compare(a, b) {
 export const allExpired = (card, today) => !(card.rewards || []).some((r) => validity(r, today) !== 'expired');
 
 /**
+ * 這張卡在 day 當天已到期、又沒有收錄到接續的回饋（卡片頁的清單、信用卡列表的標示、換期提醒的張數都用這一個判斷）。
+ * 接續＝到期日更晚、適用同一個通路（或它直接所屬類別）的另一筆。限新戶的不算接續一般回饋；
+ * 待確認的資料只接續適用對象相同的回饋，不拿來頂替沒有門檻的基本回饋。
+ * 沒有門檻的一般消費回饋，只有同樣沒有門檻的才算接續；以類別接續時，條款排除的通路不算。
+ * 一筆回饋的通路全部沒有接續，或一般消費沒有接續時才列；只少了其中幾個通路的是新一期改了內容，不說成「查核中」。
+ * 過期的回饋有兩個來源：還留在 rewards 裡的（頁面是舊的），以及合併時剔除、記在 expired 的（重建過的）。
+ */
+export function lapsedRewards(card, index, day) {
+  const all = [...(card.rewards || []), ...(card.expired || [])].filter((r) => Array.isArray(r.channels) && r.channels.length);
+  const covers = (s, r, id) => (!s.validUntil || s.validUntil > r.validUntil) && (s.audience !== 'new' || r.audience === 'new')
+    && (s.source?.confidence !== 'low' || s.audience === r.audience) && (id !== 'cat-general' || r.audience !== 'all' || s.audience === 'all')
+    && (s.channels.includes(id) || (s.channels.includes(index.get(id)?.category) && !(s.excludeChannels || []).includes(id)));
+  return all.filter((r) => r.validUntil && r.validUntil < day).filter((r) => {
+    const open = r.channels.filter((id) => !all.some((s) => s !== r && covers(s, r, id)));
+    return open.length === r.channels.length || open.includes('cat-general');
+  });
+}
+
+/**
  * 換期提醒用的張數（建置、查詢器與附近清單共用，重建版與還沒重建的舊頁面才會算出同樣的數字）。
  * full：收錄的回饋全數到期的卡。
- * partial：還有其他回饋，但有過期的回饋沒有接續的卡——它適用的通路裡，至少有一個已經沒有任何現行或已公告的回饋。
- * 過期的回饋有兩個來源：還留在 rewards 裡的（頁面是舊的），以及合併時剔除、記在 expired 的（重建過的）。
+ * partial：還有其他回饋，但有過期的回饋沒有接續的卡（見 lapsedRewards），和信用卡列表標示「部分回饋已到期」的是同一批。
  */
 export function pendingStats(cards, index, today) {
   let full = 0, partial = 0;
   for (const c of cards) {
-    if (allExpired(c, today)) { full++; continue; }
-    const keep = c.rewards.filter((r) => validity(r, today) !== 'expired');
-    const gone = [...c.rewards, ...(c.expired || [])].filter((r) => Array.isArray(r.channels) && validity(r, today) === 'expired');
-    const lost = gone.some((r) => r.channels.some((id) => {
-      const t = index.get(id);
-      return t && matchLevel(r, t) >= 0 && !keep.some((k) => matchLevel(k, t) >= 0);
-    }));
-    if (lost) partial++;
+    if (allExpired(c, today)) full++;
+    else if (lapsedRewards(c, index, today).length) partial++;
   }
   return { full, partial };
 }

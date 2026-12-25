@@ -618,7 +618,7 @@ test('頁面過了換期日還沒重建時要用的標記：卡片頁與通路�
     assert.ok(sec, '尚未生效的區塊有標記');
     const n = soonCard.rewards.filter((r) => validity(r, site.builtAt) === 'upcoming').length;
     assert.ok(sec[0].includes(`已公告、尚未生效（<span data-live-count>${n}</span> 筆）`));
-    assert.equal((sec[0].match(/<li class="reward" data-reward data-live-row>/g) || []).length, n);
+    assert.equal((sec[0].match(/<li class="reward" data-reward data-live-row data-order="\d+">/g) || []).length, n);
   }
   // 只有尚未生效的回饋的卡：現行區塊仍然輸出（0 筆），生效後瀏覽器端才有地方放
   const dir = dataCopy((edit) => edit('site/cards.json', (cards) => { const c = cards.find((x) => x.id === anyCard.id); c.rewards = c.rewards.slice(0, 1).map((r) => ({ ...r, validFrom: addDays(site.builtAt, 5), validUntil: addDays(site.builtAt, 90) })); }));
@@ -776,8 +776,8 @@ test('舊頁面配新日期（app.js）：依日期切換片段；卡片頁沒�
   assert.deepEqual(days('2027-01-01'), [false, true, false]);
   assert.deepEqual(days('2027-07-01'), [false, false, true]);
   // 只有現行區塊的卡片頁：假的節點只回答 refreshGroups 會問的選擇器
-  const groups = (states, rates = []) => {
-    const list = { children: states.map((s, i) => ({ id: `${s}${i}`, textContent: `${rates[i] ?? 1}%`, className: `badge ${s}`, dataset: {} })), append(row) { this.children = [...this.children.filter((r) => r !== row), row]; } };
+  const groups = (states, rates = [], orders = []) => {
+    const list = { children: states.map((s, i) => ({ id: `${s}${i}`, textContent: `${rates[i] ?? 1}%`, className: `badge ${s}`, dataset: orders.length ? { order: String(orders[i]) } : {} })), append(row) { this.children = [...this.children.filter((r) => r !== row), row]; } };
     const [some, gone, count, moved] = [{ hidden: true }, { hidden: true }, {}, { hidden: true }];
     const g = { dataset: { liveGroup: 'count' } };
     const map = { '#live-rewards': [list], '[data-live-group]': [g], '[data-live-some]': [some], '[data-live-gone]': [gone], '[data-live-count]': [count], '[data-live-moved]': [moved] };
@@ -787,6 +787,13 @@ test('舊頁面配新日期（app.js）：依日期切換片段；卡片頁沒�
   assert.deepEqual(groups(['expired', 'active', 'expired', 'ending']), { order: ['active1', 'ending3', 'expired0', 'expired2'], some: true, gone: false, count: 2 });
   // 移入的新一期接在後面，要照回饋率重排，順序才和重建的版本一樣
   assert.deepEqual(groups(['active', 'expired', 'active', 'active'], [0.3, 6, 10, 3]).order, ['active2', 'active3', 'active0', 'expired1']);
+  // 同回饋率時照資料裡的順序（data-order），不是照移入的先後
+  assert.deepEqual(groups(['active', 'expired', 'active', 'active'], [7, 7, 7, 9], [10, 1, 2, 11]).order, ['active3', 'active2', 'active0', 'expired1']);
+  const tie = [fixReward('t-next', { title: '新一期 7%', rate: 7, ...NEXT }), fixReward('t-now', { title: '新戶 7%', rate: 7, audience: 'new', validUntil: '2027-03-31' })];
+  const tied = (day) => read(build({ BUILD_DATE: day, DATA_DIR: dataCopy((edit) => edit('site/cards.json', (cards) => { cards[0].rewards = tie; delete cards[0].pendingRefresh; delete cards[0].expired; })) }).dir, `cards/${site.cards[0].id}/index.html`);
+  const orders = (html) => [...html.matchAll(/<li class="reward" data-reward(?: data-live-row)? data-order="(\d+)">[\s\S]*?<h3>(.*?7%)/g)].map((m) => [m[2], m[1]]);
+  assert.deepEqual(orders(tied('2026-12-25')), [['新戶 7%', '1'], ['新一期 7%', '0']]);
+  assert.deepEqual(orders(tied('2027-01-01')), [['新一期 7%', '0'], ['新戶 7%', '1']]);
   assert.deepEqual(groups(['expired', 'expired']), { order: ['expired0', 'expired1'], some: false, gone: true, count: 0 });
   assert.deepEqual(groups(['active', 'ending']), { order: ['active0', 'ending1'], some: false, gone: false, count: 2 });
   assert.match(read(rolledPair().old.dir, `cards/${site.cards[3].id}/index.html`), /<p class="stale" data-live-some hidden>/);

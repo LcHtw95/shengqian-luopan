@@ -26,6 +26,9 @@ const lines = async (page, sel) => (await page.locator(sel).first().innerText())
 const pick = async (page, ch) => { if (await page.locator('#f-more').isVisible()) await page.click('#f-more'); await page.selectOption('#f-channel', ch); await page.waitForSelector('#results .result, #results .empty'); await page.clock.runFor(1500); };
 const shot = async (page, name) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png` }); };
 const same = (name, a, b) => { const x = a.filter((l) => !b.includes(l)), y = b.filter((l) => !a.includes(l)); ok(name, !x.length && !y.length, `舊：${x.slice(0, 5).join('｜')}　新：${y.slice(0, 5).join('｜')}`); };
+/** 換期提醒裡「部分優惠」的張數（各處的寫法不同）；沒有提到就是 0。 */
+const partialOf = (t) => Number((t.match(/有 (\d+) 張(?:卡)?的部分優惠/) || [0, 0])[1]);
+const partials = [];
 
 for (const path of ['deadlines/', 'guides/']) {
   const [a, b, c] = [await open(`${oldBase}/${path}`), await open(`${newBase}/${path}`), await open(`${newBase}/${path}`, { js: false })];
@@ -58,11 +61,52 @@ for (const path of ['deadlines/', 'guides/']) {
     await p.click('#n-demo');
     await p.waitForSelector('#n-pick:not([hidden]) .n-pick-pend');
     const t = await p.evaluate(() => ({ pick: document.querySelector('.n-pick-pend').textContent, list: document.querySelector('#n-pending').textContent }));
+    partials.push(...[t.pick, t.list].map(partialOf));
     ok('附近：最近的通路那張卡與清單都有換期提醒', /排行不含 \d+ 張/.test(t.pick) && /另有 \d+ 張卡的部分優惠/.test(t.list), JSON.stringify(t));
     await p.locator('#n-pick').scrollIntoViewIfNeeded();
     await shot(p, 'old-nearby');
   }
   await p.context().close();
+}
+{
+  // 部分到期的張數：首頁、到期清單、信用卡列表、卡片頁、附近清單，舊頁面和重建版都要是同一個數字
+  const { cards } = await (await fetch(`${oldBase}/data/site-data.json`)).json();
+  const order = [];
+  for (const base of [oldBase, newBase]) {
+    for (const [path, sel] of [['', '#pending-note'], ['deadlines/', '#dl-pending']]) { const p = await open(`${base}/${path}`); partials.push(partialOf(await p.locator(sel).textContent())); await p.context().close(); }
+    const p = await open(`${base}/cards/`);
+    partials.push(await p.locator('li.card').evaluateAll((l) => l.filter((x) => x.innerText.includes('部分回饋已到期')).length));
+    let n = 0;
+    const seen = [];
+    for (const c of cards) {
+      await p.goto(`${base}/cards/${c.id}/`);
+      await p.waitForFunction(() => document.documentElement.dataset.app === '1');
+      const v = await p.evaluate(() => ({ part: document.querySelector('.lead').innerText.includes('（部分回饋已到期'), rows: [...document.querySelectorAll('#live-rewards > li:not(.is-expired)')].map((li) => `${li.querySelector('.rate-sm').textContent} ${li.querySelector('h3').firstChild.textContent.trim()}`) }));
+      if (v.part) n++;
+      seen.push(`${c.id}：${v.rows.join('、')}`);
+    }
+    partials.push(n);
+    order.push(seen);
+    await p.context().close();
+  }
+  ok('部分到期的張數：每一處都相同', new Set(partials).size === 1, partials.join('、'));
+  const diff = order[0].filter((x, i) => x !== order[1][i]);
+  ok('卡片頁：現行回饋的先後順序，舊頁面和重建版相同', !diff.length, diff.join('\n      '));
+}
+{
+  // 舊頁面超過緩衝天數（30 天）：到期清單不寫確定的筆數，並說明清單不完整
+  const builtAt = (await (await fetch(`${oldBase}/data/site-data.json`)).json()).builtAt;
+  for (const [age, over] of [[30, false], [31, true], [93, true]]) {
+    const d = new Date(Date.parse(builtAt) + age * 86400000).toISOString().slice(0, 10);
+    for (const path of ['deadlines/', '']) {
+      const p = await open(`${oldBase}/${path}`, { time: at(d) });
+      const t = await p.locator('[data-live-window]').innerText();
+      ok(`${path || '首頁'}：建置後第 ${age} 天，到期清單${over ? '說明不完整、不寫確定筆數' : '照常列出'}`, t.includes('這一頁太久沒有更新') === over && (!path || /天內到期（\d+ 個項目、共 \d+ 筆）/.test(t) === !over), t.slice(0, 200));
+      if (over) await p.locator('[data-live-window]').scrollIntoViewIfNeeded();
+      await shot(p, `old-${path ? 'deadlines' : 'home'}-${age}d`);
+      await p.context().close();
+    }
+  }
 }
 {
   // 只看自己的卡、那張卡全數到期
