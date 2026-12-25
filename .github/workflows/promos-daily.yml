@@ -98,14 +98,14 @@ jobs:
         run: |
           # 看門狗問的是「今天」的更新與重建好了沒，要等當天下午補跑（15:07）之後才問得出意義。排程是 16:37，
           # 所以由 schedule 觸發、開始時卻還沒到這個時間，就是前一天那次晚到了，檢查一定誤報。
-          # 門檻提早到 16:30，容許 GitHub 早幾分鐘或時鐘有誤差；晚了將近一整天、在 16:30 之後才到的，照樣檢查當天，那時結果是對的。
+          # 門檻是 16:36:30，容許 GitHub 早幾秒或時鐘有誤差；晚了整整一天、在這之後才到的，照樣檢查當天，那時結果是對的。
           # 手動與派工（workflow_dispatch）不受限。HEALTH_NOW（epoch 秒）只給測試用。
           now=${HEALTH_NOW:-$(date +%s)}
-          read -r today hhmm <<< "$(TZ=Asia/Taipei date -d "@$now" '+%F %H%M')"
+          read -r today hms <<< "$(TZ=Asia/Taipei date -d "@$now" '+%F %H%M%S')"
           # 檢查的日期在這裡就定下來：剛好在午夜前開始的，跑到一半跨過午夜也不會改查新的一天
           echo "today=$today" >> "$GITHUB_OUTPUT"
-          if [ "$EVENT" = "schedule" ] && [ "$hhmm" -lt 1630 ]; then
-            echo "這是前一天的排程遲到了（現在是台灣時間 $today ${hhmm:0:2}:${hhmm:2}），今天的更新還沒跑完，不檢查也不動議題"
+          if [ "$EVENT" = "schedule" ] && [ "$hms" -lt 163630 ]; then
+            echo "這是前一天的排程遲到了（現在是台灣時間 $today ${hms:0:2}:${hms:2:2}），今天的更新還沒跑完，不檢查也不動議題"
             echo "late=yes" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/checkout@v4
