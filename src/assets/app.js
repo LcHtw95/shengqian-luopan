@@ -320,6 +320,31 @@ function startFinder() {
   });
 }
 
+/**
+ * 頁面開著換日、排行整段重畫之前呼叫：記下鍵盤焦點在 box 裡的位置，回傳重畫後放回去的函式。
+ * 這次重畫不是使用者按出來的，焦點不能掉回頁首。先找同一張卡（或支付工具）的同一個連結、同一個摺疊標題；
+ * 原本停在展開內容裡的連結不見了，就放到那一筆的摺疊標題；那一筆不在了（或被收進「顯示其餘」）就放到排行標題。
+ */
+function keepFocus(box) {
+  const el = document.activeElement;
+  const inAnswer = !!el?.closest('#r-answer'); // 通路頁最上方那一行答案也會重畫
+  if (!box || !el || !(inAnswer || box.contains(el))) return () => {};
+  const owner = el.closest('.result')?.dataset.owner;
+  const link = el.getAttribute('href');
+  const inMore = !owner && !!el.closest('details.more');
+  return () => {
+    if (el.isConnected) return; // 通路頁只換掉排行的部分，焦點在別的段落時沒有動到
+    const li = owner && $$('.result', box).find((x) => x.dataset.owner === owner);
+    const root = inAnswer ? $('#r-answer') : li || (owner ? null : box);
+    const same = link && root ? $$('a[href]', root).find((a) => a.getAttribute('href') === link) : null;
+    for (const t of [same, li && $('details.cond > summary', li), inMore && $('details.more > summary', box), $('#r-cards', box)]) {
+      if (!t) continue;
+      t.focus({ preventScroll: true });
+      if (document.activeElement === t) return; // 收在沒展開的區塊裡的元素放不了焦點，換下一個
+    }
+  };
+}
+
 async function initFinder(finder, more) {
   const data = await loadData();
   const index = buildIndex(data.channels);
@@ -382,7 +407,26 @@ async function initFinder(finder, more) {
   more?.openIfChosen(); // 勾選狀態是剛還原的：更新「更多選項（已套用 n 項）」
 
   // 給螢幕閱讀器的簡短播報；整份排行不放進 live region
-  const say = (text) => { if (status) status.textContent = text; };
+  // 換日重算時文字要換成當天的，但不是使用者的操作，不可以唸出來：先關掉 aria-live 再換字（sayQuiet）。
+  // 之後不自動打開——有些螢幕閱讀器在播報區重新啟用時會把裡面的字唸一次——等下一次真的要播報時，先清空、打開，下一拍才填字
+  let sayTimer = 0;
+  let saidResult = false; // 目前這段文字是不是排行的比較結果（也可能是搜尋建議的筆數或金額錯誤，那些和日期無關）
+  const say = (text, isResult = false) => {
+    if (!status) return;
+    saidResult = isResult;
+    clearTimeout(sayTimer);
+    if (!status.hasAttribute('aria-live')) { status.textContent = text; return; }
+    status.textContent = '';
+    status.removeAttribute('aria-live');
+    sayTimer = setTimeout(() => { status.textContent = text; }, 60);
+  };
+  const sayQuiet = (text) => {
+    if (!status) return;
+    clearTimeout(sayTimer);
+    if (status.textContent === text) return;
+    status.setAttribute('aria-live', 'off');
+    status.textContent = text;
+  };
 
   // 最後一次合理的金額：金額欄填了不合理的值時，換通路或改篩選條件仍用它重畫，結果區才會對得上所選的通路
   let lastAmount = Number(amt.defaultValue) || 1000;
@@ -400,7 +444,8 @@ async function initFinder(finder, more) {
    * 重畫排行。reason：為什麼重畫——'select'（選定通路）、'auto'（通路頁進頁面的第一次計算）、'amount'（金額欄）、'filter'（篩選條件）、'day'（頁面開著換日）。
    * 金額不合理時：金額欄自己觸發的維持原本的排行、只標示錯誤；換通路或改篩選條件觸發的，
    * 用最後一次合理的金額重畫（錯誤訊息照常顯示，說明列會寫出實際用來估算的金額），不合理的值不寫進 localStorage。
-   * 畫完之後發事件：select 與 auto 發 luopan:query，amount 與 filter 發 luopan:compare（事件不帶金額）；day 不是使用者的操作，不發事件也不寫設定。
+   * 畫完之後發事件：select 與 auto 發 luopan:query，amount 與 filter 發 luopan:compare（事件不帶金額）；day 不是使用者的操作，不發事件也不寫設定，
+   * 也不播報；但 #r-status 裡原本有比較結果時，文字換成當天的（用螢幕閱讀器回頭讀得到），焦點在排行裡的放回原處。
    */
   const render = ({ announce = true, reason = 'filter' } = {}) => {
     const fromAmount = reason === 'amount';
@@ -431,6 +476,7 @@ async function initFinder(finder, more) {
     const box = $('#results');
     const moreOpen = !!$('details.more', box)?.open;
     const opened = new Set($$('.result', box).filter((li) => $('details.cond', li)?.open).map((li) => li.dataset.owner));
+    const putFocus = reason === 'day' ? keepFocus(box) : null;
     const cardsHtml = resultsList(cardList.slice(0, TOP_N), cctx) + (cardList.length > TOP_N
       ? `<details class="more"${moreOpen ? ' open' : ''}><summary>顯示其餘 ${cardList.length - TOP_N} 張</summary>${resultsList(cardList.slice(TOP_N), cctx, TOP_N)}</details>` : '');
     if (onChannelPage) {
@@ -454,11 +500,13 @@ async function initFinder(finder, more) {
     }
     for (const li of $$('.result', box)) if (opened.has(li.dataset.owner)) $('details.cond', li).open = true;
     refreshValidity(box);
-    if (announce) {
+    putFocus?.();
+    if (announce || (reason === 'day' && saidResult)) {
       const best = cardList[0];
-      say((bad && amtErr ? `${amtErr.textContent}目前仍以 ${fmtMoney(amount)} 估算。` : '') + `${target.name}：消費 ${fmtMoney(amount)}，比較 ${cardList.length} 張卡，` + (isPick(best)
+      const text = (bad && amtErr ? `${amtErr.textContent}目前仍以 ${fmtMoney(amount)} 估算。` : '') + `${target.name}：消費 ${fmtMoney(amount)}，比較 ${cardList.length} 張卡，` + (isPick(best)
         ? `估算最高 ${best.owner.issuer} ${best.owner.name}${pickNote(best.reward) ? `（${pickNote(best.reward)}）` : ''}，約回饋 ${fmtMoney(best.est.value)}。`
-        : cardList.length ? '沒有可列為首選的資料。' : ownGone.length ? `沒有查到現行回饋資料，你的卡中有 ${ownGone.length} 張優惠已全數到期、新一期權益查核中。` : '沒有查到現行回饋資料。'));
+        : cardList.length ? '沒有可列為首選的資料。' : ownGone.length ? `沒有查到現行回饋資料，你的卡中有 ${ownGone.length} 張優惠已全數到期、新一期權益查核中。` : '沒有查到現行回饋資料。');
+      if (announce) say(text, true); else sayQuiet(text);
     }
     if (reason === 'day') return;
     if (reason === 'select' || reason === 'auto') emit('luopan:query', { ch: target.id, cat, auto: reason === 'auto' });
@@ -673,14 +721,14 @@ function initPage() {
   startPromos(); // 店家活動：前面的模組出錯不影響它，它出錯也不影響別人；程式還沒載到時，由載入完成的那一次補跑
 }
 
-// ----- 頁面開著換了日期就重新判斷一次：有效標示、清單、排行、換期提醒、附近清單與店家活動 -----
+// ----- 頁面開著換了日期就重新判斷一次：有效標示、清單、排行、換期提醒、附近清單、「我的羅盤」的到期筆數與店家活動 -----
 // 手機分頁常常一放好幾天，換期日前後最容易看到昨天的排行。不重新載入頁面，使用者填的欄位、定位與展開的項目才留得住
 function rollDay() {
   if (document.visibilityState === 'hidden') return;
   const now = todayTaipei();
   if (!(now > TODAY)) return;
   TODAY = promoDay = deps.TODAY = now;
-  for (const task of [refreshToday, ...dayTasks, () => nearbyMod?.dayChanged()]) { try { task(); } catch (e) { console.error(e); } }
+  for (const task of [refreshToday, ...dayTasks, () => nearbyMod?.dayChanged(), () => gameUi?.dayChanged()]) { try { task(); } catch (e) { console.error(e); } }
   if (body.dataset.promos === '1') {
     startPromos();
     try { nearbyMod?.promoDayChanged?.(); } catch (e) { console.error(e); }

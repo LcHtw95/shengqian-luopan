@@ -1200,6 +1200,17 @@ function fillAreas() {
   syncLast();
 }
 
+/** 店點資料超過 OLD_DAYS 天時的那一句；頁面開著換日時再呼叫一次，跨過門檻就補上、已經有的更新天數。 */
+function syncOld() {
+  const attr = $('#n-attr');
+  const { geoDate } = ui.cfg;
+  const age = geoDate ? daysBetween(geoDate, ui.deps.TODAY) : 0;
+  if (!attr || age <= OLD_DAYS) return;
+  let s = $('#n-old');
+  if (!s) { s = document.createElement('span'); s.id = 'n-old'; attr.append(s); }
+  s.textContent = `店點資料是 ${age} 天前的，新開或歇業的門市可能沒有反映。`;
+}
+
 /**
  * 初始化附近區塊。el 是 #nearby；可重複呼叫（單頁版回到首頁時，el 是新的元素）。
  * 載入時不連第三方、不要求定位權限、不寫 localStorage。
@@ -1230,14 +1241,7 @@ export async function init(el, deps) {
   }
 
   // 店點資料超過 35 天：在出處後面加一句
-  const attr = $('#n-attr');
-  const age = cfg.geoDate ? daysBetween(cfg.geoDate, deps.TODAY) : 0;
-  if (attr && age > OLD_DAYS && !$('#n-old')) {
-    const s = document.createElement('span');
-    s.id = 'n-old';
-    s.textContent = `店點資料是 ${age} 天前的，新開或歇業的門市可能沒有反映。`;
-    attr.append(s);
-  }
+  syncOld();
 
   // 「了解詳情」：單純跳到錨點不會自己展開，這裡把詳細說明打開並把焦點移到它的標題
   on(my.root.querySelector('#n-privacy a[href="#n-privacy-more"]'), 'click', (e) => {
@@ -1381,10 +1385,12 @@ export function promoDayChanged() {
   if (ui?.alive && ui.site && mem.groups && mem.promos && !mem.promos.off) renderList({ keepSpot: true });
 }
 
-/** 頁面開著換了日期（由 app.js 呼叫，deps.TODAY 已經是新的）：排行、摘要與換期提醒依新的日期重算。首頁不在畫面上時只清掉舊的排行。 */
+/** 頁面開著換了日期（由 app.js 呼叫，deps.TODAY 已經是新的）：店點資料的天數、排行、摘要與換期提醒依新的日期重算。首頁不在畫面上時只清掉舊的排行。 */
 export function dayChanged() {
   mem.best.clear();
-  if (!ui?.alive || !ui.site || !mem.groups) return;
+  if (!ui?.alive) return;
+  syncOld(); // 還沒選位置、沒有清單時也要更新
+  if (!ui.site || !mem.groups) return;
   renderList({ keepSpot: true });
   renderSummary();
   renderPick();
