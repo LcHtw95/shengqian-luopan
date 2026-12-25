@@ -56,6 +56,27 @@ for (const path of ['deadlines/', 'guides/']) {
   ok('首頁換期提醒：舊頁面和重建版相同，有提到部分到期的卡', seen[0].note === seen[1].note && /另有 \d+ 張卡的部分優惠/.test(seen[0].note), seen[0].note);
 }
 {
+  // 帳戶試算：各種金額、含不含新戶，舊頁面和重建版的每一列與排序都相同；待確認的利率要標出來
+  const [a, b] = [await open(`${oldBase}/accounts/`), await open(`${newBase}/accounts/`)];
+  const rowsOf = async (p, n, neu) => {
+    await p.setChecked('#a-new', neu);
+    await p.fill('#a-balance', String(n));
+    await p.clock.runFor(1500);
+    return p.evaluate(() => [...document.querySelectorAll('#acct-table tr[data-account]')].map((r) => `${r.dataset.account}｜${r.querySelector('[data-cell="rate"]').textContent}｜${r.querySelector('[data-cell="interest"]').textContent}`));
+  };
+  for (const n of [50000, 100000, 300000, 500000, 1000000, 5000000]) for (const neu of [true, false]) {
+    const [x, y] = [await rowsOf(a, n, neu), await rowsOf(b, n, neu)];
+    ok(`帳戶試算 ${n}${neu ? '' : '（不含新戶）'}：舊頁面和重建版的內容與排序相同`, x.length > 0 && JSON.stringify(x) === JSON.stringify(y), x.map((l, i) => (l === y[i] ? '' : `${l} ≠ ${y[i]}`)).filter(Boolean).slice(0, 2).join('　'));
+    if (n === 1000000 && neu) console.log(x.slice(0, 5).map((l) => `      ${l}`).join('\n'));
+  }
+  await rowsOf(a, 1000000, true);
+  ok('帳戶頁手機版沒有橫向捲動', (await a.evaluate(() => document.documentElement.scrollWidth)) <= 390);
+  await shot(a, 'old-accounts');
+  if (shots) await a.locator('#acct-table tr[data-account="taishin-richart"]').screenshot({ path: `${shots}/richart.png` });
+  if (shots) await a.locator('#acct-table tr[data-account="feib-bankee"]').screenshot({ path: `${shots}/bankee.png` });
+  for (const p of [a, b]) await p.context().close();
+}
+{
   const p = await open(`${oldBase}/`);
   if (await p.locator('#n-demo').count()) {
     await p.click('#n-demo');

@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, existsSync, mkdtempSync, mkdirSync, cpSync
 import { tmpdir, networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildIndex, rank, validity, addDays, accountInterest, headlineTier, endedPromoDate, pendingStats } from '../src/assets/engine.js';
+import { buildIndex, rank, validity, addDays, accountView, compareAccounts, pendingStats } from '../src/assets/engine.js';
 import { esc, resultsList, bestFree, rateCell, interestCell, untilText } from '../src/assets/render.js';
 import { resolveSiteUrl, DEFAULT_SITE_URL } from '../scripts/site-url.mjs';
 
@@ -808,6 +808,9 @@ test('數位帳戶與支付：換期後重建的頁面，和舊頁面配新日�
     acct('t-ended', [tier({ rate: 5, audience: 'new', upTo: 50000, validUntil: '2026-12-31' }), tier({})], { perks: { freeTransfers: dated, freeWithdrawals: '跨行提款 3 次', other: [{ text: '其他權益', validUntil: '2027-06-30' }] }, notes: ['一般說明', { text: '試算說明', validUntil: '2026-12-31' }] }),
     acct('t-next', [tier({ rate: 2, upTo: 50000, validUntil: '2026-12-31' }), tier({ rate: 1.5, upTo: 80000, validFrom: '2027-01-01', validUntil: '2027-12-31' })]),
     acct('t-low', [tier({ rate: 3, audience: 'condition', source: { ...old, confidence: 'low' } }), tier({})]),
+    acct('t-group', [tier({ rate: 3.5, audience: 'new', group: '新戶', upTo: 30000 }), tier({ rate: 1.8, audience: 'condition', group: '舊戶' }), tier({})]),
+    acct('t-group-end', [tier({ rate: 9, audience: 'new', group: '新戶', upTo: 90000, validUntil: '2026-12-31' }), tier({ rate: 1.7, audience: 'condition', group: '舊戶' }), tier({})]),
+    acct('t-only-low', [tier({ rate: 9, source: { ...old, confidence: 'low' } })]),
   ];
   const day = '2027-01-01';
   const make = (merged) => dataCopy((edit) => {
@@ -827,7 +830,13 @@ test('數位帳戶與支付：換期後重建的頁面，和舊頁面配新日�
   assert.match(cell(h1, 't-ended', 'rate'), /^0\.8%[\s\S]*優利已於 2026\/12\/31 到期，本站尚未收錄新一期/);
   assert.ok(!h0.includes('優利已於'), '到期前不寫');
   assert.ok(!cell(h1, 't-next', 'rate').includes('優利已於'), '已收錄下一期');
-  assert.match(cell(h0, 't-low', 'rate'), /待確認/);
+  assert.match(cell(h0, 't-low', 'rate'), /^0\.8%[\s\S]*另有 3%（不限金額）待確認，未計入估算與排序/);
+  assert.match(cell(h1, 't-only-low', 'rate'), /^9%[\s\S]*・<span>待確認<\/span>/);
+  assert.match(cell(h1, 't-group', 'rate'), /^1\.8%[\s\S]*以「舊戶」的級距試算/);
+  assert.match(cell(h1, 't-group', 'interest'), /^NT\$1,800</);
+  assert.ok(!cell(h1, 't-group-end', 'rate').includes('的級距試算'), '另一組已到期，不用選');
+  const order = (html) => [...html.matchAll(/<tr id="[^"]+" data-account="([^"]+)"/g)].map((x) => x[1]);
+  assert.equal(order(h0).at(-1), 't-only-low', '只有待確認資料的排最後');
   assert.match(cell(h0, 't-next', 'interest'), /超過 NT\$50,000 的部分，全年或部分期間的利率未收錄，未計入/);
   assert.match(cell(h1, 't-next', 'interest'), /超過 NT\$80,000 的部分利率未收錄，未計入/);
   assert.match(h1, /存款超過已收錄級距的額度時/);
@@ -836,10 +845,12 @@ test('數位帳戶與支付：換期後重建的頁面，和舊頁面配新日�
   // 前端用的資料檔：舊的與重建後的，在同一天都要算出重建頁面上的內容
   for (const t of [before, after]) {
     const list = JSON.parse(read(t.dir, 'data/site-data.json')).accounts;
-    for (const a of list) {
-      assert.equal(rateCell(headlineTier(a, day), endedPromoDate(a, day)), cell(h1, a.id, 'rate'), a.id);
-      assert.equal(interestCell(accountInterest(a, 100000, day)), cell(h1, a.id, 'interest'), a.id);
+    const views = list.map((a) => ({ id: a.id, v: accountView(a, 100000, day) }));
+    for (const { id, v } of views) {
+      assert.equal(rateCell(v.tier, v.ended, v), cell(h1, id, 'rate'), id);
+      assert.equal(interestCell(v), cell(h1, id, 'interest'), id);
     }
+    assert.deepEqual(views.sort((x, y) => compareAccounts(x.v, y.v)).map((x) => x.id), order(h1));
   }
   // 有期限的權益與說明：把舊頁面的標示依新日期改寫（和 app.js 同一個函式），等於重建後的內容
   const texts = (html, file = 't-ended') => html.split(`id="${file}"`)[1].match(/<ul class="plain small">([\s\S]*?)<\/ul>/)[1];

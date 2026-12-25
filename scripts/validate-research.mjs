@@ -842,6 +842,7 @@ export function validateDoc(doc, file = '', { legacy = false, promoConfig } = {}
           if (typeof t.from !== 'number') err(`${q}.from`, '數字');
           if (t.upTo !== null && typeof t.upTo !== 'number') err(`${q}.upTo`, '數字或 null');
           if (!['all', 'new', 'condition'].includes(t.audience)) err(`${q}.audience`, 'all|new|condition');
+          if (t.group != null && !(isStr(t.group) && t.group === t.group.trim() && t.group.length <= 12)) err(`${q}.group`, '12 字以內的方案名稱（前後不留空白），沒有互斥就不要填');
           if (t.durationMonths != null && !(Number.isInteger(t.durationMonths) && t.durationMonths >= 1 && t.durationMonths <= 120)) err(`${q}.durationMonths`, '正整數（月數），或 null 表示沒有月數限制');
           if (!legacy && t.durationMonths === undefined && typeof t.condition === 'string' && MENTIONS_PERIOD.test(t.condition)) err(`${q}.durationMonths`, 'condition 提到月數或天數時必須明填：優惠只給前幾個月就填月數，沒有月數限制填 null（不填的話利息試算可能照到期日算滿）');
           checkDates(t, q);
