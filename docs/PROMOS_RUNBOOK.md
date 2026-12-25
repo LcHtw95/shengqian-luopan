@@ -294,7 +294,15 @@ id 的格式是 `<品牌>-<日期段>-<sourceKey>[-<短尾>][-r<n>]`：日期段
 - **把品牌改成不自動讀取**：在 `promos.config.json` 把那個品牌的 `tier` 改成 `off`、填 `offReason`（`blocked` 官網擋、`host-closed` 主機連不到、`terms` 條款不允許、`unreadable` 讀不準）。`data/catalog/promos-<品牌>.json` 可以留著，不用刪。這個改動不在 `data/` 下，走一般審核。
 - **關掉圖片來源**：每週抽查連續兩週發現圖片來源有錯，把 `promos.config.json` 的 `imageSources` 改成 `off`。
 - **改用戶端名稱**：`promos.config.json` 的 `userAgent`。這是站主拍板的值，測試與文件各寫了一份（`tests/promo-config.test.mjs`、`tests/promo-probe.test.mjs`、這份手冊與 AUTO_UPDATE.md），要在同一個合併請求裡一起改，不然檢查不會過。預設值不帶網站名稱與網址；要不要帶聯絡方式由站主決定。
-- **半夜的重建**：`promos-daily.yml` 的 `rebuild`。總開關關著時排程什麼都不做。開著時，有設定 repo secret `DEPLOY_HOOK_URL` 就呼叫它；沒有就在 `main` 提交 `data/rebuild-stamp.json` 觸發重新部署。兩條路都不用人管；要手動重建就到 Actions 用「Run workflow」執行這個工作流程、`job` 填 `rebuild`，當天已經重建過也會再觸發一次重新部署（對排程那次按「Re-run」不算手動執行，當天已有戳記時不會再提交）。
+- **半夜的重建**：`promos-daily.yml` 的 `rebuild`。由站外的排程派工在台灣 00:12 觸發，GitHub 自己的排程是備援、常晚幾小時；當天已有戳記就不會重複提交。總開關關著時，派工與排程都什麼都不做。開著時，有設定 repo secret `DEPLOY_HOOK_URL` 就呼叫它；沒有就在 `main` 提交 `data/rebuild-stamp.json` 觸發重新部署。兩條路都不用人管；要手動重建就到 Actions 用「Run workflow」執行這個工作流程、`job` 填 `rebuild`、`auto` 留在 `no`，當天已經重建過也會再觸發一次重新部署（對排程那次按「Re-run」不算手動執行，當天已有戳記時不會再提交）。
+- **派工沒有觸發時補一次**：下面是派工用的指令，重複執行也不會重複提交。各指令的行為見 [AUTO_UPDATE.md](AUTO_UPDATE.md) 的「重建與看門狗由誰觸發」。
+
+  ```bash
+  # 半夜重建（台灣 00:12）
+  gh api -X POST repos/LcHtw95/shengqian-luopan/actions/workflows/promos-daily.yml/dispatches -f ref=main -f 'inputs[job]=rebuild' -f 'inputs[auto]=yes'
+  # 看門狗（台灣 16:37）
+  gh api -X POST repos/LcHtw95/shengqian-luopan/actions/workflows/promos-daily.yml/dispatches -f ref=main -f 'inputs[job]=health' -f 'inputs[auto]=yes'
+  ```
 - **人工保留一筆**：在那筆紀錄加 `hold: { "reason": "manual", "since": "<日期>", "note": "<原因>" }`。程式與代理都不會解除或清掉人工保留。人工保留的紀錄過期、下架多久都不會被清理，也不會出現在 `gone`、`missing` 裡；要拿掉請站主自己刪那筆紀錄或把 `hold` 改回 `null`。
 
 ### 上線、關掉與回復
@@ -325,7 +333,7 @@ id 的格式是 `<品牌>-<日期段>-<sourceKey>[-<短尾>][-r<n>]`：日期段
 
 ## 9. 看門狗議題每一項代表什麼
 
-`promos-daily.yml` 的 `health` 每天台灣時間 16:37 檢查一次（排在下午補跑之後，所以它報的是「兩次機會都用完還沒好」）。任何一項不成立就開或更新標籤 `promo-health` 的議題（一張，內容每天覆蓋）；全部成立就自動關掉。議題已經開著時，只有出現**新的狀況**（前一天沒有的品牌、紀錄或合併請求；H8 是前一天沒有的原因，例如從「沒有重建」變成「整站讀不到」）才另外留一則言，GitHub 才會通知；同樣的狀況只更新內容，不重複打擾。H5、H10 只更新內容、不留言。看門狗只認標題是「店家活動看門狗（自動產生，每天覆蓋）」的那一張，請不要改它的標題；同樣掛 `promo-health` 標籤的其他議題（排程代理回報程式錯誤的）不會被覆蓋、也不會自動關閉，處理完請自己關。議題裡不會貼合併請求的標題，只列編號與連結。店家活動的開關還沒打開時照樣檢查。這個工作不讀任何品牌官網。
+`promos-daily.yml` 的 `health` 每天台灣時間 16:37 檢查一次（排在下午補跑之後，所以它報的是「兩次機會都用完還沒好」）。由站外的排程派工準時觸發，GitHub 自己的排程是備援、常晚幾小時。備援晚到隔天（台灣時間還沒到 16:37 就開始，容許早 30 秒）就略過，不檢查也不動議題，執行紀錄會寫「前一天的排程遲到了」；對那次按「Re-run」也一樣，要在上午手動檢查請用「Run workflow」（上午當天的更新還沒跑完，H1 不成立是正常的）。任何一項不成立就開或更新標籤 `promo-health` 的議題（一張，內容每天覆蓋）；全部成立就自動關掉。議題已經開著時，只有出現**新的狀況**（前一天沒有的品牌、紀錄或合併請求；H8 是前一天沒有的原因，例如從「沒有重建」變成「整站讀不到」）才另外留一則言，GitHub 才會通知；同樣的狀況只更新內容，不重複打擾。H5、H10 只更新內容、不留言。看門狗只認標題是「店家活動看門狗（自動產生，每天覆蓋）」的那一張，請不要改它的標題；同樣掛 `promo-health` 標籤的其他議題（排程代理回報程式錯誤的）不會被覆蓋、也不會自動關閉，處理完請自己關。議題裡不會貼合併請求的標題，只列編號與連結。店家活動的開關還沒打開時照樣檢查。這個工作不讀任何品牌官網。
 
 | 編號 | 檢查什麼 | 不成立時多半是什麼、怎麼處理 |
 |---|---|---|

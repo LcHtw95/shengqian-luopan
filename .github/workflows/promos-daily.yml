@@ -2,7 +2,9 @@
 #   台灣 00:12 rebuild：觸發一次重新部署，讓昨天結束的活動從靜態頁消失。店家活動的總開關關著時什麼都不做。
 #   台灣 16:37 health：看門狗。檢查今天有沒有寫回、正式站今天有沒有重建；有狀況就開（或更新）promo-health 議題，
 #                      全部正常而議題還開著就關掉。只動自己開的那一張（認標題），不碰同標籤的其他議題。每週一另外更新 promo-audit 議題的抽查樣本。
-# 手動執行預設跑 health；要手動重建就在 job 填 rebuild（當天已經重建過也會再觸發一次）。每一項檢查代表什麼見 docs/PROMOS_RUNBOOK.md。
+# 誰來觸發：站外的排程派工在上面的時間用 workflow_dispatch 帶 auto=yes 觸發（指令見 docs/AUTO_UPDATE.md）。
+#   下面的 schedule 是備援，GitHub 常晚幾小時才執行：重建晚到時，當天已有戳記就不再提交；看門狗晚到隔天就略過不檢查。
+# 人手動執行（auto 留在 no）預設跑 health；要手動重建就在 job 填 rebuild（當天已經重建過也會再觸發一次）。每一項檢查代表什麼見 docs/PROMOS_RUNBOOK.md。
 name: Promos daily
 on:
   schedule:
@@ -11,6 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       job: { description: 'health 或 rebuild', default: 'health' }
+      auto: { description: '代替排程的自動執行才選 yes（重建會照看總開關與當天的戳記）；人手動執行留在 no', type: choice, options: ['no', 'yes'], default: 'no' }
 permissions: { contents: read, issues: write, pull-requests: read }
 jobs:
   # 半夜重建。有設定 DEPLOY_HOOK_URL 就呼叫代管平台的 Deploy Hook；
@@ -30,8 +33,11 @@ jobs:
         env:
           DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
           EVENT: ${{ github.event_name }}
+          AUTO: ${{ github.event.inputs.auto }}
           RUN: ${{ github.run_id }}-${{ github.run_attempt }}
         run: |
+          # 派工帶 auto=yes 是代替排程的自動執行：從這裡開始，每一個判斷都當成排程
+          if [ "$AUTO" = "yes" ]; then EVENT=schedule; fi
           # 總開關（promos.config.json 的 enabled）關著時，網站上沒有店家活動，半夜重建沒有意義：不提交戳記，也不呼叫 Deploy Hook。
           # 其他資料的每日重建由 watch.yml 負責，不受影響。人自己手動執行時照做
           if [ "$EVENT" = "schedule" ] && [ "$(jq -r '.enabled' promos.config.json)" != "true" ]; then
@@ -83,21 +89,43 @@ jobs:
     env:
       # 看門狗用標題認自己那張議題。promo-health 標籤底下還有排程代理回報程式錯誤的議題，那些不能覆蓋，也不能自動關
       HEALTH_TITLE: 店家活動看門狗（自動產生，每天覆蓋）
+    # 下面每一步都要帶 if: steps.due.outputs.late != 'yes'（最後一步看 health 的輸出，前面略過時它也不會執行）
     steps:
+      - id: due
+        name: 遲到的排程不檢查
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          # 看門狗問的是「今天」的更新與重建好了沒，要等當天下午補跑（15:07）之後才問得出意義。排程是 16:37，
+          # 所以由 schedule 觸發、開始時卻還沒到這個時間，就是前一天那次晚到了，檢查一定誤報。
+          # 門檻是 16:36:30，容許 GitHub 早幾秒或時鐘有誤差；晚了整整一天、在這之後才到的，照樣檢查當天，那時結果是對的。
+          # 手動與派工（workflow_dispatch）不受限。HEALTH_NOW（epoch 秒）只給測試用。
+          now=${HEALTH_NOW:-$(date +%s)}
+          read -r today hms <<< "$(TZ=Asia/Taipei date -d "@$now" '+%F %H%M%S')"
+          # 檢查的日期在這裡就定下來：剛好在午夜前開始的，跑到一半跨過午夜也不會改查新的一天
+          echo "today=$today" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = "schedule" ] && [ "$hms" -lt 163630 ]; then
+            echo "這是前一天的排程遲到了（現在是台灣時間 $today ${hms:0:2}:${hms:2:2}），今天的更新還沒跑完，不檢查也不動議題"
+            echo "late=yes" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        if: steps.due.outputs.late != 'yes'
         with:
           ref: main
           fetch-depth: 0              # H10 要讀前兩天的狀態檔，需要歷史
           persist-credentials: false
       - uses: actions/setup-node@v4
+        if: steps.due.outputs.late != 'yes'
         with:
           node-version: 22
       - name: 列出開著的合併請求（H4 用）
+        if: steps.due.outputs.late != 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh pr list --state open --limit 100 --json number,title,createdAt,url,isCrossRepository > "$RUNNER_TEMP/promo-prs.json"
       - id: issue
         name: 讀現在開著的看門狗議題（和今天的結果比，才知道哪些是新出現的）
+        if: steps.due.outputs.late != 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -109,10 +137,13 @@ jobs:
           echo "number=$n" >> "$GITHUB_OUTPUT"
       - id: health
         name: 檢查 H1 到 H12
+        if: steps.due.outputs.late != 'yes'
         env:
           SITE_URL: ${{ vars.SITE_URL }}
+          BUILD_DATE: ${{ steps.due.outputs.today }}
         run: node scripts/promo-health.mjs --prs="$RUNNER_TEMP/promo-prs.json" --prev="$RUNNER_TEMP/promo-health-prev.md" --comment-out="$RUNNER_TEMP/promo-health-comment.md" --out="$RUNNER_TEMP/promo-health.md" --audit-out="$RUNNER_TEMP/promo-audit.md"
       - name: 開立、更新或關閉看門狗議題
+        if: steps.due.outputs.late != 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
           HEALTH: ${{ steps.health.outputs.health }}
