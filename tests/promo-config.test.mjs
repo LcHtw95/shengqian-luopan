@@ -537,7 +537,7 @@ test('官網頁面的自製樣本（raw/）：清單和檔案一致，只有自�
 
 // ----- 階段 0 的殼 -----
 
-test('殼：三個檔都能載入，簽名在；沒有頁面（功能關閉）時瀏覽器端四個函式照「關閉」回傳', async () => {
+test('殼：三個檔都能載入，簽名在；沒有頁面（功能關閉）時瀏覽器端的函式照「關閉」回傳', async () => {
   const render = await import('../src/assets/promo-render.js');
   assert.equal(typeof render.promoCard, 'function');
   assert.equal(render.promoCard.length, 2);
@@ -548,11 +548,14 @@ test('殼：三個檔都能載入，簽名在；沒有頁面（功能關閉）�
   assert.equal(render.promoCard(find('starbucks-20261202-n5542'), ctx), '');
 
   const browser = await import('../src/assets/promos.js');
-  assert.deepEqual(Object.keys(browser).sort(), ['initPromos', 'loadPromos', 'nearbyPromoDetail', 'nearbyPromoLine']);
+  assert.deepEqual(Object.keys(browser).sort(), ['finderPromos', 'homeSummary', 'initPromos', 'loadPromos', 'nearbyPromoDetail', 'nearbyPromoLine']);
   assert.equal(browser.initPromos({}, {}), undefined);
   assert.deepEqual(await browser.loadPromos({}), { ok: false, off: true });
   assert.equal(browser.nearbyPromoLine('mos', null, { today: T }), '');
   assert.equal(browser.nearbyPromoDetail('mos', null, { today: T }), '');
+  assert.equal(browser.finderPromos('mos', null, { today: T }), '');
+  assert.equal(browser.homeSummary(null, { today: T }), null);
+  assert.equal(browser.homeSummary({ ok: false, off: true }, { today: T }), null);
 
   const adapter = await import('../scripts/promo-adapters/_template.mjs');
   assert.deepEqual(Object.keys(adapter).sort(), ['detailAssets', 'id', 'isDetail', 'list']);

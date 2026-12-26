@@ -398,7 +398,11 @@ test('PROMO_TEXT：鍵和列舉一致，驗收條件會檢查的句子都在', (
   assert.deepEqual([PROMO_TEXT.card.tagImage, PROMO_TEXT.card.tagUnconfirmed, PROMO_TEXT.card.tagPartial], ['依活動圖', '未複核', '部分待複核']);
   assert.ok(PROMO_TEXT.coverage.scope.includes('沒收錄不代表沒有活動'));
   assert.ok(PROMO_TEXT.coverage.noEndorsement.includes('不代表品牌同意或和本站有任何合作'));
-  assert.ok(PROMO_TEXT.brand.channelNote.includes('上面的刷卡回饋'));
+  assert.equal(PROMO_TEXT.brand.channelNote, '能不能和刷卡回饋一起用，本站沒有逐一核對，請看各筆條件。');
+  assert.equal(PROMO_TEXT.brand.caveat, '以官方公告與門市現場為準。沒標出限制，不代表沒有限制。');
+  assert.equal(PROMO_TEXT.brand.offLine, '本站沒有收錄{brand}的活動，不代表沒有活動。');
+  assert.equal(PROMO_TEXT.home.h1, '今天有哪些店家活動');
+  assert.equal(PROMO_TEXT.home.lead, '先列已複核、不限付款方式的活動，每家最多 2 項。能不能用，請點開看條件。');
   assert.ok(PROMO_TEXT.about.body.includes('設計為每天對照'));
   assert.ok(!/每天逐筆比對|即時/.test(PROMO_TEXT.about.body));
   assert.equal(PROMO_TEXT.card.confImage, '依官方活動圖整理，數字以圖為準');
@@ -415,7 +419,7 @@ test('PROMO_TEXT：「不限付款方式」只出現在首頁區塊的說明；�
 
 test('PROMO_TEXT：靜態頁面會直接印出來的字串不含相對日期用語', () => {
   // 這幾段由瀏覽器端依當下日期顯示，可以說「今天」；其他都會印在靜態 HTML 上（規格 5.2 的 D1）
-  const browserOnly = /^PROMO_TEXT\.(status|nearby|home)\.|^PROMO_TEXT\.page\.filterToday$/;
+  const browserOnly = /^PROMO_TEXT\.(status|nearby|home|finder)\.|^PROMO_TEXT\.page\.filterToday$/;
   for (const [path, s] of promoTextEntries()) {
     if (browserOnly.test(path)) continue;
     assert.deepEqual(RELATIVE_DAY_WORDS.filter((w) => s.includes(w)), [], `${path}：「${s}」`);
@@ -425,7 +429,7 @@ test('PROMO_TEXT：靜態頁面會直接印出來的字串不含相對日期用�
 test('PROMO_TEXT：會變的數字都留空由設定帶入，帶入之後沒有殘留的空格', () => {
   const vars = { brand: '星巴克', date: '2026/12/24', day: '12/28（一）', from: '2026/7/1（三）', until: '12/31（四）', n: 3, m: 1, perBrand: 8,
     agingDays: 2, who: '金卡會員', rereadDays: 7, noteDays: 14, hideDays: 21, total: 27, auto: 6, reason: PROMO_TEXT.offReason.blocked, items: 'A、B', days: '週一', dates: '12/15（二）',
-    shown: 2, rest: 4, timeText: '每天 19:00 之後', y: 2026, m2: 0, d: 24, w: '四' };
+    brands: 6, what: '限卡', timeText: '每天 19:00 之後', y: 2026, m2: 0, d: 24, w: '四' };
   for (const [path, s] of promoTextEntries()) {
     const out = fill(s, { ...vars, m: path.includes('.date.') ? 12 : 1 });
     assert.ok(!/[{}]/.test(out), `${path}：「${out}」`);

@@ -471,6 +471,22 @@ if (hasGeo) {
       }
     }
 
+    // 首頁：沒有 JavaScript 也看得到的提醒句、品牌格（不印會過期的項數）與「看全部」，都在隱藏的那一段外面
+    const homeHtml = pageHtml('');
+    const outside = homeHtml.replace(/<section id="home-promos"[^>]*>[\s\S]*?<\/section>/, '');
+    if (!/<section id="home-promos"/.test(homeHtml)) errors.push('首頁少了 #home-promos');
+    if (!textOf(outside).includes(PT.home.note)) errors.push('首頁少了 H1 下面的提醒句（#p-today）');
+    if (!/<p id="home-promos-all"><a [^>]*href="[^"]*promos[^"]*"/.test(outside)) errors.push('首頁少了「看全部店家活動」的連結（#home-promos-all）');
+    for (const m of outside.matchAll(/<small data-p-tile="[^"]*">([^<]*)<\/small>/g)) if (/\d/.test(m[1])) { errors.push('首頁的品牌格在靜態頁不可以印數字（由瀏覽器端依當天日期填）'); break; }
+    // 有活動的品牌頁：活動要在排行前面，而且有直接跳到排行的頁內連結
+    for (const b of pub?.brands || []) {
+      const html = pageHtml(`channels/${b.channel}/`);
+      const at = html.indexOf('<section id="promos"');
+      if (at < 0) { errors.push(`channels/${b.channel}/：少了店家活動的段落（#promos）`); continue; }
+      if (at > html.indexOf('id="r-cards"')) errors.push(`channels/${b.channel}/：店家活動要在信用卡排行前面`);
+      if (html.includes('class="p-card"') && !/<nav class="p-jump"[\s\S]*?<a href="#r-cards">[\s\S]*?<\/nav>/.test(html)) errors.push(`channels/${b.channel}/：少了跳到信用卡排行的頁內連結`);
+    }
+
     // 店家活動頁：收錄範圍一品牌一列、兩句聲明、每個品牌最多列幾項跟著設定值
     if (promoPage) {
       const text = textOf(promoPage);

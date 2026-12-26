@@ -58,6 +58,13 @@ made.push(OSM_DIR);
 const fx = build({ GEO_DIR: FIXTURE });
 const osm = build({ GEO_DIR: OSM_DIR });
 const none = build({ GEO_DIR: join(tmpdir(), 'luopan-no-such-geo-dir') });
+// 總開關關著（不輸出店家活動）的首頁：查詢器在最上面的舊順序
+const fxOff = build({ GEO_DIR: FIXTURE, PROMOS_OFF: '1' });
+const noneOff = build({ GEO_DIR: join(tmpdir(), 'luopan-no-such-geo-dir'), PROMOS_OFF: '1' });
+/** 這份建置有沒有輸出店家活動（站上的資料與總開關決定）。 */
+const hasPromos = (home) => /<body[^>]* data-promos="1"/.test(home);
+/** 這些字串依序出現在頁面上，每一個都要有。 */
+const inOrder = (html, list) => { const pos = list.map((s) => html.indexOf(s)); assert.ok(pos.every((p, i) => p > 0 && (i === 0 || p > pos[i - 1])), list.map((s, i) => `${s} ${pos[i]}`).join('、')); };
 
 test('示範資料：建置成功、通過 check-dist；首頁有附近區塊與示範標示；格子檔和索引一致；純線上通路略過並印警告', () => {
   assert.equal(fx.status, 0, fx.out);
@@ -70,7 +77,8 @@ test('示範資料：建置成功、通過 check-dist；首頁有附近區塊與
   assert.ok(text(nearby).includes('示範用的虛構店點，不是 OpenStreetMap 資料。'));
   assert.ok(!text(nearby).includes('© OpenStreetMap 貢獻者，依'), '示範資料不掛 OpenStreetMap 的店點出處');
   assert.match(home, /<body [^>]*data-geo="1"[^>]* data-game="ask">/);
-  assert.match(home, /<section class="hero has-nearby">/);
+  assert.match(home, hasPromos(home) ? /<section class="hero has-nearby" id="find">/ : /<section class="hero has-nearby">/);
+  assert.match(read(fxOff.dir, 'index.html'), /<section class="hero has-nearby">\s*<h1>消費前先查：刷哪張、怎麼付比較划算<\/h1>/);
 
   const idx = json(fx.dir, 'data/geo/index.json');
   assert.equal(idx.v, 1);
@@ -124,9 +132,13 @@ test('附近區塊的 DOM：順序、必要的 id、沒有 JavaScript 時的替�
   assert.match(nearby, /<option value="500">500 公尺<\/option><option value="1000" selected>1 公里<\/option><option value="2000">2 公里<\/option><option value="5000">5 公里<\/option>/);
   assert.match(nearby, /<a href="https:\/\/osmfoundation\.org\/wiki\/Privacy_Policy" target="_blank" rel="noopener">OpenStreetMap 基金會及其內容傳遞服務商的隱私政策 ↗<\/a>/);
   assert.ok(text(nearby).includes('回饋是看通路、不是看分店'));
-  // 首頁的順序：查詢器 → 附近 → 無 JS 替代清單 → 任務條 → 常用通路；原本 h1 下面的說明搬到「這個站怎麼幫你省」
-  const pos = ['id="finder"', 'id="results"', 'id="nearby"', 'id="nearby-nojs"', 'id="g-strip"', '<h2>常用通路</h2>', '<h2>這個站怎麼幫你省</h2>', '<p class="lead">'].map((s) => home.indexOf(s));
-  assert.ok(pos.every((p, i) => p > 0 && (i === 0 || p > pos[i - 1])), pos.join(','));
+  // 開關關著的首頁：查詢器 → 附近 → 無 JS 替代清單 → 任務條 → 常用通路；原本 h1 下面的說明搬到「這個站怎麼幫你省」
+  const offHome = read(fxOff.dir, 'index.html');
+  assert.ok(!hasPromos(offHome));
+  inOrder(offHome, ['id="finder"', 'id="results"', 'id="nearby"', 'id="nearby-nojs"', 'id="g-strip"', '<h2>常用通路</h2>', '<h2>這個站怎麼幫你省</h2>', '<p class="lead">']);
+  assert.equal(offHome.match(/<p class="lead">/g).length, 1);
+  // 有店家活動的首頁：活動打頭，查詢器、附近、常用通路依序往下，說明收進收合列，任務條在最底
+  if (hasPromos(home)) inOrder(home, ['<h1>今天有哪些店家活動</h1>', 'id="p-today"', 'id="home-promos"', 'id="home-promos-all"', '<h2>查一家店：活動與刷哪張卡</h2>', 'id="finder"', 'id="results"', 'id="nearby"', 'id="nearby-nojs"', '<h2>常用通路</h2>', '<h2>快到期的刷卡優惠</h2>', '<summary>刷卡回饋怎麼算、怎麼排</summary>', '<p class="lead">', 'id="g-strip"']);
   assert.equal(home.match(/<p class="lead">/g).length, 1);
   assert.match(home, /<p class="g-strip js-only" id="g-strip" hidden><\/p>/);
   const nojs = block(home, 'nearby-nojs', /<\/section>/);
@@ -178,7 +190,11 @@ test('GEO_DIR 指向不存在的資料夾：沒有附近區塊、不輸出店點
   assert.ok(!/<body [^>]*data-geo=/.test(home));
   assert.match(home, /<body [^>]* data-game="ask">/);
   // 首頁和原本幾乎相同：說明留在 h1 下面，只多了任務條、主選單第十項與「更多選項」
-  assert.match(home, /<h1>消費前先查：刷哪張、怎麼付比較划算<\/h1>\s*<p class="lead">/);
+  const offHome = read(noneOff.dir, 'index.html');
+  assert.match(offHome, /<h1>消費前先查：刷哪張、怎麼付比較划算<\/h1>\s*<p class="lead">/);
+  assert.ok(offHome.includes('id="g-strip"') && offHome.includes('id="f-more"') && offHome.includes('id="me-link"'));
+  assert.equal(run('scripts/check-dist.mjs', [noneOff.name]).status, 0);
+  if (hasPromos(home)) inOrder(home, ['<h1>今天有哪些店家活動</h1>', 'id="home-promos"', 'id="finder"', '<h2>常用通路</h2>', '<p class="lead">', 'id="g-strip"']);
   assert.ok(home.includes('id="g-strip"') && home.includes('id="f-more"') && home.includes('id="me-link"'));
   assert.match(none.out, /沒有輸出地圖：沒有店點快照/);
   for (const f of ['nearby.js', 'nearby-map.js', 'game.js', 'game-ui.js', 'geo.js']) assert.ok(existsSync(join(none.dir, 'assets', f)), f);

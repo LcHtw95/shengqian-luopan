@@ -693,14 +693,30 @@ html:not(.js) #p-brands { top: 0; }
 .p-conf { display: flex; flex-wrap: wrap; gap: .3rem .45rem; margin: .35rem 0 0; font-size: .82rem; }
 .p-conf > span { padding: .05rem .5rem; border: 1px solid var(--warn); border-radius: 6px; color: var(--warn); }
 .p-card > .p-note { margin: 0 0 .75rem; }
-#home-promos-list { margin: .6rem 0; }
-#home-promos > p > a { display: inline-block; padding-block: .7rem; margin-block: -.3rem; }
-/* 首頁區塊在窄螢幕（單欄）：只留前幾張（.p-rest 由 promos.js 標記） */
-#home-promos-more { margin: .6rem 0; font-size: .92rem; color: var(--muted); }
-@media (min-width: 48rem) { #home-promos-more { display: none; } }
-@media (max-width: 47.99rem) {
-  #home-promos-list > .p-rest { display: none; }
-}
+/* 首頁最上面：H1、今天的項數、品牌格 */
+.p-hero > h1 { margin: .1em 0 .15em; }
+#p-today { margin: 0 0 .6rem; font-size: .95rem; line-height: 1.55; color: var(--muted); }
+#p-home-brands { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+#p-home-brands .tile { min-height: 3.35rem; padding: .4rem .55rem; font-size: .95rem; line-height: 1.3; }
+/* 項數要等資料載到才填：先留一行的高度，填上時底下不會往下跳 */
+#p-home-brands small { min-height: 1.3em; font-size: .8rem; }
+@media (min-width: 48rem) { #p-home-brands { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); } }
+#home-promos > h2 { margin: .8em 0 .4em; padding-top: 0; font-size: 1.15rem; }
+/* 程式載入前先佔住一個畫面高：卡片出現時只推動畫面外的東西，不會讓人點錯。程式沒載到時（p-failed）就收掉 */
+.js:not(.p-failed) #home-promos[hidden] { display: block !important; visibility: hidden; min-height: 100vh; }
+#home-promos-lead { margin: .6rem 0 0; }
+#home-promos-all { margin: .8rem 0 0; }
+/* 品牌頁：H1 下面兩顆頁內連結；沒有活動可列的品牌只有一行說明 */
+.p-jump { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .5rem; }
+.p-jump a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: .9rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font-size: .95rem; font-weight: 600; text-decoration: none; white-space: pre; }
+.p-jump a:hover { background: var(--surface-2); }
+h1:has(+ .p-jump) { text-wrap: balance; }
+.p-brand > #promos-h { margin-top: .7em; }
+.p-brief > .p-brand-note { margin: 0 0 .8rem; }
+/* 首頁查詢結果的活動段落；資料還沒到時先留高度，排行不會一下子被推走 */
+#f-promos > h3 { margin: .4em 0 0; }
+.f-promos-wait { min-height: 8rem; }
+#f-promos > p > a { display: inline-block; padding-block: .7rem; margin-block: -.3rem; }
 #promo-coverage th[scope="row"] { white-space: nowrap; }
 /* 窄螢幕：五欄擠不下，一個品牌疊成一塊（做法和數位帳戶的表格一樣），兩個短欄位並排、用欄名當小標 */
 @media (max-width: 40rem) {
@@ -726,8 +742,8 @@ html:not(.js) #p-brands { top: 0; }
   /* 印出來的紙不該有「今天在期間內」這類只在當天成立的話，也不需要「程式沒有執行」的說明 */
   .p-status, .p-nojs, #p-status, .js #p-filter { display: none; }
   #p-status-row, #p-brands { display: none; }
-  /* 首頁「今天在活動期間內的店家活動」整段不印：標題與說明講的都是「今天」，紙上沒有日期，隔天再看就是錯的 */
-  #home-promos { display: none; }
+  /* 首頁「今天在期間內的活動」整段不印；H1 下面那一行寫著日期，照印：標題與說明講的都是「今天」，紙上沒有日期，隔天再看就是錯的 */
+  #home-promos, .p-jump { display: none; }
   .p-card { break-inside: avoid; }
   .p-cards { display: block; box-shadow: none; }
 }

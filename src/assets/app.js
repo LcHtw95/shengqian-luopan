@@ -342,12 +342,13 @@ function keepFocus(box) {
   const owner = el.closest('.result')?.dataset.owner;
   const link = el.getAttribute('href');
   const inMore = !owner && !!el.closest('details.more');
+  const promoId = el.closest('.p-card') && el.id; // 查詢結果裡的活動卡片：收合鈕與連結各有自己的 id
   return () => {
     if (el.isConnected) return; // 通路頁只換掉排行的部分，焦點在別的段落時沒有動到
     const li = owner && $$('.result', box).find((x) => x.dataset.owner === owner);
     const root = inAnswer ? $('#r-answer') : li || (owner ? null : box);
     const same = link && root ? $$('a[href]', root).find((a) => a.getAttribute('href') === link) : null;
-    for (const t of [same, li && $('details.cond > summary', li), inMore && $('details.more > summary', box), $('#r-cards', box)]) {
+    for (const t of [same, li && $('details.cond > summary', li), inMore && $('details.more > summary', box), promoId && document.getElementById(promoId), $('#r-cards', box)]) {
       if (!t) continue;
       t.focus({ preventScroll: true });
       if (document.activeElement === t) return; // 收在沒展開的區塊裡的元素放不了焦點，換下一個
@@ -362,6 +363,9 @@ async function initFinder(finder, more) {
   const sug = $('#f-suggest'), none = $('#f-none'), amtErr = $('#f-amount-err'), status = $('#r-status');
   const onChannelPage = !!finder.dataset.channel;
   const channelName = (id) => index.get(id)?.name || '';
+  // 首頁：設定檔裡有的品牌，查詢結果先列店家活動；其餘通路維持原本的樣子，不等也不印
+  const promoCh = new Set((finder.dataset.promoCh || '').split(' ').filter(Boolean));
+  let promoData = null; // 載入成功的店家活動資料
   let current = finder.dataset.channel || '';
   // 沒有「整個類別都適用」的回饋的類別（保費、電信費等）：清單不列「整個類別」，搜尋到時換成它底下的通路
   const hiddenCats = new Set([...(data.emptyCats || []), ...(data.noPage || [])]);
@@ -508,9 +512,15 @@ async function initFinder(finder, more) {
       // 手機會捲到排行、看不到頁首那一則提醒，所以標題下面放一行短版；頁首那一則這時不再給螢幕閱讀器唸，免得同一件事聽兩次
       const brief = pendingBrief(pend.full, pend.partial);
       if (brief) pendNote?.setAttribute('aria-hidden', 'true'); else pendNote?.removeAttribute('aria-hidden');
-      box.innerHTML = `<h2 id="r-cards" tabindex="-1">${esc(target.name)}：信用卡回饋排行</h2>${brief ? `<p class="n-pending small" id="r-pending">${esc(brief)}</p>` : ''}${payNoteLine(target)}<p class="muted">${esc(note)}</p>${cardsHtml}` +
+      const promo = promoCh.has(target.id);
+      const promoOpen = promo ? new Set($$('#f-promos .p-card', box).filter((c) => $('details.p-more', c)?.open).map((c) => c.id)) : null;
+      box.innerHTML = `${promo ? `<h2 id="f-shop" tabindex="-1">${esc(target.name)}</h2><div id="f-promos" data-ch="${esc(target.id)}">${promoHtml(target.id)}</div><h2 id="r-cards" tabindex="-1">刷哪張卡</h2>` : `<h2 id="r-cards" tabindex="-1">${esc(target.name)}：信用卡回饋排行</h2>`}${brief ? `<p class="n-pending small" id="r-pending">${esc(brief)}</p>` : ''}${payNoteLine(target)}<p class="muted">${esc(note)}</p>${cardsHtml}` +
         (payList.length ? `<h2>支付工具本身的回饋</h2>${resultsList(payList, pctx)}` : '') +
         `<p><a class="btn" href="${esc(href(`channels/${target.id}/`))}">看${esc(target.name)}的完整頁面（含會員疊加攻略）→</a></p>`;
+      if (promo) {
+        for (const c of $$('#f-promos .p-card', box)) if (promoOpen.has(c.id)) $('details.p-more', c).open = true;
+        fillPromos(target.id);
+      }
     }
     for (const li of $$('.result', box)) if (opened.has(li.dataset.owner)) $('details.cond', li).open = true;
     refreshValidity(box);
@@ -526,6 +536,31 @@ async function initFinder(finder, more) {
     if (reason === 'select' || reason === 'auto') emit('luopan:query', { ch: target.id, cat, auto: reason === 'auto' });
     else emit('luopan:compare', { ch: target.id, cat });
   };
+
+  // ----- 首頁查詢結果的店家活動段落（排行上面的 #f-promos） -----
+  const promoHtml = (ch) => {
+    const v = promoData && deps.promoView();
+    return v ? v.finderPromos(ch, promoData, { today: deps.today(), href, spa: SPA, channelName }) : '<p class="f-promos-wait muted">活動資料載入中…</p>';
+  };
+  /**
+   * 資料晚到時只換這一塊：排行、焦點與使用者展開的項目都不動。ch 是發出請求時的通路，
+   * 等待期間換了通路（或單頁版換了頁）就不寫，免得把別家店的活動放進來。
+   */
+  const fillPromos = (ch) => {
+    if (promoData) return;
+    deps.loadPromos().then((d) => {
+      if (d?.ok) promoData = d;
+      const el = $('#f-promos');
+      if (!el || !finder.isConnected || current !== ch || el.dataset.ch !== ch) return;
+      const next = el.nextElementSibling;
+      const above = !!next && el.getBoundingClientRect().bottom < (header ? header.getBoundingClientRect().bottom : 0);
+      const was = next?.getBoundingClientRect().top;
+      el.innerHTML = d?.ok ? promoHtml(ch) : `<p class="muted">活動資料沒有載到，<a href="${esc(href('promos/'))}">看店家活動頁</a>。</p>`;
+      // 使用者已經捲到排行：瀏覽器自己沒有對齊的話，把畫面移回原本的位置
+      if (above) requestAnimationFrame(() => { const d2 = next.getBoundingClientRect().top - was; if (Math.abs(d2) > 1) scrollBy({ top: d2, behavior: 'instant' }); });
+    }).catch((e) => console.error(e));
+  };
+  if (promoCh.size) q.addEventListener('focus', () => { deps.loadPromos().then((d) => { if (d?.ok) promoData = d; }); }, { once: true });
 
   /**
    * 首頁：由搜尋框選定時一律把焦點移到結果標題（手機會收起鍵盤）；
@@ -674,14 +709,13 @@ function startPromos() {
   if (promosFailed) {
     document.documentElement.classList.add('p-failed'); // 平常先藏著的「這份清單產生於…」這時才顯示（樣式在 style.css）
     for (const el of $$('#p-filter')) el.hidden = true;
-    $('#home-promos-nojs')?.classList.remove('no-js-only'); // 首頁區塊出不來，留一條通往店家活動頁的路
     return;
   }
   try { promosMod?.initPromos(document, deps); } catch (e) { console.error(e); }
 }
 // 程式遲遲沒載到（網路卡住、沒有成功也沒有失敗）：先把說明顯示出來，之後載到了會自己收起來
 if (promosReady) setTimeout(() => { if (!promosMod) document.documentElement.classList.add('p-failed'); }, 8000);
-// 店家活動的資料（只給附近清單用）；<body> 沒有 data-promos 時不會發請求
+// 店家活動的資料（首頁、查詢結果與附近清單共用一次下載）；<body> 沒有 data-promos 時不會發請求
 deps.loadPromos = () => (promosReady ? promosReady.then((m) => (m ? m.loadPromos(deps) : { ok: false })) : Promise.resolve({ ok: false, off: true }));
 // 附近清單那兩段的 HTML 由 promos.js 的純函式產生；還沒載到或功能關閉時是 null
 deps.promoView = () => promosMod;
