@@ -667,13 +667,31 @@ for (const [k, v] of [['luopan.owned', '5'], ['luopan.owned', '{"a":1}'], ['luop
   ok('資料載入失敗：首頁顯示錯誤並停用欄位', (await page.locator('#results').innerText()).includes('資料載入失敗') && (await page.locator('#f-channel').isDisabled()));
   await ctx.close();
 }
+// 平板直放、手機橫放：打開「更多」後，面板與每個連結都在畫面裡，整頁不會變成可以橫向捲動
+{
+  const ctx = await newCtx({ viewport: { width: 768, height: 800 }, locale: 'zh-TW' });
+  const page = await ctx.newPage();
+  const bad = [];
+  for (const path of ['/', '/channels/', '/about/']) {
+    await page.goto(base + path, { waitUntil: 'networkidle' });
+    for (const width of [768, 820, 844, 900, 960, 991, 992, 1024]) {
+      await page.setViewportSize({ width, height: width === 844 ? 390 : 800 });
+      const before = await page.evaluate(() => document.documentElement.scrollWidth);
+      if (!(await page.locator('#nav-more').isVisible())) await page.click('.nav-toggle');
+      const v = await page.evaluate(() => { const r = document.querySelector('#nav-more').getBoundingClientRect(); return { left: r.left, right: r.right, sw: document.documentElement.scrollWidth, n: [...document.querySelectorAll('#nav-more a')].filter((a) => { const b = a.getBoundingClientRect(); return b.width > 0 && b.left >= 0 && b.right <= innerWidth; }).length }; });
+      if (v.left < 0 || v.right > width || v.sw !== before || v.n !== 9) bad.push({ path, width, before, ...v });
+    }
+  }
+  ok('768 到 1024 像素寬：「更多」面板不超出畫面、沒有橫向捲動、九個連結都看得到', bad.length === 0, JSON.stringify(bad));
+  await ctx.close();
+}
 // 沒有 JavaScript：主選單直接展開、主要內容照常可讀，只靠指令運作的元件不顯示
 {
   const ctx = await newCtx({ viewport: { width: 390, height: 844 }, locale: 'zh-TW', javaScriptEnabled: false });
   const page = await ctx.newPage();
   await page.goto(base + '/', { waitUntil: 'networkidle' });
   const vis = (sel) => page.locator(sel).first().isVisible();
-  ok('無 JS：手機主選單直接展開', (await vis('#site-nav a')) && (await page.locator('#site-nav a:visible').count()) === (await navNoJs(page)) && !(await vis('.nav-toggle')) && !(await vis('.theme-toggle')) && !(await vis('.nav-theme')));
+  ok('無 JS：手機主選單直接展開', (await vis('#site-nav a:not(.js-only)')) && (await page.locator('#site-nav a:visible').count()) === (await navNoJs(page)) && !(await vis('.nav-toggle')) && !(await vis('.theme-toggle')) && !(await vis('.nav-theme')));
   ok('無 JS：首頁不顯示查詢器，改顯示說明', !(await vis('#finder')) && (await page.locator('#results .no-js-only').isVisible()) && (await page.locator('#results').innerText()).includes('查詢器需要 JavaScript') && !(await page.locator('#results').innerText()).includes('先選一個通路'));
   ok('無 JS：首頁無橫向捲動', await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'));
   await page.locator('#site-nav a', { hasText: '刷哪張卡' }).click();

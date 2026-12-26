@@ -290,12 +290,13 @@ function siteNav(path, href) {
     // 「我的羅盤」的內容全靠瀏覽器端，沒有 JavaScript 時不顯示；等級小字由 game-ui.js 填
     ? `<a class="js-only" id="me-link" href="${href(p)}"${cur(p)}>${t}<span id="me-lv"></span></a>`
     : `<a href="${href(p)}"${cur(p)}>${t}</a>`)).join('')}</div>`).join('');
+  // 目前這一頁收在「更多」裡時，按鈕也標示目前位置；首頁除外（剛進站的人會以為「更多」已經被選取）
   return [
     PROMOS ? `<a href="${href('promos/')}"${cur('promos/')}>${PT.nav}</a>` : '',
     geo && !SPA ? `<a class="js-only" href="${href('')}#nearby">附近</a>` : '',
     // 手機上看到的是「刷卡」：中間兩個字用樣式藏起來，報讀器唸的仍是完整的「刷哪張卡」
     `<a href="${href('channels/')}"${cur('channels/')}>刷<span class="nav-wide">哪張</span>卡</a>`,
-    `<div class="nav-more"><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-more"${NAV_MORE.some(([, items]) => items.some(([p]) => here(p))) ? ' aria-current="true"' : ''}>更多</button><div id="nav-more" class="nav-panel">${more}<button class="nav-theme" type="button">切換深色或淺色</button></div></div>`,
+    `<div class="nav-more"><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-more"${NAV_MORE.some(([, items]) => items.some(([p]) => p !== '' && here(p))) ? ' aria-current="true"' : ''}>更多</button><div id="nav-more" class="nav-panel">${more}<button class="nav-theme" type="button">切換深色或淺色</button></div></div>`,
   ].join('');
 }
 const pages = [];
@@ -567,7 +568,7 @@ function promoChannel(target) {
 <section id="promos" class="p-brand" ${pBrandAttrs(b)}>
   <h2 id="promos-h">${esc(promoFill(PT.brand.heading, { brand: b.name }))}</h2>
   ${promoBrandBody(b, { channelPage: true })}
-  <p class="muted small">${esc(PT.brand.channelNote)}</p>
+  <p class="muted small" data-p-listed>${esc(PT.brand.channelNote)}</p>
 </section>`;
 }
 /** 品牌頁 H1 下面的兩顆頁內連結；項數（data-p-jump）由瀏覽器端依當天日期填。單頁版的 #promos 是店家活動頁的路由，改接標題的 id。 */
@@ -648,8 +649,8 @@ function promoPage(ctx) {
 ${offRows}
   </ul>
 </section>` : '';
-  // 在這家店刷哪張卡：一般版直接跳到排行；單頁版的網址只有路由，不能再接錨點
-  const cardsLink = (b) => `<a class="p-to-cards" href="${esc(ctx.href(`channels/${b.channel}/`) + (SPA ? '' : '#r-cards'))}">${esc(PT.brand.cardsLink)}<span aria-hidden="true"> →</span></a>`;
+  // 在這家店刷哪張卡（每家看到的字都一樣，名稱後面補上品牌，報讀器列出連結時才分得出來）：一般版直接跳到排行；單頁版的網址只有路由，不能再接錨點
+  const cardsLink = (b) => `<a class="p-to-cards" aria-label="${esc(`${PT.brand.cardsLink}：${b.name}`)}" href="${esc(ctx.href(`channels/${b.channel}/`) + (SPA ? '' : '#r-cards'))}">${esc(PT.brand.cardsLink)}<span aria-hidden="true"> →</span></a>`;
   const body = `<h1>${esc(PT.page.title)}</h1>
 <p id="p-caveat" class="notice">${esc(PT.page.caveat)}</p>
 ${pNoJs()}
@@ -673,6 +674,7 @@ ${open.map((b) => `<section class="p-brand" id="p-b-${esc(b.channel)}" ${pBrandA
 <p id="p-intro">${esc(PT.page.intro)}</p>
 <p>${esc(PT.page.scope)}</p>
 <p>${esc(PT.page.caveatFull)}</p>
+<p>${esc(PT.brand.channelNote)}</p>
 <p id="p-asof">${esc(PT.page.asof)}</p>
 <section id="promo-coverage">
   <h2>${esc(PT.coverage.title)}</h2>
@@ -1074,7 +1076,7 @@ ${kids}
     const brand = promoBrandOf(target);
     const asBrand = hasPromos(brand);
     const desc = (asBrand ? promoFill(PT.brand.docLead, { brand: brand.name }) : '') + plainDesc;
-    const body = `<h1>${asBrand ? esc(promoFill(PT.brand.pageTitle, { brand: brand.name })) : `${esc(label)}：刷哪張、怎麼付回饋較高`}</h1>${asBrand ? `\n${promoJump()}` : ''}
+    const body = `<h1>${asBrand ? esc(promoFill(PT.brand.pageTitle, { brand: brand.name })).replace(/：(.+)$/, '：<span class="nb">$1</span>') : `${esc(label)}：刷哪張、怎麼付回饋較高`}</h1>${asBrand ? `\n${promoJump()}` : ''}
 ${target.aliases?.length ? `<p class="muted">也稱：${target.aliases.map(esc).join('、')}</p>` : ''}${promoChannel(target)}${asBrand ? `\n<h2>${esc(PT.brand.jumpCards)}</h2>` : ''}
 ${pendingNote(target)}
 ${payNoteLine(target)}

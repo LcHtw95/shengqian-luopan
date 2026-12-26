@@ -92,6 +92,7 @@ ok('hash 改成不是路由的名稱時顯示首頁（內容、標題、主選�
 await page.evaluate(() => { location.hash = '#home'; });
 await page.waitForFunction((t) => document.querySelector('h1')?.textContent.includes(t), H1);
 ok('回首頁', (await page.locator('#finder').count()) === 1);
+ok('回首頁後只標面板裡的「首頁」，「更多」按鈕不標示目前位置', (await page.locator('#nav-more a[href="#home"]').getAttribute('aria-current')) === 'page' && (await page.locator('.nav-toggle').getAttribute('aria-current')) === null);
 ok('回首頁後不顯示「需要 JavaScript」的說明', !(await page.locator('#results').innerText()).includes('需要 JavaScript') && (await page.locator('#results').innerText()).includes('先選一個通路'));
 ok('未知路由顯示找不到', await (async () => { await page.evaluate(() => { location.hash = '#cards--no-such-card'; }); await page.waitForFunction(() => document.querySelector('h1')?.textContent.includes('找不到')); return true; })());
 ok('無橫向捲動', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));

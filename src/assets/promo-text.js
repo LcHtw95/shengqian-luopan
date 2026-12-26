@@ -133,6 +133,7 @@ export const PROMO_TEXT = {
     docTitle: '{brand}的店家活動與刷卡回饋',
     docLead: '{brand}自己辦的門市活動與期限，',
     jumpPromos: '店家活動',
+    jumpCount: '{n} 項',
     jumpCards: '刷哪張卡',
     caveat: '以官方公告與門市現場為準。沒標出限制，不代表沒有限制。',
     channelNote: '能不能和刷卡回饋一起用，本站沒有逐一核對，請看各筆條件。',
@@ -187,7 +188,11 @@ export const PROMO_TEXT = {
     statusBogo: '顯示 {n} 項。說明有提到買一送一就會列入，有些只限部分品項。',
     statusSoon: '顯示 {n} 項，最後適用日在 {days} 天內。',
     statusNone: '本站收錄的活動裡，沒有符合的項目。',
+    // 有品牌收著沒列時不能說「沒有符合的」就結束：原因寫在各品牌下面
+    statusNoneWithheld: '目前列出的活動裡沒有符合的；有品牌先收起來，原因寫在下面。',
     showAll: '看全部',
+    // 篩選時品牌標題下的項數，接在「 項・{day} 對照過官網」前面。{n}：符合的；{all}：這個品牌列出的全部
+    countFiltered: '符合 {n} 項，共 {all}',
     // 品牌跳轉列
     jumpLabel: '跳到品牌',
     jumpOff: '沒收錄',
@@ -246,16 +251,21 @@ export const PROMO_TEXT = {
     today: '{day}：{brands} 個品牌有 {n} 項活動在期間內。',
     todayWith: '{day}：{brands} 個品牌有 {n} 項活動在期間內，含{what}的。',
     todayNone: '{day}：本站收錄的活動裡，沒有日期在期間內的。',
+    // 一項都沒有、但有品牌是收著沒列（太久沒對照、確認中、暫停）：不能說成沒有活動
+    todayWithheld: '{day}：有品牌的活動先不列在這裡，不代表沒有活動。點品牌看原因與官網。',
+    // 接在有項數的那一行後面：算進去的品牌裡，有的已經兩三天沒能再對照官網
+    todayAging: '有品牌這幾天沒能再對照官網。',
     withPay: '限卡',
     withUnconfirmed: '未複核',
     withJoin: '與',
-    // 品牌格。項數只算今天在期間內的
+    // 品牌格。項數只算今天在期間內的，所以一律寫「今天」（品牌頁與店家活動頁寫的是全部項數）
     brandsLabel: '有活動的品牌',
-    tile: '{n} 項',
-    tileUnconfirmed: '{n} 項・未複核',
+    tile: '今天 {n} 項',
+    tileUnconfirmed: '今天 {n}・未複核',
+    tilePartly: '今天 {n}・含未複核',
     tileNone: '今天 0 項',
     title: '今天在期間內的活動',
-    empty: '今天沒有可以列在這裡的活動',
+    empty: '今天沒有可以列在這裡的活動：這裡只列最近對照過官網、已複核、沒有限定付款方式的，其他請看全部。',
     lead: '先列已複核、不限付款方式的活動，每家最多 2 項。能不能用，請點開看條件。',
     all: '看全部店家活動',
     allCount: '看全部 {n} 項店家活動',
@@ -271,7 +281,7 @@ export const PROMO_TEXT = {
 
   // 附近的實體通路清單（規格 6.5）。{n}、{m}：件數；{brand}：通路名；{date}：plain 的結果；{reason}：offReason 的一項
   nearby: {
-    lineWithToday: '店家活動 {n} 項，其中 {m} 項今天在活動期間內。條件與期限展開看。',
+    lineWithToday: '店家活動 {n} 項，其中 {m} 項今天在期間內。條件與期限展開看。',
     line: '店家活動 {n} 項。今天能不能用，展開看條件與期限。',
     lead: '本站只知道品牌有這些活動，不知道這一家門市有沒有參加、還有沒有貨。',
     all: '看{brand}全部 {n} 項活動',

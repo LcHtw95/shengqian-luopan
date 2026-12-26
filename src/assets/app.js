@@ -849,8 +849,8 @@ async function route(focus) {
   for (const a of $$('#site-nav a')) {
     if (a.getAttribute('href') === '#' + parts[0]) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
-  // 目前這一頁收在「更多」裡時，按鈕也標示目前位置
-  if ($('#nav-more [aria-current]')) navBtn?.setAttribute('aria-current', 'true'); else navBtn?.removeAttribute('aria-current');
+  // 目前這一頁收在「更多」裡時，按鈕也標示目前位置；首頁除外（剛進站的人會以為「更多」已經被選取）
+  if ($('#nav-more [aria-current]:not([href="#home"])')) navBtn?.setAttribute('aria-current', 'true'); else navBtn?.removeAttribute('aria-current');
   setNav(false);
   initPage();
   if (focus) { window.scrollTo(0, 0); main.setAttribute('tabindex', '-1'); main.focus({ preventScroll: true }); }

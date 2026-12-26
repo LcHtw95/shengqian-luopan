@@ -2,7 +2,7 @@
 //
 // 簽名與回傳值是凍結的介面（規格 5.3、6.2 到 6.5）。
 //
-// 開關：<body> 沒有 data-promos="1" 時，四個函式都直接回傳空值、不發任何請求、不改任何 DOM。
+// 開關：<body> 沒有 data-promos="1" 時，匯出的函式都直接回傳空值、不發任何請求、不改任何 DOM。
 // 有的時候，頁面上的判斷只用卡片與 [data-p-brand]、#home-promos 上的 data-* 屬性；
 // dist/data/promos.json 給首頁的品牌格與項數、查詢結果的活動段落、附近清單用，抓取時帶 { cache: 'no-cache' }。
 // 展開活動卡片、點活動的任何連結、切換篩選，都不發 luopan:* 事件，也不寫任何儲存空間（篩選只寫在網址的 ?show=）。
@@ -99,7 +99,7 @@ function refreshBrand(sec, today) {
   const shown = cards.filter((c) => !c.gone).length;
   for (const n of sec.querySelectorAll('[data-p-count]')) n.textContent = String(shown);
   // 品牌頁 H1 下面那顆「店家活動 n 項」：整個品牌收起時不寫數字，免得看起來像沒有活動
-  for (const n of document.querySelectorAll('.p-jump [data-p-jump]')) n.textContent = stale ? '' : ` ${fill(T.home.tile, { n: shown })}`;
+  for (const n of document.querySelectorAll('.p-jump [data-p-jump]')) n.textContent = stale ? '' : ` ${fill(T.brand.jumpCount, { n: shown })}`;
   const set = (sel, show) => { for (const el of sec.querySelectorAll(sel)) el.hidden = !show; };
   // 一張都不剩時改用建置時預先印好的空狀態說明；整個品牌收起時兩段都不顯示，只留收起的原因
   set('[data-p-listed]', !stale && shown > 0);
@@ -158,9 +158,10 @@ function initList(root, brands) {
   const first = !st;
   if (first) { st = { box, show: 'all', printing: false, said: false }; filters.set(box, st); }
   st.brands = brands;
-  // 每顆鈕上的件數：依今天的日期算，不受目前選哪一顆影響
+  const withheld = brands.some((b) => b.withheld);
+  // 每顆鈕上的件數：依今天的日期算，不受目前選哪一顆影響。有品牌收著沒列時不印 0：那不是沒有活動
   const cards = brands.flatMap((b) => b.cards).filter((c) => !c.gone);
-  for (const b of buttons) { const n = b.querySelector('[data-p-n]'); if (n) n.textContent = String(cards.filter(FILTERS[b.dataset.show].keep).length); }
+  for (const b of buttons) { const n = b.querySelector('[data-p-n]'); if (n) { const k = cards.filter(FILTERS[b.dataset.show].keep).length; n.textContent = k || !withheld ? String(k) : ''; } }
   st.apply = (show, announce) => {
     st.show = show;
     const all = show === 'all';
@@ -174,8 +175,8 @@ function initList(root, brands) {
         if (on) k++;
       }
       syncFrame(b.sec);
-      // 品牌標題下的「n 項」跟著畫面上看得見的張數：篩選時不改的話，數字會和底下的卡片對不起來
-      if (b.open) for (const el of b.sec.querySelectorAll('[data-p-count]')) el.textContent = String(k);
+      // 品牌標題下的「n 項」：篩選時同時寫出符合幾項、共幾項。只寫符合的，0 項會被看成「對照過官網、沒有活動」
+      if (b.open) for (const el of b.sec.querySelectorAll('[data-p-count]')) el.textContent = all ? String(k) : fill(T.page.countFiltered, { n: k, all: b.listed });
       // 沒有符合項目的品牌整段收起；有加註、收起或清單異常說明的品牌照留，說明不能因為篩選而消失
       const gone = !all && k === 0 && !b.notice;
       b.sec.hidden = gone;
@@ -188,7 +189,7 @@ function initList(root, brands) {
       n += k;
     }
     if (reset) reset.hidden = all;
-    if (announce && status) { st.said = true; status.textContent = n === 0 && !all ? T.page.statusNone : fill(FILTERS[show].status, { n, days: SOON_DAYS }); }
+    if (announce && status) { st.said = true; const held = st.brands.some((b) => b.withheld); status.textContent = n === 0 && (held || !all) ? (held ? T.page.statusNoneWithheld : T.page.statusNone) : fill(FILTERS[show].status, { n, days: SOON_DAYS }); }
   };
   shownFilter = st;
   if (!first) {
@@ -296,6 +297,8 @@ export function homeSummary(data, ctx) {
   const word = { stale: T.page.jumpPending, review: T.page.jumpReview, suspect: T.page.jumpReview, paused: T.page.jumpPaused };
   const tiles = new Map();
   const live = [];
+  let withheld = false;
+  let aging = false;
   let brands = 0;
   let total = 0;
   for (const b of data.brands) {
@@ -303,15 +306,18 @@ export function homeSummary(data, ctx) {
     if (state === 'off') continue;
     const page = state === 'stale' || state === 'review' || state === 'paused' ? [] : onPageOf(data, b.channel, today);
     total += page.length;
-    if (word[state]) { tiles.set(b.channel, word[state]); continue; }
+    if (word[state]) { withheld = true; tiles.set(b.channel, word[state]); continue; }
     const mine = page.filter((p) => isLive(promoStatus(p, today)));
-    if (mine.length) brands++;
+    if (mine.length) { brands++; if (state === 'aging') aging = true; }
+    const unsure = mine.filter((p) => p.confirmed !== true).length;
     live.push(...mine);
-    tiles.set(b.channel, !mine.length ? T.home.tileNone : fill(mine.some((p) => p.confirmed === true) ? T.home.tile : T.home.tileUnconfirmed, { n: mine.length }));
+    tiles.set(b.channel, !mine.length ? T.home.tileNone : fill(!unsure ? T.home.tile : unsure === mine.length ? T.home.tileUnconfirmed : T.home.tilePartly, { n: mine.length }));
   }
   const what = [live.some((p) => p.payLimit) && T.home.withPay, live.some((p) => p.confirmed !== true) && T.home.withUnconfirmed].filter(Boolean).join(T.home.withJoin);
   const day = promoDay(today);
-  const line = !live.length ? fill(T.home.todayNone, { day }) : fill(what ? T.home.todayWith : T.home.today, { day, brands, n: live.length, what });
+  // 一項都沒有時分兩種：品牌都對照過、真的沒有；或有品牌收著沒列，那就不能說沒有
+  const line = !live.length ? fill(withheld ? T.home.todayWithheld : T.home.todayNone, { day })
+    : fill(what ? T.home.todayWith : T.home.today, { day, brands, n: live.length, what }) + (aging ? T.home.todayAging : '');
   return { line, tiles, total };
 }
 /** 首頁：資料載到之後填日期那一行、品牌格的項數與按鈕上的項數。沒載到就維持靜態頁原本的字。 */
@@ -502,5 +508,7 @@ export function finderPromos(ch, data, ctx) {
   const m = page.filter((p) => isLive(promoStatus(p, today))).length;
   const count = fill(T.finder.count, { n: page.length, m }) + (page.every((p) => p.confirmed !== true) ? T.finder.unconfirmed : '');
   const cards = page.slice(0, FINDER_MAX).map((p) => promoCard(p, { idPrefix: 'fp-', heading: 'h4', brandName: name, today })).join('');
-  return `${head}<p class="p-brand-note">${esc(count)}</p>${note}<div class="p-cards">${cards}</div>${all}`;
+  // 刷卡排行在活動下面、常常在畫面外：先給一顆跳過去的連結。活動能不能和刷卡回饋一起用，本站沒有核對，緊接在卡片後面講
+  const jump = `<div class="p-jump"><a href="#r-cards">${esc(T.brand.jumpCards)}<span aria-hidden="true"> ↓</span></a></div>`;
+  return `${head}<p class="p-brand-note">${esc(count)}</p>${jump}${note}<div class="p-cards">${cards}</div><p class="muted small">${esc(T.brand.channelNote)}</p>${all}`;
 }
