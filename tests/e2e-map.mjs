@@ -678,7 +678,7 @@ await both('M19', {}, async ({ page, tag, mobile, shot }) => {
     };
   });
   ok(`${tag} 展開一列：aria-expanded 為真、aria-controls 指到展開區`, v.expanded === 'true' && v.controls, JSON.stringify([v.expanded, v.controls]));
-  ok(`${tag} 展開後才有金額估算（信用卡前 3 名）`, v.results >= 1 && v.money && v.h5[0] === '信用卡估算回饋前 3 名' && (await page.locator('#n-list .n-row').first().locator('.n-detail > .results-list, .n-detail .result').count()) >= 1, `${v.results} 張｜${v.h5.join('、')}`);
+  ok(`${tag} 展開後才有金額估算（信用卡前 3 名）`, v.results >= 1 && v.money && v.h5.filter((t) => !t.endsWith('的店家活動'))[0] === '信用卡估算回饋前 3 名' && v.h5.findIndex((t) => t.endsWith('的店家活動')) <= 0 && (await page.locator('#n-list .n-row').first().locator('.n-detail > .results-list, .n-detail .result').count()) >= 1, `${v.results} 張｜${v.h5.join('、')}`);
   ok(`${tag} 展開區有門市清單（距離與方位）、通路頁連結與固定提醒`, v.stores >= 1 && /公[尺里]・/.test(v.storeText) && v.h5.includes('範圍內的門市') && v.remind.includes('個別門市') && v.remind.includes('官方公告'), `${v.stores} 間｜${v.page}`);
   ok(`${tag} 標題層級沒有倒掛（列 h4、小標 h5、卡名 h6，展開區沒有 h3）`, v.rowHead === 'H4' && v.cardHead === 'H6' && v.heads === 'H5,H6', `${v.rowHead} ${v.heads}`);
   ok(`${tag} 展開後地圖上對應的標記有選取樣式，清單那一列標成目前這一列`, v.sel === 1 && v.cur === 'true', `選取 ${v.sel}`);
@@ -797,7 +797,7 @@ await both('M22', (vp) => ({ storage: info.site ? { 'luopan.owned': JSON.stringi
   await page.locator('#n-list .n-row-btn').first().click();
   await page.waitForSelector('#n-list .n-detail:not([hidden]) .result');
   await page.waitForTimeout(4000); // 等定位、結果、底圖詢問那幾句排隊的播報都寫完
-  const read = () => page.evaluate(() => ({ money: [...document.querySelectorAll('#n-list .n-detail .result')].map((r) => r.textContent.match(/約回饋\s*NT\$[\d,]+/)?.[0] || '').join('|'), sub: document.querySelector('#n-list .n-detail > p').textContent, sum: document.querySelector('#n-summary').textContent, open: document.querySelector('#n-list .n-row-btn').getAttribute('aria-expanded'), says: window.__n.says.length, n: document.querySelectorAll('#n-list .n-detail > h5:first-child ~ ol.results:first-of-type > li').length, empty: !!document.querySelector('#n-list .n-detail > .empty') }));
+  const read = () => page.evaluate(() => ({ money: [...document.querySelectorAll('#n-list .n-detail .result')].map((r) => r.textContent.match(/約回饋\s*NT\$[\d,]+/)?.[0] || '').join('|'), sub: document.querySelector('#n-list .n-detail > p').textContent, sum: document.querySelector('#n-summary').textContent, open: document.querySelector('#n-list .n-row-btn').getAttribute('aria-expanded'), says: window.__n.says.length, n: (() => { let e = [...document.querySelectorAll('#n-list .n-detail > h5')].find((h) => h.textContent === '信用卡估算回饋前 3 名')?.nextElementSibling; while (e && !e.matches('ol.results, h5')) e = e.nextElementSibling; return e?.matches('ol.results') ? e.children.length : 0; })(), empty: !!document.querySelector('#n-list .n-detail > .empty') }));
   const a = await read();
   await openMore(page);
   await page.fill('#n-amount', '300');

@@ -928,6 +928,9 @@ function renderList({ keepSpot = false } = {}) {
   const focusedLi = active?.closest('.n-row') || null;
   const focused = focusedLi ? focusedLi.dataset.ch : null;
   let spot = null;
+  // 焦點在畫面裡的位置：活動段落插在上方時內容會往下推，重畫後捲回同樣的高度，讀到一半的人不會跳走
+  const box = keepSpot && active ? active.getBoundingClientRect() : null;
+  const top = box && box.top >= 0 && box.bottom <= innerHeight ? box.top : null;
   if (keepSpot && focusedLi && !active.matches('.n-row-btn')) {
     const inPromos = !!active.closest('.n-promos');
     const at = detailStops(focusedLi, inPromos).indexOf(active);
@@ -950,6 +953,7 @@ function renderList({ keepSpot = false } = {}) {
     const to = [back, back?.closest('.p-card')?.querySelector('.p-more > summary')].find(canSee) || li.querySelector('.n-row-btn');
     if (!to) continue;
     to.focus({ preventScroll: true });
+    if (top !== null && (to.matches('.n-row-btn') || back === to)) window.scrollBy({ top: to.getBoundingClientRect().top - top, behavior: 'instant' });
     // 原本的位置找不回來才退回列按鈕。這種重畫會讓內容上下移動：焦點被推出畫面（或推到固定的頁首底下）時捲到看得見；本來就看得見的話不會動
     if (spot) to.scrollIntoView({ block: 'nearest' });
   }

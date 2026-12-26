@@ -891,13 +891,16 @@ await scenario('R5', '附近清單重畫', async () => {
   await row(f.page, 'starbucks').locator('.n-detail').waitFor({ state: 'visible' });
   // 焦點放到展開區裡第二張回饋卡的 summary
   await f.page.evaluate(() => { const el = document.querySelectorAll('#n-list .n-row[data-ch="starbucks"] .n-detail .result details.cond > summary')[1]; el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center', behavior: 'instant' }); });
-  const where = () => f.page.evaluate(() => { const a = document.activeElement; const r = a.getBoundingClientRect(); return { tag: a.tagName, owner: a.closest('.result')?.dataset.owner || '', row: a.closest('.n-row')?.dataset.ch || '', inView: r.top >= 0 && r.bottom <= innerHeight, btn: a.classList.contains('n-row-btn') }; });
+  const where = () => f.page.evaluate(() => { const a = document.activeElement; const r = a.getBoundingClientRect(); return { tag: a.tagName, owner: a.closest('.result')?.dataset.owner || '', row: a.closest('.n-row')?.dataset.ch || '', inView: r.top >= 0 && r.bottom <= innerHeight, btn: a.classList.contains('n-row-btn'), top: Math.round(r.top) }; });
+  await f.page.waitForTimeout(700); // 展開時的捲動停了再量
   const w0 = await where();
   release();
   await f.page.waitForSelector('#n-pd-starbucks .p-card');
   await f.page.waitForTimeout(900); // 需要捲動時有動畫，等它停
   const w1 = await where();
   ok('R5 店家活動資料晚到：焦點留在展開區裡原本那張回饋卡的 summary（不跳回列按鈕），而且在畫面內', w0.tag === 'SUMMARY' && w0.owner !== '' && w1.tag === 'SUMMARY' && w1.owner === w0.owner && w1.row === 'starbucks' && !w1.btn && w1.inView, `${JSON.stringify(w0)}｜${JSON.stringify(w1)}`);
+
+  ok('R5 店家活動資料晚到：活動段落插在上方，讀到一半的那一列停在畫面同樣的高度（差 2 像素以內）', Math.abs(w1.top - w0.top) <= 2, [w0.top, w1.top]);
 
   // 展開活動卡片與一張回饋卡的條件，再改消費金額（清單重畫）
   await f.page.evaluate(() => {
