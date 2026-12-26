@@ -74,7 +74,7 @@ html:not(.js) .site-header { position: static; }
 .brand { display: inline-flex; align-items: center; min-width: 2.75rem; min-height: 2.75rem; gap: .45rem; font-weight: 700; font-size: 1.15rem; color: var(--text); text-decoration: none; margin-right: auto; }
 .brand svg { color: var(--brand); }
 /* 主選單：三個主要入口加「更多」，和標誌同一列。「更多」展開的面板浮在內容上面，頁首的高度不變 */
-.nav { display: flex; align-items: center; gap: .1rem; }
+.nav { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem; min-width: 0; }
 .nav a, .nav-toggle, .nav-theme { display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; padding: 0 .6rem; border: 0; border-radius: 999px; background: none; color: var(--text); font: inherit; font-size: .95rem; text-decoration: none; white-space: nowrap; }
 .nav-toggle, .nav-theme { cursor: pointer; }
 .nav a:hover, .nav-toggle:hover, .nav-theme:hover { background: var(--surface-2); }
@@ -89,10 +89,11 @@ html:not(.js) .site-header { position: static; }
 .nav-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
 .nav-group > p { grid-column: 1 / -1; margin: 0; font-size: .85rem; font-weight: 600; color: var(--muted); }
 .nav-group a { padding-inline: .4rem; background: var(--surface-2); }
+#me-lv:not(:empty) { margin-left: .35rem; }
 .nav-theme { justify-self: start; border: 1px solid var(--line); padding-inline: 1rem; }
 /* 沒有 JavaScript：主選單自己佔一整列以上，「更多」裡的項目全部攤開 */
 html:not(.js) .nav, html:not(.js) .nav-more { width: 100%; }
-html:not(.js) .nav { flex-wrap: wrap; padding-bottom: .6rem; }
+html:not(.js) .nav { padding-bottom: .6rem; }
 @media (min-width: 48rem) {
   html:not(.js) .nav-panel { display: flex; flex-wrap: wrap; gap: 0 1.2rem; }
   html:not(.js) .nav-group { display: flex; flex-wrap: wrap; align-items: center; }
@@ -107,8 +108,16 @@ html:not(.js) .nav { flex-wrap: wrap; padding-bottom: .6rem; }
   .js .nav > a, .nav-toggle { padding-inline: .5rem; }
 }
 /* 手機寬度不到 24rem，或頁首多了等級標記時：標誌只留圖案（名稱仍在，報讀器唸得到），四個入口才排得進同一列 */
-@media (max-width: 23.99rem) { .js .brand > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 23.99rem) {
+  .js .brand > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bar:has(> .me-chip) .nav { gap: 0; }
+  .bar:has(> .me-chip) .nav > a, .bar:has(> .me-chip) .nav-toggle { padding-inline: .3rem; }
+  .bar > .me-chip { padding-inline: .3rem; }
+  .nav-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 47.99rem) { .bar:has(> .me-chip) > .brand > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+/* 不到 20rem（例如手機把字放大一倍）：四個入口會折行，頁首跟著內容捲走，不佔住畫面 */
+@media (max-width: 19.99rem) { .site-header { position: relative; } }
 @media (min-width: 48rem) {
   .brand { margin-right: 1rem; }
   .nav { flex: 1; }
