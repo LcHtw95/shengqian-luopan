@@ -271,7 +271,7 @@
   "onDates": null,
   "timeText": null,
   "howLimit": null,
-  "conditions": ["自己改寫的條件（0 到 6 項，每項 ≤60 字；最容易讓人白跑的排第一條）"],
+  "conditions": ["自己改寫的條件（0 到 6 項，每項 ≤60 字；最容易讓人白跑的排第一條，卡片收合時沒有別的限制可寫就會印這一條）"],
   "needsMembership": null,
   "memberNote": null,
   "payLimit": null,
