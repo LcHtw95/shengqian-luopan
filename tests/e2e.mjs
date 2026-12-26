@@ -307,7 +307,7 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
   await openMore(page);
   await page.fill('#f-amount', ''); await page.waitForTimeout(400);
   await page.selectOption('#f-channel', 'pxmart'); await page.waitForTimeout(900);
-  const bad1 = await page.evaluate(() => { const e = document.querySelector('#f-amount-err').getBoundingClientRect(); return { h2: document.querySelector('#results h2')?.textContent || '', note: document.querySelector('#results .muted')?.textContent.slice(0, 16) || '', errIn: !document.querySelector('#f-amount-err').hidden && e.top >= 0 && e.bottom <= innerHeight, scrollY: Math.round(scrollY) }; });
+  const bad1 = await page.evaluate(() => { const e = document.querySelector('#f-amount-err').getBoundingClientRect(); return { h2: document.querySelector('#results h2')?.textContent || '', note: [...document.querySelectorAll('#results .muted')].filter((x) => x.checkVisibility()).map((x) => x.textContent.slice(0, 16)).find((t) => t.includes('NT$')) || '', errIn: !document.querySelector('#f-amount-err').hidden && e.top >= 0 && e.bottom <= innerHeight, scrollY: Math.round(scrollY) }; });
   ok(`${vp.name} 金額清空後選通路：結果區是新通路（以預設金額估算），錯誤訊息留在畫面上`, bad1.h2.includes('全聯') && bad1.note.includes('NT$1,000') && bad1.errIn, JSON.stringify(bad1));
   await page.fill('#f-q', 'line'); await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.querySelector('#results h2')?.textContent.includes('LINE Pay'), null, { timeout: 3000 }).catch(() => {});
