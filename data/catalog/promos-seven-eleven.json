@@ -160,6 +160,109 @@
         "quote": "用餐新選擇！超值組合45元起，讓你自由搭配~",
         "note": "頁面寫民國年 115/12/23~116/2/2；同頁活動圖寫 2026/12/23 到 2027/2/2、貼標品項加任一指定品項，和文字一致。「一件鮮食配一件指定品項」的搭法是照活動圖的寫法。"
       }
+    },
+    {
+      "id": "seven-eleven-20261202-ep-468",
+      "sourceKey": "ep-468",
+      "title": "史努比牧羊人系列玩偶會員加價購",
+      "summary": "uniopen 會員在門市消費並報會員手機號碼，可用 599 元或 499 元加購史努比牧羊人系列玩偶。",
+      "mechanic": "add-on",
+      "items": [
+        "史努比羊咩咩玩偶",
+        "歐拉夫牧羊人玩偶"
+      ],
+      "validFrom": "2026-12-02",
+      "validUntil": "2027-03-10",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/02-2027/03/10",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": "結帳時要報會員手機號碼",
+      "conditions": [
+        "要是 uniopen 會員，在門市有消費（金額不限）並在結帳時報會員手機號碼，才能加購",
+        "史努比羊咩咩玩偶 599 元（原價 690 元）；歐拉夫牧羊人玩偶 499 元（原價 590 元）",
+        "官方標示為預購優惠，數量有限，以系統當時還能預購的量為準",
+        "不能和其他優惠合併使用"
+      ],
+      "needsMembership": true,
+      "memberNote": "uniopen 會員",
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-26",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.7-11.com.tw/upload3/ePoint/468/peanuts_event.pdf",
+        "title": "史努比牧羊人系列門市快閃購",
+        "type": "merchant",
+        "method": "image",
+        "image": "https://www.7-11.com.tw/upload3/ePoint/468/peanuts_event.pdf",
+        "verifiedAt": "2026-12-26",
+        "confidence": "medium",
+        "quote": "A4DM 2026/12/02-2027/03/10 史努比羊咩咩玩偶 預購優惠 $599/款（原價$690）",
+        "note": "價格與品名讀自活動文件（沒有文字層的 PDF）第 1 頁；期間抄文件頁尾，和清單文字的門市快閃購活動期間一致。會員與報手機號碼的條件出自清單文字。文件上方另寫 12/02（15:00）起，是開賣時刻，已過。"
+      }
+    },
+    {
+      "id": "seven-eleven-20261209-ep-475",
+      "sourceKey": "ep-475",
+      "title": "蠟筆小新搪膠布偶吊飾會員當筆加價購",
+      "summary": "uniopen 會員在門市消費、繳費或取件的當筆交易，可用 299 元加購吊飾一款，四入套組 1199 元。",
+      "mechanic": "add-on",
+      "items": [
+        "蠟筆小新搪膠布偶吊飾"
+      ],
+      "validFrom": "2026-12-09",
+      "validUntil": "2026-12-31",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/9-12/31",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": "結帳時要報會員手機號碼",
+      "conditions": [
+        "要是 uniopen 會員，在門市消費、繳費或網購寄取件的同一筆交易報會員手機號碼，才能加購",
+        "單買一款是隨機給，不能挑；吊飾共 4 款",
+        "現貨開賣的時間各門市不同，以實際到貨為準",
+        "數量有限，賣完就沒有；不能和其他優惠合併使用"
+      ],
+      "needsMembership": true,
+      "memberNote": "uniopen 會員",
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-26",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.7-11.com.tw/upload3/ePoint/475/crayon_event.pdf",
+        "title": "蠟筆小新精品集點活動",
+        "type": "merchant",
+        "method": "image",
+        "image": "https://www.7-11.com.tw/upload3/ePoint/475/crayon_event.pdf",
+        "verifiedAt": "2026-12-26",
+        "confidence": "medium",
+        "quote": "活動時間2026/12/9-12/31 搪膠布偶吊飾（共4款，款式隨機）當筆加價購 299元/款",
+        "note": "價格、品名與期間讀自活動文件（沒有文字層的 PDF）第 1 頁；清單文字寫活動期間 2026/12/09-2026/12/31，兩邊一致。只收會員當筆加價購這一段；同一則的集點兌換（2027/01/01 起）與門市快閃購其他品項不在這一筆，快閃購品項的價格在第 1 頁看不到。"
+      }
     }
   ]
 }
