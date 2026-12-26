@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// 實機驗收：附近的實體通路（規格 6.3 的 M1 到 M39；M30 是整組既有驗收，不在這支裡）
+// 實機驗收：「附近」頁 /nearby/（規格 6.3 的 M1 到 M39；M30 是整組既有驗收，不在這支裡）與首頁的入口
 // 用法：node tests/e2e-map.mjs [baseUrl] [截圖資料夾] [--spa] [--only=M35,M39] [--live-tiles]
-//   --spa         對單頁版建置（首頁是 index.html，換頁用 hash）；M28 只在這裡跑
+//   --spa         對單頁版建置（首頁是 index.html，「附近」頁是 index.html#nearby，換頁用 hash）；M28 只在這裡跑
 //   --only=…      只跑列出的情境
 //   --live-tiles  多跑 M14（不攔截，真的去抓圖磚；預設不跑）
 // 圖磚網域一律在 context 層攔截，回一張 1×1 的 PNG：不論網路通不通，這支都不會去抓公用圖磚。
@@ -20,7 +20,8 @@ const SPA = argv.includes('--spa');
 const LIVE = argv.includes('--live-tiles');
 const only = (argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').map((s) => s.trim()).filter(Boolean);
 if (shots) mkdirSync(shots, { recursive: true });
-const HOME = SPA ? `${base}/index.html` : `${base}/`;
+const ROOT = SPA ? `${base}/index.html` : `${base}/`; // 首頁（查詢器與「附近」的入口）
+const HOME = SPA ? `${base}/index.html#nearby` : `${base}/nearby/`; // 這一支的起點：「附近」頁
 const ORIGIN = new URL(base).origin;
 
 const results = [];
@@ -40,8 +41,8 @@ const info = await (async () => {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await page.goto(HOME, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#nearby', { state: 'attached', timeout: 15000 });
-  const d = await page.evaluate(() => ({ ...document.querySelector('#nearby').dataset }));
+  await page.waitForSelector('#nearby[data-geo-ver]', { state: 'attached', timeout: 15000 });
+  const d = await page.evaluate(() => ({ ...document.querySelector('#nearby[data-geo-ver]').dataset }));
   const get = async (path) => { const r = await page.request.get(`${base}/${path}`); return r.ok() ? r.json() : null; };
   const index = await get('data/geo/index.json');
   const areas = ((await get('data/geo/areas.json')) || {}).areas || [];
@@ -155,8 +156,9 @@ async function scene(id, vp, opt, fn) {
 const both = async (id, opt, fn) => { for (const vp of VPS) await scene(id, vp, typeof opt === 'function' ? opt(vp) : opt, fn); };
 
 // ----- 頁面操作 -----
-/** 開首頁，等附近區塊就緒（地區選單填好；有地圖的話等總覽泡泡畫出來）。 */
+/** 開「附近」頁，等互動區就緒（地區選單填好；有地圖的話等總覽泡泡畫出來）。 */
 async function open(page, { map = true } = {}) {
+  if (SPA && page.url().startsWith(base)) await page.goto('about:blank'); // 只差 # 的網址不會重新載入，先離開
   await page.goto(HOME, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => document.querySelectorAll('#n-area option').length > 1 || (document.querySelector('#n-msg') && !document.querySelector('#n-msg').hidden), null, { timeout: 15000 });
   if (map) await page.waitForSelector('#n-map .n-bubble', { state: 'attached', timeout: 15000 });
@@ -206,11 +208,19 @@ async function humanSelect(page, sel, value) {
   await page.selectOption(sel, value);
 }
 const pickArea = async (page, a) => { await humanSelect(page, '#n-area', a.id); await settled(page, `${a.name}一帶`); };
+/** 展開清單上方的「估算設定」（金額與三個篩選條件）。 */
 const openMore = async (page) => {
-  const btn = page.locator('#f-more');
-  if (!(await btn.count()) || !(await btn.isVisible())) return;
-  if (await page.evaluate(() => document.querySelector('#finder')?.classList.contains('more-open'))) return;
-  await btn.click();
+  if (await page.evaluate(() => document.querySelector('#n-finder').open)) return;
+  await page.click('#n-finder > summary');
+};
+/** 回首頁用查詢器查一家店：附近功能出狀況時，查詢器不受影響。 */
+const finderWorks = async (page) => {
+  await page.goto(ROOT, { waitUntil: 'networkidle' });
+  await page.fill('#f-q', '全聯');
+  await page.waitForSelector('#f-suggest [role="option"]');
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
+  await page.waitForSelector('#results .result');
+  return (await page.locator('#results .result').count()) > 0;
 };
 /** 地圖上一個沒有被別的東西蓋住的元件（泡泡或標記）的中心點；best 是「取數字最大的那一個」。 */
 const hitPoint = (page, sel, best = false) => page.evaluate(({ sel, best }) => {
@@ -348,7 +358,7 @@ await both('M2', {}, async ({ page, tag, cells, mobile, shot }) => {
     const r = p.getBoundingClientRect();
     return { text: p.textContent, shown: r.height > 0 && !p.closest('details:not([open])') && getComputedStyle(p).visibility !== 'hidden', aria: document.querySelector('#n-locate').getAttribute('aria-describedby') };
   });
-  ok(`${tag} 按定位之前看得到隱私短說明（含「方格」${TILE_RE ? '與「載入前會先問你」' : ''}）`, before.shown && before.text.includes('方格') && (!TILE_RE || before.text.includes('載入前會先問你')), before.text.slice(0, 50));
+  ok(`${tag} 按定位之前看得到隱私短說明（含「方格」${TILE_RE ? '與「會先問你」、IP' : ''}）`, before.shown && before.text.includes('方格') && (!TILE_RE || before.text.includes('還沒選過時，定位後先問你') && before.text.includes('IP')), before.text.slice(0, 50));
   await locate(page);
   const s = await snap(page);
   ok(`${tag} 按一次只呼叫一次定位，焦點留在按鈕`, s.geo === 1 && s.focus === 'n-locate', `${s.geo} 次，焦點 ${s.focus}`);
@@ -394,11 +404,7 @@ await both('M4', { deny: true }, async ({ page, tag }) => {
     const s2 = await snap(page);
     ok(`${tag} 拒絕後選地區，清單正常、訊息收起`, s2.rows.length > 0 && s2.msg === '', `${s2.rows.length} 列`);
   }
-  await page.fill('#f-q', '全聯');
-  await page.waitForSelector('#f-suggest [role="option"]');
-  await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
-  await page.waitForSelector('#results .result');
-  ok(`${tag} 拒絕後查詢器照常可查`, (await page.locator('#results .result').count()) > 0);
+  ok(`${tag} 拒絕後首頁的查詢器照常可查`, await finderWorks(page));
 });
 
 // ===== M5 逾時、取不到 =====
@@ -420,7 +426,7 @@ await both('M6', { geo: null }, async ({ ctx, page, tag }) => {
   await open(page);
   const v = await page.evaluate(() => ({
     btn: document.querySelector('#n-locate').getClientRects().length > 0, loc: document.querySelector('#n-privacy-loc').textContent,
-    tiles: document.querySelector('#n-privacy-tiles')?.textContent || '', more: !!document.querySelector('#n-privacy a[href="#n-privacy-more"]'),
+    tiles: document.querySelector('#n-privacy-tiles')?.textContent || '', more: (document.querySelector('#n-privacy + #n-privacy-more > summary')?.getClientRects().length || 0) > 0,
   }));
   ok(`${tag} 不支援定位：沒有定位按鈕，說明換成不支援的版本`, !v.btn && v.loc.includes('不支援定位') && v.loc.includes('方格'), v.loc.slice(0, 40));
   ok(`${tag} 不支援定位：底圖的說明與「了解詳情」還在`, (!TILE_RE || v.tiles.length > 0) && v.more, v.tiles.slice(0, 30));
@@ -612,15 +618,11 @@ await both('M17', { allow: /nearby\.js|Failed to load resource|ERR_FAILED|Failed
   await page.waitForSelector('#n-msg:not([hidden])');
   const v = await page.evaluate(() => {
     const shown = (s) => { const el = document.querySelector(s); return !!el && el.getClientRects().length > 0; };
-    return { msg: document.querySelector('#n-msg').textContent, ctl: ['#n-locate', '#n-demo', '#n-area', '#n-radius', '#n-tiles'].filter(shown), list: shown('#nearby-nojs'), listText: document.querySelector('#nearby-nojs')?.textContent || '', js: document.documentElement.classList.contains('js') };
+    return { msg: document.querySelector('#n-msg').textContent, ctl: ['#n-locate', '#n-demo', '#n-area', '#n-radius', '#n-tiles', '#n-finder', '#n-privacy-more'].filter(shown), list: shown('#nearby-nojs'), listText: document.querySelector('#nearby-nojs')?.textContent || '', js: document.documentElement.classList.contains('js') };
   });
   ok(`${tag} 附近模組載入失敗：有訊息，沒有按了沒反應的元件`, v.msg.includes('附近店點功能載入失敗') && v.ctl.length === 0 && v.js, `${v.msg.slice(0, 30)}｜${v.ctl.join(',')}`);
   if (!SPA) ok(`${tag} 附近模組載入失敗：顯示「實體通路」靜態清單`, v.list && v.listText.includes('實體通路'), v.listText.slice(0, 30));
-  await page.fill('#f-q', '全聯');
-  await page.waitForSelector('#f-suggest [role="option"]');
-  await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
-  await page.waitForSelector('#results .result');
-  ok(`${tag} 附近模組載入失敗：查詢器照常可查`, (await page.locator('#results .result').count()) > 0);
+  ok(`${tag} 附近模組載入失敗：首頁的查詢器照常可查`, await finderWorks(page));
 });
 
 // ===== M18 沒有 JavaScript =====
@@ -636,9 +638,12 @@ if (!SPA) {
     const linked = v.links.map((l) => (l.href.match(/channels\/([^/]+)\//) || [])[1]);
     ok(`${tag} 沒有 JavaScript：附近區塊不顯示，改顯示「實體通路」靜態清單`, !v.nearby && v.list && v.text.includes('實體通路') && v.links.length > 0, `${v.links.length} 個連結`);
     ok(`${tag} 沒有 JavaScript：靜態清單只列店點資料裡有的通路`, linked.every((id) => ids.has(id)) && !/LINE Pay|計程車/.test(v.text), linked.filter((id) => !ids.has(id)).join(','));
-    ok(`${tag} 沒有 JavaScript：查詢器的說明還在`, /需要 JavaScript/.test(v.body));
+    ok(`${tag} 沒有 JavaScript：這一頁說明了需要 JavaScript`, /需要 JavaScript/.test(v.body));
     const r = await page.request.get(new URL(v.links[0].href, HOME).href);
     ok(`${tag} 沒有 JavaScript：靜態清單的連結可用`, r.ok(), v.links[0].href);
+    await page.goto(ROOT, { waitUntil: 'load' });
+    const h = await page.evaluate(() => { const a = document.querySelector('#nearby a'); return { body: document.body.innerText, shown: a.getClientRects().length > 0, href: a.href }; });
+    ok(`${tag} 沒有 JavaScript：首頁查詢器的說明還在，「附近」的入口看得到而且連到「附近」頁`, /需要 JavaScript/.test(h.body) && h.shown && h.href === HOME, h.href);
   });
 }
 
@@ -785,7 +790,7 @@ await both('M21', {}, async ({ page, tag }) => {
   ok(`${tag} 鍵盤：「跳過地圖」把焦點帶到清單標題`, (await page.evaluate(() => document.activeElement.id)) === 'n-list-h');
 });
 
-// ===== M22 與查詢器同步 =====
+// ===== M22 估算設定（金額與「只看我有的卡」）改了，清單跟著變 =====
 await both('M22', (vp) => ({ storage: info.site ? { 'luopan.owned': JSON.stringify([info.site.cards[0].id]) } : null }), async ({ page, tag }) => {
   await open(page);
   await locate(page);
@@ -794,17 +799,18 @@ await both('M22', (vp) => ({ storage: info.site ? { 'luopan.owned': JSON.stringi
   await page.waitForTimeout(4000); // 等定位、結果、底圖詢問那幾句排隊的播報都寫完
   const read = () => page.evaluate(() => ({ money: [...document.querySelectorAll('#n-list .n-detail .result')].map((r) => r.textContent.match(/約回饋\s*NT\$[\d,]+/)?.[0] || '').join('|'), sub: document.querySelector('#n-list .n-detail > p').textContent, sum: document.querySelector('#n-summary').textContent, open: document.querySelector('#n-list .n-row-btn').getAttribute('aria-expanded'), says: window.__n.says.length, n: document.querySelectorAll('#n-list .n-detail > h5:first-child ~ ol.results:first-of-type > li').length, empty: !!document.querySelector('#n-list .n-detail > .empty') }));
   const a = await read();
-  await page.fill('#f-amount', '300');
+  await openMore(page);
+  await page.fill('#n-amount', '300');
   await page.waitForFunction(() => document.querySelector('#n-summary').textContent.includes('NT$300'), null, { timeout: 5000 });
   const b = await read();
-  ok(`${tag} 查詢器金額改成 300：摘要與展開區的估算跟著變，列保持展開`, a.sum.includes('NT$1,000') && b.sum.includes('NT$300') && b.sub.includes('NT$300') && b.money !== a.money && b.open === 'true', `${a.money} → ${b.money}`);
+  ok(`${tag} 估算金額改成 300：摘要與展開區的估算跟著變，列保持展開`, a.sum.includes('NT$1,000') && b.sum.includes('NT$300') && b.sub.includes('NT$300') && b.money !== a.money && b.open === 'true', `${a.money} → ${b.money}`);
   await openMore(page);
-  await page.check('#f-owned');
+  await page.check('#n-owned');
   await page.waitForFunction(() => document.querySelector('#n-summary').textContent.includes('只比較你勾選的'), null, { timeout: 5000 });
   const c = await read();
   ok(`${tag} 勾「只看我有的卡」：摘要出現「只比較你勾選的 1 張卡」，列保持展開`, c.sum.includes('只比較你勾選的 1 張卡') && c.open === 'true' && (c.n === 1 || c.empty), `${c.n} 張｜${c.sum.slice(-20)}`);
   await page.waitForTimeout(1600);
-  ok(`${tag} 跟著查詢器重畫時沒有寫入 #n-status`, (await read()).says === a.says, `${a.says}→${(await read()).says}`);
+  ok(`${tag} 跟著估算設定重畫時沒有寫入 #n-status`, (await read()).says === a.says, `${a.says}→${(await read()).says}`);
 });
 
 // ===== M23 搜尋這個區域（定位後） =====
@@ -865,26 +871,21 @@ await both('M25', { reducedMotion: true }, async ({ page, tag }) => {
 });
 
 // ===== M26 版面 =====
-// 有店家活動的首頁先列活動（第一屏的量法見 e2e-promos 的 P41），地圖在下面：改驗「從查詢區往下捲到地圖時，畫面裡看得到至少 200px 高」。
-// 關著店家活動時沒有活動清單，第一屏的要求不變
-const promosOn = (page) => page.evaluate(() => document.body.dataset.promos === '1');
-const mapWhenScrolled = (page) => page.evaluate(() => {
-  const y = scrollY;
-  document.querySelector('#nearby').scrollIntoView({ block: 'start', behavior: 'instant' });
-  const r = document.querySelector('#n-map').getBoundingClientRect();
-  const bar = document.querySelector('.site-header').getBoundingClientRect().bottom;
-  const vis = Math.round(Math.min(innerHeight, r.bottom) - Math.max(bar, r.top));
-  scrollTo({ top: y, behavior: 'instant' });
-  return vis;
-});
+// 「附近」是獨立的一頁：不論店家活動開著或關著，手機第一屏一律看得到至少 200px 高的地圖，定位與示範按鈕的上緣不超過 600px，
+// 短版隱私說明不超過 3 行
 for (const scheme of ['light', 'dark']) {
   await both('M26', { colorScheme: scheme }, async ({ page, tag, mobile, shot }) => {
     await open(page);
     await page.waitForTimeout(400);
     const top = await page.evaluate(() => { const r = document.querySelector('#n-map').getBoundingClientRect(); return { y: scrollY, vis: Math.round(Math.min(innerHeight, r.bottom) - r.top), top: Math.round(r.top), sw: document.documentElement.scrollWidth, iw: innerWidth }; });
     ok(`${tag} ${scheme} 載入後沒有橫向捲動`, top.sw <= top.iw, `${top.sw}/${top.iw}`);
-    if (mobile && await promosOn(page)) { const vis = await mapWhenScrolled(page); ok(`${tag} ${scheme} 捲到附近區塊時看得到至少 200px 高的地圖`, top.y === 0 && vis >= 200, `看得到 ${vis}px`); }
-    else if (mobile) ok(`${tag} ${scheme} 第一屏看得到至少 200px 高的地圖`, top.y === 0 && top.vis >= 200, `看得到 ${top.vis}px（地圖上緣 ${top.top}px）`);
+    if (mobile) {
+      const p = await page.evaluate(() => { const el = document.querySelector('#n-privacy'); const y = (s) => Math.round(document.querySelector(s)?.getBoundingClientRect().top ?? -1); return { lines: Math.round((el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)) * 100) / 100, locate: y('#n-locate'), demo: y('#n-demo'), head: Math.round(document.querySelector('.site-header').getBoundingClientRect().height) }; });
+      if (scheme === 'light') console.log(`INFO  ${tag} 定位鈕 y=${p.locate}、示範鈕 y=${p.demo}、短版隱私說明 ${p.lines} 行、頁首 ${p.head}px`);
+      ok(`${tag} ${scheme} 定位鈕與示範鈕在第一屏上半（上緣不超過 600px），頁首不超過 64px`, p.locate > 0 && p.locate <= 600 && p.demo <= 600 && p.head <= 64, JSON.stringify(p));
+      ok(`${tag} ${scheme} 短版隱私說明不超過 3 行`, p.lines > 0 && p.lines <= 3.05, `${p.lines} 行`);
+    }
+    if (mobile) ok(`${tag} ${scheme} 第一屏看得到至少 200px 高的地圖`, top.y === 0 && top.vis >= 200, `看得到 ${top.vis}px（地圖上緣 ${top.top}px）`);
     await shot(`${scheme}-first-screen`);
     await locate(page);
     if (TILE_RE) {
@@ -938,7 +939,7 @@ for (const scheme of ['light', 'dark']) {
     await shot(`${scheme}-list`);
   });
 }
-// 換期日（系統時間到了新的一期）：首頁上方多出提醒時，手機第一屏還看得到多少地圖；附近清單自己帶一則換期提醒
+// 換期日（系統時間到了新的一期）：頁面上方多出過期提示時，手機第一屏還看得到多少地圖；附近清單自己帶一則換期提醒
 await scene('M26', VPS[1], {}, async ({ page, tag, shot }) => {
   if (!info.site) return;
   // 找建置日之後、第一個「有卡片的優惠全數到期」的日子（和 app.js 的算法一樣：沒有任何一筆未到期）
@@ -958,11 +959,7 @@ await scene('M26', VPS[1], {}, async ({ page, tag, shot }) => {
   // 「這一頁產生於 N 天前」的過期提示在附近區塊之外，出現時會把地圖往下推：那是站台超過兩天沒有重建的狀態。
   // 整合時的決定：這是 M26（至少 200px）的例外——「資料可能過時、請看官方來源」比地圖重要，提示不縮短也不收起；
   // 但第一屏仍要看得出下面有地圖（至少 80px，實測 100px），數字照實印出來。
-  if (await promosOn(page)) {
-    // 活動清單在地圖上面：過期提示不影響捲到地圖時看得到多少，所以不需要上面說的例外，一律至少 200px
-    const vis = await mapWhenScrolled(page);
-    ok(`${tag} 換期日（${day}）${top.stale ? '而且頁面已過期' : ''}：捲到附近區塊時看得到至少 200px 高的地圖`, vis >= 200, `看得到 ${vis}px，過期提示高 ${top.stale}px`);
-  } else if (top.stale) {
+  if (top.stale) {
     console.log(`INFO  ${tag} 換期日（${day}）而且頁面已過期（建置日 ${built}）：過期提示高 ${top.stale}px，第一屏看得到 ${top.vis}px 的地圖`);
     ok(`${tag} 換期日而且頁面已過期（M26 的例外：過期提示優先）：第一屏仍然看得到至少 80px 高的地圖`, top.vis >= 80, `看得到 ${top.vis}px，過期提示高 ${top.stale}px`);
   } else ok(`${tag} 換期日（${day}，頁面是當天建置的）：第一屏仍然看得到至少 200px 高的地圖`, top.vis >= 200, `看得到 ${top.vis}px`);
@@ -980,17 +977,18 @@ await scene('M26', VPS[1], {}, async ({ page, tag, shot }) => {
     await scene('M27', { name: `${w}px`, width: w, height: 700 }, {}, async ({ page, tag }) => {
       await open(page);
       if (MAIN) { await pickArea(page, MAIN); await page.locator('#n-list .n-row-btn').first().click(); }
+      if (w !== 390) { await openMore(page); await page.click('#n-privacy-more > summary'); }
       await page.waitForTimeout(300);
       const v = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth, head: Math.round(document.querySelector('.site-header').getBoundingClientRect().height), pins: document.querySelectorAll('#n-map .n-pin').length }));
       if (w === 390) { headH = v.head; return; }
-      ok(`${tag} 首頁（選了地區、展開一列）沒有橫向捲動`, v.sw <= v.iw, `${v.sw}/${v.iw}`);
+      ok(`${tag} 「附近」頁（選了地區、展開一列、打開說明與估算設定）沒有橫向捲動`, v.sw <= v.iw, `${v.sw}/${v.iw}`);
       if (w === 320) ok(`${tag} 頁首仍是一列（和 390px 同高）`, headH !== null && v.head === headH, `${v.head} / ${headH}`);
       if (w === 320 && MAIN) ok(`${tag} 很窄的畫面也看得到門市標記`, v.pins > 0, `${v.pins}`);
     });
   }
 }
 
-// ===== M28 單頁版：換頁再回首頁 =====
+// ===== M28 單頁版：換頁再回「附近」頁 =====
 if (SPA) {
   await both('M28', {}, async ({ page, tag, reqs, cells }) => {
     await open(page);
@@ -1003,12 +1001,17 @@ if (SPA) {
     await page.waitForTimeout(500);
     const away = await page.evaluate(() => ({ maps: document.querySelectorAll('.leaflet-container').length, panes: document.querySelectorAll('.leaflet-pane').length }));
     await page.evaluate(() => { location.hash = '#home'; });
+    await page.waitForSelector('#finder');
+    await page.waitForTimeout(500);
+    const home = await page.evaluate(() => ({ entry: !!document.querySelector('#nearby a[href="#nearby"]'), maps: document.querySelectorAll('.leaflet-container, #n-list').length }));
+    ok(`${tag} 首頁只有入口，沒有地圖與清單`, home.entry && home.maps === 0, JSON.stringify(home));
+    await page.click('#nearby a[href="#nearby"]');
     await page.waitForSelector('#n-list .n-row');
     await page.waitForSelector('#n-map .n-pin', { state: 'attached' });
     await page.waitForTimeout(1600);
     const b = await snap(page);
     const dom = await page.evaluate(() => ({ maps: document.querySelectorAll('.leaflet-container').length, btn: document.querySelector('#n-locate').textContent.trim() }));
-    ok(`${tag} 回首頁後清單與地圖從記憶體還原（展開的列也還在）`, b.summary === a.summary && JSON.stringify(b.rows) === JSON.stringify(a.rows) && b.pins === a.pins && b.rows[0].open && dom.btn === '重新定位', `${b.rows.length} 列、${b.pins} 個標記`);
+    ok(`${tag} 從首頁的入口回來後清單與地圖從記憶體還原（展開的列也還在）`, b.summary === a.summary && JSON.stringify(b.rows) === JSON.stringify(a.rows) && b.pins === a.pins && b.rows[0].open && dom.btn === '重新定位', `${b.rows.length} 列、${b.pins} 個標記`);
     ok(`${tag} 沒有再次要求定位、沒有重抓格子、還原時不播報`, b.geo === 1 && cells().length === n0 && b.says.length === a.says.length, `定位 ${b.geo} 次、格子 ${n0}→${cells().length}`);
     ok(`${tag} 換頁時地圖已移除，回來後只有一張地圖`, away.maps === 0 && away.panes === 0 && dom.maps === 1, JSON.stringify([away, dom]));
     const q = reqs.filter((u) => u.startsWith(ORIGIN) && u.includes('?'));
@@ -1239,9 +1242,9 @@ await both('M36', {}, async ({ page, tag, T, cells }) => {
   }
 });
 
-// ===== M37 有附近區塊的首頁，手機查詢 =====
-await scene('M37', VPS[1], {}, async ({ page, tag }) => {
-  await open(page);
+// ===== M37 有「附近」入口的首頁，手機查詢 =====
+await scene('M37', VPS[1], {}, async ({ page, tag, reqs }) => {
+  await page.goto(ROOT, { waitUntil: 'networkidle' });
   await page.fill('#f-q', '全聯');
   await page.waitForSelector('#f-suggest [role="option"]');
   await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
@@ -1251,8 +1254,24 @@ await scene('M37', VPS[1], {}, async ({ page, tag }) => {
   const v = await page.evaluate(() => { const first = [...document.querySelectorAll('#results .p-card, #results .result')].find((e) => e.checkVisibility()); const r = first.getBoundingClientRect(); const hb = document.querySelector('.site-header').getBoundingClientRect().bottom; return { want: document.querySelector('#results h2').id, focus: document.activeElement.id, top: r.top, vh: innerHeight, hb, more: document.querySelector('#finder').classList.contains('more-open'), ch: document.querySelector('#f-channel').getClientRects().length > 0, val: document.querySelector('#f-channel').value }; });
   ok(`${tag} 手機查詢：焦點在結果標題、結果區第一張卡片在視窗內`, ['f-shop', 'r-cards'].includes(v.want) && v.focus === v.want && v.top < v.vh * 0.75 && v.top >= 0, JSON.stringify(v));
   ok(`${tag} 手機查詢：通路選單所在的區塊已自動展開`, v.more && v.ch && v.val !== '', v.val);
-  const nearby = await page.evaluate(() => ({ rows: document.querySelectorAll('#n-list .n-row').length, says: window.__n.says.length }));
-  ok(`${tag} 查詢不會讓附近清單自己動起來`, nearby.rows === 0 && nearby.says === 0);
+  const nearby = await page.evaluate(() => ({ parts: document.querySelectorAll('#n-list, #n-map, #n-locate').length, says: window.__n.says.length, geo: window.__n.geo }));
+  const extra = reqs.filter((u) => /assets\/nearby|vendor\/leaflet|data\/geo\//.test(u));
+  ok(`${tag} 首頁沒有附近清單，也不下載附近的程式、地圖與店點資料，不要求定位`, nearby.parts === 0 && nearby.says === 0 && nearby.geo === 0 && extra.length === 0, `${JSON.stringify(nearby)} ${extra.slice(0, 2).join(' ')}`);
+  // 入口：一句話加一顆按鈕，夠矮、按得到，按了到「附近」頁；舊連結 /#nearby 停在這裡
+  const e = await page.evaluate(() => { const b = document.querySelector('#nearby'); const a = b.querySelector('a'); return { h: Math.round(b.getBoundingClientRect().height), a: Math.round(a.getBoundingClientRect().height), n: b.querySelectorAll('a, button').length, sw: document.documentElement.scrollWidth, iw: innerWidth }; });
+  console.log(`INFO  ${tag} 首頁的附近入口高 ${e.h}px`);
+  ok(`${tag} 首頁的入口不超過 140px 高，只有一顆按鈕而且至少 44px 高`, e.h > 0 && e.h <= 140 && e.a >= 44 && e.n === 1 && e.sw <= e.iw, JSON.stringify(e));
+  if (!SPA) {
+    await page.goto('about:blank');
+    await page.goto(`${ROOT}#nearby`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(300);
+    ok(`${tag} 舊連結 /#nearby 停在首頁的入口`, await inViewport(page, '#nearby'));
+  }
+  await page.click('#nearby a');
+  await page.waitForSelector('#nearby[data-geo-ver]');
+  await page.waitForTimeout(500);
+  const nav = await page.evaluate(() => ({ h1: document.querySelector('main h1').textContent, cur: [...document.querySelectorAll('#site-nav [aria-current="page"]')].map((x) => x.textContent) }));
+  ok(`${tag} 按入口到「附近」頁，主選單標出目前位置`, page.url() === HOME && /^附近的/.test(nav.h1) && JSON.stringify(nav.cur) === '["附近"]', JSON.stringify(nav));
 });
 
 // ===== 設定值被改壞、「了解詳情」 =====
@@ -1261,9 +1280,9 @@ await scene('M8', VPS[0], { storage: { 'luopan.nearby': '{"v":1,"radius":"x","ar
   const s = await snap(page);
   const v = await page.evaluate(() => ({ r: document.querySelector('#n-radius').value, last: document.querySelector('#n-last').hidden, imgs: document.querySelectorAll('#nearby img[src="x"]').length }));
   ok(`${tag} luopan.nearby 的值不對：回到預設，不顯示「上次選的」，原值不覆寫`, v.r === '1000' && v.last && v.imgs === 0 && s.prefs.includes('onerror'), JSON.stringify(v));
-  await page.click('#n-privacy a[href="#n-privacy-more"]');
-  const d = await page.evaluate(() => ({ open: document.querySelector('#n-privacy-more').open, focus: document.activeElement.tagName, inside: !!document.activeElement.closest('#n-privacy-more') }));
-  ok(`${tag} 「了解詳情」：展開詳細說明並把焦點移到它的標題`, d.open && d.focus === 'SUMMARY' && d.inside, JSON.stringify(d));
+  await page.click('#n-privacy-more > summary');
+  const d = await page.evaluate(() => ({ open: document.querySelector('#n-privacy-more').open, focus: document.activeElement.tagName, inside: !!document.activeElement.closest('#n-privacy-more'), text: document.querySelector('#n-privacy-more').innerText }));
+  ok(`${tag} 「了解詳情」：緊接在短版後面，按了在同一區塊展開完整說明，焦點在它的標題`, d.open && d.focus === 'SUMMARY' && d.inside && ['不會把座標傳到任何伺服器', '公里見方的方格', '也不會寫進瀏覽器的儲存空間', '不提供位置也能用', ...(TILE_RE ? ['還沒選過時，定位後載入前會先問你', '對方的伺服器會收到你的 IP 位址'] : [])].every((w) => d.text.includes(w)), JSON.stringify({ ...d, text: d.text.length }));
 });
 
 // ===== 查核後補的情境（M40 起；每一項對應一個查核發現，註明在名稱後面） =====
@@ -2063,12 +2082,13 @@ for (const vp of [...VPS, SMALL]) {
   });
 }
 
-// ===== M62 查詢器沒有選通路時，改金額或篩選重算的是展開的那一列：替它發一次 luopan:compare（J-6） =====
+// ===== M62 改估算設定（金額或篩選）重算的是展開的那一列：替它發一次 luopan:compare（J-6） =====
 await both('M62', {}, async ({ page, tag }) => {
   await open(page);
   await locate(page);
   await page.evaluate(() => { window.__cmp = []; document.addEventListener('luopan:compare', (e) => window.__cmp.push(JSON.stringify(e.detail))); });
-  await page.fill('#f-amount', '700');
+  await openMore(page);
+  await page.fill('#n-amount', '700');
   await page.waitForFunction(() => document.querySelector('#n-summary').textContent.includes('NT$700'), null, { timeout: 5000 });
   await page.waitForTimeout(300);
   ok(`${tag} 沒有展開任何一列時改金額：不發 luopan:compare（沒有東西被重新比較）`, (await page.evaluate(() => window.__cmp.length)) === 0, '');
@@ -2077,29 +2097,32 @@ await both('M62', {}, async ({ page, tag }) => {
   const cat = await first.getAttribute('data-cat');
   await first.locator('.n-row-btn').click();
   await page.waitForSelector('#n-list .n-detail:not([hidden]) .result');
-  await page.fill('#f-amount', '300');
+  await page.fill('#n-amount', '300');
   await page.waitForFunction(() => document.querySelector('#n-summary').textContent.includes('NT$300'), null, { timeout: 5000 });
   await page.waitForTimeout(300);
   const a = await page.evaluate(() => window.__cmp.slice());
   ok(`${tag} 展開一列之後改金額：發一次 luopan:compare，帶那一列的通路與類別、不帶金額`, a.length === 1 && a[0] === JSON.stringify({ ch, cat: cat || '' }), a.join(' | '));
-  await page.fill('#f-amount', '300');
+  await page.fill('#n-amount', '300');
   await page.waitForTimeout(400);
   ok(`${tag} 金額沒有變就不再發`, (await page.evaluate(() => window.__cmp.length)) === 1, '');
   await openMore(page);
-  await page.check('#f-nocond');
+  await page.check('#n-nocond');
   await page.waitForTimeout(500);
   const b = await page.evaluate(() => window.__cmp.slice());
   ok(`${tag} 改篩選條件也發一次`, b.length === 2 && b[1] === a[0], b.join(' | '));
-  // 查詢器有選通路時由查詢器自己發（重算的是查詢器的排行），附近清單不重複發
-  await page.fill('#f-q', await first.locator('.n-name').textContent());
+  // 首頁的查詢器選了通路之後改金額：由查詢器自己發，只有一次
+  const shop = await first.locator('.n-name').textContent();
+  await page.goto(ROOT, { waitUntil: 'networkidle' });
+  await page.evaluate(() => { window.__cmp = []; document.addEventListener('luopan:compare', (e) => window.__cmp.push(JSON.stringify(e.detail))); });
+  await page.fill('#f-q', shop);
   await page.keyboard.press('Enter');
   await page.waitForSelector('#results[data-ch] .result, #results[data-ch]', { timeout: 5000 }).catch(() => {});
   const picked = await page.evaluate(() => document.querySelector('#results')?.dataset.ch || '');
   if (picked) {
     await page.evaluate(() => { window.__cmp.length = 0; });
     await page.fill('#f-amount', '900');
-    await page.waitForFunction(() => document.querySelector('#n-summary').textContent.includes('NT$900'), null, { timeout: 5000 });
-    await page.waitForTimeout(300);
+    await page.waitForFunction(() => document.querySelector('#results').textContent.includes('NT$900'), null, { timeout: 5000 });
+    await page.waitForTimeout(400);
     const c = await page.evaluate(() => window.__cmp.slice());
     ok(`${tag} 查詢器有選通路（${picked}）時改金額：只有查詢器發的那一次，沒有重複`, c.length === 1 && JSON.parse(c[0]).ch === picked, c.join(' | '));
   } else ok(`${tag} 查詢器選得到通路`, false, '');
@@ -2111,11 +2134,11 @@ await both('M63', {}, async ({ page, tag }) => {
   await locate(page);
   const before = await page.evaluate(() => ({ hint: !!document.querySelector('#n-own-hint'), lead: document.querySelector('#n-summary .n-sum-lead').textContent }));
   await openMore(page);
-  await page.check('#f-owned');
+  await page.check('#n-owned');
   await page.waitForFunction(() => !!document.querySelector('#n-own-hint'), null, { timeout: 5000 }).catch(() => {});
   const v = await page.evaluate(() => { const a = document.querySelector('#n-own-hint'); return { lead: document.querySelector('#n-summary .n-sum-lead').textContent, href: a ? a.getAttribute('href') : '', text: a ? a.textContent : '', h: a ? Math.round(a.getBoundingClientRect().height) : 0, best: document.querySelector('#n-list .n-row .n-best').textContent }; });
   ok(`${tag} 沒有勾任何卡時勾「只看我有的卡」：摘要寫明先比較全部的卡，連結到信用卡頁`, !before.hint && v.lead.includes('你勾了「只看我有的卡」，但還沒有勾選任何卡，這裡先比較全部的卡') && /cards\/?(index\.html)?$|#\/cards/.test(v.href) && v.text.includes('我有這張') && !v.best.includes('你勾選的卡'), `${v.href}｜${v.lead.slice(-70)}`);
-  await page.uncheck('#f-owned');
+  await page.uncheck('#n-owned');
   await page.waitForFunction(() => !document.querySelector('#n-own-hint'), null, { timeout: 5000 }).catch(() => {});
   ok(`${tag} 取消勾選之後那句話收掉`, !(await page.evaluate(() => !!document.querySelector('#n-own-hint'))), '');
 });
@@ -2123,7 +2146,7 @@ await scene('M63', VPS[1], { storage: info.site ? { 'luopan.owned': JSON.stringi
   await open(page);
   await locate(page);
   await openMore(page);
-  await page.check('#f-owned');
+  await page.check('#n-owned');
   await page.waitForFunction(() => document.querySelector('#n-summary').textContent.includes('只看你勾選的卡') || document.querySelector('#n-summary').textContent.includes('你勾選的'), null, { timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(300);
   ok(`${tag} 有勾卡的人勾「只看我有的卡」：沒有那句提示`, !(await page.evaluate(() => !!document.querySelector('#n-own-hint'))), (await snap(page)).summary.slice(0, 80));
@@ -2238,6 +2261,44 @@ for (const kind of ['silent', 'throws']) {
       ok(`${tag} 逾時後改選地區（${other.name}），舊的定位結果才到：不採用，畫面留在選的地區`, end.summary.startsWith(`${other.name}一帶`) && await page.inputValue('#n-area') === other.id, end.summary.slice(0, 30));
     }
   });
+}
+
+// ===== M68 列印「附近」頁：印得出已經列出來的清單與出處，不印地圖與操作用的元件 =====
+await scene('M68', VPS[0], {}, async ({ page, tag }) => {
+  await open(page);
+  await locate(page);
+  await page.emulateMedia({ media: 'print' });
+  const v = await page.evaluate(() => { const on = (s) => (document.querySelector(s)?.getClientRects().length || 0) > 0; return { row: on('#n-list .n-row'), sum: on('#n-summary'), attr: on('#n-attr'), basis: on('#n-basis'), off: ['#n-map', '#n-locate', '#n-area', '#n-privacy', '#n-tiles-ask', '#n-amount'].filter(on) }; });
+  ok(`${tag} 列印時有清單、摘要、出處與估算金額，沒有地圖與按鈕`, v.row && v.sum && v.attr && v.basis && v.off.length === 0, JSON.stringify(v));
+});
+
+// ===== M67 估算金額從哪裡來：同意「我的羅盤」記錄的人才沿用查詢器存的設定；這一頁的更改不寫入任何儲存空間 =====
+{
+  const saved = JSON.stringify({ amount: 2500, owned: false, includeNew: true, noCondition: true });
+  const game = (g) => JSON.stringify({ v: 1, ...g });
+  for (const [who, g, uses] of [['同意記錄', game({ on: true, notice: 1 }), true], ['按過不用', game({ on: false, notice: 1 }), false], ['暫停記錄', game({ on: false, notice: 1, xp: 4 }), false], ['還沒回答', null, false], ['紀錄壞掉', '"x"', false]]) {
+    await both('M67', {}, async ({ ctx, page, tag: tag0, reqs }) => {
+      const tag = `${tag0}（${who}）`;
+      await ctx.addInitScript(([g, f]) => { try { if (sessionStorage.getItem('m67')) return; sessionStorage.setItem('m67', '1'); if (g === null) localStorage.removeItem('luopan.game'); else localStorage.setItem('luopan.game', g); localStorage.setItem('luopan.finder', f); } catch { /* about:blank */ } }, [g, saved]);
+      await open(page);
+      const read = () => page.evaluate(() => ({ basis: document.querySelector('#n-basis').textContent, shown: document.querySelector('#n-basis').getClientRects().length > 0, amount: document.querySelector('#n-amount').value, boxes: ['#n-owned', '#n-new', '#n-nocond'].map((s) => document.querySelector(s).checked).join(), link: document.querySelector('#n-finder a').getAttribute('href'), store: JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])), ses: Object.keys(sessionStorage).sort().join(), cookie: document.cookie }));
+      const a = await read();
+      if (uses) ok(`${tag} 沿用查詢器存的金額與篩選，並寫明來源`, a.shown && a.basis === '以 NT$2,500 估算（沿用你在查詢器填過的設定，套用 2 項篩選）' && a.amount === '2500' && a.boxes === 'false,true,true', JSON.stringify(a));
+      else ok(`${tag} 不沿用存著的設定：寫明以預設的 NT$1,000 估算，旁邊有首頁查詢器的連結`, a.shown && a.basis === '以 NT$1,000 估算（預設金額）' && a.amount === '1000' && a.boxes === 'false,false,false' && /#(finder|home)$/.test(a.link), JSON.stringify(a));
+      await openMore(page);
+      const n0 = reqs.length;
+      await page.fill('#n-amount', '0');
+      await page.waitForSelector('#n-amount-err:not([hidden])');
+      const bad = await page.evaluate(() => ({ inv: document.querySelector('#n-amount').getAttribute('aria-invalid'), basis: document.querySelector('#n-basis').textContent }));
+      ok(`${tag} 金額不合理：標出錯誤，沿用最後一次合理的金額`, bad.inv === 'true' && bad.basis === a.basis, JSON.stringify(bad));
+      await page.fill('#n-amount', '640');
+      await page.waitForFunction(() => document.querySelector('#n-basis').textContent.includes('NT$640'), null, { timeout: 5000 });
+      await page.check('#n-owned');
+      await page.waitForTimeout(400);
+      const b = await read();
+      ok(`${tag} 在這一頁改金額與篩選：寫明是這一頁填的，瀏覽器的儲存空間與 cookie 一個字都沒變，也沒有任何請求`, b.basis.startsWith('以 NT$640 估算（你在這一頁填的') && b.store === a.store && b.ses === a.ses && b.cookie === '' && reqs.length === n0, `${b.basis}｜${b.store === a.store}｜${reqs.length - n0}`);
+    });
+  }
 }
 
 await browser.close();

@@ -82,8 +82,10 @@ for (const path of ['deadlines/', 'guides/']) {
   for (const p of [a, b]) await p.context().close();
 }
 {
-  const p = await open(`${oldBase}/`);
-  if (await p.locator('#n-demo').count()) {
+  const geo = (await fetch(`${oldBase}/data/geo/index.json`)).ok; // 有店點資料的建置才有「附近」頁
+  const p = await open(`${oldBase}/${geo ? 'nearby/' : ''}`);
+  ok('「附近」頁：有店點資料才有，而且有示範按鈕', (await p.locator('#n-demo').count() > 0) === geo);
+  if (geo) {
     await p.click('#n-demo');
     await p.waitForSelector('#n-pick:not([hidden]) .n-pick-pend');
     const t = await p.evaluate(() => ({ pick: document.querySelector('.n-pick-pend').textContent, list: document.querySelector('#n-pending').textContent }));
@@ -303,8 +305,9 @@ for (const path of ['', 'channels/momo/']) {
   await r.context().close();
 }
 {
-  const p = await open(`${oldBase}/`, { time: at(EVE, '23:50:00') });
-  if (await p.locator('#nearby').count()) {
+  const geo = (await fetch(`${oldBase}/data/geo/index.json`)).ok;
+  const p = await open(`${oldBase}/${geo ? 'nearby/' : ''}`, { time: at(EVE, '23:50:00') });
+  if (geo) {
     const old = () => p.evaluate(() => [...document.querySelectorAll('#n-old')].map((x) => x.textContent));
     const days = (t) => Number(t[0]?.match(/店點資料是 (\d+) 天前的/)?.[1]);
     const t0 = await old();

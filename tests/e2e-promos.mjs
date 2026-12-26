@@ -164,9 +164,9 @@ const snapHome = (page) => page.evaluate(() => {
     tiles: Object.fromEntries([...document.querySelectorAll('#p-home-brands [data-p-tile]')].map((e) => [e.dataset.pTile, e.textContent])),
   };
 });
-/** 開首頁、選台北車站一帶，等附近清單出現。 */
+/** 開「附近」頁、選台北車站一帶，等附近清單出現。 */
 async function openNearby(page, origin, { wait = 'networkidle', spa = false } = {}) {
-  await page.goto(spa ? `${origin}/index.html` : `${origin}/`, { waitUntil: wait });
+  await page.goto(spa ? `${origin}/index.html#nearby` : `${origin}/nearby/`, { waitUntil: wait });
   await page.waitForFunction(() => document.querySelectorAll('#n-area option').length > 1, null, { timeout: 15000 });
   await page.focus('#n-area');
   await page.keyboard.press('Shift');
@@ -381,7 +381,7 @@ await scenario('P41', '首頁區塊與篩選鈕', async () => {
 });
 
 // =====================================================================================================
-// P42：附近的實體通路清單
+// P42：「附近」頁的清單
 // =====================================================================================================
 await scenario('P42', '附近清單', async () => {
   // 開與關各開一次，展開同一列
@@ -499,15 +499,17 @@ await scenario('P43', '版面', async () => {
   });
   ok('P43 390 像素寬：收錄範圍的表格一個品牌疊成一塊，不用橫向捲動，短欄位用欄名當小標', table.scroll <= 1 && table.head === 0 && table.cells[1].w > table.wrapW * 0.9 && table.cells[2].label === '"最後對照"' && table.cells[3].label === '"目前項數"' && table.cells[2].w < table.wrapW * 0.6, table);
   const mapH = (page) => page.evaluate(() => document.querySelector('#n-map').getBoundingClientRect().height);
-  await go(f.page, `${ON}/`);
+  const seen = (page) => page.evaluate(() => { const r = document.querySelector('#n-map').getBoundingClientRect(); return Math.round(Math.min(r.bottom, window.innerHeight) - r.top); });
+  await go(f.page, `${ON}/nearby/`);
   const mapOn = await mapH(f.page);
+  const seenOn = await seen(f.page);
   await f.ctx.close();
   const o = await fresh(OFF, DAY);
-  await go(o.page, `${OFF}/`);
+  await go(o.page, `${OFF}/nearby/`);
   const mapOff = await mapH(o.page);
-  const seenOff = await o.page.evaluate(() => { const r = document.querySelector('#n-map').getBoundingClientRect(); return Math.min(r.bottom, window.innerHeight) - r.top; });
+  const seenOff = await seen(o.page);
   await o.ctx.close();
-  ok('P43 手機：地圖下移後高度不低於關閉店家活動時；關閉時第一屏照舊看得到地圖', mapOn >= mapOff && mapOn >= 200 && seenOff > 100, `${mapOn}／${mapOff}／${seenOff}`);
+  ok('P43 手機「附近」頁：地圖高度不低於關閉店家活動時；開著與關著第一屏都看得到至少 200 像素高的地圖', mapOn >= mapOff && mapOn >= 200 && seenOn >= 200 && seenOff >= 200, `${mapOn}／${mapOff}／${seenOn}／${seenOff}`);
 
   const header = async (origin) => {
     const d = await fresh(origin, DAY, { viewport: DESKTOP });
@@ -567,7 +569,7 @@ await scenario('P44', '失效情境', async () => {
   const n = await fresh(ON, DAY, { js: false });
   await n.page.goto(`${ON}/promos/`, { waitUntil: 'load' });
   const ns = await n.page.evaluate(() => { const vis = (el) => !!el && el.getClientRects().length > 0; return { nojs: vis(document.querySelector('[data-p-nojs]')), cards: [...document.querySelectorAll('[data-promo]')].filter(vis).length, filter: vis(document.querySelector('#p-filter')), status: [...document.querySelectorAll('[data-p-status]')].filter(vis).length, aging: vis(document.querySelector('#p-b-louisa .p-aging')), stale: vis(document.querySelector('#p-b-starbucks .p-stale')), nav: [...document.querySelectorAll('#site-nav a')].filter(vis).length }; });
-  ok('沒有 JavaScript：店家活動頁的卡片與說明都在，沒有狀態用語與篩選鈕，主選單看得見 10 項', ns.nojs && ns.cards === 19 && !ns.filter && ns.status === 0 && ns.nav === 10, ns);
+  ok('沒有 JavaScript：店家活動頁的卡片與說明都在，沒有狀態用語與篩選鈕，主選單看得見 11 項（示範建置有「附近」頁）', ns.nojs && ns.cards === 19 && !ns.filter && ns.status === 0 && ns.nav === 11, ns);
   // 沒有 JavaScript 也能點開卡片、用品牌跳轉列；收合時的限制與短標都在
   await n.page.click('#p-starbucks-20261202-n5542 .p-more > summary');
   const no = await n.page.evaluate(() => ({ open: document.querySelector('#p-starbucks-20261202-n5542 .p-src a').checkVisibility(), other: document.querySelector('#p-starbucks-20261224-n5601 .p-src a').checkVisibility(), jump: document.querySelector('#p-brands').checkVisibility(), off: document.querySelector('#p-b-costco').checkVisibility(), limits: [...document.querySelectorAll('.p-card')].every((c) => (c.querySelector('.p-limit') || c.querySelector('.p-pay')).checkVisibility()), reset: document.querySelector('#p-f-reset').checkVisibility() }));
@@ -640,14 +642,18 @@ await scenario('R1', '頁面開著換了日期', async () => {
   const h = await fresh(ON, DAY, { viewport: DESKTOP });
   await openNearby(h.page, ON);
   await expand(h.page, 'starbucks');
-  const home0 = await snapHome(h.page);
+  const hh = await fresh(ON, DAY, { viewport: DESKTOP });
+  await go(hh.page, `${ON}/`);
+  const home0 = await snapHome(hh.page);
   const line0 = await h.page.textContent('#n-p-starbucks');
   await h.page.evaluate(() => { for (const d of document.querySelectorAll('#n-pd-starbucks details.p-more')) d.open = true; });
   await h.page.focus('#n-pd-starbucks .p-card:last-of-type .p-src a');
   await h.page.waitForTimeout(900); // 捲動有動畫，等它停
   await fireDay(h.page, '2026-12-25');
   await h.page.waitForTimeout(900);
-  const home1 = await snapHome(h.page);
+  await fireDay(hh.page, '2026-12-25');
+  await hh.page.waitForTimeout(900);
+  const home1 = await snapHome(hh.page);
   const near1 = await h.page.evaluate(() => ({
     line: document.querySelector('#n-p-starbucks')?.textContent || '', ids: [...document.querySelectorAll('#n-pd-starbucks .p-card')].map((c) => c.id),
     status: [...document.querySelectorAll('#n-pd-starbucks [data-p-status]')].map((x) => x.textContent),
@@ -657,7 +663,8 @@ await scenario('R1', '頁面開著換了日期', async () => {
   ok('R1 換日：首頁區塊重新挑過，沒有前一天的單日活動，留下的都是今天在期間內的', home0.cards.some((c) => c.id === `h${SINGLE}`) && home1.shown && !home1.cards.some((c) => c.id === `h${SINGLE}`) && home1.cards.every((c) => c.status === T.status.today || c.status === T.status['today-timed']), home1.cards.map((c) => c.id));
   ok('R1 換日：附近清單的件數與展開區依新的日期重算', line0 === '店家活動 4 項，其中 2 項今天在期間內。條件與期限展開看。' && near1.line === '店家活動 3 項，其中 1 項今天在期間內。條件與期限展開看。' && !near1.ids.includes(`n${SINGLE}`) && near1.status.every((t) => t) && near1.open === 'true', near1);
   ok('R1 換日的重畫：焦點留在店家活動那一段裡、在畫面內', near1.focus === 'n-pd-starbucks' && near1.inView, near1);
-  ok('R1 換日：沒有錯誤', h.errs.length === 0, h.errs);
+  ok('R1 換日：沒有錯誤', h.errs.length === 0 && hh.errs.length === 0, [...h.errs, ...hh.errs]);
+  await hh.ctx.close();
   await h.ctx.close();
 
   // 一直開在前景的分頁（沒有任何事件）：計時器每分鐘看一次
@@ -807,8 +814,11 @@ await scenario('R4', '無障礙', async () => {
     await openNearby(h.page, ON);
     await expand(h.page, 'starbucks');
     await fold(h.page, true);
-    const hp = await targets(h.page, '#home-promos, #home-promos-all, #n-pd-starbucks');
-    ok(`R4 ${name} 像素寬：首頁區塊與附近展開區的店家活動連結（含「看全部」）至少 44 像素高，彼此不重疊`, fine(hp, (7 + 3) * 2 + 2), hp);
+    const np = await targets(h.page, '#n-pd-starbucks');
+    await go(h.page, `${ON}/`);
+    await fold(h.page, true);
+    const hp = await targets(h.page, '#home-promos, #home-promos-all, #nearby');
+    ok(`R4 ${name} 像素寬：首頁區塊（含「看全部」與「附近」的入口）與附近展開區的店家活動連結至少 44 像素高，彼此不重疊`, fine(hp, 7 * 2 + 2) && fine(np, 3 * 2 + 1), [hp, np]);
     const c = await fresh(ON, DAY, { viewport: vp });
     await go(c.page, `${ON}/channels/starbucks/`);
     await fold(c.page, true);
@@ -869,8 +879,9 @@ await scenario('R5', '附近清單重畫', async () => {
     document.querySelector('#n-list .n-row[data-ch="starbucks"] .result details.cond').open = true;
   });
   const cardId = await f.page.evaluate(() => document.querySelector('#n-pd-starbucks details.p-more').closest('.p-card').id);
-  await f.page.fill('#f-amount', '2000');
-  await f.page.dispatchEvent('#f-amount', 'change');
+  await f.page.click('#n-finder > summary');
+  await f.page.fill('#n-amount', '2000');
+  await f.page.dispatchEvent('#n-amount', 'change');
   await f.page.waitForFunction(() => /2,000/.test(document.querySelector('#n-list .n-row[data-ch="starbucks"] .n-detail p.muted')?.textContent || ''));
   const kept = await f.page.evaluate((id) => ({ promo: document.querySelector(`#${id} details.p-more`)?.open, other: [...document.querySelectorAll('#n-pd-starbucks details.p-more')].filter((d) => d.open).length, cond: document.querySelector('#n-list .n-row[data-ch="starbucks"] .result details.cond').open }), cardId);
   ok('R5 清單重畫（改了消費金額）：已展開的活動卡片維持展開，和既有的條件摺疊一樣', kept.promo === true && kept.other === 1 && kept.cond === true, kept);
@@ -1109,9 +1120,14 @@ await scenario('SPA', '單頁版', async () => {
   await f.ctx.close();
 
   const g = await fresh(SPA, DAY);
-  await openNearby(g.page, SPA, { spa: true });
+  await go(g.page, `${SPA}/index.html`);
   const h = await snapHome(g.page);
   ok('單頁版：首頁區塊照常出現（張數和一般版相同），品牌格與「看全部」是路由', h.shown && h.cards.length === 7 && !h.nojs && /#promos$/.test(h.all?.href || '') && await g.page.evaluate(() => [...document.querySelectorAll('#p-home-brands a')].every((a) => /^#channels--[a-z0-9-]+$/.test(a.getAttribute('href')))), h);
+  await g.page.click('#nearby a[href="#nearby"]');
+  await g.page.waitForSelector('#nearby[data-geo-ver]');
+  ok('單頁版：首頁的入口與主選單的「附近」都是路由，換過去主選單標出目前位置', (await g.page.locator('#site-nav a[aria-current="page"]').textContent()) === '附近' && (await g.page.locator('#site-nav a[href="#nearby"]').count()) === 1);
+  await g.page.goto('about:blank');
+  await openNearby(g.page, SPA, { spa: true });
   await expand(g.page, 'starbucks');
   const href = await g.page.evaluate(() => document.querySelector('#n-pd-starbucks > p:last-child a').getAttribute('href'));
   ok('單頁版：附近清單「看全部」的連結是路由，不接錨點', /^#channels--starbucks$/.test(href) || (/channels--starbucks$/.test(href) && !href.includes('#promos')), href);

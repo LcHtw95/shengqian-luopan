@@ -1059,8 +1059,8 @@ await scenario('沒有 JavaScript', async () => {
   await page.goto(base + '/me/', { waitUntil: 'load' });
   const v = await page.evaluate(() => ({ hint: [...document.querySelectorAll('main .no-js-only')].filter((e) => e.getClientRects().length).map((e) => e.textContent).join(''), app: document.querySelector('#me-app').getClientRects().length, nav: [...document.querySelectorAll('#site-nav a')].filter((e) => e.getClientRects().length).length, promos: document.body.dataset.promos === '1', text: document.querySelector('main').innerText, toast: document.querySelector('#g-toast').getClientRects().length }));
   ok('沒有 JavaScript：me/ 顯示說明（含「不能兌換」），內容區與通知區不顯示', v.hint.includes('這一頁需要 JavaScript 才能顯示') && v.app === 0 && v.toast === 0 && v.text.includes('不能兌換'), v.hint);
-  // 項數依這次建置有沒有輸出店家活動推算：有的話多一項「店家活動」
-  ok(`沒有 JavaScript：主選單看得見的項目是 ${v.promos ? 10 : 9} 個`, v.nav === (v.promos ? 10 : 9), `${v.nav}`);
+  // 項數依這次建置輸出了什麼推算：有店家活動多一項「店家活動」、有店點資料多一項「附近」
+  ok(`沒有 JavaScript：主選單看得見的項目是 ${(v.promos ? 10 : 9) + (hasGeo ? 1 : 0)} 個`, v.nav === (v.promos ? 10 : 9) + (hasGeo ? 1 : 0), `${v.nav}`);
   await page.goto(base + '/', { waitUntil: 'load' });
   ok('沒有 JavaScript：首頁沒有任務條', (await page.evaluate(() => document.querySelector('#g-strip').getClientRects().length)) === 0);
   await ctx.close();
@@ -1356,7 +1356,11 @@ if (hasGeo) {
     await ctx.route((url) => !url.href.startsWith(base), (r) => r.abort()); // 不連外（圖磚）
     await seed(page, { 'luopan.game': consentedState({ xp: 0, quests: {}, badges: {}, stats: { q: 0, days: 0, cond: 0, cmp: 0 }, rose: { N: 0, NE: 0, E: 0, SE: 0, S: 0, SW: 0, W: 0, NW: 0, C: 0 }, day: { d: today, n: { query: 0, cond: 0, compare: 0 }, seen: [] } }) });
     await page.addInitScript(() => { window.__place = []; document.addEventListener('luopan:place', (e) => window.__place.push(JSON.stringify(e.detail))); });
+    // 從首頁的入口走過去：任務與徽章的事件在「附近」頁照常觸發
     await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.click('#nearby a');
+    await page.waitForURL(/\/nearby\/$/);
+    await page.waitForLoadState('networkidle');
     ok('有店點資料：定位權限沒有被要求（遊戲化不碰定位）', (await page.evaluate(() => navigator.permissions.query({ name: 'geolocation' }).then((p) => p.state))) !== 'granted');
     await page.click('#n-demo');
     await page.waitForSelector('#n-list .n-row-btn', { timeout: 15000 });
@@ -1376,7 +1380,7 @@ if (hasGeo) {
     await scenario(`附近清單：詢問不蓋住剛展開的那一列 ${vp.name}`, async () => {
       const { ctx, page, errs } = await fresh({ viewport: vp.size });
       await ctx.route((url) => !url.href.startsWith(base), (r) => r.abort()); // 不連外（圖磚）
-      await page.goto(base + '/', { waitUntil: 'networkidle' });
+      await page.goto(base + '/nearby/', { waitUntil: 'networkidle' });
       await page.click('#n-demo');
       await page.waitForSelector('#n-list .n-row-btn', { timeout: 15000 });
       await page.waitForTimeout(600);

@@ -17,8 +17,8 @@ const newCtx = async (options) => {
   await ctx.addInitScript(() => { try { if (localStorage.getItem('luopan.game') === null) localStorage.setItem('luopan.game', '{"v":1,"on":false,"notice":1}'); } catch { /* 不能用 localStorage 的頁面（例如 about:blank） */ } });
   return ctx;
 };
-// 沒有 JavaScript 時主選單看得見幾項：依這次建置有沒有輸出店家活動推算（<body data-promos="1"> 多一項「店家活動」）。用屬性判斷，停用 JavaScript 的頁面也讀得到
-const navNoJs = async (page) => ((await page.locator('body').getAttribute('data-promos')) === '1' ? 10 : 9);
+// 沒有 JavaScript 時主選單看得見幾項：依這次建置有沒有輸出店家活動推算（<body data-promos="1"> 多一項「店家活動」、data-geo="1" 多一項「附近」）。用屬性判斷，停用 JavaScript 的頁面也讀得到
+const navNoJs = async (page) => ((await page.locator('body').getAttribute('data-promos')) === '1' ? 10 : 9) + ((await page.locator('body').getAttribute('data-geo')) === '1' ? 1 : 0);
 // 手機寬度的首頁把通路下拉選單與三個勾選框收進「更多選項」：要操作它們之前先展開（已展開、桌機寬度、沒有這顆按鈕時不做事）
 const openMore = async (page) => {
   const btn = page.locator('#f-more');
@@ -430,13 +430,17 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
     await page.click('.nav-toggle');
     await page.mouse.click(195, 800);
     ok('mobile 選單開著時點頁首以外的地方會收合', !(await menu()).open);
-    // 「附近」：從別頁點過去，停在首頁的附近區塊（活動清單晚到、上方變高時也要停好），標題不被頁首蓋住
+    // 「附近」：從別頁點過去是「附近」頁，標出目前位置；舊連結 /#nearby 停在首頁的入口（活動清單晚到、上方變高時也要停好），不被頁首蓋住
     if (await page.locator('body[data-geo="1"]').count()) {
-      await page.click('#site-nav > a[href$="#nearby"]');
-      await page.waitForURL(/#nearby$/);
+      await page.click('#site-nav > a[href$="nearby/"]');
+      await page.waitForURL(/\/nearby\/$/);
+      const there = await page.evaluate(() => ({ cur: [...document.querySelectorAll('#site-nav [aria-current="page"]')].map((a) => a.textContent).join(), btn: Math.round(document.querySelector('#n-locate').getBoundingClientRect().top), h1: document.querySelector('main h1').textContent, y: scrollY }));
+      ok('mobile 主選單的「附近」到「附近」頁，標出目前位置，定位鈕在第一屏（600px 以內）', there.cur === '附近' && there.h1.startsWith('附近的') && there.y === 0 && there.btn <= 600, JSON.stringify(there));
+      await page.goto(base + '/channels/', { waitUntil: 'networkidle' });
+      await page.goto(base + '/#nearby', { waitUntil: 'load' });
       await page.waitForTimeout(2500);
       const near = await page.evaluate(() => ({ top: Math.round(document.querySelector('#nearby').getBoundingClientRect().top), bar: Math.round(document.querySelector('.site-header').getBoundingClientRect().bottom) }));
-      ok('mobile 主選單的「附近」停在首頁的附近區塊，沒有被頁首蓋住', near.top >= near.bar && near.top <= near.bar + 40, JSON.stringify(near));
+      ok('mobile 舊連結 /#nearby 停在首頁的「附近」入口，沒有被頁首蓋住', near.top >= near.bar && near.top <= near.bar + 40, JSON.stringify(near));
       await page.goto(base + '/channels/', { waitUntil: 'networkidle' });
     }
   }
@@ -768,40 +772,42 @@ for (const broken of ['app', 'engine', 'render']) {
   ok('列印時展開收合的條件與其餘排行，印完還原', det.before > 0 && det.during === 0 && det.after === det.before, JSON.stringify(det));
   await ctx.close();
 }
-// 首頁有「附近的實體通路」時的骨架版面（build.mjs 輸出的 DOM 加 style.css；地圖與清單的行為由 tests/e2e-map.mjs 驗）。
+// 有店點資料時，首頁（附近的入口、換期提醒）與「附近」頁的骨架版面（build.mjs 輸出的 DOM 加 style.css；地圖與清單的行為由 tests/e2e-map.mjs 驗）。
 // nearby.js 換成不做事的模組，量到的就是骨架本身；沒有店點資料的建置沒有 #nearby，這一段整個不跑。
 {
   const NOOP = 'export async function init(){}\nexport function destroy(){}\n';
-  const open = async (viewport, day) => {
+  const open = async (viewport, day, path = '/') => {
     const ctx = await newCtx({ viewport, locale: 'zh-TW' });
     await ctx.route(/\/assets\/nearby\.js/, (r) => r.fulfill({ contentType: 'text/javascript; charset=utf-8', body: NOOP }));
     const page = await ctx.newPage();
     if (day) await page.clock.install({ time: new Date(`${day}T04:00:00Z`) });
-    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.goto(base + path, { waitUntil: 'networkidle' });
     return { ctx, page };
   };
   // 規格 M26 的量法：捲動在最上面，min(視窗高, 地圖底) − 地圖頂
   const measure = (page) => page.evaluate(() => {
     const box = (sel) => { const e = document.querySelector(sel); if (!e || e.hidden) return null; const b = e.getBoundingClientRect(); const c = getComputedStyle(e); return { top: Math.round(b.top), bottom: Math.round(b.bottom), w: Math.round(b.width), h: Math.round(b.height), outer: Math.round(b.height + parseFloat(c.marginTop) + parseFloat(c.marginBottom)), text: e.textContent }; };
-    const map = document.querySelector('#n-map').getBoundingClientRect();
-    const find = document.querySelector('.hero').getBoundingClientRect();
+    // 首頁量的是「附近」的入口，「附近」頁量的是地圖
+    const map = document.querySelector('#n-map, #nearby').getBoundingClientRect();
+    const find = (document.querySelector('.hero') || document.body).getBoundingClientRect();
     const cards = [...document.querySelectorAll('#home-promos .p-card')].filter((c) => c.checkVisibility()).map((c) => c.getBoundingClientRect());
-    return { top: Math.round(map.top), inFind: Math.round(map.top - find.top), h: Math.round(map.height), promos: document.body.dataset.promos === '1', cards: cards.length, card: cards.length ? Math.round(cards[0].top) : null, full: cards.filter((c) => c.top >= 0 && c.bottom <= innerHeight).length, visible: Math.round(Math.min(innerHeight, map.bottom) - map.top), pending: box('#pending-note'), stale: box('#stale-note'), results: document.querySelector('.hero').classList.contains('has-results'), scrollY };
+    return { top: Math.round(map.top), inFind: Math.round(map.top - find.top), h: Math.round(map.height), promos: document.body.dataset.promos === '1', cards: cards.length, card: cards.length ? Math.round(cards[0].top) : null, full: cards.filter((c) => c.top >= 0 && c.bottom <= innerHeight).length, visible: Math.round(Math.min(innerHeight, map.bottom) - map.top), pending: box('#pending-note'), stale: box('#stale-note'), results: !!document.querySelector('.hero.has-results'), scrollY };
   });
   const phone = { width: 390, height: 844 };
   const first = await open(phone);
   if (await first.page.locator('#nearby').count()) {
     const today = await measure(first.page);
-    // 有店家活動時首頁先列活動，第一屏看的是活動卡（地圖下移，仍要有 200px 以上）；關著時第一屏照舊看得到地圖
-    if (today.promos) ok('首頁 390×844：地圖至少 200px 高；今天有活動可列時，第一張活動卡在 430px 以內、第一屏至少完整看到 2 張', today.h >= 200 && today.scrollY === 0 && (today.cards === 0 || (today.card <= 430 && today.full >= Math.min(2, today.cards))), JSON.stringify(today));
-    else ok('附近區塊骨架：390×844 第一屏看得到至少 200px 的地圖', today.visible >= 200 && today.scrollY === 0, `地圖頂端 ${today.top}、第一屏可見 ${today.visible}px`);
-    // 換期日：首頁的換期提醒（約 134px）在手機上、還沒有排行時不佔版面，地圖不被它往下推
+    const near = await open(phone, null, '/nearby/');
+    const skeleton = await measure(near.page);
+    ok('「附近」頁骨架：390×844 第一屏看得到至少 200px 的地圖', skeleton.h >= 200 && skeleton.visible >= 200 && skeleton.scrollY === 0, `地圖頂端 ${skeleton.top}、第一屏可見 ${skeleton.visible}px`);
+    ok('首頁 390×844：附近只剩入口（不超過 140px 高）；有店家活動而且今天有活動可列時，第一張活動卡在 430px 以內、第一屏至少完整看到 2 張', today.h > 0 && today.h <= 140 && today.scrollY === 0 && (!today.promos || today.cards === 0 || (today.card <= 430 && today.full >= Math.min(2, today.cards))), JSON.stringify(today));
+    // 換期日：首頁的換期提醒（約 134px）在手機上、還沒有排行時不佔版面，下面的內容不被它往下推
     const ny = await open(phone, '2027-01-02');
     const before = await measure(ny.page);
-    // 量地圖在查詢區裡的位置：上面的活動清單與過期提示會隨日期改變高度，和換期提醒無關
+    // 量附近的入口離查詢區多遠：上面的活動清單與過期提示會隨日期改變高度，和換期提醒無關
     const pushed = before.inFind - today.inFind;
-    ok('換期日（390×844）：還沒選通路時，換期提醒不把地圖往下推', before.pending && before.pending.text.includes('換期提醒') && before.pending.h <= 2 && !before.results && Math.abs(pushed) <= 2,
-      `地圖在查詢區內 ${before.inFind}（平常 ${today.inFind}），換期提醒高 ${before.pending?.h}`);
+    ok('換期日（390×844）：還沒選通路時，換期提醒不把下面的內容往下推', before.pending && before.pending.text.includes('換期提醒') && before.pending.h <= 2 && !before.results && Math.abs(pushed) <= 2,
+      `附近的入口在查詢區起算 ${before.inFind}（平常 ${today.inFind}），換期提醒高 ${before.pending?.h}`);
     // 提醒還在文件裡給輔助科技：沒有 hidden 屬性、沒有 display:none
     const a11y = await ny.page.evaluate(() => { const e = document.querySelector('#pending-note'); const c = getComputedStyle(e); return { hidden: e.hidden, display: c.display, visibility: c.visibility, aria: e.getAttribute('aria-hidden') }; });
     ok('換期日（390×844）：收起來的換期提醒仍然留給螢幕閱讀器', a11y.hidden === false && a11y.display !== 'none' && a11y.visibility === 'visible' && a11y.aria === null, JSON.stringify(a11y));
@@ -819,7 +825,7 @@ for (const broken of ['app', 'engine', 'render']) {
     await wide.ctx.close();
     // 「示範資料」標籤疊在地圖左上角：不可以蓋到 Leaflet 預設放在左上角的縮放鈕（44px 的按鈕；用站內附的 Leaflet 實際畫出來量）
     for (const vp of [phone, { width: 320, height: 700 }, { width: 1280, height: 900 }]) {
-      const t = vp === phone ? first : await open(vp);
+      const t = vp === phone ? near : await open(vp, null, '/nearby/');
       if (await t.page.locator('.n-fixture-tag').count()) {
         const dir = await t.page.evaluate(() => new URL(document.querySelector('#nearby').dataset.leaflet, document.baseURI).href);
         await t.page.addStyleTag({ url: dir + 'leaflet.css' });
@@ -843,8 +849,9 @@ for (const broken of ['app', 'engine', 'render']) {
         });
         ok(`示範資料標籤不蓋到地圖的縮放鈕（${vp.width}px）`, !hit.overlap && hit.inside && hit.zoomHit && hit.gap >= 4, JSON.stringify(hit));
       }
-      if (t !== first) await t.ctx.close();
+      if (t !== near) await t.ctx.close();
     }
+    await near.ctx.close();
   }
   await first.ctx.close();
 }
@@ -860,7 +867,8 @@ for (const width of [320, 195]) {
     if (r.ok() && (await r.text()).includes('class="answer-row"')) twoRows.push(`channels/${id}/`);
   }
   if (width === 195) ok('195px 的檢查涵蓋答案分兩列的通路頁', twoRows.length > 0, twoRows.join('、'));
-  for (const p of ['', 'cards/', 'cards/cathay-cube/', 'payments/', 'channels/pxmart/', 'accounts/', ...twoRows]) {
+  const near = (await page.request.get(`${base}/nearby/`)).ok() ? ['nearby/'] : [];
+  for (const p of ['', ...near, 'cards/', 'cards/cathay-cube/', 'payments/', 'channels/pxmart/', 'accounts/', ...twoRows]) {
     await page.goto(base + '/' + p, { waitUntil: 'networkidle' });
     const w = await page.evaluate(() => document.documentElement.scrollWidth);
     if (w > width + 1) over.push(`${p || '首頁'} ${w}`);
