@@ -3,18 +3,18 @@
   "paused": false,
   "run": {
     "date": "2026-12-26",
-    "runs": 2,
-    "requests": 56,
-    "images": 16,
+    "runs": 3,
+    "requests": 71,
+    "images": 24,
     "brandImages": {
       "mos": 5,
-      "seven-eleven": 8,
+      "seven-eleven": 16,
       "cosmed": 3
     },
-    "minutes": 6,
+    "minutes": 8,
     "brandsOk": 6,
     "brandsFailed": 0,
-    "backlog": 24,
+    "backlog": 20,
     "pruned": 0
   },
   "brands": {
@@ -51,7 +51,7 @@
       "failStreak": 0,
       "recent": "111",
       "listed": 87,
-      "backlog": 24,
+      "backlog": 20,
       "todoAsked": 8,
       "todoRead": 8,
       "review": false,
@@ -864,6 +864,41 @@
         "first": "2026-12-26",
         "last": "2026-12-26",
         "cls": "promo",
+        "read": "2026-12-26"
+      },
+      "ep-474": {
+        "fp": "5f2806969b2e771e",
+        "dh": "2203e10c7600ee3b",
+        "first": "2026-12-26",
+        "last": "2026-12-26",
+        "cls": "promo",
+        "read": "2026-12-26"
+      },
+      "ep-473": {
+        "fp": "c15ab59260df5d05",
+        "dh": null,
+        "first": "2026-12-26",
+        "last": "2026-12-26",
+        "cls": "skip",
+        "why": "門市快閃購沒有寫價格；活動文件上的價格是 6 點加現金的集點加價購（2027/01/01 起），要先集點，不收",
+        "read": "2026-12-26"
+      },
+      "ep-471": {
+        "fp": "61ae86f9c50556c0",
+        "dh": null,
+        "first": "2026-12-26",
+        "last": "2026-12-26",
+        "cls": "skip",
+        "why": "門市快閃購沒有寫價格；活動文件上的價格是 6 點加現金的集點加價購（2027/01/01 起），要先集點，不收",
+        "read": "2026-12-26"
+      },
+      "ep-469": {
+        "fp": "51b8583eabe36fbc",
+        "dh": null,
+        "first": "2026-12-26",
+        "last": "2026-12-26",
+        "cls": "skip",
+        "why": "門市快閃購沒有寫價格；活動文件上的價格是 6 點加現金的集點加價購（2027/01/01 起），要先集點，不收",
         "read": "2026-12-26"
       }
     },
@@ -1902,6 +1937,12 @@
       "at": "2026-12-26",
       "kind": "image",
       "h": "9d8e3668159c06f4",
+      "reads": 1
+    },
+    "seven-eleven-20261209-ep-474": {
+      "at": "2026-12-26",
+      "kind": "image",
+      "h": "faf1e57a337fbc18",
       "reads": 1
     }
   }

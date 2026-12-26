@@ -263,6 +263,59 @@
         "quote": "活動時間2026/12/9-12/31 搪膠布偶吊飾（共4款，款式隨機）當筆加價購 299元/款",
         "note": "價格、品名與期間讀自活動文件（沒有文字層的 PDF）第 1 頁；清單文字寫活動期間 2026/12/09-2026/12/31，兩邊一致。只收會員當筆加價購這一段；同一則的集點兌換（2027/01/01 起）與門市快閃購其他品項不在這一筆，快閃購品項的價格在第 1 頁看不到。"
       }
+    },
+    {
+      "id": "seven-eleven-20261209-ep-474",
+      "sourceKey": "ep-474",
+      "title": "航海王精品會員加價購 99 元起",
+      "summary": "uniopen 會員在門市消費並報會員手機號碼，可加購航海王系列精品，價格從 99 元到 1699 元。",
+      "mechanic": "add-on",
+      "items": [
+        "後背包",
+        "側背包",
+        "行李箱"
+      ],
+      "validFrom": "2026-12-09",
+      "validUntil": "2026-12-31",
+      "ongoing": false,
+      "period": {
+        "text": "12/09 15:00 - 12/31",
+        "basis": "year-inferred",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": "結帳時要報會員手機號碼",
+      "conditions": [
+        "要是 uniopen 會員，在門市有消費（金額不限）並在結帳時報會員手機號碼，才能加購",
+        "後背包 799 元、側背包 599 元、行李箱 1699 元、保溫吸管杯 599 元；其他小物 99 元到 299 元",
+        "官方寫明是預購到貨，數量有限，以系統當時還能預購的量為準",
+        "不能和其他優惠合併使用"
+      ],
+      "needsMembership": true,
+      "memberNote": "uniopen 會員",
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-26",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.7-11.com.tw/upload3/ePoint/474/onepiece_event.pdf",
+        "title": "航海王ONE PIECE精品快閃活動",
+        "type": "merchant",
+        "method": "image",
+        "image": "https://www.7-11.com.tw/upload3/ePoint/474/onepiece_event.pdf",
+        "verifiedAt": "2026-12-26",
+        "confidence": "medium",
+        "quote": "限時販售・不限消費金額・報手機・直接買 後背包 快閃購799元",
+        "note": "價格、品名與期間讀自活動文件（沒有文字層的 PDF）第 1 頁；文件上的期間沒寫年份，清單文字寫快閃購活動期間 2026/12/09-2026/12/31，兩邊一致。文件寫的 15:00 是 12/09 的開賣時刻，已過。會員與報手機號碼的條件出自清單文字。"
+      }
     }
   ]
 }
