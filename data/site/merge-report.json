@@ -1,5 +1,5 @@
 {
- "today": "2026-12-25",
+ "today": "2026-12-26",
  "sources": [
   {
    "key": "accounts-main",
@@ -261,9 +261,9 @@
   "invest": 12
  },
  "promos": {
-  "enabled": false,
+  "enabled": true,
   "files": 6,
-  "published": 26,
+  "published": 29,
   "held": 6,
   "withdrawn": 0,
   "expired": 2,
@@ -271,7 +271,7 @@
   "overflow": 0,
   "staleContent": 0,
   "imageOff": 0,
-  "unconfirmed": 9,
+  "unconfirmed": 11,
   "brandHidden": 0,
   "staleBrands": [],
   "suspectBrands": [],
