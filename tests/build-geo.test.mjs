@@ -128,7 +128,9 @@ test('「附近」頁的 DOM 與首頁的入口：順序、必要的 id、沒有
   assert.equal(page.match(/<h1[ >]/g).length, 1);
   assert.ok(page.includes(`<h1 id="n-h">${hasPromos(page) ? '附近的店家活動與刷卡回饋' : '附近的實體通路'}</h1>\n<section class="nearby js-only" id="nearby" aria-labelledby="n-h"`));
   const offPage = read(fxOff.dir, 'nearby/index.html');
-  assert.ok(offPage.includes('<h1 id="n-h">附近的實體通路</h1>') && !offPage.includes('店家活動'));
+  assert.ok(offPage.includes('<h1 id="n-h">附近的實體通路</h1>') && !offPage.includes('店家活動') && !offPage.includes('n-only'));
+  // 「只看有活動的」只在有店家活動的建置輸出，在清單上方，先藏著等資料到（不印 0 家）
+  assert.equal(/<p class="n-only" id="n-only-row" hidden><label><input type="checkbox" id="n-only" autocomplete="off"> <span id="n-only-t"><\/span><\/label><\/p>\s*<p class="muted small" id="n-only-note" hidden><\/p>\s*<ol id="n-list"/.test(nearby), hasPromos(page));
   assert.match(page, /<a href="[^"]*" aria-current="page">附近<\/a>/);
   assert.match(page, /<link rel="canonical" href="[^"]*\/nearby\/">/);
   assert.ok(read(fx.dir, 'sitemap.xml').includes('/nearby/</loc>'));

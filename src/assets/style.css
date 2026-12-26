@@ -775,8 +775,15 @@ h1 > .nb { display: inline-block; }
   #promo-coverage th[scope="row"], #promo-coverage td:nth-child(2), #promo-coverage td:last-child { grid-column: 1 / -1; white-space: normal; }
   #promo-coverage td[data-label]::before { content: attr(data-label); display: block; font-size: .8rem; font-weight: 400; color: var(--muted); }
 }
-.n-promo { margin: 0 0 .15rem; font-size: .9rem; }
+.n-only { margin: 0 0 .4rem; }
+.n-only label { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; font-weight: 600; cursor: pointer; }
+#n-only-note { margin: 0 0 .6rem; }
+.n-promo { margin: 0 0 .25rem; font-size: .9rem; line-height: 1.5; overflow-wrap: anywhere; }
+.n-row.is-open > .n-promo { margin-top: .4rem; }
+.n-promo > span { display: block; }
+.n-promo > span:first-child { font-size: .95rem; font-weight: 600; }
 .n-promos { margin-top: .2rem; }
+.n-promos > .n-lead { margin-top: .7rem; font-weight: 600; }
 .n-promos > p { margin: .4rem 0; font-size: .92rem; }
 .n-promos .p-cards { margin: .6rem 0; box-shadow: none; }
 .n-promos .p-title { font-size: 1rem; }
@@ -792,6 +799,8 @@ h1 > .nb { display: inline-block; }
   #p-status-row, #p-brands { display: none; }
   /* 首頁「今天在期間內的活動」整段不印；H1 下面那一行寫著日期，照印：標題與說明講的都是「今天」，紙上沒有日期，隔天再看就是錯的 */
   #home-promos, .p-jump { display: none; }
+  /* 附近清單：第二行講的是今天，紙上不印；切換不印，「只列有活動的」那一句照印，看得出是篩選過的 */
+  .n-only, .n-promo > span + span { display: none; }
   .p-card { break-inside: avoid; }
   .p-cards { display: block; box-shadow: none; }
 }

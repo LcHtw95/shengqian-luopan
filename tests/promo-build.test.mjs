@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promoCard, promoCardProblem, promoWhenText, promoStatusText, promoDueText, promoLimitText } from '../src/assets/promo-render.js';
-import { nearbyPromoLine, nearbyPromoDetail, finderPromos, homeSummary, loadPromos, initPromos } from '../src/assets/promos.js';
+import { nearbyPromoLine, nearbyPromoDetail, nearbyPromoKind, nearbyOnlyText, finderPromos, homeSummary, loadPromos, initPromos } from '../src/assets/promos.js';
 import { PROMO_TEXT, fill } from '../src/assets/promo-text.js';
 import * as core from '../src/assets/promo-core.js';
 import { RELATIVE_DAY_WORDS } from '../scripts/promo-config.mjs';
@@ -1060,13 +1060,17 @@ test('接線：app.js 只在有店家活動的建置才動態匯入，並把 ini
   assert.match(app, /\ndocument\.addEventListener\('visibilitychange', rollDay\);\naddEventListener\('pageshow', rollDay\);\naddEventListener\('focus', rollDay\);\n/);
   const nearby = readFileSync(join(root, 'src/assets/nearby.js'), 'utf8');
   assert.match(nearby, /<\/button><\/h4>\$\{promoPart\('nearbyPromoLine', g\.ch\)\}\n/);
-  assert.match(nearby, /\$\{pays \? `<h5>支付工具本身的回饋<\/h5>\$\{pays\}` : ''\}\$\{promoPart\('nearbyPromoDetail', g\.ch\)\}\n<h5>範圍內的門市<\/h5>/);
+  // 展開區先放店家活動，再放信用卡前 3 張
+  assert.match(nearby, /return `\$\{promoPart\('nearbyPromoDetail', g\.ch\)\}<h5>信用卡估算回饋前 3 名<\/h5>/);
+  assert.match(nearby, /\$\{pays \? `<h5>支付工具本身的回饋<\/h5>\$\{pays\}` : ''\}\n<h5>範圍內的門市<\/h5>/);
   assert.equal((nearby.match(/loadPromos\(\)/g) || []).length, 1);
   assert.equal((nearby.match(/promoPart\('nearbyPromo(Line|Detail)'/g) || []).length, 2);
   // 店家活動觸發的重畫（資料晚到、換日）要把焦點放回展開區裡原本的位置；重畫時保留活動卡片的展開狀態
-  assert.match(nearby, /if \(my\.alive && !\(data && data\.off\)\) renderList\(\{ keepSpot: true \}\);/);
+  assert.match(nearby, /if \(my\.alive && !\(data && data\.off\)\) \{ renderList\(\{ keepSpot: true \}\);/);
   assert.match(nearby, /export function promoDayChanged\(\) \{\n  if \([^\n]*!mem\.promos\.off\) renderList\(\{ keepSpot: true \}\);\n\}/);
-  assert.match(nearby, /const openPromoConds = new Set\(\[\.\.\.list\.querySelectorAll\('\.p-card'\)\]/);
+  assert.match(nearby, /const promos = \[\.\.\.li\.querySelectorAll\('\.p-card'\)\]\.filter/);
+  // 「只看有活動的」只在記憶體：不寫進設定
+  assert.ok(!/(savePrefs|store\.set)[^\n]*only/.test(nearby) && /only: false, \/\/ [^\n]*只在記憶體/.test(nearby));
   assert.match(nearby, /today: typeof ui\.deps\.today === 'function' \? ui\.deps\.today\(\) : ui\.deps\.TODAY,/);
   assert.ok(nearby.includes('details.p-more') && !nearby.includes('details.p-cond'), '選擇器跟著卡片的新結構');
   // 店家活動的程式不發遊戲層事件、不寫任何儲存空間
@@ -1079,7 +1083,7 @@ test('接線：app.js 只在有店家活動的建置才動態匯入，並把 ini
   const end = css.indexOf('/* === promos:end === */');
   assert.ok(css.indexOf('/* === game:end === */') < start && start < end && end < css.indexOf('/* 列印：一律用淺色配色'));
   const block = css.slice(start, end);
-  for (const cls of ['p-card', 'p-title', 'p-shop', 'p-mech', 'p-what', 'p-when', 'p-status', 'p-time', 'p-facts', 'p-pay', 'p-line', 'p-limit', 'p-more', 'p-tag', 'p-cards', 'p-cond', 'p-src', 'p-checked', 'p-conf', 'p-note', 'p-nojs', 'p-brand', 'p-brand-note', 'p-aging', 'p-stale', 'p-suspect', 'n-promo', 'n-promos']) assert.ok(new RegExp(`\\.${cls}\\b`).test(block), cls);
+  for (const cls of ['p-card', 'p-title', 'p-shop', 'p-mech', 'p-what', 'p-when', 'p-status', 'p-time', 'p-facts', 'p-pay', 'p-line', 'p-limit', 'p-more', 'p-tag', 'p-cards', 'p-cond', 'p-src', 'p-checked', 'p-conf', 'p-note', 'p-nojs', 'p-brand', 'p-brand-note', 'p-aging', 'p-stale', 'p-suspect', 'n-promo', 'n-promos', 'n-lead', 'n-only']) assert.ok(new RegExp(`\\.${cls}\\b`).test(block), cls);
   // 店家活動的類別只在自己這一段裡定義；列印時不印狀態用語與「程式沒有執行」的說明
   assert.ok(!/\.p-(card|facts|pay|status|nojs)\b/.test(css.slice(0, start) + css.slice(end)));
   assert.match(block, /@media print \{[\s\S]*\.p-status, \.p-nojs, #p-status, \.js #p-filter \{ display: none; \}/);
@@ -1114,40 +1118,100 @@ test('沒有頁面（Node）時，會動到頁面或發請求的兩個函式照�
   assert.equal(initPromos({}, { TODAY: DAY }), undefined);
 });
 
-test('P42 附近清單收合列：只給件數，兩種句型；有時段與限付款方式的不算進「今天在期間內」', () => {
+const lineOf = (ch, data, ctx = NCTX) => [...nearbyPromoLine(ch, data, ctx).matchAll(/<span>(.*?)<\/span>/g)].map((m) => m[1]);
+
+test('P42 附近清單收合列：活動 N 項加一筆標題，下一行寫今天幾項在期間內，限時段與限卡的另外數出來', () => {
   const data = live();
-  assert.equal(nearbyPromoLine('starbucks', data, NCTX), '<p class="n-promo" id="n-p-starbucks">店家活動 4 項，其中 2 項今天在期間內。條件與期限展開看。</p>');
-  assert.equal(nearbyPromoLine('pxmart', data, NCTX), '<p class="n-promo" id="n-p-pxmart">店家活動 8 項，其中 7 項今天在期間內。條件與期限展開看。</p>');
-  // 摩斯：一筆還沒複核（不算），一筆有時段 → n 是 1、m 是 0
-  assert.equal(nearbyPromoLine('mos', data, NCTX), '<p class="n-promo" id="n-p-mos">店家活動 1 項。今天能不能用，展開看條件與期限。</p>');
-  // 康是美：內容查核偏久的那一筆不算
-  assert.match(nearbyPromoLine('cosmed', data, NCTX), /店家活動 4 項，其中 2 項今天在期間內/);
-  for (const ch of ['starbucks', 'pxmart', 'mos', 'cosmed']) {
-    const line = textOf(nearbyPromoLine(ch, data, NCTX));
-    assert.ok(!/元|適用|可用|\d{1,2}\/\d{1,2}|\d{4}/.test(line), line);
-    for (const p of data.promos) assert.ok(!line.includes(p.title));
+  assert.match(nearbyPromoLine('starbucks', data, NCTX), /^<p class="n-promo" id="n-p-starbucks"><span>[^<]+<\/span> <span>[^<]+<\/span><\/p>$/);
+  assert.deepEqual(lineOf('starbucks', data), ['活動 4 項｜鹹甜套餐 199 元（可頌＋蛋糕）等', '今天 3 項在期間內，含 1 項有時段限制。']);
+  // 摩斯：一筆還沒複核（不算進來，但照實說有），一筆有時段；只有一筆時不寫「等」
+  const mos = lineOf('mos', data);
+  assert.ok(/^活動 1 項｜[^｜]*[^等]$/.test(mos[0]) && mos[1] === '今天 1 項在期間內，含 1 項有時段限制；另有 1 項未複核。', mos.join());
+  // 康是美：內容查核偏久的那一筆不算，也照實說
+  assert.match(lineOf('cosmed', data)[1], /；另有 1 項未複核或太久沒重新確認。$/);
+  // 今天幾項和店家活動頁、首頁用同一個判斷：列得出來的加上未複核的，等於首頁品牌格的數字
+  const tiles = homeSummary(data, { today: DAY }).tiles;
+  for (const ch of ['starbucks', 'mos', 'pxmart']) {
+    const mine = data.promos.filter((p) => p.channelId === ch && core.liveOn(p, DAY));
+    const m = Number(lineOf(ch, data)[1].match(/今天 (\d+) 項/)[1]);
+    assert.equal(m, mine.filter((p) => p.confirmed).length, ch);
+    assert.equal(Number(tiles.get(ch).match(/\d+/)[0]), mine.length, ch);
   }
-  // 不輸出的情況：還沒載入、載入失敗、功能關閉、品牌已經兩天沒對照、清單異常、收起、不收錄、設定檔沒有、通路代號不對
-  assert.equal(nearbyPromoLine('starbucks', null, NCTX), '');
-  assert.equal(nearbyPromoLine('starbucks', { ok: false }, NCTX), '');
-  assert.equal(nearbyPromoLine('starbucks', { ok: false, off: true }, NCTX), '');
-  assert.equal(nearbyPromoLine('louisa', data, NCTX), '');
-  assert.equal(nearbyPromoLine('seven-eleven', data, NCTX), '');
-  assert.equal(nearbyPromoLine('costco', data, NCTX), '');
-  assert.equal(nearbyPromoLine('carrefour', data, NCTX), '');
-  assert.equal(nearbyPromoLine('"><script>', data, NCTX), '');
-  assert.equal(nearbyPromoLine('starbucks', data, { ...NCTX, today: '2026-12-26' }), '', '對照日距 2 天');
-  const suspect = live();
-  suspect.brands[0].state = 'suspect';
-  assert.equal(nearbyPromoLine('starbucks', suspect, NCTX), '');
+  // 標題來自展開區看得到的卡片；沒有「適用」「可用」這類結論
+  for (const ch of ['starbucks', 'pxmart', 'mos', 'cosmed']) {
+    const [first, second] = lineOf(ch, data);
+    const title = first.split('｜')[1].replace(/等$/, '');
+    assert.ok(cardsOf(nearbyPromoDetail(ch, data, NCTX)).some((c) => c.includes(`>${title}</h6>`)), `${ch}：${title}`);
+    assert.ok(!/適用|可用|都能/.test(second), second);
+  }
+  // 設定檔沒有、還沒載入、載入失敗、功能關閉、不收錄、通路代號不對：不輸出
+  for (const [ch, d] of [['starbucks', null], ['starbucks', { ok: false }], ['starbucks', { ok: false, off: true }], ['costco', data], ['carrefour', data], ['"><script>', data]]) {
+    assert.equal(nearbyPromoLine(ch, d, NCTX), '', ch);
+    assert.equal(nearbyPromoKind(ch, d, NCTX), '', ch);
+  }
   // 裝置日期早於建置日：以建置日為準
   assert.equal(nearbyPromoLine('starbucks', data, { ...NCTX, today: '2026-12-20' }), nearbyPromoLine('starbucks', data, NCTX));
+});
+
+test('附近清單收合列：限卡的活動不會被講成人人可用', () => {
+  const data = live();
+  const star = data.promos.filter((p) => p.channelId === 'starbucks');
+  const today = star.filter((p) => core.liveOn(p, DAY));
+  // 一部分限卡：項數旁邊寫出幾項限卡，標題挑沒有限定付款方式的那一筆
+  const [a] = cardsOf(nearbyPromoDetail('starbucks', data, NCTX)).map((c) => c.match(/id="np-([^"]+)"/)[1]);
+  star.find((p) => p.id === a).payLimit = '限聯名卡';
+  const part = lineOf('starbucks', data);
+  assert.ok(!part[0].includes(star.find((p) => p.id === a).title) && !part[0].includes('限特定卡'), part[0]);
+  assert.equal(part[1], '今天 3 項在期間內，含 1 項有時段限制、1 項限特定卡或支付。');
+  // 今天的全部限卡：標題自己就標出來，項數也寫出全部都是
+  for (const p of today) p.payLimit = '限聯名卡';
+  const all = lineOf('starbucks', data);
+  assert.match(all[0], /^活動 4 項｜.+（限特定卡或支付）等$/);
+  assert.match(all[1], /^今天 3 項在期間內，含 1 項有時段限制、3 項限特定卡或支付。$/);
+  // 今天一項都沒有：不說沒有活動，指到展開區看期限
+  for (const p of star) Object.assign(p, { validFrom: '2026-12-26', validUntil: '2026-12-31', ongoing: false, weekdays: null, onDates: null });
+  assert.equal(lineOf('starbucks', data)[1], '今天沒有日期符合的，展開看期限。');
+});
+
+test('附近清單：未複核的卡片與標題不進來；活動收著沒列的品牌不說成沒有活動', () => {
+  const data = live();
+  // 混著未複核的、全部未複核的：展開區都沒有未複核的卡片，收合列也不出現它的標題
+  const un = live();
+  for (const p of un.promos) if (p.channelId === 'mos') p.confirmed = false;
+  for (const d of [data, un]) for (const b of d.brands) {
+    const html = nearbyPromoLine(b.channel, d, NCTX) + nearbyPromoDetail(b.channel, d, NCTX);
+    assert.ok(!/data-confirmed="0"/.test(html), b.channel);
+    for (const p of d.promos) if (p.channelId === b.channel && p.confirmed !== true) assert.ok(!html.includes(p.title) && !html.includes(p.id), p.id);
+  }
+  assert.deepEqual(lineOf('mos', un), ['活動 2 項（未複核）']);
+  assert.equal(nearbyPromoKind('mos', un, NCTX), 'has');
+  const mos = textOf(nearbyPromoDetail('mos', un, NCTX));
+  assert.ok(mos.includes('有 2 項活動，本站只讀過一次、還沒複核，先不列在這裡') && !mos.includes('沒有可列'), mos);
+  // 太久沒對照、清單異常、確認中、暫停
+  const at = (state, today = DAY) => { const d = live(); d.brands.find((b) => b.channel === 'starbucks').state = state; return [d, { ...NCTX, today }]; };
+  for (const [args, word] of [[at('ok', '2026-12-26'), '待對照'], [at('ok', '2026-12-29'), '待對照'], [at('stale'), '待對照'], [at('suspect'), '確認中'], [at('review'), '確認中'], [at('paused'), '暫停']]) {
+    assert.deepEqual(lineOf('starbucks', ...args), [`活動${word}，不代表沒有活動。展開看說明。`]);
+    assert.equal(nearbyPromoKind('starbucks', ...args), 'held');
+    const detail = textOf(nearbyPromoDetail('starbucks', ...args));
+    assert.ok(detail && !/沒有(可列的)?活動|沒有符合/.test(detail), detail);
+    assert.ok(!nearbyPromoDetail('starbucks', ...args).includes('p-card'));
+  }
+  // 從來沒有對照過的品牌也一樣
+  assert.equal(nearbyPromoKind('seven-eleven', data, NCTX), 'held');
+  // 對照過、真的沒有：兩種都不是，收合列照舊沒有那一行
+  const none = live();
+  none.promos = none.promos.filter((p) => p.channelId !== 'starbucks');
+  assert.equal(nearbyPromoKind('starbucks', none, NCTX) + nearbyPromoLine('starbucks', none, NCTX), '');
+  // 篩選旁邊的說明：收著沒列的另外講；一家都沒有時不說沒有活動
+  assert.equal(nearbyOnlyText.label(3), '只看有活動的（3 家）');
+  assert.ok(nearbyOnlyText.note(3, 2).endsWith('另有 2 家的活動待對照、確認中或暫停，不代表沒有活動。') && !nearbyOnlyText.note(3, 0).includes('另有'));
+  assert.match(nearbyOnlyText.note(0, 0), /先列全部/);
 });
 
 test('P42 附近清單展開區：最多 3 張卡片、連到通路頁的那一段；各種狀態各有一句話', () => {
   const data = live();
   const star = nearbyPromoDetail('starbucks', data, NCTX);
-  assert.match(star, /^<div class="n-promos" id="n-pd-starbucks"><h5>星巴克的店家活動<\/h5><p class="muted small">本站只知道品牌有這些活動，不知道這一家門市有沒有參加、還有沒有貨。<\/p><div class="p-cards"><article class="p-card" id="np-/);
+  assert.match(star, /^<div class="n-promos" id="n-pd-starbucks"><p class="n-lead">這一家有沒有參加、還有沒有貨，請問門市。<\/p><h5>星巴克的店家活動<\/h5><div class="p-cards"><article class="p-card" id="np-/);
   assert.deepEqual(cardsOf(star).map(idOf), ['np-starbucks-20261202-n5542', 'np-starbucks-20261224-n5601', 'np-starbucks-ongoing-n2313']);
   for (const c of cardsOf(star)) {
     assert.match(c, /<h6 class="p-title" id="np-[a-z0-9-]+_t">/);
@@ -1179,18 +1243,18 @@ test('P42 附近清單展開區：最多 3 張卡片、連到通路頁的那一�
   assert.match(textOf(nearbyPromoDetail('mos', onlyHeld, NCTX)), /摩斯漢堡有 1 項活動，本站只讀過一次、還沒複核，先不列在這裡。看摩斯漢堡全部 1 項活動$/, '只算點過去看得到的那一筆還沒複核的；讀不準的那一筆在店家活動頁上看不到，不算進去');
   assert.match(nearbyPromoDetail('mos', onlyHeld, NCTX), /<a href="\.\/channels\/mos\/#promos">/);
   // 收合列和展開區講同一件事：有幾項、還沒複核，不說「沒有可列的」
-  assert.equal(nearbyPromoLine('mos', onlyHeld, NCTX), '<p class="n-promo" id="n-p-mos">店家活動 1 項，本站還沒複核。展開看連結。</p>');
-  assert.equal(nearbyPromoLine('mos', onlyHeld, { ...NCTX, today: '2026-12-26' }), '', '對照落後時不說件數');
+  assert.equal(nearbyPromoLine('mos', onlyHeld, NCTX), '<p class="n-promo" id="n-p-mos"><span>活動 1 項（未複核）</span></p>');
+  assert.ok(!/\d+ 項/.test(nearbyPromoLine('mos', onlyHeld, { ...NCTX, today: '2026-12-26' })), '對照落後時不說件數');
   // 已複核、只是內容太久沒重新確認：不能說成「只讀過一次」
   const old = live();
   for (const p of old.promos) if (p.channelId === 'starbucks') p.source.verifiedAt = '2026-12-09';
   assert.match(textOf(nearbyPromoDetail('starbucks', old, NCTX)), /星巴克有 4 項活動，內容還沒複核或太久沒重新確認，先不列在這裡。/);
-  assert.equal(nearbyPromoLine('starbucks', old, NCTX), '');
+  assert.deepEqual(lineOf('starbucks', old), ['活動 4 項（未複核或太久沒重新確認）']);
   // 店家活動頁上一筆都沒有、只有保留或還沒整理的：不寫件數，連到官方活動入口；沒列出來的（overflow）不會單獨出現
   onlyHeld.promos = onlyHeld.promos.filter((p) => p.channelId !== 'mos');
   const unread = nearbyPromoDetail('mos', onlyHeld, NCTX);
-  assert.match(textOf(unread), /這裡沒有可列的活動；另有公告本站還沒整理或讀不準，請看官方活動入口。/);
-  assert.ok(!/\d+ 項/.test(textOf(unread)) && /<a href="https:\/\/[^"]*mos/.test(unread) && !unread.includes('看店家活動頁'), unread);
+  assert.match(textOf(unread), /2026\/12\/24 對照過摩斯漢堡官網的活動清單，有公告本站還沒整理或讀不準，先不列在這裡，請看官方活動入口。/);
+  assert.ok(!/\d+ 項/.test(textOf(unread)) && /<a href="https:\/\/[^"]*mos/.test(unread) && !unread.includes('看店家活動頁') && !unread.includes('沒有可列'), unread);
   // 兩三天沒對照、清單異常：先不列，連到店家活動頁
   const aging = nearbyPromoDetail('starbucks', data, { ...NCTX, today: '2026-12-26' });
   assert.equal(textOf(aging), '星巴克的店家活動星巴克的店家活動自 2026/12/24 之後還沒能再對照官網，這裡先不列。看店家活動頁');

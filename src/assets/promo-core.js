@@ -142,7 +142,21 @@ export function liveToday(builtDate, deviceDate) {
   return b > d ? b : d;
 }
 
-const todayRank = (p, today) => { const s = promoStatus(p, today); return s === 'today' || s === 'today-timed' ? 0 : 1; };
+/**
+ * 「今天在期間內」的唯一判斷（含有時段限制與限定付款方式的）：店家活動頁的「今天」篩選、首頁的項數、查詢結果與附近清單都用這一個，
+ * 同一個品牌在哪一頁看到的數字才會一樣。限時段、限付款的要在數字旁邊另外寫出來（liveCounts）。
+ */
+export function liveOn(p, today) {
+  const s = promoStatus(p, today);
+  return s === 'today' || s === 'today-timed';
+}
+/** list 裡 today 在期間內的項數 m，其中有時段限制的 timed 項、限定付款方式的 pay 項（同一筆兩種都有時兩邊都算）。 */
+export function liveCounts(list, today) {
+  const live = (list || []).filter((p) => liveOn(p, today));
+  return { m: live.length, timed: live.filter((p) => p.timeText).length, pay: live.filter((p) => p.payLimit).length };
+}
+
+const todayRank = (p, today) => (liveOn(p, today) ? 0 : 1);
 
 /**
  * 排序（回傳新陣列）：today 當天在適用日內的在前，其次下一個適用日較早的，再來 firstSeenAt 新到舊，最後 id 字母序。
@@ -203,23 +217,22 @@ const recordLive = (p, today, fresh) =>
  */
 export function homeEligible(p, brandState, today, fresh) {
   if (!brandLive(brandState, today, fresh) || !recordLive(p, today, fresh)) return false;
-  const s = promoStatus(p, today);
-  return (s === 'today' || s === 'today-timed') && !p.payLimit;
+  return liveOn(p, today) && !p.payLimit;
 }
 
 /**
  * 附近清單收合列的件數（規格 6.5）。list 是同一個品牌的紀錄。
  *   n：還沒結束、已複核、內容查核沒有過久的筆數。
- *   m：其中今天在適用日內、沒有時段限制、也沒有付款限制的筆數。
- * 品牌狀態不是 ok 或清單對照不是 fresh 時一律是 { n: 0, m: 0 }（那一行不輸出）。
+ *   m、timed、pay：其中今天在期間內的筆數、有時段限制的筆數、限定付款方式的筆數（liveCounts，和店家活動頁同一個判斷）。
+ * 品牌狀態不是 ok 或清單對照不是 fresh 時一律全部是 0（不寫件數）。
  * brandState 有 channel、紀錄有 channelId 時，只計入同一個品牌的紀錄。
  */
 export function nearbyCounts(list, brandState, today, fresh) {
-  const zero = { n: 0, m: 0 };
+  const zero = { n: 0, m: 0, timed: 0, pay: 0 };
   if (!brandLive(brandState, today, fresh)) return zero;
   const mine = (list || []).filter((p) => !brandState.channel || !p?.channelId || p.channelId === brandState.channel);
   const live = mine.filter((p) => recordLive(p, today, fresh));
-  return { n: live.length, m: live.filter((p) => promoStatus(p, today) === 'today' && !p.payLimit).length };
+  return { n: live.length, ...liveCounts(live, today) };
 }
 
 /**

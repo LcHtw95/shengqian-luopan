@@ -946,7 +946,9 @@ function nearbyBox(ctx) {
         <h3 id="n-list-h" tabindex="-1">附近清單</h3>
         <p id="n-summary" class="muted">按「用我的位置找附近」、選一個地區，或直接點地圖上的數字，這裡會列出那一帶的實體通路，以及在那裡刷哪張卡、用哪個支付的回饋率。</p>
         <p class="muted small" id="n-attr">${attr}</p>
-        <ol id="n-list" class="n-list"></ol>
+${PROMOS ? `        <p class="n-only" id="n-only-row" hidden><label><input type="checkbox" id="n-only" autocomplete="off"> <span id="n-only-t"></span></label></p>
+        <p class="muted small" id="n-only-note" hidden></p>
+` : ''}        <ol id="n-list" class="n-list"></ol>
         <button type="button" class="btn-ghost" id="n-more" hidden></button>
         <p class="muted small" id="n-tail">找不到要去的店？回饋是看通路、不是看分店，直接用${finder}搜尋通路名稱。一般餐廳、停車場、醫院診所這類不限品牌的通路不會標在地圖上。</p>
       </div>

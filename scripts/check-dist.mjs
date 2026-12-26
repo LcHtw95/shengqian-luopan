@@ -341,6 +341,7 @@ if (hasGeo) {
     if (near && !nearby) errors.push('「附近」頁沒有 #nearby');
     if (near && !isSpa && !/<section class="no-js-only" id="nearby-nojs">[\s\S]*?channels\//.test(near)) errors.push('「附近」頁少了沒有 JavaScript 時的替代內容（#nearby-nojs）');
     if (!isSpa && !/<nav id="site-nav"[\s\S]*?<a href="[^"]*" aria-current="page">附近<\/a>/.test(near)) errors.push('「附近」頁的主選單沒有標出目前位置');
+    if (nearby && nearby.includes('id="n-only"') !== /<body[^>]* data-promos="1"/.test(readFileSync(join(dist, 'index.html'), 'utf8'))) errors.push('「附近」頁的「只看有活動的」（#n-only）要和店家活動的總開關一致');
     // 直接看得到的短版隱私說明：方格、底圖業者會收到 IP；完整的說法收在同一區塊的「了解詳情」
     if (nearby) {
       const short = textOf((nearby.match(/<p[^>]* id="n-privacy">([\s\S]*?)<\/p>/) || [])[1] || '');

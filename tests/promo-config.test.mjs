@@ -548,7 +548,7 @@ test('殼：三個檔都能載入，簽名在；沒有頁面（功能關閉）�
   assert.equal(render.promoCard(find('starbucks-20261202-n5542'), ctx), '');
 
   const browser = await import('../src/assets/promos.js');
-  assert.deepEqual(Object.keys(browser).sort(), ['finderPromos', 'homeSummary', 'initPromos', 'loadPromos', 'nearbyPromoDetail', 'nearbyPromoLine']);
+  assert.deepEqual(Object.keys(browser).sort(), ['finderPromos', 'homeSummary', 'initPromos', 'loadPromos', 'nearbyOnlyText', 'nearbyPromoDetail', 'nearbyPromoKind', 'nearbyPromoLine']);
   assert.equal(browser.initPromos({}, {}), undefined);
   assert.deepEqual(await browser.loadPromos({}), { ok: false, off: true });
   assert.equal(browser.nearbyPromoLine('mos', null, { today: T }), '');

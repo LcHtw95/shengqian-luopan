@@ -14,7 +14,8 @@
 //   emit('luopan:compare', { ch, cat })（有展開的列時改了估算設定；不帶金額）。
 // 會聽的事件：document 上的 luopan:owned（「我有這張」有變動）。
 // 估算設定（#n-finder 的金額與三個篩選）：使用者同意「我的羅盤」記錄時帶入 luopan.finder 存的那一組，其餘用預設值；
-//   在這一頁改的只放在記憶體，不寫入任何儲存空間。
+//   在這一頁改的只放在記憶體，不寫入任何儲存空間。「只看有活動的」（#n-only）也一樣。
+// 店家活動：收合列的那一段、展開區最前面的段落與「算不算有活動」都來自 promos.js（deps.promoView()），這裡不另外判斷。
 import { buildIndex, rank, allExpired, goneAt, pendingStats, daysBetween, fmtMoney } from './engine.js';
 import { esc, safeUrl, resultsList, placeSummary, payNoteLine, bestFree, pendingBrief, MAX_AMOUNT } from './render.js';
 import { cellsAround, decodeCell, groupNearby, pickMarkers, densePoint, inTaiwan, fmtDistance } from './geo.js';
@@ -53,6 +54,8 @@ const mem = {
   expanded: new Set(), // 展開中的通路
   placeSent: new Set(), // 這次瀏覽已經發過 luopan:place 的通路
   showAll: false,
+  only: false, // 「只看有活動的」勾著（只在記憶體）
+  opened: new Map(), // 通路 → 展開區裡點開的條件 { owners, promos }；列被「只看有活動的」濾掉時靠它記住
   current: null, // 地圖上選取的門市 { ch, i }
   stores: new Map(), // 通路 → 展開的那一列目前列了幾間門市
   pins: null, // 地圖回報的 { shown, total }：畫了幾個標記、範圍內一共幾間
@@ -319,6 +322,7 @@ function setAnchor(a, { from = '' } = {}) {
   mem.failed = '';
   mem.expanded.clear();
   mem.stores.clear();
+  mem.opened.clear();
   mem.showAll = false;
   mem.current = null;
   // 選單只在基準點是「選單裡的地區」時顯示那個地區；改用定位、地圖中心之後回到「請選擇地區」，
@@ -601,7 +605,7 @@ function renderPick() {
   el.setAttribute('aria-label', label);
   el.innerHTML = `<p class="n-pick-name" id="n-pick-name"><span class="n-pick-k">${label}</span> <strong>${esc(c.name)}</strong> <span class="muted">${esc(where)}</span></p>
 <div class="n-best">${sum}</div>
-${pendHtml}<p class="n-pick-act"><button type="button" class="btn-ghost n-pick-row" data-ch="${esc(g.ch)}" aria-describedby="n-pick-name">看排行與門市</button><button type="button" class="btn-ghost n-pick-list">看清單（${groups.length} 個通路）</button></p>`;
+${pendHtml}<p class="n-pick-act"><button type="button" class="btn-ghost n-pick-row" data-ch="${esc(g.ch)}" aria-describedby="n-pick-name">看排行與門市</button><button type="button" class="btn-ghost n-pick-list">看清單（${listGroups().length} 個通路）</button></p>`;
   el.hidden = false;
   if (had) el.querySelector(had)?.focus({ preventScroll: true });
 }
@@ -628,7 +632,7 @@ function scrollUnderHeader(el) {
 /** 到清單裡的某一列：還收在「顯示其餘」裡就先全部列出，展開它，焦點移到列的標題按鈕，列的上緣捲到頁首下方。 */
 function openRow(ch) {
   if (!ui || !groupOf(ch)) return;
-  if (!rowOf(ch)) { mem.showAll = true; renderList(); }
+  revealRow(ch);
   const li = rowOf(ch);
   if (!li) return;
   if (!mem.expanded.has(ch)) toggleRow(li, true);
@@ -753,6 +757,43 @@ function syncPinsNote() {
 const promoPart = (fn, ch) => ui.deps.promoView?.()?.[fn](ch, mem.promos, pctx()) || '';
 const pctx = () => ({ today: typeof ui.deps.today === 'function' ? ui.deps.today() : ui.deps.TODAY, href: ui.deps.href, spa: ui.cfg.spa, channelName: (id) => ui.site.index.get(id)?.name || '' });
 
+// ----- 「只看有活動的」 -----
+/** 這個通路在附近清單裡算有活動（'has'）、活動收著沒列（'held'），或都不是（''）。 */
+const promoKind = (ch) => promoPart('nearbyPromoKind', ch);
+/** 清單要列的通路（照距離）：勾了「只看有活動的」而且這個範圍真的有，就只留有活動的；一家都沒有時列全部，並說明原因。 */
+function listGroups() {
+  const all = ui?.site ? mem.groups || [] : [];
+  if (!mem.only) return all;
+  const has = all.filter((g) => promoKind(g.ch) === 'has');
+  return has.length ? has : all;
+}
+/** 讓一個通路出現在清單裡：被「只看有活動的」濾掉就取消勾選，還收在「顯示其餘」裡就全部列出。 */
+function revealRow(ch) {
+  if (rowOf(ch)) return;
+  if (!listGroups().some((g) => g.ch === ch)) { mem.only = false; say(ui.deps.promoView().nearbyOnlyText.said(0)); }
+  mem.showAll = true;
+  renderList();
+}
+/** 清單上方的切換與說明。沒有活動資料、或這個範圍沒有列得出活動的店時不顯示切換（不印 0 家）。 */
+function renderOnly() {
+  const row = $('#n-only-row');
+  if (!row) return;
+  const text = ui.deps.promoView?.()?.nearbyOnlyText;
+  const kinds = (ui.site ? mem.groups || [] : []).map((g) => promoKind(g.ch));
+  const n = kinds.filter((k) => k === 'has').length;
+  const held = kinds.filter((k) => k === 'held').length;
+  const box = $('#n-only');
+  const note = $('#n-only-note');
+  const had = document.activeElement === box;
+  row.hidden = !text || !n;
+  box.checked = mem.only;
+  if (text) $('#n-only-t').textContent = text.label(n);
+  const failed = mem.promos && !mem.promos.ok && !mem.promos.off;
+  note.textContent = !text || !kinds.length ? '' : failed ? text.failed : mem.only ? text.note(n, held) : '';
+  note.hidden = !note.textContent;
+  if (had && row.hidden) focusTo($('#n-list-h'));
+}
+
 function rowHtml(g) {
   const { index } = ui.site;
   const c = index.get(g.ch);
@@ -795,10 +836,10 @@ function detailHtml(g) {
     : manual === g.items.length
       ? `這裡的門市位置是本站人工標註的，可能有誤差，門市也可能已經搬遷或歇業，也不是完整的門市清單。${tail}`
       : `${manual ? '除了標示「本站人工標註」的以外，' : ''}門市位置來自 OpenStreetMap，可能已經搬遷或歇業，也不是完整的門市清單。${tail}${toOsm}`;
-  return `<h5>信用卡估算回饋前 3 名</h5>
+  return `${promoPart('nearbyPromoDetail', g.ch)}<h5>信用卡估算回饋前 3 名</h5>
 <p class="muted small">依消費 ${esc(fmtMoney(f.amount))} 估算，金額與篩選可以在清單上方更改。</p>
 ${payNoteLine(b.target)}${cards}
-${pays ? `<h5>支付工具本身的回饋</h5>${pays}` : ''}${promoPart('nearbyPromoDetail', g.ch)}
+${pays ? `<h5>支付工具本身的回饋</h5>${pays}` : ''}
 <h5>範圍內的門市</h5>
 <div class="n-stores-wrap">${storesHtml(g)}</div>
 ${page}
@@ -876,14 +917,13 @@ function renderList({ keepSpot = false } = {}) {
   const list = $('#n-list');
   const more = $('#n-more');
   if (!list) return;
-  const groups = ui.site ? mem.groups || [] : [];
-  const openConds = new Map();
+  const groups = listGroups();
   for (const li of list.querySelectorAll('.n-row')) {
     const owners = [...li.querySelectorAll('.result')].filter((r) => r.querySelector('details.cond')?.open).map((r) => r.dataset.owner);
-    if (owners.length) openConds.set(li.dataset.ch, new Set(owners));
+    // 活動卡片展開的內容也要保留（用卡片的 id 記）
+    const promos = [...li.querySelectorAll('.p-card')].filter((c) => c.id && c.querySelector('details.p-more')?.open).map((c) => c.id);
+    if (owners.length || promos.length) mem.opened.set(li.dataset.ch, { owners: new Set(owners), promos: new Set(promos) }); else mem.opened.delete(li.dataset.ch);
   }
-  // 活動卡片展開的內容也要保留（用卡片的 id 記）
-  const openPromoConds = new Set([...list.querySelectorAll('.p-card')].filter((c) => c.id && c.querySelector('details.p-more')?.open).map((c) => c.id));
   const active = list.contains(document.activeElement) ? document.activeElement : null;
   const focusedLi = active?.closest('.n-row') || null;
   const focused = focusedLi ? focusedLi.dataset.ch : null;
@@ -893,12 +933,16 @@ function renderList({ keepSpot = false } = {}) {
     const at = detailStops(focusedLi, inPromos).indexOf(active);
     if (at >= 0) spot = { inPromos, at, id: active.id };
   }
-  const shown = mem.showAll ? groups : groups.slice(0, FIRST_ROWS);
+  // 只看有活動的時候全部列出，不受前 8 家的限制
+  const shown = mem.showAll || (mem.only && groups.every((g) => promoKind(g.ch) === 'has')) ? groups : groups.slice(0, FIRST_ROWS);
   list.innerHTML = shown.map(rowHtml).join('');
-  for (const card of list.querySelectorAll('.p-card')) if (openPromoConds.has(card.id)) { const d = card.querySelector('details.p-more'); if (d) d.open = true; }
+  renderOnly();
   for (const li of list.querySelectorAll('.n-row')) {
-    const set = openConds.get(li.dataset.ch);
-    if (set) for (const r of li.querySelectorAll('.result')) if (set.has(r.dataset.owner)) { const d = r.querySelector('details.cond'); if (d) d.open = true; }
+    const was = mem.opened.get(li.dataset.ch);
+    if (was) {
+      for (const r of li.querySelectorAll('.result')) if (was.owners.has(r.dataset.owner)) { const d = r.querySelector('details.cond'); if (d) d.open = true; }
+      for (const card of li.querySelectorAll('.p-card')) if (was.promos.has(card.id)) { const d = card.querySelector('details.p-more'); if (d) d.open = true; }
+    }
     if (!focused || li.dataset.ch !== focused) continue;
     // 先找同一個元素（活動卡片的收合鈕與連結都有 id），找不到才用原本的順序；落在收合的卡片裡時，改放到那一張的收合鈕上
     const stops = spot ? detailStops(li, spot.inPromos) : [];
@@ -909,6 +953,8 @@ function renderList({ keepSpot = false } = {}) {
     // 原本的位置找不回來才退回列按鈕。這種重畫會讓內容上下移動：焦點被推出畫面（或推到固定的頁首底下）時捲到看得見；本來就看得見的話不會動
     if (spot) to.scrollIntoView({ block: 'nearest' });
   }
+  // 焦點所在的那一列不在新的清單裡（只看有活動的時候換了日期，那一家的活動結束了）：移到清單標題，不掉回文件開頭
+  if (focused && !rowOf(focused)) focusTo($('#n-list-h'));
   if (more) {
     const rest = groups.length - shown.length;
     more.hidden = rest <= 0;
@@ -938,6 +984,7 @@ function toggleRow(li, open) {
     if (!mem.current || mem.current.ch !== ch) markCurrent(ch, 0, { pan: false });
   } else {
     mem.expanded.delete(ch);
+    mem.opened.delete(ch);
     mem.stores.delete(ch);
     det.hidden = true;
     det.textContent = '';
@@ -968,7 +1015,7 @@ function markCurrent(ch, i = 0, { pan = true } = {}) {
 function pick(ch, i) {
   const g = groupOf(ch);
   if (!g || !g.items[i]) return;
-  if (!rowOf(ch)) { mem.showAll = true; renderList(); }
+  revealRow(ch);
   const li = rowOf(ch);
   if (!li) return;
   mem.current = { ch, i };
@@ -1292,6 +1339,15 @@ export async function init(el, deps) {
     my.root.querySelectorAll('#n-list .n-row')[before]?.querySelector('.n-row-btn')?.focus({ preventScroll: true });
   });
 
+  // 只看有活動的：只在記憶體，不寫入任何儲存空間。焦點留在勾選框上；沒有手勢的 change（程式還原的值）不算數
+  on($('#n-only'), 'change', (e) => {
+    if (handsOn()) mem.only = e.currentTarget.checked;
+    renderList();
+    renderPick();
+    const text = deps.promoView?.()?.nearbyOnlyText;
+    if (handsOn() && text) say(text.said(mem.only ? listGroups().length : 0));
+  });
+
   // 三個欄位的 change：這一頁還沒有過使用者的手勢時（代管環境重新載入後由程式還原的值），只更新畫面，不設基準點、不下載、不寫入
   on($('#n-area'), 'change', (e) => {
     const id = e.currentTarget.value;
@@ -1385,7 +1441,7 @@ export async function init(el, deps) {
   if (typeof deps.loadPromos === 'function') {
     deps.loadPromos().then((data) => {
       mem.promos = data;
-      if (my.alive && !(data && data.off)) renderList({ keepSpot: true });
+      if (my.alive && !(data && data.off)) { renderList({ keepSpot: true }); if (mem.only) renderPick(); }
     });
   }
 
