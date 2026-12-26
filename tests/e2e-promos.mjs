@@ -980,8 +980,9 @@ await scenario('P47', '跳轉與錨點', async () => {
       // 沒有 JavaScript 時用鍵盤：測試工具等元素停穩要靠頁面一直重畫，靜止的頁面會等不到
       if (js) await f.page.click(`#p-brands a[href="#${id}"]`);
       else { await f.page.focus(`#p-brands a[href="#${id}"]`); await f.page.keyboard.press('Enter'); }
+      // 沒有 JavaScript 的靜止頁面，無頭瀏覽器有時不畫下一格、捲動動畫停在半路：每次量之前截一張圖，逼它繼續畫
       // 捲動有動畫：等標題進到畫面裡、位置連續三次都一樣（最多 9 秒，等不到就照當時的位置判斷）
-      for (let y = -1, same = 0, i = 0; same < 3 && i < 60; i++) { await f.page.waitForTimeout(150); const [now, near] = await f.page.evaluate((x) => [scrollY, document.querySelector(`#${x} h2`).getBoundingClientRect().top < innerHeight], id); same = now === y && near ? same + 1 : 0; y = now; }
+      for (let y = -1, same = 0, i = 0; same < 3 && i < 60; i++) { await f.page.waitForTimeout(150); if (!js) await f.page.screenshot(); const [now, near] = await f.page.evaluate((x) => [scrollY, document.querySelector(`#${x} h2`).getBoundingClientRect().top < innerHeight], id); same = now === y && near ? same + 1 : 0; y = now; }
       out.push(await f.page.evaluate((x) => { const h = document.querySelector(`#${x} h2`); const r = h.getBoundingClientRect(); const bar = document.querySelector('#p-brands').getBoundingClientRect(); const hit = document.elementFromPoint(r.left + 4, r.top + r.height / 2); return { id: x, top: Math.round(r.top), bar: Math.round(bar.bottom), stuck: bar.top >= -1 && bar.top < 70, seen: hit === h, h: bar.height }; }, id));
     }
     ok(`P47 ${name}：點跳轉列到各品牌，標題停在頁首與跳轉列下面、沒有被遮住，跳轉列一直都在`, out.every((o) => o.seen && o.stuck && o.top >= o.bar && o.top <= innerHeightOf(vp) - 40), out);
