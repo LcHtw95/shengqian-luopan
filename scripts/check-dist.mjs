@@ -2,7 +2,7 @@
 // 建置產物檢查：內部連結與資產都存在、每頁必要標記齊全、沒有外部資源與追蹤碼、
 // 沒有行內指令（內容安全政策不允許）、連結只有 https、正式網址一致；
 // 內容安全政策只為 map.config.json 設定的圖磚網域放寬；有店點資料時，地圖程式、授權標示與隱私說明都要齊全；
-// 「我的羅盤」的文案不含催促字眼；店家活動的卡片四樣齊全、靜態頁不帶相對日期、不外流官方原文（開關關著時確認什麼都沒輸出）。
+// 「我的羅盤」的文案不含催促字眼；店家活動的卡片資訊齊全、收合時看得到限制與可信度、靜態頁不帶相對日期、不外流官方原文（開關關著時確認什麼都沒輸出）。
 // 用法：node scripts/check-dist.mjs [dist]
 // 這個檔案另外匯出 checkPromoCard()，給 scripts/promo-render-check.mjs 共用；被匯入時不會執行下面的產物檢查。
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
@@ -15,6 +15,26 @@ import { loadPromoConfig, promoBrand, RELATIVE_DAY_WORDS } from './promo-config.
 import { PROMO_TEXT, promoTextEntries, fill as promoFill } from '../src/assets/promo-text.js';
 
 const promoUnescape = (s) => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+
+/** 一張活動卡片和它的資料（data/promos.json 的一筆）對不對得起來。回傳問題清單，沒有問題是空陣列。 */
+export function promoCardVsRecord(html, rec) {
+  const T = PROMO_TEXT.card;
+  const out = [];
+  const plain = (h) => promoUnescape(h.replace(/<[^>]+>/g, '')).trim();
+  const clean = (v) => (typeof v === 'string' ? v.trim() : '');
+  const one = (re) => plain((html.match(re) || ['', ''])[1]);
+  const conds = [...(html.match(/<ul class="p-cond">([\s\S]*?)<\/ul>/)?.[1] || '').matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => plain(m[1]));
+  const want = (rec.conditions || []).map(clean).filter(Boolean);
+  if (JSON.stringify(conds) !== JSON.stringify(want)) out.push(`條件和資料不同：卡片 ${conds.length} 條、資料 ${want.length} 條${conds.length === want.length ? `，第 ${conds.findIndex((c, i) => c !== want[i]) + 1} 條的字不一樣` : ''}`);
+  const tags = [rec.source?.method === 'image' ? T.tagImage : rec.source?.confidence === 'high' ? '' : rec.source?.confidence === 'medium' ? T.tagPartial : T.tagLow, rec.confirmed === true ? '' : T.tagUnconfirmed].filter(Boolean).join(T.sep);
+  const tag = one(/<span class="p-tag">([\s\S]*?)<\/span>/);
+  if (tag !== tags) out.push(`可信度短標是「${tag}」，依資料應該是「${tags}」`);
+  const pay = one(/<p class="p-pay">([\s\S]*?)<\/p>/);
+  if (pay !== clean(rec.payLimit)) out.push(`付款限制（.p-pay）是「${pay}」，資料是「${clean(rec.payLimit)}」`);
+  const how = one(/<li class="p-how">([\s\S]*?)<\/li>/);
+  if (how !== clean(rec.howLimit)) out.push(`怎麼買才算（.p-how）是「${how}」，資料是「${clean(rec.howLimit)}」`);
+  return out;
+}
 const promoDayOrEmpty = /^(?:\d{4}-\d{2}-\d{2})?$/;
 
 /**
@@ -25,7 +45,8 @@ const promoDayOrEmpty = /^(?:\d{4}-\d{2}-\d{2})?$/;
  *   static,        // 預設 true：靜態頁的卡片，狀態用語必須是空的。false：帶著某一天畫出來的卡片（渲染預檢用），狀態用語可以有字
  *   relativeWords, // 卡片文字不得出現的相對日期用語；預設是 promo-config.mjs 的 RELATIVE_DAY_WORDS
  * }
- * 檢查的事：四樣不拆（標題、期限、會員與門市說明、官方來源連結）齊全；付款限制緊接在標題下面而且和 data-pay 一致；
+ * 檢查的事：標題、期限、會員與門市說明、官方來源連結在同一張卡片裡齊全；付款限制緊接在標題下面而且和 data-pay 一致；
+ * 收合時：條件數和實際條數一致、可信度的短標看得到、付款／會員／怎麼買才算／門市四種限制只要存在就看得到對應的字；
  * 圖片來源一定有標示；文字與屬性沒有字面的 null、undefined、NaN；除了瀏覽器端填的狀態用語以外沒有相對日期；
  * 連結只有 https 而且在品牌的主機白名單裡；沒有圖片、行內樣式；裡面的 <details> 不帶 cond 類別。
  */
@@ -51,7 +72,7 @@ export function checkPromoCard(html, ctx = {}) {
   if (!['page', 'pdf', 'image'].includes(attr('data-method'))) out.push('data-method 不是認得的值');
   for (const k of ['data-timed', 'data-confirmed']) if (!['0', '1'].includes(attr(k))) out.push(`${k} 必須是 0 或 1`);
 
-  // 四樣不拆
+  // 內容、期限、限制、來源齊全
   const title = el('p-title');
   if (!title || !textOf(title[2])) out.push('少了標題（.p-title）');
   if (!el('p-mech') || !textOf(el('p-mech')[2])) out.push('少了活動類型（.p-mech）');
@@ -83,6 +104,42 @@ export function checkPromoCard(html, ctx = {}) {
   }
   if (attr('data-method') === 'image' && !el('p-conf')) out.push('圖片來源的卡片沒有標示（.p-conf）');
   if (attr('data-confirmed') === '0' && !el('p-conf')) out.push('還沒複核的卡片沒有標示（.p-conf）');
+
+  // 收合與展開：正好一個預設收合的 <details class="p-more">；細節都在裡面，限制與可信度在外面或收合鈕上也看得到
+  const T = PROMO_TEXT.card;
+  const mores = [...html.matchAll(/<details class="p-more">([\s\S]*?)<\/details>/g)];
+  if (mores.length !== 1 || (html.match(/<details\b/g) || []).length !== 1) out.push('卡片必須正好有一個預設收合的 <details class="p-more">');
+  else {
+    const outside = textOf(html.replace(mores[0][0], '\n'));
+    const [, sumAttrs, sum] = mores[0][1].match(/^<summary\b([^>]*)>([\s\S]*?)<\/summary>/) || [null, '', ''];
+    const inside = mores[0][1].slice(mores[0][1].indexOf('</summary>'));
+    for (const cls of ['p-what', 'p-when', 'p-facts', 'p-src']) if (!el(cls, inside)) out.push(`.${cls} 不在展開區裡`);
+    for (const cls of ['p-title', 'p-line', 'p-due']) if (el(cls, inside) || !el(cls) || !textOf(el(cls)[2])) out.push(`.${cls} 必須在收合時看得到，而且有文字`);
+    const sid = (sumAttrs.match(/\sid="([^"]+)"/) || [])[1];
+    const tid = (html.match(/<h[1-6]\b[^>]*\sclass="p-title"[^>]*\sid="([^"]+)"/) || [])[1];
+    if (!sid || !tid || (sumAttrs.match(/\saria-labelledby="([^"]+)"/) || [])[1] !== `${sid} ${tid}`) out.push('收合鈕的名稱沒有帶這張卡片的標題（aria-labelledby 要指向收合鈕自己與 .p-title）');
+    // 一、收合鈕寫的條件數＝實際條數
+    const n = (inside.match(/<ul class="p-cond">([\s\S]*?)<\/ul>/)?.[1].match(/<li>/g) || []).length;
+    const label = textOf(el('p-more-t', sum)?.[2] || '');
+    const want = n ? promoFill(T.more, { n }) : T.moreNone;
+    if (label !== want) out.push(`收合鈕寫的是「${label}」，實際有 ${n} 項條件，應該是「${want}」`);
+    // 二、依活動圖、還沒複核、部分待複核：展開區有幾句說明，收合鈕上就要有幾個對應的短標
+    const conf = [...(el('p-conf', inside)?.[2] || '').matchAll(/<span>([^<]*)<\/span>/g)].map((m) => m[1]);
+    const tags = el('p-tag', sum) ? textOf(el('p-tag', sum)[2]).split(T.sep).filter(Boolean) : [];
+    if (conf.length !== tags.length) out.push(`可信度的說明有 ${conf.length} 句，收合時看得到的短標（.p-tag）有 ${tags.length} 個`);
+    if (attr('data-method') === 'image' && !tags.includes(T.tagImage)) out.push(`圖片來源的卡片，收合時沒有「${T.tagImage}」`);
+    if (attr('data-confirmed') === '0' && !tags.includes(T.tagUnconfirmed)) out.push(`還沒複核的卡片，收合時沒有「${T.tagUnconfirmed}」`);
+    if (tags.some((t) => ![T.tagImage, T.tagUnconfirmed, T.tagPartial, T.tagLow].includes(t))) out.push(`認不得的短標「${tags.join(T.sep)}」`);
+    // 三、付款、會員、怎麼買才算、門市：存在的限制，收合時看得到對應的字
+    if (pay && !outside.includes(textOf(pay[2]))) out.push('付款限制（.p-pay）在收合時看不到');
+    const fact = (cls) => textOf(el(cls, inside)?.[2] || '');
+    const member = fact('p-member');
+    if (member && ![T.memberOpen, T.memberUnstated].includes(member) && !outside.includes(member) && !(pay && /會員|卡友|憑卡/.test(textOf(pay[2])))) out.push(`有會員限制（${member}），收合時看不到`);
+    if (fact('p-how') && !outside.includes(fact('p-how'))) out.push(`有怎麼買才算的限制（${fact('p-how')}），收合時看不到`);
+    const stores = fact('p-stores');
+    if (stores && ![T.storesAll, T.storesUnstated].includes(stores) && !outside.includes(T.limitStores)) out.push(`有門市限制，收合時看不到「${T.limitStores}」`);
+    if (!pay && !textOf(el('p-limit', html.replace(mores[0][0], ''))?.[2] || '')) out.push('收合時沒有任何限制或條件的說明（.p-limit）');
+  }
 
   // 連結：只有 https，而且在這個品牌的主機白名單裡
   for (const m of html.matchAll(/<a\b[^>]*\shref="([^"]*)"/g)) {
@@ -380,6 +437,12 @@ if (hasGeo) {
         const brand = promoBrand(cfg, ch);
         const bad = checkPromoCard(m[0], { hosts: brand?.hosts || [] });
         if (!brand) bad.push(`設定檔裡沒有 ${ch || '（空的 data-ch）'} 這個品牌`);
+        // 和資料逐張比對：條件一條不少、一字不差，短標、付款限制與怎麼買才算都要和資料相同。
+        // checkPromoCard() 只看卡片自己前後一致，同時少一條條件、少一個條件數時看不出來
+        const rec = pub?.promos?.find((p) => id.endsWith(`-${p.id}`) || id === p.id);
+        if (rec) bad.push(...promoCardVsRecord(m[0], rec)); else bad.push('data/promos.json 裡沒有這一筆');
+        // 信心不是「高」的（圖片來源另有自己的標示）：卡片一定有說明，收合時也有短標
+        if (rec && rec.source.confidence !== 'high' && !/<span class="p-tag">[^<]+<\/span>/.test(m[0])) bad.push('資料的信心不是「高」，收合時卻沒有短標（.p-tag）');
         for (const b of bad) cardErrors.push(`${name}：活動卡片 ${id}：${b}`);
       }
     }
@@ -431,6 +494,22 @@ if (hasGeo) {
       }
     }
 
+    // 首頁：沒有 JavaScript 也看得到的提醒句、品牌格（不印會過期的項數）與「看全部」，都在隱藏的那一段外面
+    const homeHtml = pageHtml('');
+    const outside = homeHtml.replace(/<section id="home-promos"[^>]*>[\s\S]*?<\/section>/, '');
+    if (!/<section id="home-promos"/.test(homeHtml)) errors.push('首頁少了 #home-promos');
+    if (!textOf(outside).includes(PT.home.note)) errors.push('首頁少了 H1 下面的提醒句（#p-today）');
+    if (!/<p id="home-promos-all"><a [^>]*href="[^"]*promos[^"]*"/.test(outside)) errors.push('首頁少了「看全部店家活動」的連結（#home-promos-all）');
+    for (const m of outside.matchAll(/<small data-p-tile="[^"]*">([^<]*)<\/small>/g)) if (/\d/.test(m[1])) { errors.push('首頁的品牌格在靜態頁不可以印數字（由瀏覽器端依當天日期填）'); break; }
+    // 有活動的品牌頁：活動要在排行前面，而且有直接跳到排行的頁內連結
+    for (const b of pub?.brands || []) {
+      const html = pageHtml(`channels/${b.channel}/`);
+      const at = html.indexOf('<section id="promos"');
+      if (at < 0) { errors.push(`channels/${b.channel}/：少了店家活動的段落（#promos）`); continue; }
+      if (at > html.indexOf('id="r-cards"')) errors.push(`channels/${b.channel}/：店家活動要在信用卡排行前面`);
+      if (html.includes('class="p-card"') && !/<nav class="p-jump"[\s\S]*?<a href="#r-cards">[\s\S]*?<\/nav>/.test(html)) errors.push(`channels/${b.channel}/：少了跳到信用卡排行的頁內連結`);
+    }
+
     // 店家活動頁：收錄範圍一品牌一列、兩句聲明、每個品牌最多列幾項跟著設定值
     if (promoPage) {
       const text = textOf(promoPage);
@@ -447,8 +526,19 @@ if (hasGeo) {
       for (const w of ['沒收錄不代表沒有活動', '不代表品牌同意或和本站有任何合作']) if (!textOf(coverage).includes(w)) errors.push(`promos/：收錄範圍必須有「${w}」`);
       if (pub && !textOf(coverage).includes(promoFill(PT.coverage.scope, { perBrand: pub.perBrandPublished }))) errors.push('promos/：收錄範圍的「每個品牌最多列幾項」和設定值不一致');
       if (cfg && pub && cfg.limits?.perBrandPublished !== pub.perBrandPublished) warnings.push(`店家活動：每個品牌最多列幾項，合併結果是 ${pub.perBrandPublished}，設定檔是 ${cfg.limits?.perBrandPublished}（合併之後改過設定？）`);
-      for (const id of ['p-caveat', 'p-asof', 'p-list', 'p-filter', 'p-f-all', 'p-f-today', 'p-status', 'promo-method']) if (!promoPage.includes(`id="${id}"`)) errors.push(`promos/：少了 #${id}`);
-      if (!promoPage.includes(`>${PT.page.filterToday}<`)) errors.push(`promos/：篩選鈕的文字必須是「${PT.page.filterToday}」`);
+      // 沒有收錄的品牌：併成一段、直接看得到（不在收合區裡），每一個都有原因、官方入口與原本的錨點；其餘品牌一定有自己的區塊
+      const off = (promoPage.match(/<section id="p-off">[\s\S]*?<\/section>/) || [''])[0];
+      if (off && promoPage.slice(0, promoPage.indexOf(off)).lastIndexOf('<details') > promoPage.slice(0, promoPage.indexOf(off)).lastIndexOf('</details>')) errors.push('promos/：沒有收錄的品牌（#p-off）不可以放在收合區裡');
+      for (const b of pub?.brands || []) {
+        if (b.state !== 'off') { if (!new RegExp(`<section class="p-brand" id="p-b-${b.channel}"[^>]*\\sdata-p-brand`).test(promoPage)) errors.push(`promos/：少了 ${b.channel} 的品牌區塊`); continue; }
+        const row = [...off.matchAll(/<li data-off="([^"]*)">([\s\S]*?)<\/li>/g)].find((m) => m[2].includes(`id="p-b-${b.channel}"`));
+        if (!row) errors.push(`promos/：沒有收錄的 ${b.channel} 不在「直接看官網」那一段（#p-off）`);
+        else if (!PT.offList.reason[row[1]] || !row[2].includes(PT.offList.reason[row[1]]) || !new RegExp(`<a id="p-b-${b.channel}" href="https://`).test(row[2])) errors.push(`promos/：沒有收錄的 ${b.channel} 少了原因或官方入口連結`);
+      }
+      if (off && !textOf(off).includes('不代表沒有活動')) errors.push('promos/：#p-off 必須寫明沒有收錄不代表沒有活動');
+      if (!textOf((promoPage.match(/<p id="p-caveat"[^>]*>[\s\S]*?<\/p>/) || [''])[0]).includes('不代表沒有限制')) errors.push('promos/：#p-caveat 必須提醒沒標出限制不代表沒有限制');
+      for (const id of ['p-caveat', 'p-asof', 'p-list', 'p-filter', 'p-f-all', 'p-f-today', 'p-f-bogo', 'p-f-soon', 'p-f-reset', 'p-brands', 'p-status', 'p-more', 'promo-method']) if (!promoPage.includes(`id="${id}"`)) errors.push(`promos/：少了 #${id}`);
+      if (!promoPage.includes(`>${PT.page.filterToday}<span class="sr">${PT.page.filterTodayRest}</span>`)) errors.push(`promos/：篩選鈕的文字必須是「${PT.page.filterToday}」，並給螢幕閱讀器「${PT.page.filterTodayRest}」`);
       if (text.includes('不限付款方式')) errors.push('promos/：不得出現「不限付款方式」（這一頁有限定付款方式的活動）');
     }
     if (isSpa && !existsSync(join(dist, 'data/pages/promos.json'))) errors.push('單頁版缺少 data/pages/promos.json');

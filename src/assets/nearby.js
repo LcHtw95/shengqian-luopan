@@ -841,6 +841,9 @@ function renderStores(ch, focusI = null) {
   }
 }
 
+/** 看得見、拿得到焦點：收合的 <details> 裡的元素量得到位置，但是拿不到焦點。 */
+const canSee = (el) => !!el && (el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0);
+
 /** 展開區裡可以取得焦點的元素（照文件順序）。inPromos：只取店家活動那一段裡的，或只取那一段以外的。 */
 const detailStops = (li, inPromos) => [...li.querySelectorAll('.n-detail :is(a[href], button, summary, input, select, textarea, [tabindex])')].filter((el) => !!el.closest('.n-promos') === inPromos);
 
@@ -859,8 +862,8 @@ function renderList({ keepSpot = false } = {}) {
     const owners = [...li.querySelectorAll('.result')].filter((r) => r.querySelector('details.cond')?.open).map((r) => r.dataset.owner);
     if (owners.length) openConds.set(li.dataset.ch, new Set(owners));
   }
-  // 活動卡片裡展開的「其餘條件」也要保留（用卡片的 id 記）
-  const openPromoConds = new Set([...list.querySelectorAll('.p-card')].filter((c) => c.id && c.querySelector('details.p-cond')?.open).map((c) => c.id));
+  // 活動卡片展開的內容也要保留（用卡片的 id 記）
+  const openPromoConds = new Set([...list.querySelectorAll('.p-card')].filter((c) => c.id && c.querySelector('details.p-more')?.open).map((c) => c.id));
   const active = list.contains(document.activeElement) ? document.activeElement : null;
   const focusedLi = active?.closest('.n-row') || null;
   const focused = focusedLi ? focusedLi.dataset.ch : null;
@@ -868,17 +871,19 @@ function renderList({ keepSpot = false } = {}) {
   if (keepSpot && focusedLi && !active.matches('.n-row-btn')) {
     const inPromos = !!active.closest('.n-promos');
     const at = detailStops(focusedLi, inPromos).indexOf(active);
-    if (at >= 0) spot = { inPromos, at };
+    if (at >= 0) spot = { inPromos, at, id: active.id };
   }
   const shown = mem.showAll ? groups : groups.slice(0, FIRST_ROWS);
   list.innerHTML = shown.map(rowHtml).join('');
-  for (const card of list.querySelectorAll('.p-card')) if (openPromoConds.has(card.id)) { const d = card.querySelector('details.p-cond'); if (d) d.open = true; }
+  for (const card of list.querySelectorAll('.p-card')) if (openPromoConds.has(card.id)) { const d = card.querySelector('details.p-more'); if (d) d.open = true; }
   for (const li of list.querySelectorAll('.n-row')) {
     const set = openConds.get(li.dataset.ch);
     if (set) for (const r of li.querySelectorAll('.result')) if (set.has(r.dataset.owner)) { const d = r.querySelector('details.cond'); if (d) d.open = true; }
     if (!focused || li.dataset.ch !== focused) continue;
-    const back = spot ? detailStops(li, spot.inPromos)[spot.at] : null;
-    const to = back && back.getClientRects().length ? back : li.querySelector('.n-row-btn');
+    // 先找同一個元素（活動卡片的收合鈕與連結都有 id），找不到才用原本的順序；落在收合的卡片裡時，改放到那一張的收合鈕上
+    const stops = spot ? detailStops(li, spot.inPromos) : [];
+    const back = (spot?.id && stops.find((el) => el.id === spot.id)) || stops[spot?.at] || null;
+    const to = [back, back?.closest('.p-card')?.querySelector('.p-more > summary')].find(canSee) || li.querySelector('.n-row-btn');
     if (!to) continue;
     to.focus({ preventScroll: true });
     // 原本的位置找不回來才退回列按鈕。這種重畫會讓內容上下移動：焦點被推出畫面（或推到固定的頁首底下）時捲到看得見；本來就看得見的話不會動

@@ -62,7 +62,7 @@ a:hover { text-decoration-thickness: 2px; }
 .skip:focus { position: fixed; top: .5rem; left: .5rem; z-index: 50; background: var(--surface); padding: .5rem .9rem; border-radius: 8px; }
 [hidden] { display: none !important; }
 /* 沒有 JavaScript（<html> 沒被標上 .js）：選單直接展開，只靠指令運作的元件不顯示 */
-html:not(.js) .nav-toggle, html:not(.js) .theme-toggle, html:not(.js) .finder, html:not(.js) .calc,
+html:not(.js) .nav-toggle, html:not(.js) .theme-toggle, html:not(.js) .nav-theme, html:not(.js) .finder, html:not(.js) .calc,
 html:not(.js) .filter, html:not(.js) .own, html:not(.js) .js-only { display: none; }
 html:not(.js) .site-header { position: static; }
 /* 反過來：只在沒有 JavaScript（停用，或主要的模組沒有載入成功）時才顯示的說明 */
@@ -71,34 +71,72 @@ html:not(.js) .site-header { position: static; }
 /* 頁首 */
 .site-header { background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
 .bar { display: flex; align-items: center; gap: .75rem; min-height: 3.5rem; flex-wrap: wrap; }
-.brand { display: inline-flex; align-items: center; gap: .45rem; font-weight: 700; font-size: 1.15rem; color: var(--text); text-decoration: none; margin-right: auto; }
+.brand { display: inline-flex; align-items: center; min-width: 2.75rem; min-height: 2.75rem; gap: .45rem; font-weight: 700; font-size: 1.15rem; color: var(--text); text-decoration: none; margin-right: auto; }
 .brand svg { color: var(--brand); }
-.nav { display: flex; gap: .15rem; flex-wrap: wrap; order: 3; width: 100%; padding-bottom: .5rem; }
-.nav a { padding: .35rem .65rem; border-radius: 999px; text-decoration: none; color: var(--text); font-size: .95rem; white-space: nowrap; }
-.nav a:hover { background: var(--surface-2); }
+/* 主選單：三個主要入口加「更多」，和標誌同一列。「更多」展開的面板浮在內容上面，頁首的高度不變 */
+.nav { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem; min-width: 0; }
+.nav a, .nav-toggle, .nav-theme { display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; padding: 0 .6rem; border: 0; border-radius: 999px; background: none; color: var(--text); font: inherit; font-size: .95rem; text-decoration: none; white-space: nowrap; }
+.nav-toggle, .nav-theme { cursor: pointer; }
+.nav a:hover, .nav-toggle:hover, .nav-theme:hover { background: var(--surface-2); }
 .nav a[aria-current="page"] { background: var(--brand); color: var(--brand-ink); font-weight: 600; }
-.nav-toggle, .theme-toggle, .btn-ghost { font: inherit; background: var(--surface-2); color: var(--text); border: 1px solid var(--line); border-radius: 999px; min-height: 2.75rem; padding: 0 .9rem; cursor: pointer; }
+/* 目前這一頁收在「更多」裡：按鈕用淡底加粗框，和真正的目前頁面分得開 */
+.nav-toggle[aria-current] { background: var(--brand-soft); font-weight: 600; box-shadow: inset 0 0 0 2px var(--brand); }
+.nav-toggle::after { content: ""; flex: none; width: .4rem; height: .4rem; margin: -.2rem 0 0 .4rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.nav-toggle[aria-expanded="true"]::after { margin-top: .2rem; transform: rotate(-135deg); }
+.js .nav:not(.open) .nav-panel { display: none; }
+.nav-panel { display: grid; gap: .6rem 1rem; }
+.js .nav-panel { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100vh - 3.6rem); max-height: calc(100dvh - 3.6rem); overflow-y: auto; padding: .6rem 1rem 1rem; background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: 0 8px 20px rgb(0 0 0 / 14%); }
+.nav-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.nav-group > p { grid-column: 1 / -1; margin: 0; font-size: .85rem; font-weight: 600; color: var(--muted); }
+.nav-group a { padding-inline: .4rem; background: var(--surface-2); }
+#me-lv:not(:empty) { margin-left: .35rem; }
+.nav-theme { justify-self: start; border: 1px solid var(--line); padding-inline: 1rem; }
+/* 沒有 JavaScript：主選單自己佔一整列以上，「更多」裡的項目全部攤開 */
+html:not(.js) .nav, html:not(.js) .nav-more { width: 100%; }
+html:not(.js) .nav { padding-bottom: .6rem; }
+@media (min-width: 48rem) {
+  html:not(.js) .nav-panel { display: flex; flex-wrap: wrap; gap: 0 1.2rem; }
+  html:not(.js) .nav-group { display: flex; flex-wrap: wrap; align-items: center; }
+}
+.theme-toggle, .btn-ghost { font: inherit; background: var(--surface-2); color: var(--text); border: 1px solid var(--line); border-radius: 999px; min-height: 2.75rem; padding: 0 .9rem; cursor: pointer; }
 .theme-toggle { width: 2.75rem; padding: 0; font-size: 1.1rem; }
 .btn-ghost { font-size: .92rem; border-color: var(--field-line); }
 @media (max-width: 47.99rem) {
-  .js .nav:not(.open) { display: none; }
-  .nav a { flex: 1 1 30%; text-align: center; background: var(--surface-2); padding: .55rem .4rem; }
+  .bar { gap: .3rem; }
+  .theme-toggle { display: none; }
+  .js .nav-wide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .js .nav > a, .nav-toggle { padding-inline: .5rem; }
 }
+/* 手機寬度不到 24rem，或頁首多了等級標記時：標誌只留圖案（名稱仍在，報讀器唸得到），四個入口才排得進同一列 */
+@media (max-width: 23.99rem) {
+  .js .brand > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bar:has(> .me-chip) .nav { gap: 0; }
+  .bar:has(> .me-chip) .nav > a, .bar:has(> .me-chip) .nav-toggle { padding-inline: .3rem; }
+  .bar > .me-chip { padding-inline: .3rem; }
+  .nav-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 47.99rem) { .bar:has(> .me-chip) > .brand > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+/* 不到 20rem（例如手機把字放大一倍）：四個入口會折行，頁首跟著內容捲走，不佔住畫面 */
+@media (max-width: 19.99rem) { .site-header { position: relative; } }
+/* 這時還有 12rem 寬（390 像素的手機放大一倍）就讓入口在標誌旁邊折成兩列，標誌不單獨佔一列 */
+@media (min-width: 12rem) and (max-width: 19.99rem) { .js .bar { flex-wrap: nowrap; gap: 0; } .js .brand { flex: none; } .js .nav > a, .js .nav-toggle { padding-inline: .2rem; } }
 @media (min-width: 48rem) {
-  .nav-toggle { display: none; }
-  .nav { order: 0; width: auto; padding: 0; margin-right: .25rem; }
   .brand { margin-right: 1rem; }
-  .bar { flex-wrap: nowrap; }
   .nav { flex: 1; }
+  .nav a, .nav-toggle { padding-inline: .8rem; }
+  .nav-theme { display: none; }
+  .js .nav-more { position: relative; }
+  .js .nav-panel { left: 0; right: auto; width: 34rem; grid-template-columns: repeat(3, 1fr); padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); }
+  .js .nav-group { grid-template-columns: 1fr; align-content: start; }
+  .js .nav-group a { justify-content: flex-start; padding-inline: .8rem; background: none; }
+  .js .nav-group a:hover { background: var(--surface-2); }
+  .js .nav-group a[aria-current="page"] { background: var(--brand); }
 }
-/* 剛過斷點的寬度（平板直向，768 到 990px 左右）：十個項目用原本的間距排不進一列，最後一項會自己掉到第二列、黏頂的頁首多佔 20px。
-   這一段把項目的左右內距與字級收小一點，等級小字先不顯示（連結的名稱裡還有），整個主選單維持一列 */
+/* 平板直放、手機橫放：按鈕右邊放不下整個面板，改成靠頁首右緣對齊，三組都留在畫面裡 */
 @media (min-width: 48rem) and (max-width: 61.99rem) {
-  .bar { gap: .4rem; }
-  .brand { margin-right: .3rem; }
-  .nav { gap: 0; margin-right: 0; }
-  .nav a { padding: .35rem .32rem; font-size: .88rem; }
-  #me-lv { display: none; }
+  .bar { position: relative; }
+  .js .nav-more { position: static; }
+  .js .nav-panel { left: auto; right: 0; width: min(34rem, 100%); }
 }
 
 /* 頁尾 */
@@ -106,8 +144,10 @@ html:not(.js) .site-header { position: static; }
 .site-footer strong { color: var(--text); }
 
 /* 麵包屑 */
-.crumbs { display: flex; flex-wrap: wrap; gap: .4rem; font-size: .9rem; color: var(--muted); }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; font-size: .9rem; color: var(--muted); }
 .crumbs a { color: var(--muted); display: inline-block; padding-block: .35rem; }
+/* 手機：只有一層的麵包屑收起來（結構化資料照留） */
+@media (max-width: 47.99rem) { .crumbs-one { display: none; } }
 
 /* 查詢器 */
 .hero { padding-top: .5rem; }
@@ -292,7 +332,7 @@ thead th { background: var(--surface-2); font-size: .85rem; white-space: nowrap;
 .dl-group .deadline-list { padding: 0 .9rem; }
 .dl-group .deadline-list li:last-child { border-bottom: 0; }
 
-/* 首頁骨架：精簡查詢器、附近區塊的版面（決定手機第一屏放得下什麼：390×844 時地圖要有 200px 以上在第一屏）。
+/* 首頁骨架：精簡查詢器、附近區塊的版面（店家活動的總開關關著時，它決定手機第一屏放得下什麼：390×844 時地圖要有 200px 以上在第一屏）。
    這一段是版面的骨架；附近區塊與遊戲化的細部樣式寫在下面兩個標了起訖的區塊裡。 */
 button.btn { font: inherit; font-weight: 600; border: 0; cursor: pointer; min-height: 2.75rem; }
 .f-more { align-self: end; min-height: 2.9rem; line-height: 1.3; padding-block: .3rem; }
@@ -417,6 +457,8 @@ button.btn { font: inherit; font-weight: 600; border: 0; cursor: pointer; min-he
 .n-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
 .n-row { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .15rem .9rem .7rem; }
 /* 目前在地圖上選取的那一列：左邊加粗框（不只靠顏色） */
+/* 焦點移到清單標題時，標題下面多留一段：第一家店也看得到，捲動途中版面有幾像素的變動也不會讓標題落在畫面外 */
+#n-list-h { scroll-margin-bottom: 5rem; }
 .n-row[aria-current="true"] { border-left: 5px solid var(--accent); padding-left: calc(.9rem - 4px); }
 .n-row > h4 { margin: 0; font-size: 1.02rem; line-height: 1.45; }
 .n-row-btn { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .7rem; width: 100%; min-height: 2.75rem; padding: .3rem 0; font: inherit; font-weight: 700; color: var(--text); background: none; border: 0; text-align: left; cursor: pointer; }
@@ -496,11 +538,11 @@ html.n-row-open { scroll-padding-top: 8rem; }
 /* 遊戲化（「我的羅盤」）：主選單的等級小字、首頁任務條、通知區、me/ 頁。規則與文案在 game.js、game-ui.js。
    原則：詢問的兩顆回應按鈕一律同樣式、同寬（不用一顆主色一顆淡色去推使用者）；狀態都有文字，不只靠顏色；不用 style 屬性（CSP）。 */
 #me-lv { font-size: .82em; font-weight: 700; }
-/* 手機頁首的等級標記（記錄中才有；game-ui.js 放進來）：等級一行，新手任務還沒做完時下面一排進度點。寬版面主選單已經有等級，不重複 */
+/* 頁首的等級標記（記錄中才有；game-ui.js 放進來）：等級一行，新手任務還沒做完時下面一排進度點 */
 .me-chip { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; min-height: 2.75rem; min-width: 2.75rem; padding: 0 .55rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); color: var(--text); font-size: .8rem; font-weight: 700; line-height: 1; text-decoration: none; white-space: nowrap; }
 .me-chip .g-dot { width: .3rem; height: .3rem; }
 .me-chip .g-dots { gap: .15rem; }
-@media (min-width: 48rem), (max-width: 22.49rem) { .me-chip { display: none; } }
+@media (max-width: 22.49rem) { .me-chip { display: none; } }
 /* 進度點：做完的實心、還沒做的空心 */
 .g-dots { display: inline-flex; align-items: center; gap: .25rem; flex: none; }
 .g-dot { box-sizing: border-box; width: .6rem; height: .6rem; border-radius: 50%; border: 2px solid var(--brand); background: transparent; }
@@ -595,75 +637,131 @@ progress.g-xp { display: block; width: min(100%, 26rem); height: .9rem; accent-c
 
 /* === promos:start === */
 /* 店家活動：品牌自己辦的門市活動（店家活動頁、通路頁的那一段、首頁區塊、附近清單的展開區）。這一段只在建置有輸出店家活動時用得到 */
-/* 主選單多一項：項目的左右留白縮一點，1280 像素寬時維持一行（不改既有項目的順序與文字） */
-@media (min-width: 48rem) { body[data-promos] .nav a { padding-inline: .5rem; } }
-/* 48rem 到 62rem 之間再縮一點，要比上面「頁首」那一段 10 項時的 .32rem 更小，第 11 項才排得進同一列：
-   頁首的列數與高度在每個寬度都和沒有店家活動時相同（驗收 R6 逐一量 768 到 1104 像素） */
-@media (min-width: 48rem) and (max-width: 61.99rem) { body[data-promos] .nav a { padding-inline: .25rem; } }
 .p-brand > h2 { margin-top: 1.6em; margin-bottom: .3em; }
-.p-brand-note { margin: .2rem 0 .6rem; font-size: .92rem; color: var(--muted); }
+/* 品牌標題和「在這家店刷哪張卡」同一列，放不下時連結自己折到下一列 */
+.p-brand-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; margin-top: 1.5rem; }
+.p-brand-head > h2 { margin: 0; padding: 0; font-size: 1.2rem; }
+.p-to-cards { display: inline-flex; align-items: center; gap: .3rem; min-height: 2.75rem; font-size: .92rem; }
+.p-brand-note { margin: .2rem 0 .5rem; font-size: .92rem; color: var(--muted); }
+.p-brand-head + .p-brand-note, .p-brand-head + .p-brand-note + .p-brand-note { margin-top: 0; }
 /* 接在句尾的連結與收錄範圍表裡的連結：觸控範圍上下各多出一段，合計至少 44 像素高。用看不見的 ::after 撐開，行距與聚焦時的外框都不變 */
 .p-brand-note a, .p-stale a, .p-stores a, .n-promos > p a, #promo-coverage td a { display: inline-block; position: relative; }
 .p-brand-note a::after, .p-stale a::after, .p-stores a::after, .n-promos > p a::after, #promo-coverage td a::after { content: ""; position: absolute; inset: -.7rem 0; }
 .p-nojs, .p-aging, .p-stale, .p-suspect, .p-note, #p-caveat { border-radius: 8px; padding: .55rem .8rem; margin: .6rem 0; font-size: .92rem; line-height: 1.6; }
 .p-nojs { background: var(--info-soft); border-left: 4px solid var(--info); }
 .p-aging, .p-stale, .p-suspect, .p-note, #p-caveat { background: var(--warn-soft); border-left: 4px solid var(--warn); }
+/* 「這份清單產生於…」只在店家活動的程式沒載到或出錯時才需要（app.js、promos.js 會標上 p-failed）；平常先藏著，不讓它閃一下又把版面往下推 */
+.js:not(.p-failed) .p-nojs { display: none; }
+/* 店家活動頁 */
+#p-caveat { margin: .3rem 0 .6rem; padding-block: .4rem; }
+main:has(> #p-caveat) > h1 { margin: 0 0 .35em; }
 #p-asof { font-size: .92rem; color: var(--muted); }
 /* 只在有 JavaScript 時排成一列：寫成 .js #p-filter，沒有 JavaScript 時才輪得到全站的 .js-only 規則把它藏起來 */
-.js #p-filter { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 .3rem; }
+.js #p-filter { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0 0; }
+#p-filter button { padding-inline: .7rem; white-space: nowrap; }
+@media (max-width: 24rem) { .js #p-filter { gap: .3rem; } #p-filter button { padding-inline: .5rem; font-size: .86rem; } }
+.p-failed #p-filter { display: none; }
 /* 選中的那一顆：粗體加粗框（不只靠顏色） */
 #p-filter [aria-pressed="true"] { font-weight: 700; border-color: var(--brand); box-shadow: inset 0 0 0 2px var(--brand); }
 /* 強制色彩（高對比）模式會拿掉陰影、邊框一律換成系統色：改用加粗的邊框分出選中的那一顆 */
 @media (forced-colors: active) { #p-filter [aria-pressed="true"] { border-width: 3px; } }
-#p-status { margin: .2rem 0 0; font-size: .9rem; color: var(--muted); }
-.p-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .85rem 1rem .9rem; margin: .8rem 0; box-shadow: var(--shadow); }
-.p-card > * { max-width: 46rem; }
-.p-card > .p-src { max-width: none; }
-.p-title { margin: 0 0 .4rem; font-size: 1.05rem; line-height: 1.45; }
-.p-mech { display: inline-block; margin-right: .5rem; padding: .05rem .5rem; border-radius: 6px; background: var(--surface-2); color: var(--muted); font-size: .78rem; font-weight: 600; white-space: nowrap; vertical-align: .1em; }
-.p-what { margin: .2rem 0 .5rem; }
-.p-when { margin: .2rem 0 .55rem; font-weight: 600; }
-/* 狀態用語自己一行（瀏覽器端填字之前是空的，不佔位置）。圓角用固定的大小：文字折成兩三行時（窄螢幕、放大字級），弧線不會切到頭尾的字 */
-.p-status { display: block; width: fit-content; margin: 0 0 .3rem; padding: .1rem .7rem; border: 1px solid currentColor; border-radius: .8em; background: var(--info-soft); color: var(--info); font-size: .82rem; }
+/* 狀態列固定留 44 像素高，「看全部」出現時整顆都點得到，按篩選時底下的清單也不會跳動 */
+#p-status-row { display: flex; align-items: center; justify-content: space-between; gap: .8rem; min-height: 2.75rem; }
+#p-status { margin: 0; font-size: .85rem; line-height: 1.4; color: var(--muted); }
+#p-f-reset { flex: none; }
+/* 品牌跳轉列：單行、可以左右滑，捲動時停在頁首下面 */
+#p-brands { position: sticky; top: calc(3.5rem + 1px); z-index: 10; display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding: .25rem 1rem; background: var(--bg); border-bottom: 1px solid var(--line); }
+#p-brands::-webkit-scrollbar { display: none; }
+html:not(.js) #p-brands { top: 0; }
+#p-brands a { flex: none; display: inline-flex; align-items: center; gap: .3rem; min-height: 2.75rem; padding-inline: .8rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font-size: .92rem; text-decoration: none; white-space: nowrap; }
+#p-brands a:hover { background: var(--surface-2); }
+#p-brands a:focus-visible { outline-offset: -3px; }
+/* 橫放的手機高度太矮：跳轉列不固定，把畫面留給活動 */
+@media (max-height: 31rem) { #p-brands { position: static; } }
+/* 跳轉列固定著的時候，錨點與鍵盤焦點都要停在頁首與跳轉列下面：整頁多留一段，往回按 Tab 時焦點也不會躲在跳轉列底下 */
+@media (min-height: 31.01rem) { html:has(#p-brands) { scroll-padding-top: 7.5rem; } }
+@supports not selector(:has(*)) { #p-list :is(.p-brand, .p-card), #p-off, #p-off a { scroll-margin-top: 3rem; } }
+#p-list > .p-brand:first-of-type > .p-brand-head { margin-top: .25rem; }
+/* 沒有收錄的品牌：一種原因一行 */
+#p-off ul { list-style: none; margin: .5rem 0; padding: 0; }
+#p-off li { padding: .5rem 0 .2rem; border-top: 1px solid var(--line); }
+#p-off strong { display: block; font-size: .92rem; }
+#p-off li > span { display: flex; flex-wrap: wrap; gap: 0 1.1rem; }
+#p-off a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+#p-more { margin-top: 1.6rem; }
+#p-more h2 { font-size: 1.15rem; margin-top: 1.4em; }
+/* 活動卡片：同一組卡片放在一個圓角框裡，卡與卡之間一條細線 */
+.p-cards { display: grid; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.p-card { min-width: 0; margin-top: -1px; padding: .75rem .9rem 1px; border-top: 1px solid var(--line); }
+.p-title { margin: 0 0 .15rem; font-size: 1.0625rem; font-weight: 700; line-height: 1.45; }
+.p-shop { display: block; font-size: .85rem; color: var(--brand); }
+/* 限定付款方式：警示色粗體，緊接在標題下面 */
+.p-pay { margin: 0 0 .1rem; color: var(--warn); font-size: .95rem; font-weight: 700; line-height: 1.55; }
+.p-line, .p-limit { margin: 0; font-size: .92rem; line-height: 1.55; }
+/* 狀態用語由瀏覽器端填；填了才接分隔的符號（有時段的接冒號，後面就是時段） */
+.p-status { color: var(--info); font-weight: 700; }
 .p-status:empty { display: none; }
-.p-time { font-weight: 400; color: var(--muted); }
-.p-facts { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem .45rem; padding: 0; margin: .3rem 0 .55rem; }
-.p-facts > li { min-width: 0; padding: .12rem .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font-size: .9rem; line-height: 1.6; }
-/* 限定付款方式：粗框、底色、粗體字三樣一起，不只靠顏色 */
-.p-shop { display: block; font-size: .92rem; color: var(--brand); }
-.p-pay { width: fit-content; margin: 0 0 .45rem; padding: .12rem .6rem; border: 2px solid var(--warn); border-radius: 8px; background: var(--warn-soft); color: var(--warn); font-size: .9rem; font-weight: 700; line-height: 1.6; }
-ul.p-cond, .p-cond ul { margin: .3rem 0; padding-left: 1.2rem; font-size: .92rem; list-style: disc; }
-ul.p-cond li, .p-cond ul li { margin: .15rem 0; }
-details.p-cond { margin: 0 0 .3rem; font-size: .92rem; }
-details.p-cond > summary { cursor: pointer; padding: .55rem 0; min-height: 2.75rem; color: var(--brand); font-weight: 600; }
+.p-status:not(:empty)::after { content: "・"; }
+.p-card[data-timed="1"] .p-status:not(:empty)::after { content: "："; }
+/* 時段限制走錯時間就白跑一趟：加粗 */
+.p-time { font-weight: 700; }
+/* 收合鈕：整列都點得到，至少 44 像素高 */
+.p-more > summary { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .6rem; margin-inline: -.5rem; padding-inline: .5rem; min-height: 2.75rem; padding-block: .3rem; cursor: pointer; list-style: none; color: var(--brand); font-size: .92rem; font-weight: 600; }
+.p-more > summary::-webkit-details-marker { display: none; }
+.p-more > summary::before { content: ""; flex: none; width: .42rem; height: .42rem; margin-inline: .1rem .15rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.p-more[open] > summary::before { transform: rotate(45deg); }
+.p-more > summary:focus-visible { outline-offset: -3px; }
+/* 放不下時短標整塊換到下一行，不從中間斷開 */
+.p-tag { margin-left: auto; white-space: nowrap; color: var(--warn); font-size: .85rem; font-weight: 600; text-align: right; }
+.p-body { padding: .1rem 0 .8rem; }
+.p-body > * { max-width: 46rem; }
+.p-mech { display: inline-block; margin-right: .5rem; padding: .05rem .5rem; border-radius: 6px; background: var(--surface-2); color: var(--muted); font-size: .78rem; font-weight: 600; white-space: nowrap; vertical-align: .1em; }
+.p-what { margin: 0 0 .5rem; }
+.p-when { margin: .2rem 0 .5rem; font-weight: 600; font-size: .95rem; }
+.p-facts { list-style: none; padding: 0; margin: .3rem 0 .5rem; font-size: .92rem; line-height: 1.65; }
+.p-facts > li { margin: .1rem 0; }
+.p-cond { margin: .3rem 0; padding-left: 1.2rem; font-size: .92rem; list-style: disc; }
+.p-cond li { margin: .15rem 0; }
 /* 官方來源的連結自己一塊：上下留白讓它至少 44 像素高（留白算在連結裡，不和下一行的查核日重疊） */
 .p-src { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .9rem; margin: .5rem 0 0; padding-top: .1rem; border-top: 1px dashed var(--line); font-size: .9rem; }
 .p-src a { display: inline-block; padding-block: .7rem; }
 .p-checked { color: var(--muted); }
 .p-conf { display: flex; flex-wrap: wrap; gap: .3rem .45rem; margin: .35rem 0 0; font-size: .82rem; }
 .p-conf > span { padding: .05rem .5rem; border: 1px solid var(--warn); border-radius: 6px; color: var(--warn); }
-.p-card > .p-note { margin-bottom: 0; }
-#home-promos-list { display: grid; gap: .8rem; margin: .6rem 0; }
-#home-promos-list > .p-card { margin: 0; }
-#home-promos > p > a { display: inline-block; padding-block: .7rem; margin-block: -.3rem; }
-/* 首頁區塊在窄螢幕（單欄）：只留前幾張（.p-rest 由 promos.js 標記），卡片的留白收緊；留下的卡片內容一項都不少 */
-#home-promos-more { margin: .6rem 0; font-size: .92rem; color: var(--muted); }
-@media (min-width: 48rem) { #home-promos-more { display: none; } }
-@media (max-width: 47.99rem) {
-  #home-promos-list > .p-rest { display: none; }
-  #home-promos-list { gap: .45rem; }
-  #home-promos-list > .p-card { padding: .65rem .8rem .5rem; }
-  #home-promos-list .p-title { margin-bottom: .2rem; }
-  #home-promos-list :is(.p-what, .p-when, .p-facts) { margin: .15rem 0 .35rem; }
-  #home-promos-list .p-what { font-size: .95rem; line-height: 1.6; }
-  #home-promos-list .p-facts { gap: .25rem .35rem; }
-  #home-promos-list .p-facts > li { padding: .05rem .5rem; font-size: .85rem; }
-  #home-promos-list ul.p-cond { margin: .15rem 0; }
-  #home-promos-list details.p-cond { margin: 0; }
-  /* 字小一級，來源與查核日多半排得進同一列；連結的上下留白補回來，仍至少 44 像素高 */
-  #home-promos-list .p-src { margin-top: .1rem; gap: 0 .5rem; font-size: .82rem; }
-  #home-promos-list .p-src a { padding-block: .75rem; }
+.p-card > .p-note { margin: 0 0 .75rem; }
+/* 首頁最上面：H1、今天的項數、品牌格 */
+.p-hero > h1 { margin: .1em 0 .15em; }
+#p-today { margin: 0 0 .6rem; font-size: .95rem; line-height: 1.55; color: var(--muted); }
+#p-home-brands { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+#p-home-brands .tile { min-height: 3.35rem; padding: .4rem; font-size: .95rem; line-height: 1.3; }
+/* 項數要等資料載到才填：先留一行的高度（很窄的手機會折成兩行，留兩行），填上時底下不會往下跳。折行只斷在標點與空格 */
+#p-home-brands small { min-height: 1.3em; font-size: .78rem; word-break: keep-all; overflow-wrap: normal; }
+@media (max-width: 23.99rem) { #p-home-brands small { min-height: 2.6em; } }
+/* 字放大一倍時三欄會把品牌名切斷：改成一家一列，名稱與項數左右排 */
+@media (max-width: 17rem) {
+  #p-home-brands { grid-template-columns: minmax(0, 1fr); }
+  #p-home-brands .tile { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 0 .6rem; min-height: 2.75rem; }
+  #p-home-brands small { min-height: 0; }
 }
+html:not(.js) #p-home-brands small { display: none; }
+@media (min-width: 48rem) { #p-home-brands { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); } }
+#home-promos > h2 { margin: .8em 0 .4em; padding-top: 0; font-size: 1.15rem; }
+/* 程式載入前先佔住一個畫面高：卡片出現時只推動畫面外的東西，不會讓人點錯。程式沒載到時（p-failed）就收掉 */
+.js:not(.p-failed) #home-promos[hidden] { display: block !important; visibility: hidden; min-height: 100vh; }
+#home-promos-lead { margin: .6rem 0 0; }
+#home-promos-all { margin: .8rem 0 0; }
+/* 品牌頁：H1 下面兩顆頁內連結；沒有活動可列的品牌只有一行說明 */
+.p-jump { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .5rem; }
+.p-jump a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: .9rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font-size: .95rem; font-weight: 600; text-decoration: none; white-space: pre; }
+.p-jump a:hover { background: var(--surface-2); }
+/* 品牌頁標題放不下時在冒號後面換行，「店家活動與刷卡回饋」不拆開 */
+h1 > .nb { display: inline-block; }
+.p-brand > #promos-h { margin-top: .7em; }
+.p-brief > .p-brand-note { margin: 0 0 .8rem; }
+/* 首頁查詢結果的活動段落；資料還沒到時先留高度，排行不會一下子被推走 */
+#f-promos > h3 { margin: .4em 0 0; }
+.f-promos-wait { min-height: 8rem; }
+#f-promos > p > a { display: inline-block; padding-block: .7rem; margin-block: -.3rem; }
 #promo-coverage th[scope="row"] { white-space: nowrap; }
 /* 窄螢幕：五欄擠不下，一個品牌疊成一塊（做法和數位帳戶的表格一樣），兩個短欄位並排、用欄名當小標 */
 @media (max-width: 40rem) {
@@ -677,17 +775,22 @@ details.p-cond > summary { cursor: pointer; padding: .55rem 0; min-height: 2.75r
 .n-promo { margin: 0 0 .15rem; font-size: .9rem; }
 .n-promos { margin-top: .2rem; }
 .n-promos > p { margin: .4rem 0; font-size: .92rem; }
-.n-promos .p-card { margin: .6rem 0; padding: .75rem; box-shadow: none; }
-.n-promos .p-title { margin: 0 0 .35rem; font-size: 1rem; }
-@media (min-width: 48rem) {
-  #home-promos-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.n-promos .p-cards { margin: .6rem 0; box-shadow: none; }
+.n-promos .p-title { font-size: 1rem; }
+/* 桌機兩欄：展開的那一張佔滿整列。附近清單的展開區比較窄，維持一欄 */
+@media (min-width: 62rem) {
+  .p-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .n-promos .p-cards { grid-template-columns: minmax(0, 1fr); }
+  .p-card:has(> .p-more[open]) { grid-column: 1 / -1; }
 }
 @media print {
-  /* 印出來的紙不該有「今天在活動期間內」這類只在當天成立的話，也不需要「程式沒有執行」的說明 */
+  /* 印出來的紙不該有「今天在期間內」這類只在當天成立的話，也不需要「程式沒有執行」的說明 */
   .p-status, .p-nojs, #p-status, .js #p-filter { display: none; }
-  /* 首頁「今天在活動期間內的店家活動」整段不印：標題與說明講的都是「今天」，紙上沒有日期，隔天再看就是錯的 */
-  #home-promos { display: none; }
-  .p-card { break-inside: avoid; box-shadow: none; }
+  #p-status-row, #p-brands { display: none; }
+  /* 首頁「今天在期間內的活動」整段不印；H1 下面那一行寫著日期，照印：標題與說明講的都是「今天」，紙上沒有日期，隔天再看就是錯的 */
+  #home-promos, .p-jump { display: none; }
+  .p-card { break-inside: avoid; }
+  .p-cards { display: block; box-shadow: none; }
 }
 /* === promos:end === */
 

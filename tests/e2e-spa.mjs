@@ -28,7 +28,10 @@ page.on('pageerror', (e) => errs.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
 
 await page.goto(base + '/index.html', { waitUntil: 'networkidle' });
-ok('首頁載入', (await page.locator('h1').innerText()).includes('消費前先查'));
+// 首頁的 H1：有輸出店家活動時是活動清單，關著時是原本的查詢頁
+const promosOn = (await page.locator('body').getAttribute('data-promos')) === '1';
+const H1 = promosOn ? '今天有哪些店家活動' : '消費前先查';
+ok('首頁載入', (await page.locator('h1').innerText()).includes(H1));
 await openMore(page);
 await page.selectOption('#f-channel', 'pxmart');
 await page.waitForSelector('#results .result');
@@ -40,11 +43,13 @@ await page.keyboard.press('Enter');
 await page.waitForFunction(() => document.querySelector('#results h2')?.textContent.includes('LINE Pay'), null, { timeout: 3000 }).catch(() => {});
 ok('搜尋 line 首選 LINE Pay', (await page.locator('#results h2').first().innerText()).includes('LINE Pay'));
 
-for (const [hash, text] of [['channels', '依通路'], ['cards', '資料庫'], ['accounts', '數位帳戶'], ['payments', '行動支付'], ['guides', '攻略'], ['invest', '理財'], ['deadlines', '到期'], ['about', '關於']]) {
-  await page.click('.nav-toggle');
+for (const [hash, text] of [['channels', '先選一家店'], ['cards', '資料庫'], ['accounts', '數位帳戶'], ['payments', '行動支付'], ['guides', '攻略'], ['invest', '理財'], ['deadlines', '到期'], ['about', '關於']]) {
+  // 「刷哪張卡」（#channels）直接看得到，其餘收在「更多」裡
+  if (hash !== 'channels') await page.click('.nav-toggle');
   await page.click(`#site-nav a[href="#${hash}"]`);
   await page.waitForFunction((t) => document.querySelector('h1')?.textContent.includes(t), text);
   ok(`導覽到 #${hash}`, (await page.locator('h1').count()) === 1 && (await page.locator(`#site-nav a[aria-current="page"]`).getAttribute('href')) === '#' + hash);
+  ok(`#${hash}：「更多」收合，目前頁面在裡面時按鈕也標示目前位置`, !(await page.locator('#nav-more').isVisible()) && (await page.locator('.nav-toggle').getAttribute('aria-current')) === (hash === 'channels' ? null : 'true'));
 }
 // 通路頁：由首頁磁磚進入，結果由瀏覽器端算出
 await page.goto(base + '/index.html#channels--seven-eleven', { waitUntil: 'networkidle' });
@@ -81,12 +86,13 @@ ok('帳戶利息儲存格格式', gapCells.length > 0 && gapCells.every(([t, gap
 await page.goto(base + '/index.html#about', { waitUntil: 'networkidle' });
 await page.waitForSelector('#privacy');
 await page.evaluate(() => { location.hash = '#main'; });
-await page.waitForFunction(() => document.querySelector('h1')?.textContent.includes('消費前先查'), null, { timeout: 3000 }).catch(() => {});
+await page.waitForFunction((t) => document.querySelector('h1')?.textContent.includes(t), H1, { timeout: 3000 }).catch(() => {});
 const odd = await page.evaluate(() => ({ h1: document.querySelector('h1').textContent, title: document.title, cur: document.querySelector('#site-nav a[aria-current="page"]')?.getAttribute('href') }));
-ok('hash 改成不是路由的名稱時顯示首頁（內容、標題、主選單一致）', odd.h1.includes('消費前先查') && odd.title.startsWith('省錢羅盤') && odd.cur === '#home', JSON.stringify(odd));
+ok('hash 改成不是路由的名稱時顯示首頁（內容、標題、主選單一致）', odd.h1.includes(H1) && odd.title.startsWith('省錢羅盤') && odd.cur === '#home', JSON.stringify(odd));
 await page.evaluate(() => { location.hash = '#home'; });
-await page.waitForFunction(() => document.querySelector('h1')?.textContent.includes('消費前先查'));
+await page.waitForFunction((t) => document.querySelector('h1')?.textContent.includes(t), H1);
 ok('回首頁', (await page.locator('#finder').count()) === 1);
+ok('回首頁後只標面板裡的「首頁」，「更多」按鈕不標示目前位置', (await page.locator('#nav-more a[href="#home"]').getAttribute('aria-current')) === 'page' && (await page.locator('.nav-toggle').getAttribute('aria-current')) === null);
 ok('回首頁後不顯示「需要 JavaScript」的說明', !(await page.locator('#results').innerText()).includes('需要 JavaScript') && (await page.locator('#results').innerText()).includes('先選一個通路'));
 ok('未知路由顯示找不到', await (async () => { await page.evaluate(() => { location.hash = '#cards--no-such-card'; }); await page.waitForFunction(() => document.querySelector('h1')?.textContent.includes('找不到')); return true; })());
 ok('無橫向捲動', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
@@ -97,21 +103,21 @@ ok('無 JS 錯誤', errs.length === 0, errs.slice(0, 3).join(' | '));
 {
   const p = await ctx.newPage();
   await p.goto(base + '/', { waitUntil: 'networkidle' });
-  await p.click('.nav-toggle');
+  await p.click('.nav-toggle'); // 先打開「更多」，再點外面的主要入口：選單也要收起來
   await p.click('#site-nav a[href="#channels"]');
-  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('依通路'));
-  ok('點連結後主選單收合', !(await p.locator('#site-nav a').first().isVisible()));
+  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('先選一家店'));
+  ok('點連結後主選單收合', !(await p.locator('#nav-more').isVisible()) && (await p.locator('.nav-toggle').getAttribute('aria-expanded')) === 'false');
   await p.goBack();
-  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('消費前先查'), null, { timeout: 3000 }).catch(() => {});
+  await p.waitForFunction((t) => document.querySelector('h1')?.textContent.includes(t), H1, { timeout: 3000 }).catch(() => {});
   const st = await p.evaluate(() => ({ hash: location.hash, h1: document.querySelector('h1').textContent, title: document.title, cur: document.querySelector('#site-nav a[aria-current="page"]')?.getAttribute('href') }));
-  ok('從無 hash 的首頁出發，上一頁回到首頁', st.hash === '' && st.h1.includes('消費前先查') && st.title.startsWith('省錢羅盤') && st.cur === '#home', JSON.stringify(st));
+  ok('從無 hash 的首頁出發，上一頁回到首頁', st.hash === '' && st.h1.includes(H1) && st.title.startsWith('省錢羅盤') && st.cur === '#home', JSON.stringify(st));
   await openMore(p);
   await p.selectOption('#f-channel', 'pxmart');
   await p.waitForSelector('#results .result', { timeout: 3000 }).catch(() => {});
   ok('回到首頁後查詢器可用', (await p.locator('#results .result').count()) > 0);
   await p.goForward();
-  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('依通路'), null, { timeout: 3000 }).catch(() => {});
-  ok('下一頁可前進', (await p.locator('h1').innerText()).includes('依通路'));
+  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('先選一家店'), null, { timeout: 3000 }).catch(() => {});
+  ok('下一頁可前進', (await p.locator('h1').innerText()).includes('先選一家店'));
   await p.close();
 }
 // 以不是路由的 hash 載入（頁內錨點或不認得的名稱）：顯示首頁，而且互動要有初始化
@@ -124,7 +130,7 @@ for (const h of ['#main', '#nope']) {
   await openMore(p);
   await p.selectOption('#f-channel', 'pxmart');
   await p.waitForSelector('#results .result', { timeout: 3000 }).catch(() => {});
-  ok(`以 ${h} 載入時查詢器可用`, sug > 0 && (await p.locator('#results .result').count()) > 0 && (await p.locator('h1').innerText()).includes('消費前先查'));
+  ok(`以 ${h} 載入時查詢器可用`, sug > 0 && (await p.locator('#results .result').count()) > 0 && (await p.locator('h1').innerText()).includes(H1));
   await p.close();
 }
 // 以不是路由的 hash 進站 → 點主選單 → 上一頁：網址回到那個 hash，內容、標題與主選單標示也要回到首頁（重新整理後一樣）
@@ -138,14 +144,14 @@ for (const h of ['#main', '#nope']) {
   await p.click('#site-nav a[href="#cards"]');
   await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('資料庫'));
   await p.goBack();
-  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('消費前先查'), null, { timeout: 3000 }).catch(() => {});
+  await p.waitForFunction((t) => document.querySelector('h1')?.textContent.includes(t), H1, { timeout: 3000 }).catch(() => {});
   const st = await p.evaluate(() => ({ hash: location.hash, h1: document.querySelector('h1').textContent, title: document.title, cur: document.querySelector('#site-nav a[aria-current="page"]')?.getAttribute('href') }));
   await openMore(p);
   await p.selectOption('#f-channel', 'pxmart');
   await p.waitForSelector('#results .result', { timeout: 3000 }).catch(() => {});
   const works = (await p.locator('#results .result').count()) > 0;
   await p.reload({ waitUntil: 'networkidle' });
-  ok(`以 ${h} 進站，點連結再按上一頁會回到首頁`, first === 0 && st.hash === h && st.h1.includes('消費前先查') && st.title.startsWith('省錢羅盤') && st.cur === '#home' && works && (await p.locator('h1').innerText()).includes('消費前先查'), JSON.stringify({ first, ...st, works }));
+  ok(`以 ${h} 進站，點連結再按上一頁會回到首頁`, first === 0 && st.hash === h && st.h1.includes(H1) && st.title.startsWith('省錢羅盤') && st.cur === '#home' && works && (await p.locator('h1').innerText()).includes(H1), JSON.stringify({ first, ...st, works }));
   await p.close();
 }
 // 頁面資料檔載入失敗：畫面說明可以再試一次；網路恢復後再點同一個連結（hash 沒變、不會有 hashchange）或「再試一次」就會載入
@@ -205,14 +211,26 @@ for (const h of ['#main', '#nope']) {
   await p.reload({ waitUntil: 'networkidle' });
   await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('資料庫'), null, { timeout: 3000 }).catch(() => {});
   ok('跳到主要內容：焦點到 main、網址不變，重新整理仍在原頁', sk.hash === '#cards' && sk.focus === 'main' && (await p.locator('h1').innerText()).includes('資料庫'), JSON.stringify(sk));
-  await p.goto(base + '/#channels--pxmart', { waitUntil: 'networkidle' });
+  await p.goto(base + '/#channels--momo', { waitUntil: 'networkidle' });
   await p.waitForSelector('#r-card-list .result');
   const ans = (await p.locator('#r-answer').innerText()).replace(/\s+/g, ' ');
   ok('通路頁第一屏有一行答案', ans.includes('估算最高') && ans.includes('約回饋 NT$') && (await p.evaluate(() => document.querySelector('#r-answer').getBoundingClientRect().bottom < innerHeight)), ans);
   await p.click('#r-answer a'); await p.waitForTimeout(900);
   const jump = await p.evaluate(() => ({ hash: location.hash, top: Math.round(document.querySelector('#r-cards').getBoundingClientRect().top), hb: Math.round(document.querySelector('.site-header').getBoundingClientRect().bottom), focus: document.activeElement.id }));
-  ok('「看排行與條件」捲到排行、網址不變', jump.hash === '#channels--pxmart' && jump.top >= jump.hb && jump.top < 200 && jump.focus === 'r-cards', JSON.stringify(jump));
+  ok('「看排行與條件」捲到排行、網址不變', jump.hash === '#channels--momo' && jump.top >= jump.hb && jump.top < 200 && jump.focus === 'r-cards', JSON.stringify(jump));
   ok('通路頁估算最高只標一張、支付區塊有標題', (await p.locator('#r-card-list .pick').count()) === 1 && (await p.evaluate(() => { const s = document.querySelector('#r-pay'); return !!s.querySelector('h2') && !!s.offsetParent === s.querySelectorAll('.result').length > 0; })));
+  // 有店家活動的品牌頁：兩顆頁內連結捲到各自的標題，網址（路由）不變
+  if (promosOn) {
+    await p.goto(base + '/#channels--pxmart', { waitUntil: 'networkidle' });
+    await p.waitForSelector('#r-card-list .result');
+    const links = await p.evaluate(() => [...document.querySelectorAll('.p-jump a')].map((a) => a.getAttribute('href')));
+    const seen = [];
+    for (const to of links) {
+      await p.click(`.p-jump a[href="${to}"]`); await p.waitForTimeout(900);
+      seen.push(await p.evaluate((sel) => ({ hash: location.hash, top: Math.round(document.querySelector(sel).getBoundingClientRect().top), hb: Math.round(document.querySelector('.site-header').getBoundingClientRect().bottom) }), to));
+    }
+    ok('品牌頁的「店家活動」「刷哪張卡」捲到標題、網址不變', links.join() === '#promos-h,#r-cards' && seen.every((x) => x.hash === '#channels--pxmart' && x.top >= x.hb && x.top < 200), JSON.stringify(seen));
+  }
   await p.close();
 }
 // 資料檔載入失敗：單頁版的通路頁沒有靜態排行，要顯示錯誤而不是停在「排行計算中」

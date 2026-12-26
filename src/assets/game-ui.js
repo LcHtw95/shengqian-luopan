@@ -226,21 +226,21 @@ function refreshEntry() {
   refreshChip();
 }
 /**
- * 手機頁首的等級標記（#me-chip）：窄版面的主選單收在「選單」按鈕裡，同意記錄之後進度就沒有一個常駐看得到的地方。
- * 記錄中才出現（沒同意、已關閉、存不了的時候沒有），放在「選單」按鈕前面，連到「我的羅盤」；內容是等級，新手任務還沒做完時下面多一排進度點。
- * 寬版面主選單本來就看得到「我的羅盤 Lv N」，樣式表把它收起來；太窄放不下的版面（不到 22.5rem）也不顯示，頁首不因它多一列。
+ * 頁首的等級標記（#me-chip）：「我的羅盤」收在主選單的「更多」裡，同意記錄之後進度就沒有一個常駐看得到的地方。
+ * 記錄中才出現（沒同意、已關閉、存不了的時候沒有），放在主選單前面，連到「我的羅盤」；內容是等級，新手任務還沒做完時下面多一排進度點。
+ * 太窄放不下的版面（不到 22.5rem）不顯示，頁首不因它多一列。
  */
 function refreshChip() {
-  const toggle = document.querySelector('.site-header .nav-toggle');
+  const nav = byId('site-nav');
   let chip = byId('me-chip');
-  if (!recording() || !toggle) { chip?.remove(); return; }
+  if (!recording() || !nav) { chip?.remove(); return; }
   const n = levelOf(mem.xp).level;
   const open = mem.onboard === 'open';
   const done = questsDone();
   const key = `${n}|${open ? done : '-'}`;
   if (chip && chip.dataset.key === key) return;
   const href = deps.href('me/');
-  if (!chip) { chip = h('a', { id: 'me-chip', class: 'me-chip' }); toggle.before(chip); }
+  if (!chip) { chip = h('a', { id: 'me-chip', class: 'me-chip' }); nav.before(chip); }
   chip.dataset.key = key;
   chip.setAttribute('href', href);
   // 看得到的字（Lv N）包含在名稱裡；進度點是裝飾，同樣的資訊寫進名稱

@@ -4,7 +4,7 @@
 // 1. 只陳述日期與事實，不催促：不寫「今天適用」「都適用」，日期落在期間內不代表這個人、這家門市、這個時間用得到。
 // 2. 不寫具體日期，也不寫「某品牌某一天有沒有活動」這種會過期的句子；日期一律由資料帶入。
 // 3. 會變的數字（每個品牌最多列幾項、幾天加註、幾天收起）用 {名稱} 留空，由 fill() 帶入設定值，不寫死。
-// 4. 「不限付款方式」只出現在首頁區塊的說明（那個區塊保證沒有限定付款方式的卡片）。
+// 4. 「不限付款方式」只出現在首頁活動清單的說明（那份清單保證沒有限定付款方式的卡片）。
 // 鍵是凍結的介面；要增減先和用到它的程式一起改。字串裡的 {名稱} 列在各段的註解。
 
 export const PROMO_TEXT = {
@@ -22,10 +22,10 @@ export const PROMO_TEXT = {
     'member-day': '會員日',
   },
 
-  // 五種狀態用語（鍵是 promoStatus() 的回傳值）。{timeText}：紀錄的時段文字；{day}：dayShort 的結果
+  // 五種狀態用語（鍵是 promoStatus() 的回傳值）。{day}：dayShort 的結果。時段的文字緊接在狀態後面（.p-time），這裡不重複印
   status: {
-    today: '今天在活動期間內',
-    'today-timed': '今天有時段限制：{timeText}',
+    today: '今天在期間內',
+    'today-timed': '今天有時段限制',
     offday: '今天不在適用日，下次 {day}',
     upcoming: '{day}開始',
     ended: '',
@@ -37,6 +37,7 @@ export const PROMO_TEXT = {
     dayLong: '{y}/{m}/{d}（{w}）',
     dayShort: '{m}/{d}（{w}）',
     plain: '{y}/{m}/{d}',
+    monthDay: '{m}/{d}',
     weekName: '週{w}',
     join: '、',
   },
@@ -66,8 +67,24 @@ export const PROMO_TEXT = {
     storesAll: '官方寫全門市適用',
     storesUnstated: '適用門市：官方沒有寫哪些門市不適用',
     storesList: '官方門市名單',
-    // .p-cond 精簡版：{n} 是第一條以外的條件數
-    moreConditions: '其餘條件 {n} 項',
+    // 收合列（<summary>）：{n} 是實際的條件數，產物檢查會核對
+    more: '條件 {n} 項・官方來源',
+    moreNone: '看內容與官方來源',
+    // .p-due（收合時的到期日，只有絕對日期）。{day}：dayShort 或 dayLong 的結果；{days}：「週一、週二」
+    dueUntil: '到 {day}',
+    dueSingle: '{day}當天',
+    dueOngoing: '官方沒寫結束日',
+    dueWeekdays: '每{days}，',
+    dueDates: '只有指定日期，最後 {day}',
+    dueNoted: '（日期有註記）',
+    // 收錄時還沒開始的活動：瀏覽器端填上狀態之後就收起來
+    dueFrom: '{day}起',
+    // .p-limit（收合時的限制）。{who}：會員名稱
+    limitMember: '限{who}',
+    limitStores: '有門市限制',
+    limitNone: '官方沒有寫會員與門市限制',
+    limitJoin: '；',
+    sep: '・',
     // .p-src：{brand} 是通路名；{date} 是 plain 的結果
     sourcePage: '官方來源：{brand}官方活動頁',
     sourcePdf: '官方來源：{brand}官方文件（PDF）',
@@ -75,22 +92,32 @@ export const PROMO_TEXT = {
     // .p-conf
     confImage: '依官方活動圖整理，數字以圖為準',
     confUnconfirmed: '本站只讀過一次，還沒複核',
+    // .p-tag：收合時看得到的可信度短標，和展開後 .p-conf 的句子一一對應
+    tagImage: '依活動圖',
+    tagUnconfirmed: '未複核',
+    tagPartial: '部分待複核',
+    tagLow: '待確認',
     // .p-note（瀏覽器端依內容查核日距加上）
     contentNote: '內容最後查核於 {date}，之後沒有再重讀。',
   },
 
-  // 品牌區塊的說明。{brand}：通路名；{date}：plain 的結果；{n}：筆數；{perBrand}：每個品牌最多列幾項
+  // 品牌區塊的說明。{brand}：通路名；{date}：plain 的結果；{day}：monthDay 的結果；{n}：筆數；{perBrand}：每個品牌最多列幾項
   brand: {
-    heading: '{brand}自己的優惠活動',
-    reconciled: '{date} 對照過官網活動清單，列出 {n} 項。',
-    reconciledOnly: '{date} 對照過官網活動清單。',
-    empty: '{date} 對照過官網活動清單，目前沒有符合收錄條件的活動。',
-    held: '另有 {n} 項本站讀不準，先不列。',
-    overflow: '另有 {n} 項沒有列出，每個品牌最多列 {perBrand} 項。',
-    backlog: '另有 {n} 則新公告還沒整理。',
+    heading: '{brand}的店家活動',
+    reconciled: '{n} 項・{day} 對照過官網。',
+    reconciledOnly: '{day} 對照過官網。',
+    empty: '{day} 對照過官網，沒有符合收錄條件的活動。',
+    // 沒列出來的：「另有」加上下面幾項，以頓號相接
+    more: '另有 {items}。',
+    held: '{n} 項讀不準沒列',
+    overflow: '{n} 項沒有列出（每個品牌最多列 {perBrand} 項）',
+    backlog: '{n} 則新公告還沒整理',
+    cardsLink: '在這家店刷哪張卡',
+    // 通路清單的磁磚上，有列出活動的品牌加這一行小字
+    tile: '有店家活動',
     officialLink: '{brand}官方活動入口',
     // 沒有執行瀏覽器端程式時仍然看得見的說明（data-p-nojs）
-    nojs: '這份清單是 {date} 產生的。這一頁的程式沒有執行時，不會自動收起已結束的活動，請以每一筆寫的日期為準。',
+    nojs: '這份清單產生於 {date}，已結束的活動可能還在，請看每一筆的日期。',
     // 預先輸出、帶 hidden 的三段說明，以及其他品牌狀態
     aging: '這些活動最後一次對照官網清單是 {date}，之後沒能再確認。出門前請先點官方來源。',
     stale: '{brand}的活動自 {date} 之後沒能對照官網，先收起來。',
@@ -100,8 +127,18 @@ export const PROMO_TEXT = {
     paused: '站方暫時收起{brand}的店家活動。',
     // 不收錄的品牌。{reason}：offReason 的一項
     off: '{reason}，本站沒有收錄。',
-    // 通路頁：接在 reconciled 後面
-    channelNote: '能不能和上面的刷卡回饋一起用，要看每一筆的條件；本站沒有逐一核對。',
+    // 通路頁（品牌頁）。pageTitle：H1；docTitle：網頁標題；docLead：接在網頁說明最前面；
+    // jumpPromos、jumpCards：H1 下面兩顆頁內連結（項數由瀏覽器端填）；caveat：接在對照日後面；channelNote：卡片後面
+    pageTitle: '{brand}：店家活動與刷卡回饋',
+    docTitle: '{brand}的店家活動與刷卡回饋',
+    docLead: '{brand}自己辦的門市活動與期限，',
+    jumpPromos: '店家活動',
+    jumpCount: '{n} 項',
+    jumpCards: '刷哪張卡',
+    caveat: '以官方公告與門市現場為準。沒標出限制，不代表沒有限制。',
+    channelNote: '能不能和刷卡回饋一起用，本站沒有逐一核對，請看各筆條件。',
+    // 沒有收錄的品牌：品牌頁 H1 下面與首頁查詢結果的那一行
+    offLine: '本站沒有收錄{brand}的活動，不代表沒有活動。',
   },
 
   // 不收錄的原因（鍵是設定檔的 offReason）
@@ -112,16 +149,56 @@ export const PROMO_TEXT = {
     unreadable: '活動內容只印在圖上，本站目前讀不準',
   },
 
+  // 沒有收錄的品牌（#p-off）：一段直接顯示，依原因分行（鍵同 offReason）。{n}：品牌數
+  offList: {
+    title: '這 {n} 個品牌請直接看官網',
+    lead: '本站沒有收錄，不代表沒有活動。',
+    linkRest: '官方活動入口',
+    reason: {
+      blocked: '官網擋下自動讀取',
+      'host-closed': '本站連不到活動頁',
+      terms: '官方條款禁止自動蒐集',
+      unreadable: '活動只印在圖上，本站讀不準',
+    },
+  },
+
   // 店家活動頁（規格 6.2）
   page: {
-    title: '店家自己的優惠活動',
-    intro: '這裡列的是品牌自己辦的門市活動。多數和你用哪張卡、哪種支付無關；限定付款方式的，會在那一筆的標題下面標出來。每一筆都附官方來源、期限與條件。本站和這些品牌沒有合作或贊助關係，內容是本站自己讀官網後整理的。',
-    caveat: '活動內容以品牌官方公告與門市現場為準；商品可能提前售完，個別門市可能沒有參加。',
+    title: '店家活動',
+    description: '品牌自己辦的門市活動：買一送一、組合價、折扣與贈品，依品牌列出期限、條件與官方來源。本站自己讀官網後整理，和這些品牌沒有合作或贊助關係。',
+    // 頁首的提醒（通路頁那一段也用）
+    caveat: '以官方公告與門市現場為準。沒標出限制，不代表沒有限制，請點開看條件。',
+    // 頁底收合區「收錄範圍與整理方式」最前面的幾段
+    aboutTitle: '收錄範圍與整理方式',
+    intro: '本站自己讀官網後整理，和這些品牌沒有合作或贊助關係。',
+    scope: '這裡列的是品牌自己辦的門市活動。多數和你用哪張卡、哪種支付無關；限定付款方式的，會在那一筆的標題下面標出來。',
+    caveatFull: '活動內容以品牌官方公告與門市現場為準；商品可能提前售完，個別門市可能沒有參加。',
     asof: '本站設計為每天對照這些品牌官網的活動清單。排程沒有執行或讀不到官網時不會更新；實際對照到哪一天，寫在每個品牌名稱下方。',
+    // 篩選。filterTodayRest 只給螢幕閱讀器唸（「今天」後面補上「在期間內」，不讓人以為是「現在可用」）
     filterLabel: '顯示範圍',
     filterAll: '全部',
-    filterToday: '今天在期間內',
-    filterStatus: '顯示 {n} 項',
+    filterToday: '今天',
+    filterTodayRest: '在期間內',
+    filterBogo: '買一送一',
+    filterSoon: '快結束',
+    // 狀態列。{n}：看得見的項數；{days}：快結束算幾天內
+    order: '同一家裡，先列當天適用、比較快結束的。',
+    statusAll: '顯示 {n} 項',
+    statusToday: '顯示 {n} 項，日期在期間內；時段與條件請看各筆。',
+    statusBogo: '顯示 {n} 項。說明有提到買一送一就會列入，有些只限部分品項。',
+    statusSoon: '顯示 {n} 項，最後適用日在 {days} 天內。',
+    statusNone: '本站收錄的活動裡，沒有符合的項目。',
+    // 有品牌收著沒列時不能說「沒有符合的」就結束：原因寫在各品牌下面
+    statusNoneWithheld: '目前列出的活動裡沒有符合的；有品牌先收起來，原因寫在下面。',
+    showAll: '看全部',
+    // 篩選時品牌標題下的項數，接在「 項・{day} 對照過官網」前面。{n}：符合的；{all}：這個品牌列出的全部
+    countFiltered: '符合 {n} 項，共 {all}',
+    // 品牌跳轉列
+    jumpLabel: '跳到品牌',
+    jumpOff: '沒收錄',
+    jumpPending: '待對照',
+    jumpReview: '確認中',
+    jumpPaused: '暫停',
     allEmpty: '目前沒有收錄到期限內的店家活動。',
   },
 
@@ -165,26 +242,56 @@ export const PROMO_TEXT = {
     ],
   },
 
-  // 首頁區塊（規格 6.4）。{agingDays}：清單對照幾天內才列；{shown}、{rest}：窄螢幕留下與收起的筆數
+  // 首頁。{day}：dayShort 的結果；{n}：項數；{brands}：品牌數；{what}：withPay、withUnconfirmed 的一項或兩項
   home: {
-    title: '今天在活動期間內的店家活動',
-    lead: '品牌自己辦、不限付款方式的活動。只列今天在期間內、最近 {agingDays} 天內對照過官網的；能不能用還要看每一筆的條件與門市。',
-    narrowMore: '螢幕較窄，這裡先列 {shown} 筆，另外 {rest} 筆收起來了，在店家活動頁看得到。',
-    all: '看全部店家活動與收錄範圍',
-    noscriptLink: '店家活動',
-    noscriptRest: '：品牌自己辦的門市優惠，附官方來源與期限。',
+    metaTitle: '店家活動與刷卡回饋，出門前先查',
+    h1: '今天有哪些店家活動',
+    // H1 下一行：靜態頁先印 note，瀏覽器端載到資料後換成當天的項數
+    note: '品牌自己辦的門市活動。以官方公告與門市現場為準。',
+    today: '{day}：{brands} 個品牌有 {n} 項活動在期間內。',
+    todayWith: '{day}：{brands} 個品牌有 {n} 項活動在期間內，含{what}的。',
+    todayNone: '{day}：本站收錄的活動裡，沒有日期在期間內的。',
+    // 一項都沒有、但有品牌是收著沒列（太久沒對照、確認中、暫停）：不能說成沒有活動
+    todayWithheld: '{day}：有品牌的活動先不列在這裡，不代表沒有活動。點品牌看原因與官網。',
+    // 接在有項數的那一行後面：算進去的品牌裡，有的已經兩三天沒能再對照官網
+    todayAging: '有品牌這幾天沒能再對照官網。',
+    withPay: '限卡',
+    withUnconfirmed: '未複核',
+    withJoin: '與',
+    // 品牌格。項數只算今天在期間內的，所以一律寫「今天」（品牌頁與店家活動頁寫的是全部項數）
+    brandsLabel: '有活動的品牌',
+    tile: '今天 {n} 項',
+    tileUnconfirmed: '今天 {n}・未複核',
+    tilePartly: '今天 {n}・含未複核',
+    tileNone: '今天 0 項',
+    title: '今天在期間內的活動',
+    empty: '今天沒有可以列在這裡的活動：這裡只列最近對照過官網、已複核、沒有限定付款方式的，其他請看全部。',
+    lead: '先列已複核、不限付款方式的活動，每家最多 2 項。能不能用，請點開看條件。',
+    all: '看全部店家活動',
+    allCount: '看全部 {n} 項店家活動',
+  },
+
+  // 首頁查詢器選了一家店之後，排行上面的那一段。{n}：列得出來的項數；{m}：其中今天在期間內的
+  finder: {
+    title: '店家活動',
+    count: '列出 {n} 項，{m} 項今天在期間內',
+    unconfirmed: '，本站還沒複核',
+    all: '看{brand}全部活動',
   },
 
   // 附近的實體通路清單（規格 6.5）。{n}、{m}：件數；{brand}：通路名；{date}：plain 的結果；{reason}：offReason 的一項
   nearby: {
-    lineWithToday: '店家活動 {n} 項，其中 {m} 項今天在活動期間內。條件與期限展開看。',
+    lineWithToday: '店家活動 {n} 項，其中 {m} 項今天在期間內。條件與期限展開看。',
     line: '店家活動 {n} 項。今天能不能用，展開看條件與期限。',
     lead: '本站只知道品牌有這些活動，不知道這一家門市有沒有參加、還有沒有貨。',
     all: '看{brand}全部 {n} 項活動',
     pageLink: '看店家活動頁',
     loadFailed: '店家活動資料沒有載入成功。',
+    // 活動全部還沒複核、或太久沒重新確認的品牌：清單不列內容，但照實說有幾項、去哪裡看
+    lineUnconfirmed: '店家活動 {n} 項，本站還沒複核。展開看連結。',
+    noneUnconfirmed: '{brand}有 {n} 項活動，本站只讀過一次、還沒複核，先不列在這裡。',
+    noneOld: '{brand}有 {n} 項活動，內容還沒複核或太久沒重新確認，先不列在這裡。',
     none: '{date} 對照過{brand}官網的活動清單，這裡沒有可列的活動。',
-    noneMore: '{date} 對照過{brand}官網的活動清單，這裡沒有可列的活動，另有 {n} 項見店家活動頁。',
     noneUnread: '{date} 對照過{brand}官網的活動清單，這裡沒有可列的活動；另有公告本站還沒整理或讀不準，請看官方活動入口。',
     aging: '{brand}的店家活動自 {date} 之後還沒能再對照官網，這裡先不列。',
     suspect: '最近一次讀到的{brand}官網活動清單和前一次差很多，本站還沒確認，這裡先不列。',
@@ -193,7 +300,7 @@ export const PROMO_TEXT = {
 
   // 關於頁（規格 6.6）。{rereadDays}、{noteDays}、{hideDays} 同 method
   about: {
-    lead: '店家自己的優惠活動：',
+    lead: '店家活動：',
     body: '本站設計為每天對照已收錄品牌官網的活動清單（上午一次；沒有完成時下午再補一次），並在半夜依日期重新產生一次。清單上沒有變動的活動，內容設計為大約每 {rereadDays} 天重新確認一次；滿 {noteDays} 天沒有重新確認的會加註，滿 {hideDays} 天的不列。排程沒有執行或讀不到官網時不會更新，各品牌實際對照到哪一天、每一筆內容最後查核的日期，都寫在店家活動頁。',
   },
 };
@@ -210,14 +317,14 @@ export function fill(template, vars = {}) {
 }
 
 /**
- * 日期的固定寫法：預設是「M/D（週X）」，long 是 true 時帶年份「YYYY/M/D（週X）」，plain 是 true 時是「YYYY/M/D」。
+ * 日期的固定寫法：預設是「M/D（週X）」，long 是 true 時帶年份「YYYY/M/D（週X）」，plain 是 true 時是「YYYY/M/D」，short 是 true 時是「M/D」。
  * 不是合法日期時回傳空字串。
  */
-export function promoDay(date, { long = false, plain = false } = {}) {
+export function promoDay(date, { long = false, plain = false, short = false } = {}) {
   if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return '';
   const [y, m, d] = date.split('-').map(Number);
   const w = PROMO_TEXT.date.weekdayNames[(new Date(Date.parse(date)).getUTCDay() + 6) % 7];
-  return fill(plain ? PROMO_TEXT.date.plain : long ? PROMO_TEXT.date.dayLong : PROMO_TEXT.date.dayShort, { y, m, d, w });
+  return fill(short ? PROMO_TEXT.date.monthDay : plain ? PROMO_TEXT.date.plain : long ? PROMO_TEXT.date.dayLong : PROMO_TEXT.date.dayShort, { y, m, d, w });
 }
 
 /** 攤平成 [路徑, 字串] 的清單（測試與產物檢查逐一檢查每個字串用）。 */

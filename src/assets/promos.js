@@ -2,25 +2,24 @@
 //
 // 簽名與回傳值是凍結的介面（規格 5.3、6.2 到 6.5）。
 //
-// 開關：<body> 沒有 data-promos="1" 時，四個函式都直接回傳空值、不發任何請求、不改任何 DOM。
+// 開關：<body> 沒有 data-promos="1" 時，匯出的函式都直接回傳空值、不發任何請求、不改任何 DOM。
 // 有的時候，頁面上的判斷只用卡片與 [data-p-brand]、#home-promos 上的 data-* 屬性；
-// dist/data/promos.json 只給附近清單用，抓取時帶 { cache: 'no-cache' }。
-// 展開活動卡片的條件、點活動的任何連結、切換篩選，都不發 luopan:* 事件，也不寫任何儲存空間。
+// dist/data/promos.json 給首頁的品牌格與項數、查詢結果的活動段落、附近清單用，抓取時帶 { cache: 'no-cache' }。
+// 展開活動卡片、點活動的任何連結、切換篩選，都不發 luopan:* 事件，也不寫任何儲存空間（篩選只寫在網址的 ?show=）。
 //
 // 「今天」一律取頁面建置日與裝置日期兩者較晚的那一個：裝置時鐘調回過去時，不會把已經收起的活動救回來。
 // 這裡的判斷只會讓東西收起來或加上說明，不會把建置時沒有輸出的活動變出來。
 import { esc, safeUrl } from './render.js';
 import { PROMO_TEXT, fill, promoDay } from './promo-text.js';
-import { isDate, nextDay, promoStatus, brandFreshness, contentFreshness, liveToday, sortPromos, homeEligible, nearbyCounts, fromDataset } from './promo-core.js';
+import { isDate, nextDay, promoStatus, brandFreshness, contentFreshness, liveToday, sortPromos, sortBoard, endsSoon, isBogo, SOON_DAYS, homeEligible, nearbyCounts, fromDataset } from './promo-core.js';
 import { promoCard, promoStatusText } from './promo-render.js';
 
 const T = PROMO_TEXT;
-// 首頁區塊：每個品牌最多幾張、總共最多幾張；附近清單展開區最多幾張（規格 6.4、6.5）
+// 首頁清單：每個品牌最多幾張、總共最多幾張（手機與桌機一樣）；附近清單展開區與首頁查詢結果最多幾張
 const HOME_PER_BRAND = 2;
-const HOME_MAX = 6;
-// 窄螢幕（單欄）先列幾張：其餘的由樣式表收起來，並在 #home-promos-more 寫明收起幾筆
-const HOME_NARROW = 2;
+const HOME_MAX = 8;
 const NEARBY_MAX = 3;
+const FINDER_MAX = 3;
 const ID = /^[a-z0-9][a-z0-9-]*$/;
 
 /** 這一頁有沒有開店家活動。沒有 document（在 Node 裡把兩個純函式拿來測）時不擋。 */
@@ -48,7 +47,10 @@ function refreshCard(card, today, fresh) {
   const content = contentFreshness(rec.source.verifiedAt, today, fresh);
   const gone = status === 'ended' || content === 'hide';
   const slot = card.querySelector('[data-p-status]');
-  if (slot) slot.textContent = gone ? '' : promoStatusText(status, { timeText: card.querySelector('.p-time')?.textContent || '', next: nextDay(rec, today), from: rec.validFrom });
+  if (slot) slot.textContent = gone ? '' : promoStatusText(status, { next: nextDay(rec, today), from: rec.validFrom });
+  // 靜態頁先寫的起始日：填了狀態就不必再寫一次
+  const start = card.querySelector('[data-p-from]');
+  if (start) start.hidden = true;
   let note = card.querySelector('.p-note');
   if (!gone && content === 'note') {
     if (!note) { note = document.createElement('p'); note.className = 'p-note'; card.append(note); }
@@ -57,14 +59,30 @@ function refreshCard(card, today, fresh) {
   return { rec, status, content, gone };
 }
 
-/** 店家活動頁與通路頁的一個品牌區塊（規格 5.3 的 L1、L6 到 L8、L11、L12）。回傳這個品牌目前的樣子，給篩選鈕、全站空狀態與收錄範圍表用。 */
+/** 活動卡片外面那個框：一張看得見的都沒有時整個收起來，不留一條空框。 */
+function syncFrame(sec) {
+  for (const box of sec.querySelectorAll('.p-cards')) box.hidden = ![...box.children].some((c) => !c.hidden);
+}
+
+const sorted = new WeakSet();
+/** 頁面不是當天建置的時候，照今天的日期重排一次。只在第一次處理時做：頁面開著換日不重排，使用者正在看的卡片不會跳走。 */
+function sortCards(sec, cards, today) {
+  if (sorted.has(sec)) return;
+  sorted.add(sec);
+  const byRec = new Map(cards.map((c) => [c.rec, c.card]));
+  const want = sortBoard(cards.map((c) => c.rec), today).map((rec) => byRec.get(rec));
+  if (want.some((card, i) => card !== cards[i].card)) for (const card of want) card.parentElement.append(card);
+}
+
+/** 店家活動頁與通路頁的一個品牌區塊（規格 5.3 的 L1、L6 到 L8、L11、L12）。回傳這個品牌目前的樣子，給篩選鈕、跳轉列、全站空狀態與收錄範圍表用。 */
 function refreshBrand(sec, today) {
   const state = sec.dataset.state;
-  const out = { sec, ch: sec.dataset.ch || '', open: false, cards: [], listed: 0, withheld: false };
+  const out = { sec, ch: sec.dataset.ch || '', open: false, cards: [], listed: 0, withheld: false, notice: false };
   // 建置時就沒有卡片的狀態（收起、等人確認、暫停、不收錄）：說明已經印在頁面上，這裡不動。
   // 其中等人確認、暫停、對照過但太久沒再對照的品牌是「收著沒列」，不是沒有活動
   if (state !== 'ok' && state !== 'suspect') {
     out.withheld = state === 'review' || state === 'paused' || (state === 'stale' && isDate(sec.dataset.reconciled));
+    out.notice = true;
     return out;
   }
   const fresh = freshOf(sec);
@@ -74,10 +92,14 @@ function refreshBrand(sec, today) {
     const r = refreshCard(card, today, fresh);
     const gone = r.gone || stale;
     card.hidden = gone;
-    return { card, gone, live: isLive(r.status) };
+    return { card, rec: r.rec, gone, live: isLive(r.status), bogo: isBogo(r.rec), soon: !gone && endsSoon(r.rec, today) };
   });
+  if (cards.length) sortCards(sec, cards, today);
+  syncFrame(sec);
   const shown = cards.filter((c) => !c.gone).length;
   for (const n of sec.querySelectorAll('[data-p-count]')) n.textContent = String(shown);
+  // 品牌頁 H1 下面那顆「店家活動 n 項」：整個品牌收起時不寫數字，免得看起來像沒有活動
+  for (const n of document.querySelectorAll('.p-jump [data-p-jump]')) n.textContent = stale ? '' : ` ${fill(T.brand.jumpCount, { n: shown })}`;
   const set = (sel, show) => { for (const el of sec.querySelectorAll(sel)) el.hidden = !show; };
   // 一張都不剩時改用建置時預先印好的空狀態說明；整個品牌收起時兩段都不顯示，只留收起的原因
   set('[data-p-listed]', !stale && shown > 0);
@@ -85,16 +107,38 @@ function refreshBrand(sec, today) {
   set('.p-aging', freshness === 'aging');
   set('.p-stale', stale);
   set('.p-suspect', !stale && state === 'suspect');
-  return { ...out, open: true, cards, listed: shown, withheld: stale };
+  return { ...out, open: true, cards, listed: shown, withheld: stale, notice: stale || state === 'suspect' || freshness === 'aging' };
 }
 
-// 篩選鈕的狀態（只在記憶體；換頁或重新整理就沒了，不存檔）。鍵是 #p-filter 這個元素：單頁版換頁回來時畫面是重新放進去的，
+// 四種篩選（單選）。鍵也是網址參數 ?show= 的值；「全部」不寫進網址
+const FILTERS = {
+  all: { keep: () => true, status: T.page.statusAll },
+  today: { keep: (c) => c.live, status: T.page.statusToday },
+  bogo: { keep: (c) => c.bogo, status: T.page.statusBogo },
+  soon: { keep: (c) => c.soon, status: T.page.statusSoon },
+};
+const isFilter = (v) => typeof v === 'string' && Object.hasOwn(FILTERS, v);
+const inSpa = () => document.body?.dataset.spa === '1';
+/** 網址上的篩選；單頁版的網址只有路由，不讀也不寫。 */
+function showFromUrl() {
+  if (inSpa()) return 'all';
+  const v = new URLSearchParams(location.search).get('show');
+  return isFilter(v) ? v : 'all';
+}
+function showToUrl(show) {
+  if (inSpa()) return;
+  const url = new URL(location.href);
+  if (show === 'all') url.searchParams.delete('show'); else url.searchParams.set('show', show);
+  if (url.href !== location.href) history.replaceState(history.state, '', url);
+}
+
+// 篩選鈕的狀態（放在網址與記憶體，不存檔）。鍵是 #p-filter 這個元素：單頁版換頁回來時畫面是重新放進去的，
 // 會是新的元素、回到預設的「全部」；同一個畫面重跑（頁面開著換了日期）則沿用使用者選的那一顆
 const filters = new WeakMap();
 let shownFilter = null; // 目前畫面上那一組篩選鈕的狀態（列印前後要用）
 let printBound = false;
 
-/** 店家活動頁的篩選鈕、全站空狀態與收錄範圍表的項數。 */
+/** 店家活動頁的篩選鈕、跳轉列、全站空狀態與收錄範圍表的項數。 */
 function initList(root, brands) {
   const empty = root.querySelector('#p-empty');
   // 全站空狀態說的是「沒有收錄到」：有品牌只是收著沒列（太久沒對照、等人確認、暫停）時不能這樣說，讓各品牌自己的說明去講
@@ -106,94 +150,188 @@ function initList(root, brands) {
     if (b && b.open) el.textContent = String(b.listed);
   }
   const box = root.querySelector('#p-filter');
-  const btnAll = root.querySelector('#p-f-all');
-  const btnToday = root.querySelector('#p-f-today');
+  const buttons = box ? [...box.querySelectorAll('button[data-show]')].filter((b) => isFilter(b.dataset.show)) : [];
+  const reset = root.querySelector('#p-f-reset');
   const status = root.querySelector('#p-status');
-  if (!box || !btnAll || !btnToday) return;
+  if (!buttons.length) return;
   let st = filters.get(box);
   const first = !st;
-  if (first) { st = { box, onlyToday: false, printing: false }; filters.set(box, st); }
+  if (first) { st = { box, show: 'all', printing: false, said: false }; filters.set(box, st); }
   st.brands = brands;
-  st.apply = (onlyToday, announce) => {
-    st.onlyToday = onlyToday;
-    btnAll.setAttribute('aria-pressed', String(!onlyToday));
-    btnToday.setAttribute('aria-pressed', String(onlyToday));
+  const withheld = brands.some((b) => b.withheld);
+  // 每顆鈕上的件數：依今天的日期算，不受目前選哪一顆影響。有品牌收著沒列時不印 0：那不是沒有活動
+  const cards = brands.flatMap((b) => b.cards).filter((c) => !c.gone);
+  for (const b of buttons) { const n = b.querySelector('[data-p-n]'); if (n) { const k = cards.filter(FILTERS[b.dataset.show].keep).length; n.textContent = k || !withheld ? String(k) : ''; } }
+  st.apply = (show, announce) => {
+    st.show = show;
+    const all = show === 'all';
+    for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.show === show));
     let n = 0;
     for (const b of st.brands) {
       let k = 0;
       for (const c of b.cards) {
-        const show = !c.gone && (!onlyToday || c.live);
-        c.card.hidden = !show;
-        if (show) k++;
+        const on = !c.gone && FILTERS[show].keep(c);
+        c.card.hidden = !on;
+        if (on) k++;
       }
-      // 品牌標題下的「列出 n 項」跟著畫面上看得見的張數：篩選時不改的話，數字會和底下的卡片對不起來
-      if (b.open) for (const el of b.sec.querySelectorAll('[data-p-count]')) el.textContent = String(k);
+      syncFrame(b.sec);
+      // 品牌標題下的「n 項」：篩選時同時寫出符合幾項、共幾項。只寫符合的，0 項會被看成「對照過官網、沒有活動」
+      if (b.open) for (const el of b.sec.querySelectorAll('[data-p-count]')) el.textContent = all ? String(k) : fill(T.page.countFiltered, { n: k, all: b.listed });
+      // 沒有符合項目的品牌整段收起；有加註、收起或清單異常說明的品牌照留，說明不能因為篩選而消失
+      const gone = !all && k === 0 && !b.notice;
+      b.sec.hidden = gone;
+      for (const el of root.querySelectorAll('[data-p-bn]')) {
+        if (el.dataset.pBn !== b.ch) continue;
+        if (b.open) el.textContent = b.withheld ? T.page.jumpPending : String(k);
+        const link = el.closest('a');
+        if (link) link.hidden = gone;
+      }
       n += k;
     }
-    if (announce && status) status.textContent = fill(T.page.filterStatus, { n });
+    if (reset) reset.hidden = all;
+    if (announce && status) { st.said = true; const held = st.brands.some((b) => b.withheld); status.textContent = n === 0 && (held || !all) ? (held ? T.page.statusNoneWithheld : T.page.statusNone) : fill(FILTERS[show].status, { n, days: SOON_DAYS }); }
   };
   shownFilter = st;
   if (!first) {
     // 同一個畫面重跑：維持原本選的那一顆；狀態列已經報過數字的話跟著更新
-    if (st.onlyToday) st.apply(true, !!status?.textContent);
-    else if (status?.textContent) st.apply(false, true);
+    st.apply(st.show, st.said);
     return;
   }
-  btnAll.addEventListener('click', () => st.apply(false, true));
-  btnToday.addEventListener('click', () => st.apply(true, true));
+  const pick = (show) => { st.apply(show, true); showToUrl(show); };
+  for (const b of buttons) b.addEventListener('click', () => pick(b.dataset.show));
+  // 「看全部」按了就會消失：焦點交給「全部」那一顆，不掉回頁面最前面
+  reset?.addEventListener('click', () => { pick('all'); buttons.find((b) => b.dataset.show === 'all')?.focus({ preventScroll: true }); });
+  // 網址帶著篩選進來；但網址的錨點指到某一張卡片、篩選又會把它藏起來時，以那一張為準
+  const want = showFromUrl();
+  const target = hashTarget();
+  const aimed = target && cards.find((c) => c.card.contains(target));
+  const start = aimed && !FILTERS[want].keep(aimed) ? 'all' : want;
+  st.apply(start, start !== 'all');
+  if (start !== want) showToUrl(start);
   // 列印：紙上沒有篩選鈕也沒有狀態列，看不出印的是篩選過的子集，所以列印時一律印「全部」，印完再換回來
   if (printBound) return;
   printBound = true;
   addEventListener('beforeprint', () => {
     const f = shownFilter;
-    if (!f || !f.box.isConnected || !f.onlyToday) return;
-    f.printing = true;
-    f.apply(false, false);
+    if (!f || !f.box.isConnected || f.show === 'all') return;
+    f.printing = f.show;
+    f.apply('all', false);
   });
   addEventListener('afterprint', () => {
     const f = shownFilter;
     if (!f || !f.printing) return;
+    const back = f.printing;
     f.printing = false;
-    if (f.box.isConnected) f.apply(true, false);
+    if (f.box.isConnected) f.apply(back, false);
   });
 }
 
-// 首頁區塊的卡片在建置時的順序（挑出來的卡片會被搬到最前面，重跑時還要用原本的順序排同一天收錄的）
-const homeOrder = new WeakMap();
+/** 網址的錨點指到的元素；沒有錨點、找不到，或單頁版（那裡的 # 是路由）時是 null。 */
+function hashTarget() {
+  if (inSpa()) return null;
+  let id = location.hash.slice(1);
+  try { id = decodeURIComponent(id); } catch { /* 不是合法的編碼：照原字找 */ }
+  return id ? document.getElementById(id) : null;
+}
+/** 錨點指到某一張活動卡片時把它展開；指到收合區裡面的東西時把收合區打開。位置由 app.js 的 keepAnchor() 對齊。 */
+function openTarget() {
+  const el = hashTarget();
+  if (!el) return;
+  if (el.matches('.p-card')) { const d = el.querySelector('details.p-more'); if (d) d.open = true; return; }
+  if (!el.closest('.p-card, #p-more')) return;
+  for (let d = el.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
+}
+let hashBound = false;
 
-/** 首頁區塊（規格 6.4）：只顯示今天符合條件的卡片，每個品牌與總數都有上限；一張都沒有就整段不出現。窄螢幕只看得到其中 HOME_NARROW 張。 */
+/**
+ * 首頁的活動清單：只顯示今天符合條件的卡片，先每個品牌一張、再各出第二張。
+ * 品牌照設定檔的順序，同一家裡先列比較快結束的（和店家活動頁同一套排序）。
+ * 一張都沒有時改印「今天沒有可以列在這裡的活動」，不把整段藏起來。
+ */
 function refreshHome(sec, today) {
   const fresh = freshOf(sec);
   const box = sec.querySelector('#home-promos-list');
-  const picked = [];
-  const perBrand = new Map();
-  const cards = [...sec.querySelectorAll('[data-promo]')].map((card, at) => {
-    if (!homeOrder.has(card)) homeOrder.set(card, at);
+  const byBrand = new Map((sec.dataset.order || '').split(' ').filter(Boolean).map((ch) => [ch, []]));
+  for (const card of sec.querySelectorAll('[data-promo]')) {
     const r = refreshCard(card, today, fresh);
     card.hidden = true;
-    const ok = !r.gone && homeEligible(r.rec, { state: card.dataset.state, reconciledAt: card.dataset.reconciled }, today, fresh);
-    return { card, i: homeOrder.get(card), ok, first: r.rec.firstSeenAt || '' };
+    const ch = card.dataset.ch;
+    if (!byBrand.has(ch)) byBrand.set(ch, []);
+    if (!r.gone && homeEligible(r.rec, { state: card.dataset.state, reconciledAt: card.dataset.reconciled }, today, fresh)) byBrand.get(ch).push([r.rec, card]);
+  }
+  // 卡片會被搬動，重跑時品牌順序要和第一次一樣：記在區塊上
+  sec.dataset.order = [...byBrand.keys()].join(' ');
+  const lists = [...byBrand.values()].map((l) => {
+    const cardOf = new Map(l);
+    return sortBoard(l.map(([rec]) => rec), today).slice(0, HOME_PER_BRAND).map((rec) => cardOf.get(rec));
   });
-  // 第一次看到的日期新到舊；同一天的維持建置時的順序（設定檔的品牌順序、id）
-  for (const c of cards.filter((x) => x.ok).sort((a, b) => (a.first > b.first ? -1 : a.first < b.first ? 1 : a.i - b.i))) {
-    const ch = c.card.dataset.ch;
-    if (picked.length >= HOME_MAX || (perBrand.get(ch) || 0) >= HOME_PER_BRAND) continue;
-    perBrand.set(ch, (perBrand.get(ch) || 0) + 1);
-    picked.push(c.card);
+  const picked = [];
+  for (let turn = 0; turn < HOME_PER_BRAND; turn++) for (const l of lists) if (l[turn]) picked.push(l[turn]);
+  // 已經照順序排在最前面的就不搬：分頁開著換日時，使用者正在看的卡片與焦點不會跳走
+  const show = picked.slice(0, HOME_MAX);
+  if (box && show.some((card, i) => box.children[i] !== card)) box.prepend(...show);
+  for (const card of show) card.hidden = false;
+  if (box) box.hidden = !show.length;
+  for (const [sel, on] of [['#home-promos-lead', show.length > 0], ['#home-promos-empty', !show.length]]) { const el = sec.querySelector(sel); if (el) el.hidden = !on; }
+  sec.hidden = false;
+}
+
+/** 品牌區塊在今天看得到的紀錄：還沒結束、內容查核沒有過久（含未複核與限定付款方式的）。 */
+const onPageOf = (data, ch, today) => promosOf(data, ch).filter((p) => promoStatus(p, today) !== 'ended' && contentFreshness(p.source?.verifiedAt, today, data.fresh) !== 'hide');
+/** 品牌今天的狀態：'ok'、'suspect'、'aging'，或收著沒列的 'stale'、'review'、'paused'、'off'。 */
+function brandWord(brand, today, fresh) {
+  if (brand.state !== 'ok' && brand.state !== 'suspect') return brand.state;
+  const f = brandFreshness(brand.reconciledAt, today, fresh);
+  return f === 'stale' ? 'stale' : brand.state === 'suspect' ? 'suspect' : f === 'aging' ? 'aging' : 'ok';
+}
+
+/**
+ * 首頁 H1 下一行與品牌格的字，純函式。回傳 { line, tiles: Map(通路 → 字), total }；資料沒載到時是 null。
+ * 項數只算今天在期間內的，含限定付款方式與未複核的（那一行會寫出來）；
+ * 收著沒列、或官網清單有異常還沒確認的品牌寫原因，不算進項數。
+ */
+export function homeSummary(data, ctx) {
+  if (off() || !data || !data.ok) return null;
+  const today = todayOf(data, ctx);
+  if (!isDate(today)) return null;
+  const word = { stale: T.page.jumpPending, review: T.page.jumpReview, suspect: T.page.jumpReview, paused: T.page.jumpPaused };
+  const tiles = new Map();
+  const live = [];
+  let withheld = false;
+  let aging = false;
+  let brands = 0;
+  let total = 0;
+  for (const b of data.brands) {
+    const state = brandWord(b, today, data.fresh);
+    if (state === 'off') continue;
+    const page = state === 'stale' || state === 'review' || state === 'paused' ? [] : onPageOf(data, b.channel, today);
+    total += page.length;
+    if (word[state]) { withheld = true; tiles.set(b.channel, word[state]); continue; }
+    const mine = page.filter((p) => isLive(promoStatus(p, today)));
+    if (mine.length) { brands++; if (state === 'aging') aging = true; }
+    const unsure = mine.filter((p) => p.confirmed !== true).length;
+    live.push(...mine);
+    tiles.set(b.channel, !mine.length ? T.home.tileNone : fill(!unsure ? T.home.tile : unsure === mine.length ? T.home.tileUnconfirmed : T.home.tilePartly, { n: mine.length }));
   }
-  // 窄螢幕留下的優先取不同品牌，不夠再依順序補；這裡只做記號，要不要收起來由樣式表依螢幕寬度決定（轉向、縮放都不用重跑）
-  const keep = new Set();
-  const seen = new Set();
-  for (const card of picked) if (keep.size < HOME_NARROW && !seen.has(card.dataset.ch)) { seen.add(card.dataset.ch); keep.add(card); }
-  for (const card of picked) if (keep.size < HOME_NARROW) keep.add(card);
-  for (const card of picked) { card.hidden = false; card.classList.toggle('p-rest', !keep.has(card)); box?.append(card); }
-  const more = sec.querySelector('#home-promos-more');
-  if (more) {
-    const rest = picked.length - keep.size;
-    more.hidden = rest === 0;
-    more.textContent = rest ? fill(T.home.narrowMore, { shown: keep.size, rest }) : '';
-  }
-  sec.hidden = picked.length === 0;
+  const what = [live.some((p) => p.payLimit) && T.home.withPay, live.some((p) => p.confirmed !== true) && T.home.withUnconfirmed].filter(Boolean).join(T.home.withJoin);
+  const day = promoDay(today);
+  // 一項都沒有時分兩種：品牌都對照過、真的沒有；或有品牌收著沒列，那就不能說沒有
+  const line = !live.length ? fill(withheld ? T.home.todayWithheld : T.home.todayNone, { day })
+    : fill(what ? T.home.todayWith : T.home.today, { day, brands, n: live.length, what }) + (aging ? T.home.todayAging : '');
+  return { line, tiles, total };
+}
+/** 首頁：資料載到之後填日期那一行、品牌格的項數與按鈕上的項數。沒載到就維持靜態頁原本的字。 */
+function fillHome(root, deps) {
+  if (!root.querySelector('#p-today')) return;
+  loadPromos(deps).then((data) => {
+    const s = homeSummary(data, { today: typeof deps?.today === 'function' ? deps.today() : deps?.TODAY });
+    const line = root.querySelector('#p-today');
+    if (!s || !line) return;
+    line.textContent = s.line;
+    for (const el of root.querySelectorAll('[data-p-tile]')) { const t = s.tiles.get(el.dataset.pTile); if (t !== undefined) el.textContent = t; }
+    const all = root.querySelector('[data-p-all]');
+    if (all && s.total) all.textContent = fill(T.home.allCount, { n: s.total });
+  }).catch((e) => console.error(e));
 }
 
 /**
@@ -205,6 +343,13 @@ function refreshHome(sec, today) {
  */
 export function initPromos(root, deps) {
   if (noPage() || !root) return;
+  try { refreshAll(root, deps); } catch (e) {
+    // 中途出錯：讓「這份清單產生於…」的說明顯示出來、收起按了沒反應的篩選鈕（樣式看 p-failed），錯誤照常往外丟
+    document.documentElement.classList.add('p-failed');
+    throw e;
+  }
+}
+function refreshAll(root, deps) {
   const device = typeof deps?.today === 'function' ? deps.today() : deps?.TODAY;
   const today = liveToday(builtDay(), device);
   if (!isDate(today)) return;
@@ -212,7 +357,13 @@ export function initPromos(root, deps) {
   if (root.querySelector('#p-list')) initList(root, brands);
   const home = root.querySelector('#home-promos');
   if (home) refreshHome(home, today);
+  fillHome(root, deps);
   for (const el of root.querySelectorAll('[data-p-nojs]')) el.hidden = true;
+  if (!hashBound) {
+    hashBound = true;
+    openTarget();
+    addEventListener('hashchange', openTarget);
+  }
 }
 
 let cache = null;
@@ -227,7 +378,7 @@ const cleanData = (doc) => {
 };
 
 /**
- * 載入 dist/data/promos.json（只給附近清單用）。回傳快取的 Promise，不會 reject：
+ * 載入 dist/data/promos.json（首頁、查詢結果與附近清單共用同一次下載）。回傳快取的 Promise，不會 reject：
  *   成功：{ ok: true, builtFor, fresh, brands, promos }
  *   失敗：{ ok: false }（失敗的結果不留在快取裡，下一次呼叫會重新載入）
  *   功能關閉（<body> 沒有 data-promos）：{ ok: false, off: true }，而且不發請求
@@ -243,10 +394,12 @@ export function loadPromos(deps) {
   return cache;
 }
 
-// ----- 附近清單用的兩個純函式 -----
+// ----- 附近清單與首頁查詢結果用的純函式 -----
 const nameOf = (ctx, ch, brand) => (typeof brand?.name === 'string' && brand.name) || (typeof ctx?.channelName === 'function' ? ctx.channelName(ch) : ctx?.channelName) || '';
 const hrefOf = (ctx, path) => (typeof ctx?.href === 'function' ? ctx.href(path) : path);
 const brandOf = (data, ch) => (data && data.ok && Array.isArray(data.brands) ? data.brands.find((b) => b && b.channel === ch) || null : null);
+/** 品牌頁的店家活動那一段（單頁版的網址只有路由，不能再接錨點）。 */
+const brandHref = (ctx, ch) => hrefOf(ctx, `channels/${ch}/`) + (ctx?.spa ? '' : '#promos');
 const promosOf = (data, ch) => (Array.isArray(data.promos) ? data.promos.filter((p) => p && p.channelId === ch) : []);
 const todayOf = (data, ctx) => liveToday(data.builtFor, ctx?.today);
 /** 展開區與收合列列得出來的紀錄：還沒結束、已複核、內容查核沒有過久（和 nearbyCounts 的 n 同一個條件）。 */
@@ -256,7 +409,7 @@ const listable = (p, today, fresh) => p.confirmed === true && promoStatus(p, tod
  * 附近清單收合列的那一行（<p class="n-promo" id="n-p-<通路>">…），純函式，回傳 HTML 字串。
  * ch：通路 id；data：loadPromos 解析出來的物件，還沒載入時是 null；
  * ctx：{ today, href, spa, channelName }。
- * 只在品牌清單對照是 fresh、狀態是 ok，而且 nearbyCounts() 的 n 至少是 1 時輸出；其他情況回傳空字串。
+ * 只在品牌清單對照是 fresh、狀態是 ok 時輸出：nearbyCounts() 的 n 至少是 1，或活動全部還沒複核（只寫件數與「還沒複核」）；其他情況回傳空字串。
  * 只給件數：不放標題、金額、日期，也不下「可用」這類結論。
  */
 export function nearbyPromoLine(ch, data, ctx) {
@@ -265,8 +418,14 @@ export function nearbyPromoLine(ch, data, ctx) {
   if (!brand) return '';
   const today = todayOf(data, ctx);
   const { n, m } = nearbyCounts(promosOf(data, ch), { state: brand.state, reconciledAt: brand.reconciledAt, channel: ch }, today, data.fresh);
-  if (!(n >= 1)) return '';
-  return `<p class="n-promo" id="n-p-${esc(ch)}">${esc(m >= 1 ? fill(T.nearby.lineWithToday, { n, m }) : fill(T.nearby.line, { n }))}</p>`;
+  const line = (t) => `<p class="n-promo" id="n-p-${esc(ch)}">${esc(t)}</p>`;
+  if (!(n >= 1)) {
+    // 活動全部還沒複核的品牌：照實說有幾項、還沒複核，展開有連結；對照落後或清單異常的品牌照舊不說件數
+    if (brandWord(brand, today, data.fresh) !== 'ok') return '';
+    const page = onPageOf(data, ch, today);
+    return page.length && page.every((p) => p.confirmed !== true) ? line(fill(T.nearby.lineUnconfirmed, { n: page.length })) : '';
+  }
+  return line(m >= 1 ? fill(T.nearby.lineWithToday, { n, m }) : fill(T.nearby.line, { n }));
 }
 
 /**
@@ -303,18 +462,53 @@ export function nearbyPromoDetail(ch, data, ctx) {
   if (state === 'suspect') return p(esc(fill(T.nearby.suspect, { brand: name })), pageLink);
   if (freshness === 'aging') return p(esc(fill(T.nearby.aging, { brand: name, date })), pageLink);
 
-  const mine = promosOf(data, ch);
   // 店家活動頁與通路頁上看得到的筆數（含還沒複核與加註的）：「看全部 n 項」連過去會看到的就是這麼多
-  const onPage = mine.filter((x) => promoStatus(x, today) !== 'ended' && contentFreshness(x.source?.verifiedAt, today, fresh) !== 'hide');
+  const onPage = onPageOf(data, ch, today);
+  // 通路頁的那一段（單頁版的網址只有路由，不能再接錨點）
+  const brandLink = `<a href="${esc(brandHref(ctx, ch))}">${esc(fill(T.nearby.all, { brand: name, n: onPage.length }))}</a>`;
   const cards = sortPromos(onPage.filter((x) => listable(x, today, fresh)), today).slice(0, NEARBY_MAX)
-    .map((x) => promoCard(x, { idPrefix: 'np-', heading: 'h6', variant: 'compact', brandName: name, today })).filter(Boolean);
+    .map((x) => promoCard(x, { idPrefix: 'np-', heading: 'h6', brandName: name, today })).filter(Boolean);
   if (!cards.length) {
     // 件數只算點過去真的看得到的；保留與還沒整理的公告在店家活動頁上沒有東西可看，只說有這回事，連到官方活動入口
-    if (onPage.length) return p(esc(fill(T.nearby.noneMore, { date, brand: name, n: onPage.length })), pageLink);
+    if (onPage.length) return p(esc(fill(onPage.every((x) => x.confirmed !== true) ? T.nearby.noneUnconfirmed : T.nearby.noneOld, { brand: name, n: onPage.length })), brandLink);
     const unread = [brand.held, brand.backlog].some((v) => Number.isInteger(v) && v > 0);
     return unread ? p(esc(fill(T.nearby.noneUnread, { date, brand: name })), official) : p(esc(fill(T.nearby.none, { date, brand: name })));
   }
-  // 通路頁的那一段（單頁版的網址只有路由，不能再接錨點）
-  const all = `<p><a href="${esc(hrefOf(ctx, `channels/${ch}/`) + (ctx?.spa ? '' : '#promos'))}">${esc(fill(T.nearby.all, { brand: name, n: onPage.length }))}</a></p>`;
-  return wrap(name, `<p class="muted small">${esc(T.nearby.lead)}</p>${cards.join('')}${all}`);
+  return wrap(name, `<p class="muted small">${esc(T.nearby.lead)}</p><div class="p-cards">${cards.join('')}</div><p>${brandLink}</p>`);
+}
+
+/**
+ * 首頁查詢結果裡、信用卡排行上面的店家活動段落，純函式，回傳 HTML 字串（不含外框）。
+ * 參數同 nearbyPromoLine；data 一定是載入成功的那一份（載入中與載入失敗的話由 app.js 印，那時這個檔可能還沒到）。
+ * 使用者自己選了這家店，所以限定付款方式與未複核的也列，由卡片上的標示說清楚。設定檔沒有的通路回傳空字串。
+ */
+export function finderPromos(ch, data, ctx) {
+  if (off() || !data || !data.ok || typeof ch !== 'string' || !ID.test(ch)) return '';
+  const brand = brandOf(data, ch);
+  const name = brand && nameOf(ctx, ch, brand);
+  if (!name) return '';
+  const url = safeUrl(brand.promoUrl);
+  const official = url ? `<a href="${esc(url)}" target="_blank" rel="noopener nofollow">${esc(fill(T.brand.officialLink, { brand: name }))} ↗</a>` : '';
+  const say = (t, cls = 'p-brand-note') => `<p class="${cls}">${esc(t)}${official}</p>`;
+  const today = todayOf(data, ctx);
+  const state = brandWord(brand, today, data.fresh);
+  const date = isDate(brand.reconciledAt) ? plain(brand.reconciledAt) : '';
+  if (state === 'off') return say(fill(T.brand.offLine, { brand: name }));
+  const head = `<h3>${esc(T.finder.title)}</h3>`;
+  if (state === 'paused') return head + say(fill(T.brand.paused, { brand: name }));
+  if (state === 'review') return head + say(fill(T.brand.review, { brand: name }));
+  if (state === 'stale') return head + say(date ? fill(T.brand.stale, { brand: name, date }) : fill(T.brand.staleNever, { brand: name }), 'p-stale');
+  if (!['ok', 'suspect', 'aging'].includes(state)) return '';
+  const page = sortBoard(onPageOf(data, ch, today), today);
+  const note = state === 'suspect' ? `<p class="p-suspect">${esc(fill(T.nearby.suspect, { brand: name }))}</p>` : state === 'aging' ? `<p class="p-aging">${esc(fill(T.brand.aging, { date }))}</p>` : '';
+  const all = `<p><a href="${esc(brandHref(ctx, ch))}">${esc(fill(T.finder.all, { brand: name }))}<span aria-hidden="true"> →</span></a></p>`;
+  // 官網清單有異常、還沒確認：不在這裡列內容，連到品牌頁（那裡有完整說明）
+  if (state === 'suspect') return head + note + all;
+  if (!page.length) return head + note + say(fill(T.brand.empty, { day: promoDay(brand.reconciledAt, { short: true }) }));
+  const m = page.filter((p) => isLive(promoStatus(p, today))).length;
+  const count = fill(T.finder.count, { n: page.length, m }) + (page.every((p) => p.confirmed !== true) ? T.finder.unconfirmed : '');
+  const cards = page.slice(0, FINDER_MAX).map((p) => promoCard(p, { idPrefix: 'fp-', heading: 'h4', brandName: name, today })).join('');
+  // 刷卡排行在活動下面、常常在畫面外：先給一顆跳過去的連結。活動能不能和刷卡回饋一起用，本站沒有核對，緊接在卡片後面講
+  const jump = `<div class="p-jump"><a href="#r-cards">${esc(T.brand.jumpCards)}<span aria-hidden="true"> ↓</span></a></div>`;
+  return `${head}<p class="p-brand-note">${esc(count)}</p>${jump}${note}<div class="p-cards">${cards}</div><p class="muted small">${esc(T.brand.channelNote)}</p>${all}`;
 }

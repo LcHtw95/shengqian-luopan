@@ -49,7 +49,8 @@ const drain = () => {
 };
 
 // ----- 深色模式與選單 -----
-$('.theme-toggle')?.addEventListener('click', () => {
+// 切換鈕有兩顆：寬版面在頁首，手機在「更多」裡（同一時間只看得到一顆）
+for (const btn of $$('.theme-toggle, .nav-theme')) btn.addEventListener('click', () => {
   const root = document.documentElement;
   const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   root.dataset.theme = dark ? 'light' : 'dark';
@@ -64,9 +65,10 @@ const nav = $('#site-nav');
 const navOpen = () => navBtn?.getAttribute('aria-expanded') === 'true';
 const setNav = (open) => { navBtn?.setAttribute('aria-expanded', String(open)); nav?.classList.toggle('open', open); };
 navBtn?.addEventListener('click', () => setNav(!navOpen()));
-// 展開的選單會讓黏頂頁首變高、蓋住內容：點了連結、按 Esc 或焦點離開頁首就收起來
+// 展開的「更多」會蓋住內容：點了連結、點頁首以外的地方、按 Esc 或焦點離開頁首就收起來
 nav?.addEventListener('click', (e) => { if (e.target.closest('a')) setNav(false); });
 header?.addEventListener('keydown', (e) => { if (e.key === 'Escape' && navOpen()) { setNav(false); navBtn.focus(); } });
+document.addEventListener('pointerdown', (e) => { if (navOpen() && !header.contains(e.target)) setNav(false); });
 header?.addEventListener('focusout', (e) => { if (navOpen() && e.relatedTarget && !header.contains(e.relatedTarget)) setNav(false); });
 
 // ----- 依今天日期重新標示有效狀態（靜態頁建置後仍能正確顯示過期） -----
@@ -342,12 +344,13 @@ function keepFocus(box) {
   const owner = el.closest('.result')?.dataset.owner;
   const link = el.getAttribute('href');
   const inMore = !owner && !!el.closest('details.more');
+  const promoId = el.closest('.p-card') && el.id; // 查詢結果裡的活動卡片：收合鈕與連結各有自己的 id
   return () => {
     if (el.isConnected) return; // 通路頁只換掉排行的部分，焦點在別的段落時沒有動到
     const li = owner && $$('.result', box).find((x) => x.dataset.owner === owner);
     const root = inAnswer ? $('#r-answer') : li || (owner ? null : box);
     const same = link && root ? $$('a[href]', root).find((a) => a.getAttribute('href') === link) : null;
-    for (const t of [same, li && $('details.cond > summary', li), inMore && $('details.more > summary', box), $('#r-cards', box)]) {
+    for (const t of [same, li && $('details.cond > summary', li), inMore && $('details.more > summary', box), promoId && document.getElementById(promoId), $('#r-cards', box)]) {
       if (!t) continue;
       t.focus({ preventScroll: true });
       if (document.activeElement === t) return; // 收在沒展開的區塊裡的元素放不了焦點，換下一個
@@ -362,6 +365,9 @@ async function initFinder(finder, more) {
   const sug = $('#f-suggest'), none = $('#f-none'), amtErr = $('#f-amount-err'), status = $('#r-status');
   const onChannelPage = !!finder.dataset.channel;
   const channelName = (id) => index.get(id)?.name || '';
+  // 首頁：設定檔裡有的品牌，查詢結果先列店家活動；其餘通路維持原本的樣子，不等也不印
+  const promoCh = new Set((finder.dataset.promoCh || '').split(' ').filter(Boolean));
+  let promoData = null; // 載入成功的店家活動資料
   let current = finder.dataset.channel || '';
   // 沒有「整個類別都適用」的回饋的類別（保費、電信費等）：清單不列「整個類別」，搜尋到時換成它底下的通路
   const hiddenCats = new Set([...(data.emptyCats || []), ...(data.noPage || [])]);
@@ -395,7 +401,7 @@ async function initFinder(finder, more) {
     }
     sel.value = current;
   }
-  // 換期提醒與首頁的規則筆數：依今天的日期算（站台還沒重建時也算得出來，和重建版同一套算法）
+  // 換期提醒：依今天的日期算（站台還沒重建時也算得出來，和重建版同一套算法）
   const pendNote = $('#pending-note');
   let pend = { full: 0, partial: 0 };
   const syncPend = () => {
@@ -404,12 +410,7 @@ async function initFinder(finder, more) {
     pendNote.textContent = pendingText(pend.full, data.cards.length, pend.partial);
     pendNote.hidden = !pendNote.textContent;
   };
-  const syncDay = () => {
-    syncPend();
-    const rules = $('#stat-rules');
-    if (rules) rules.textContent = data.cards.reduce((n, c) => n + c.rewards.filter((r) => validity(r, TODAY) !== 'expired').length, 0);
-  };
-  syncDay();
+  syncPend();
   const savedRaw = store.get('luopan.finder', {});
   const saved = savedRaw && typeof savedRaw === 'object' && !Array.isArray(savedRaw) ? savedRaw : {};
   if (validAmount(saved.amount)) amt.value = Math.round(saved.amount);
@@ -508,9 +509,15 @@ async function initFinder(finder, more) {
       // 手機會捲到排行、看不到頁首那一則提醒，所以標題下面放一行短版；頁首那一則這時不再給螢幕閱讀器唸，免得同一件事聽兩次
       const brief = pendingBrief(pend.full, pend.partial);
       if (brief) pendNote?.setAttribute('aria-hidden', 'true'); else pendNote?.removeAttribute('aria-hidden');
-      box.innerHTML = `<h2 id="r-cards" tabindex="-1">${esc(target.name)}：信用卡回饋排行</h2>${brief ? `<p class="n-pending small" id="r-pending">${esc(brief)}</p>` : ''}${payNoteLine(target)}<p class="muted">${esc(note)}</p>${cardsHtml}` +
+      const promo = promoCh.has(target.id);
+      const promoOpen = promo ? new Set($$('#f-promos .p-card', box).filter((c) => $('details.p-more', c)?.open).map((c) => c.id)) : null;
+      box.innerHTML = `${promo ? `<h2 id="f-shop" tabindex="-1">${esc(target.name)}</h2><div id="f-promos" data-ch="${esc(target.id)}">${promoHtml(target.id)}</div><h2 id="r-cards" tabindex="-1">刷哪張卡</h2>` : `<h2 id="r-cards" tabindex="-1">${esc(target.name)}：信用卡回饋排行</h2>`}${brief ? `<p class="n-pending small" id="r-pending">${esc(brief)}</p>` : ''}${payNoteLine(target)}<p class="muted">${esc(note)}</p>${cardsHtml}` +
         (payList.length ? `<h2>支付工具本身的回饋</h2>${resultsList(payList, pctx)}` : '') +
         `<p><a class="btn" href="${esc(href(`channels/${target.id}/`))}">看${esc(target.name)}的完整頁面（含會員疊加攻略）→</a></p>`;
+      if (promo) {
+        for (const c of $$('#f-promos .p-card', box)) if (promoOpen.has(c.id)) $('details.p-more', c).open = true;
+        fillPromos(target.id);
+      }
     }
     for (const li of $$('.result', box)) if (opened.has(li.dataset.owner)) $('details.cond', li).open = true;
     refreshValidity(box);
@@ -526,6 +533,31 @@ async function initFinder(finder, more) {
     if (reason === 'select' || reason === 'auto') emit('luopan:query', { ch: target.id, cat, auto: reason === 'auto' });
     else emit('luopan:compare', { ch: target.id, cat });
   };
+
+  // ----- 首頁查詢結果的店家活動段落（排行上面的 #f-promos） -----
+  const promoHtml = (ch) => {
+    const v = promoData && deps.promoView();
+    return v ? v.finderPromos(ch, promoData, { today: deps.today(), href, spa: SPA, channelName }) : '<p class="f-promos-wait muted">活動資料載入中…</p>';
+  };
+  /**
+   * 資料晚到時只換這一塊：排行、焦點與使用者展開的項目都不動。ch 是發出請求時的通路，
+   * 等待期間換了通路（或單頁版換了頁）就不寫，免得把別家店的活動放進來。
+   */
+  const fillPromos = (ch) => {
+    if (promoData) return;
+    deps.loadPromos().then((d) => {
+      if (d?.ok) promoData = d;
+      const el = $('#f-promos');
+      if (!el || !finder.isConnected || current !== ch || el.dataset.ch !== ch) return;
+      const next = el.nextElementSibling;
+      const above = !!next && el.getBoundingClientRect().bottom < (header ? header.getBoundingClientRect().bottom : 0);
+      const was = next?.getBoundingClientRect().top;
+      el.innerHTML = d?.ok ? promoHtml(ch) : `<p class="muted">活動資料沒有載到，<a href="${esc(href('promos/'))}">看店家活動頁</a>。</p>`;
+      // 使用者已經捲到排行：瀏覽器自己沒有對齊的話，把畫面移回原本的位置
+      if (above) requestAnimationFrame(() => { const d2 = next.getBoundingClientRect().top - was; if (Math.abs(d2) > 1) scrollBy({ top: d2, behavior: 'instant' }); });
+    }).catch((e) => console.error(e));
+  };
+  if (promoCh.size) q.addEventListener('focus', () => { deps.loadPromos().then((d) => { if (d?.ok) promoData = d; }); }, { once: true });
 
   /**
    * 首頁：由搜尋框選定時一律把焦點移到結果標題（手機會收起鍵盤）；
@@ -613,7 +645,20 @@ async function initFinder(finder, more) {
   q.addEventListener('blur', () => setTimeout(hide, 120));
 
   if (onChannelPage) render({ announce: false, reason: 'auto' }); // 進頁面時的第一次計算不播報
-  dayTasks.push(() => { if (!finder.isConnected) return; dataMemo.clear(); syncDay(); render({ announce: false, reason: 'day' }); });
+  dayTasks.push(() => { if (!finder.isConnected) return; dataMemo.clear(); syncPend(); render({ announce: false, reason: 'day' }); });
+}
+
+// ----- 收錄數量 -----
+/** 「幾筆回饋規則」（首頁或關於頁）：扣掉到期的。建置當天的數字本來就對，日期往後了才需要載資料重算。 */
+function startStats() {
+  const el = $('#stat-rules');
+  if (!el) return;
+  const run = () => {
+    if (TODAY <= built) return;
+    loadData().then((data) => { el.textContent = data.cards.reduce((n, c) => n + c.rewards.filter((r) => validity(r, TODAY) !== 'expired').length, 0); }).catch((e) => console.error(e));
+  };
+  run();
+  dayTasks.push(run);
 }
 
 // ----- 數位帳戶試算 -----
@@ -672,17 +717,19 @@ const promosReady = body.dataset.promos === '1'
   : null;
 function startPromos() {
   if (promosFailed) {
+    document.documentElement.classList.add('p-failed'); // 平常先藏著的「這份清單產生於…」這時才顯示（樣式在 style.css）
     for (const el of $$('#p-filter')) el.hidden = true;
-    $('#home-promos-nojs')?.classList.remove('no-js-only'); // 首頁區塊出不來，留一條通往店家活動頁的路
     return;
   }
   try { promosMod?.initPromos(document, deps); } catch (e) { console.error(e); }
 }
-// 店家活動的資料（只給附近清單用）；<body> 沒有 data-promos 時不會發請求
+// 程式遲遲沒載到（網路卡住、沒有成功也沒有失敗）：先把說明顯示出來，之後載到了會自己收起來
+if (promosReady) setTimeout(() => { if (!promosMod) document.documentElement.classList.add('p-failed'); }, 8000);
+// 店家活動的資料（首頁、查詢結果與附近清單共用一次下載）；<body> 沒有 data-promos 時不會發請求
 deps.loadPromos = () => (promosReady ? promosReady.then((m) => (m ? m.loadPromos(deps) : { ok: false })) : Promise.resolve({ ok: false, off: true }));
 // 附近清單那兩段的 HTML 由 promos.js 的純函式產生；還沒載到或功能關閉時是 null
 deps.promoView = () => promosMod;
-// 店家活動的「今天」：分頁開著沒重新整理、跨過午夜時要跟著換日，不然昨天就結束的活動還寫著「今天在活動期間內」。
+// 店家活動的「今天」：分頁開著沒重新整理、跨過午夜時要跟著換日，不然昨天就結束的活動還寫著「今天在期間內」。
 // 日期只會往後，不會倒退；和 TODAY 一起由 rollDay 更新
 let promoDay = TODAY;
 deps.today = () => promoDay;
@@ -731,6 +778,7 @@ function initPage() {
   startFinder();
   startCalc();
   startDeadlines();
+  startStats();
   startNearby();
   if (gameFailed) gameFail(); else gameUi?.page(); // 單頁版換頁後重畫任務條與「我的羅盤」
   startPromos(); // 店家活動：前面的模組出錯不影響它，它出錯也不影響別人；程式還沒載到時，由載入完成的那一次補跑
@@ -801,6 +849,8 @@ async function route(focus) {
   for (const a of $$('#site-nav a')) {
     if (a.getAttribute('href') === '#' + parts[0]) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
+  // 目前這一頁收在「更多」裡時，按鈕也標示目前位置；首頁除外（剛進站的人會以為「更多」已經被選取）
+  if ($('#nav-more [aria-current]:not([href="#home"])')) navBtn?.setAttribute('aria-current', 'true'); else navBtn?.removeAttribute('aria-current');
   setNav(false);
   initPage();
   if (focus) { window.scrollTo(0, 0); main.setAttribute('tabindex', '-1'); main.focus({ preventScroll: true }); }
