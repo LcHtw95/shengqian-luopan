@@ -4,7 +4,7 @@
 // deps（app.js 傳入）：{ loadData, store, href, BASE, TODAY, SPA, owned, saveOwned, calm, emit, drain }
 //   drain()：取走 app.js 在這個模組載入前暫存的事件（[{ type, detail }]），並讓 app.js 停止暫存。只呼叫一次。
 // 會聽的事件（document 上）：luopan:query、luopan:compare、luopan:cond、luopan:owned、luopan:place。
-//   不聽 luopan:prefs（有金額）；沒有「點了官方來源」的事件，外部連結的點擊不記。
+//   沒有「點了官方來源」的事件，外部連結的點擊不記。
 //
 // 先問再記（硬規則）：
 // - 使用者按「好，開始記錄」（或在設定裡親手勾選）之前，localStorage 不會有 luopan.game；進度只放在這個模組的變數裡，離開頁面就沒了。

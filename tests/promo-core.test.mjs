@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   appliesOn, effectiveUntil, nextDay, promoStatus, brandFreshness, contentFreshness, liveToday, sortPromos,
-  homeEligible, nearbyCounts, fromDataset, isoWeekday, addDays, daysBetween, isDate, NO_DAY, FRESH_DEFAULTS, sortBoard, endsSoon, isBogo, SOON_DAYS,
+  homeEligible, nearbyCounts, fromDataset, isoWeekday, addDays, daysBetween, isDate, NO_DAY, FRESH_DEFAULTS, sortBoard, liveOn, liveCounts, endsSoon, isBogo, SOON_DAYS,
 } from '../src/assets/promo-core.js';
 import { PROMO_TEXT, fill, promoDay, promoTextEntries } from '../src/assets/promo-text.js';
 import { PROMO_HYPE, RELATIVE_DAY_WORDS, URGENCY_WORDS, PROMO_MECHANICS, PROMO_OFF_REASONS } from '../scripts/promo-config.mjs';
@@ -236,9 +236,19 @@ test('homeEligible：其他不該進首頁的情況', () => {
   assert.equal(homeEligible({ ...EX2, confirmed: true }, OK_BRAND, T, FRESH), true);
 });
 
-test('P21 nearbyCounts：3 筆未結束，一筆有時段、一筆限定付款方式、一筆一般 → n 是 3、m 是 1', () => {
+// 舊算法把有時段與限付款的整筆排除在 m 之外，和店家活動頁的「今天」對不起來；現在 m 用同一個判斷（liveOn），限制另外數出來
+test('P21 nearbyCounts：3 筆未結束，一筆有時段、一筆限定付款方式、一筆一般 → n 與 m 都是 3，限時段、限付款的各數出 1', () => {
   const list = [P({ id: 'a', timeText: '每天 10:30 以後' }), P({ id: 'b', payLimit: '限某張聯名卡' }), P({ id: 'c' })];
-  assert.deepEqual(nearbyCounts(list, OK_BRAND, T, FRESH), { n: 3, m: 1 });
+  assert.deepEqual(nearbyCounts(list, OK_BRAND, T, FRESH), { n: 3, m: 3, timed: 1, pay: 1, member: 0 });
+  // 同一筆又限時段又限付款：兩邊都算
+  assert.deepEqual(liveCounts([P({ timeText: '晚上', payLimit: '限聯名卡' })], T), { m: 1, timed: 1, pay: 1, member: 0 });
+  // 今天不在期間內的限卡活動不算進今天的限制
+  assert.deepEqual(liveCounts([P({ payLimit: '限聯名卡', weekdays: [1] }), P()], T), { m: 1, timed: 0, pay: 0, member: 0 });
+  // 限會員的也數出來；官方沒寫（null）與寫明不限（false）的不算，今天不在期間內的不算
+  assert.deepEqual(liveCounts([P({ needsMembership: true }), P({ needsMembership: true, payLimit: '限聯名卡' }), P({ needsMembership: null }), P({ needsMembership: false }), P({ needsMembership: true, weekdays: [1] })], T), { m: 4, timed: 0, pay: 1, member: 2 });
+  assert.deepEqual(liveCounts(null, T), { m: 0, timed: 0, pay: 0, member: 0 });
+  // 和狀態用語是同一件事
+  for (const p of [P(), P({ timeText: '晚上' }), P({ weekdays: [1] }), P({ validFrom: '2026-12-26' }), P({ validUntil: '2026-12-23' })]) assert.equal(liveOn(p, T), ['today', 'today-timed'].includes(promoStatus(p, T)));
 });
 
 test('nearbyCounts：不計入的紀錄與不輸出的品牌狀態', () => {
@@ -250,15 +260,15 @@ test('nearbyCounts：不計入的紀錄與不輸出的品牌狀態', () => {
     P({ id: 'e', validFrom: '2026-12-26' }), // 還沒開始：算在 n，不算在 m
     P({ id: 'f', weekdays: [1] }), // 今天不是適用日：算在 n，不算在 m
   ];
-  assert.deepEqual(nearbyCounts(list, OK_BRAND, T, FRESH), { n: 3, m: 1 });
-  assert.deepEqual(nearbyCounts(list, { state: 'ok', reconciledAt: addDays(T, -2) }, T, FRESH), { n: 0, m: 0 });
-  assert.deepEqual(nearbyCounts(list, { state: 'suspect', reconciledAt: T }, T, FRESH), { n: 0, m: 0 });
-  assert.deepEqual(nearbyCounts(list, null, T, FRESH), { n: 0, m: 0 });
-  assert.deepEqual(nearbyCounts([], OK_BRAND, T, FRESH), { n: 0, m: 0 });
-  assert.deepEqual(nearbyCounts(null, OK_BRAND, T, FRESH), { n: 0, m: 0 });
+  assert.deepEqual(nearbyCounts(list, OK_BRAND, T, FRESH), { n: 3, m: 1, timed: 0, pay: 0, member: 0 });
+  assert.deepEqual(nearbyCounts(list, { state: 'ok', reconciledAt: addDays(T, -2) }, T, FRESH), { n: 0, m: 0, timed: 0, pay: 0, member: 0 });
+  assert.deepEqual(nearbyCounts(list, { state: 'suspect', reconciledAt: T }, T, FRESH), { n: 0, m: 0, timed: 0, pay: 0, member: 0 });
+  assert.deepEqual(nearbyCounts(list, null, T, FRESH), { n: 0, m: 0, timed: 0, pay: 0, member: 0 });
+  assert.deepEqual(nearbyCounts([], OK_BRAND, T, FRESH), { n: 0, m: 0, timed: 0, pay: 0, member: 0 });
+  assert.deepEqual(nearbyCounts(null, OK_BRAND, T, FRESH), { n: 0, m: 0, timed: 0, pay: 0, member: 0 });
   // 傳進來的清單混了別的品牌時，只算自己的
   const mixed = [P({ id: 'a', channelId: 'mos' }), P({ id: 'b', channelId: 'cosmed' })];
-  assert.deepEqual(nearbyCounts(mixed, { ...OK_BRAND, channel: 'mos' }, T, FRESH), { n: 1, m: 1 });
+  assert.deepEqual(nearbyCounts(mixed, { ...OK_BRAND, channel: 'mos' }, T, FRESH), { n: 1, m: 1, timed: 0, pay: 0, member: 0 });
 });
 
 test('sortPromos：今天在期間內的在前，其次下一個適用日較早的，再來第一次看到的日期新到舊，最後 id', () => {
@@ -429,7 +439,8 @@ test('PROMO_TEXT：靜態頁面會直接印出來的字串不含相對日期用�
 test('PROMO_TEXT：會變的數字都留空由設定帶入，帶入之後沒有殘留的空格', () => {
   const vars = { brand: '星巴克', date: '2026/12/24', day: '12/28（一）', from: '2026/7/1（三）', until: '12/31（四）', n: 3, m: 1, all: 5, perBrand: 8,
     agingDays: 2, who: '金卡會員', rereadDays: 7, noteDays: 14, hideDays: 21, total: 27, auto: 6, reason: PROMO_TEXT.offReason.blocked, items: 'A、B', days: '週一', dates: '12/15（二）',
-    brands: 6, what: '限卡', timeText: '每天 19:00 之後', y: 2026, m2: 0, d: 24, w: '四' };
+    k: 2, title: '大杯那堤買一送一', state: '待對照',
+    brands: 6, what: '限卡', tile: '今天 3 項', timeText: '每天 19:00 之後', y: 2026, m2: 0, d: 24, w: '四' };
   for (const [path, s] of promoTextEntries()) {
     const out = fill(s, { ...vars, m: path.includes('.date.') ? 12 : 1 });
     assert.ok(!/[{}]/.test(out), `${path}：「${out}」`);
@@ -437,8 +448,9 @@ test('PROMO_TEXT：會變的數字都留空由設定帶入，帶入之後沒有�
   }
   assert.equal(fill(PROMO_TEXT.brand.overflow, { n: 2, perBrand: 5 }), '2 項沒有列出（每個品牌最多列 5 項）');
   assert.equal(fill(PROMO_TEXT.coverage.scope, { perBrand: 5 }), '沒有列在這裡的品牌，本站還沒有研究。沒收錄不代表沒有活動。每個品牌最多列 5 項。');
-  assert.equal(fill(PROMO_TEXT.nearby.lineWithToday, { n: 3, m: 1 }), '店家活動 3 項，其中 1 項今天在期間內。條件與期限展開看。');
-  assert.equal(fill(PROMO_TEXT.nearby.line, { n: 3 }), '店家活動 3 項。今天能不能用，展開看條件與期限。');
+  assert.equal(fill(PROMO_TEXT.nearby.lineMore, { n: 3, title: '大杯那堤買一送一' }), '活動 3 項｜大杯那堤買一送一等');
+  assert.equal(PROMO_TEXT.nearby.lead, '這一家有沒有參加、還有沒有貨，請問門市。');
+  assert.ok(PROMO_TEXT.nearby.held.includes('不代表沒有活動') && PROMO_TEXT.nearby.onlyHeld.includes('不代表沒有活動'));
   // 少給就丟出錯誤，不把空格印出來
   assert.throws(() => fill(PROMO_TEXT.brand.overflow, { n: 2 }), /perBrand/);
   assert.throws(() => fill('{n} 項', { n: null }), /n/);

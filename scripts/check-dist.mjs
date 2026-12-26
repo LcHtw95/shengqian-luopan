@@ -195,6 +195,8 @@ const warnings = [];
 const titles = new Map();
 const origins = new Set();
 let links = 0;
+const anchors = [];
+const idsOf = new Map();
 let metaCsp = null;
 // 追蹤碼：常見的分析與廣告指令，加上代管商的流量與效能分析（後台打開時會被自動注入；關於頁承諾了沒有流量分析）
 const TRACKERS = /googletagmanager|google-analytics|gtag\(|fbq\(|doubleclick|\/_vercel\/insights|\/_vercel\/speed-insights|va\.vercel-scripts\.com|static\.cloudflareinsights\.com/;
@@ -246,7 +248,10 @@ for (const f of files) {
 
   for (const m of html.matchAll(/(?:href|src)="([^"#]*)(#[^"]*)?"/g)) {
     const u = m[1];
-    if (!u) continue; // 頁內錨點
+    if (!u) { // 同一頁的錨點：這一頁要真的有那個 id（單頁版的 # 是路由，另外檢查）
+      if (!isSpa && m[2] && m[2] !== '#') anchors.push([rel, m[2], f, decodeURIComponent(m[2].slice(1))]);
+      continue;
+    }
     if (/^[a-z][a-z0-9+.-]*:/i.test(u)) {
       // 帶協定的連結只接受 https（資料檔裡的 javascript:、data:、http: 都不該變成連結）；
       // 唯一的例外是關於頁的聯絡管道可以是 mailto: 加一個信箱（建置時由 CONTACT_URL 設定，不是來自資料檔）
@@ -257,12 +262,16 @@ for (const f of files) {
     if (u.startsWith('/')) { if (rel !== '404.html') errors.push(`${rel}：使用了絕對路徑 ${u}`); continue; }
     let target = resolve(dirname(f), u.split('?')[0]);
     if (existsSync(target) && statSync(target).isDirectory()) target = join(target, 'index.html');
-    if (!existsSync(target)) errors.push(`${rel}：連結失效 ${u}`);
+    if (!existsSync(target)) { errors.push(`${rel}：連結失效 ${u}`); continue; }
+    // 連到別頁某一段的，那一頁要真的有那個錨點（單頁版的 # 是路由，另外檢查）
+    if (m[2] && m[2] !== '#' && target.endsWith('.html')) anchors.push([rel, u + m[2], target, decodeURIComponent(m[2].slice(1))]);
   }
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+  idsOf.set(f, new Set(ids));
   const dup = ids.filter((x, i) => ids.indexOf(x) !== i);
   if (dup.length) errors.push(`${rel}：重複 id ${[...new Set(dup)].join(',')}`);
 }
+for (const [rel, u, target, id] of anchors) if (idsOf.has(target) && !idsOf.get(target).has(id)) errors.push(`${rel}：連結的錨點不存在 ${u}`);
 for (const [t, list] of titles) if (list.length > 1) errors.push(`title 重複（${list.join('、')}）：${t}`);
 const hasGeo = existsSync(join(dist, 'data/geo/index.json'));
 // 單頁版沒有 sitemap 與 robots（只有一個網址，放在不給搜尋引擎的預覽環境）
@@ -323,19 +332,36 @@ if (hasGeo) {
       try { n = JSON.parse(readFileSync(join(dist, 'data/geo/c', `${k}.json`), 'utf8')).p.length; } catch { /* 下面回報 */ }
       if (n !== idx.cells[k]) { errors.push(`data/geo/c/${k}.json 的筆數（${n < 0 ? '讀不到' : n}）和索引的 ${idx.cells[k]} 不符`); break; }
     }
-    const home = pageHtml('');
-    const nearby = sectionOf(home, 'nearby', /<\/section>/);
-    if (!nearby) errors.push('有店點資料，但首頁沒有 #nearby');
-    // 在代管平台上建置（要上線的）而首頁有定位功能，就要有聯絡管道；示範資料另有規則擋
-    if (nearby && idx.fixture !== true && (process.env.VERCEL || process.env.CF_PAGES) && /\bdata-contact=""/.test((home.match(/<section[^>]*\bid="nearby"[^>]*>/) || [''])[0])) errors.push('首頁有「附近的實體通路」但沒有聯絡管道（data-contact 是空的）：請設定 CONTACT_URL 或 REPO_URL');
+    // 首頁只有入口（舊連結 /#nearby 停在這裡），互動區在「附近」頁
+    const entry = sectionOf(pageHtml(''), isSpa ? 'nearby-entry' : 'nearby', /<\/section>/);
+    if (!entry) errors.push('有店點資料，但首頁沒有「附近」的入口 #nearby');
+    else if (!(isSpa ? /<a [^>]*href="#nearby"/ : /<a [^>]*href="[^"#]*nearby\/(?:index\.html)?"/).test(entry)) errors.push('首頁的「附近」入口（#nearby）沒有連到「附近」頁');
+    if (isSpa && /\sid="nearby"/.test(pageHtml(''))) errors.push('單頁版首頁不可以有 id="nearby"：和「附近」頁的路由同名，瀏覽器會先捲過去');
+    if (/\bdata-geo-ver=/.test(entry)) errors.push('首頁的 #nearby 只能是入口，不可以是「附近」頁的互動區');
+    const near = pageHtml('nearby/');
+    if (!near) errors.unshift('有店點資料，但沒有「附近」頁（nearby/）'); // 放最前面：後面每一頁的失效連結都是它造成的
+    const nearby = sectionOf(near, 'nearby', /<\/section>/);
+    if (near && !nearby) errors.push('「附近」頁沒有 #nearby');
+    if (near && !isSpa && !/<section class="no-js-only" id="nearby-nojs">[\s\S]*?channels\//.test(near)) errors.push('「附近」頁少了沒有 JavaScript 時的替代內容（#nearby-nojs）');
+    if (!isSpa && !/<nav id="site-nav"[\s\S]*?<a href="[^"]*" aria-current="page">附近<\/a>/.test(near)) errors.push('「附近」頁的主選單沒有標出目前位置');
+    if (nearby && nearby.includes('id="n-only"') !== /<body[^>]* data-promos="1"/.test(readFileSync(join(dist, 'index.html'), 'utf8'))) errors.push('「附近」頁的「只看有活動的」（#n-only）要和店家活動的總開關一致');
+    // 直接看得到的短版隱私說明：方格、底圖業者會收到 IP；完整的說法收在同一區塊的「了解詳情」
+    if (nearby) {
+      const short = textOf((nearby.match(/<p[^>]* id="n-privacy">([\s\S]*?)<\/p>/) || [])[1] || '');
+      for (const w of ['方格', ...(tiles ? ['IP', '還沒選過時', '先問你', '直接載入'] : [])]) if (!short.includes(w)) errors.push(`「附近」頁的短版隱私說明（#n-privacy）必須提到「${w}」`);
+      const full = textOf((nearby.match(/<details[^>]* id="n-privacy-more">([\s\S]*?)<\/details>/) || [])[1] || '');
+      for (const w of ['不會把座標傳到任何伺服器', '本站主機看得出你在哪一個約', '不會寫進瀏覽器的儲存空間', '本站的代管商因此可能從連線紀錄', ...(tiles ? [tiles.provider, '對方的伺服器會收到你的 IP 位址', '還沒選過時，定位後載入前會先問你；選地區、示範或點地圖時會直接載入'] : [])]) if (!full.includes(w)) errors.push(`「附近」頁的「了解詳情」（#n-privacy-more）必須有「${w}」`);
+    }
+    // 在代管平台上建置（要上線的）而有定位功能，就要有聯絡管道；示範資料另有規則擋
+    if (nearby && idx.fixture !== true && (process.env.VERCEL || process.env.CF_PAGES) && /\bdata-contact=""/.test((near.match(/<section[^>]*\bid="nearby"[^>]*>/) || [''])[0])) errors.push('有「附近」頁但沒有聯絡管道（data-contact 是空的）：請設定 CONTACT_URL 或 REPO_URL');
     if (typeof idx.license !== 'string') errors.push('data/geo/index.json 缺少 license 欄位');
     if (idx.fixture === true) {
-      if (!textOf(nearby).includes('示範用的虛構店點')) errors.push('示範資料的首頁 #nearby 必須標示「示範用的虛構店點」');
+      if (!textOf(nearby).includes('示範用的虛構店點')) errors.push('示範資料的「附近」頁 #nearby 必須標示「示範用的虛構店點」');
       if (textOf(nearby).includes('© OpenStreetMap 貢獻者，依')) errors.push('示範資料不可以掛 OpenStreetMap 的店點出處');
       if (site.from !== 'default') errors.push('這是示範用的虛構店點（fixture），不能用正式網址建置上線');
     } else {
       if (idx.license !== 'ODbL-1.0') errors.push('data/geo/index.json 的 license 必須是 ODbL-1.0');
-      if (!nearby.includes('href="https://www.openstreetmap.org/copyright"')) errors.push('首頁 #nearby 必須有連到 https://www.openstreetmap.org/copyright 的出處連結');
+      if (!nearby.includes('href="https://www.openstreetmap.org/copyright"')) errors.push('「附近」頁 #nearby 必須有連到 https://www.openstreetmap.org/copyright 的出處連結');
     }
     // 圖磚來源的稱呼：告訴使用者「載入底圖時資料交給誰」的句子，要用設定檔的 tiles.name（換了供應者，不能留著上一家的名字）
     if (tiles && nearby) {
@@ -344,8 +370,8 @@ if (hasGeo) {
         ['底圖勾選框的標籤（label.n-tiles）', /<label class="n-tiles">([\s\S]*?)<\/label>/], ['勾選框旁的說明（#n-tiles-note）', /<p[^>]* id="n-tiles-note">([\s\S]*?)<\/p>/]];
       for (const [label, re] of spots) {
         const t = inner(re);
-        if (!t.includes(tiles.name)) errors.push(`首頁 #nearby 的${label}必須寫出圖磚來源「${tiles.name}」（map.config.json 的 tiles.name）`);
-        else if (!tiles.name.includes('OpenStreetMap') && t.includes('OpenStreetMap')) errors.push(`首頁 #nearby 的${label}寫的是 OpenStreetMap，但設定的圖磚來源是「${tiles.name}」`);
+        if (!t.includes(tiles.name)) errors.push(`「附近」頁 #nearby 的${label}必須寫出圖磚來源「${tiles.name}」（map.config.json 的 tiles.name）`);
+        else if (!tiles.name.includes('OpenStreetMap') && t.includes('OpenStreetMap')) errors.push(`「附近」頁 #nearby 的${label}寫的是 OpenStreetMap，但設定的圖磚來源是「${tiles.name}」`);
       }
     }
     const about = pageHtml('about/');
@@ -355,6 +381,21 @@ if (hasGeo) {
     const pp = vercelHeaders.find((h) => h.key === 'Permissions-Policy')?.value || '';
     if (!pp.includes('geolocation=(self)')) errors.push('vercel.json：有店點資料時 Permissions-Policy 必須含 geolocation=(self)，否則定位會直接失敗');
   }
+}
+// 沒有店點資料的建置：不可以留下「附近」頁或它的入口
+if (!hasGeo && (pageHtml('nearby/') || /\sid="nearby(?:-entry)?"/.test(pageHtml('')))) errors.push('沒有店點資料，卻有「附近」頁或首頁的入口');
+// 單頁版：# 是路由，內文裡連到路由的要真的有那一頁
+if (isSpa && existsSync(join(dist, 'data/pages'))) {
+  const routes = new Set(['home']);
+  const mains = [];
+  for (const f of readdirSync(join(dist, 'data/pages'))) try { for (const p of JSON.parse(readFileSync(join(dist, 'data/pages', f), 'utf8'))) { if (p.path) routes.add(p.path.split('/').filter(Boolean).join('--')); mains.push([p.path || '首頁', String(p.main || '')]); } } catch { /* 格式另外檢查 */ }
+  mains.push(['index.html', readFileSync(join(dist, 'index.html'), 'utf8')]);
+  const bad = new Set();
+  for (const [name, html] of mains) {
+    const here = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+    for (const m of html.matchAll(/<a\b[^>]*\shref="#([^"]*)"/g)) if (m[1] && !routes.has(m[1]) && !here.has(m[1])) bad.add(`${name}：#${m[1]}`);
+  }
+  if (bad.size) errors.push(`單頁版的連結沒有對應的頁面：${[...bad].slice(0, 5).join('、')}`);
 }
 // 關於頁的隱私說明：絕對句後面一定接例外與限制；正式站有店點資料時要有聯絡管道
 {
@@ -567,6 +608,7 @@ if (existsSync(join(dist, 'sitemap.xml')) && existsSync(join(dist, 'robots.txt')
   try { resolveSiteUrl(process.env); } catch (e) { errors.push(e.message); }
   const want = site.from !== 'default' ? site.url : locs[0] ? locs[0].replace(/\/$/, '') : '';
   if (!locs.length) errors.push('sitemap.xml 沒有任何網址');
+  if (hasGeo && locs.length && !locs.some((u) => /\/nearby\/(?:index\.html)?$/.test(u))) errors.push('有店點資料，但 sitemap.xml 沒有「附近」頁（nearby/）');
   for (const u of [...locs, robots]) if (!(u === want || u.startsWith(want + '/'))) { errors.push(`sitemap／robots 的網址不在正式網址 ${want} 底下：${u}`); break; }
   if (origins.size === 1 && want && new URL(want).origin !== [...origins][0]) errors.push(`canonical 的網域（${[...origins][0]}）與 sitemap（${want}）不一致`);
 }

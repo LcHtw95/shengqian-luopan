@@ -277,22 +277,59 @@ export const PROMO_TEXT = {
     count: '列出 {n} 項，{m} 項今天在期間內',
     unconfirmed: '，本站還沒複核',
     all: '看{brand}全部活動',
+    // 搜尋框的建議清單：活動類型（鍵同店家活動頁的篩選）與品牌後面的項數。
+    // {n}：和店家活動頁按下那顆篩選鈕看到的一樣多；{days}：快結束算幾天內；{tile}：home.tile 那三種寫法之一
+    suggest: { today: '今天在期間內', bogo: '買一送一', soon: '快結束（{days} 天內）' },
+    suggestCount: '{n} 項活動',
+    // 件數算進了哪些有限制或還沒確認的（{what}：home.withPay、home.withUnconfirmed、suggestSuspect 的一到三項），接在件數後面
+    suggestWith: '・含{what}',
+    suggestSuspect: '確認中',
+    suggestBrand: '活動{tile}',
   },
 
   // 附近的實體通路清單（規格 6.5）。{n}、{m}：件數；{brand}：通路名；{date}：plain 的結果；{reason}：offReason 的一項
   nearby: {
-    lineWithToday: '店家活動 {n} 項，其中 {m} 項今天在期間內。條件與期限展開看。',
-    line: '店家活動 {n} 項。今天能不能用，展開看條件與期限。',
-    lead: '本站只知道品牌有這些活動，不知道這一家門市有沒有參加、還有沒有貨。',
+    // 清單上方的切換與它下面那一行。{n}：列得出活動的店數；{k}：活動收著沒列的店數
+    only: '只看有活動的（{n} 家）',
+    onlyNote: '只列本站有收錄活動的 {n} 家，其他家不一定沒有；地圖與上面的數字仍是全部。',
+    onlyNone: '這個範圍沒有列得出活動的店，先列全部。',
+    onlyHeld: '另有 {k} 家的活動待對照、確認中或暫停，不代表沒有活動。',
+    onlySaid: '清單只列有活動的 {n} 家。',
+    // 地圖上方那一行結果的後半，與地圖下方小卡的按鈕（小卡上的那一家沒有列得出的活動時才有）。{brand}：最近一家有活動的店
+    found: '，其中 {n} 家有收錄活動',
+    pickOnly: '只看有活動的 {n} 家，最近的是{brand}',
+    allSaid: '清單列出全部通路。',
+    // 收合列第一行。{title}：一筆活動的標題，優先挑沒有限定付款方式的；只挑得到限定的就標出來
+    line: '活動 {n} 項｜{title}',
+    lineMore: '活動 {n} 項｜{title}等',
+    titlePay: '{title}（限特定卡或支付）',
+    // 收合列第二行。{m}：今天在期間內的項數；{what}：limitTimed、limitPay、limitMember 的一到三項；{k}：其中的項數
+    today: '今天 {m} 項在期間內',
+    todayWith: '今天 {m} 項在期間內，含 {what}',
+    todayNone: '今天沒有日期符合的，展開看期限',
+    // 列得出來的今天都沒有、但沒列出來的（未複核等）今天在期間內：不能講成整個品牌今天都沒有。restLive 接在 restUnconfirmed、restOld 後面
+    todayNoneListed: '已複核的今天沒有日期符合的，展開看期限',
+    todayNoneFresh: '這裡列得出來的今天沒有日期符合的，展開看期限',
+    restLive: '，其中 {k} 項今天在期間內',
+    limitTimed: '{k} 項有時段限制',
+    limitPay: '{k} 項限特定卡或支付',
+    limitMember: '{k} 項限會員',
+    restUnconfirmed: '；另有 {k} 項未複核',
+    restOld: '；另有 {k} 項未複核或太久沒重新確認',
+    // 活動收著沒列的品牌：不能空著，會被看成沒有活動
+    held: '活動{state}，不代表沒有活動。展開看說明。',
+    // 展開區最前面固定的一句
+    lead: '這一家有沒有參加、還有沒有貨，請問門市。',
     all: '看{brand}全部 {n} 項活動',
     pageLink: '看店家活動頁',
     loadFailed: '店家活動資料沒有載入成功。',
     // 活動全部還沒複核、或太久沒重新確認的品牌：清單不列內容，但照實說有幾項、去哪裡看
-    lineUnconfirmed: '店家活動 {n} 項，本站還沒複核。展開看連結。',
+    lineUnconfirmed: '活動 {n} 項（未複核）',
+    lineOld: '活動 {n} 項（未複核或太久沒重新確認）',
     noneUnconfirmed: '{brand}有 {n} 項活動，本站只讀過一次、還沒複核，先不列在這裡。',
     noneOld: '{brand}有 {n} 項活動，內容還沒複核或太久沒重新確認，先不列在這裡。',
     none: '{date} 對照過{brand}官網的活動清單，這裡沒有可列的活動。',
-    noneUnread: '{date} 對照過{brand}官網的活動清單，這裡沒有可列的活動；另有公告本站還沒整理或讀不準，請看官方活動入口。',
+    noneUnread: '{date} 對照過{brand}官網的活動清單，有公告本站還沒整理或讀不準，先不列在這裡，請看官方活動入口。',
     aging: '{brand}的店家活動自 {date} 之後還沒能再對照官網，這裡先不列。',
     suspect: '最近一次讀到的{brand}官網活動清單和前一次差很多，本站還沒確認，這裡先不列。',
     off: '本站沒有收錄{brand}的店家活動（{reason}）。沒收錄不代表沒有活動。',

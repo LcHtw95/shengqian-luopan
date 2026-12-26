@@ -82,8 +82,10 @@ for (const path of ['deadlines/', 'guides/']) {
   for (const p of [a, b]) await p.context().close();
 }
 {
-  const p = await open(`${oldBase}/`);
-  if (await p.locator('#n-demo').count()) {
+  const geo = (await fetch(`${oldBase}/data/geo/index.json`)).ok; // 有店點資料的建置才有「附近」頁
+  const p = await open(`${oldBase}/${geo ? 'nearby/' : ''}`);
+  ok('「附近」頁：有店點資料才有，而且有示範按鈕', (await p.locator('#n-demo').count() > 0) === geo);
+  if (geo) {
     await p.click('#n-demo');
     await p.waitForSelector('#n-pick:not([hidden]) .n-pick-pend');
     const t = await p.evaluate(() => ({ pick: document.querySelector('.n-pick-pend').textContent, list: document.querySelector('#n-pending').textContent }));
@@ -219,21 +221,25 @@ const still = async (p) => { let y = null; for (let i = 0; i < 50; i++) { const 
 const spot = (p) => p.evaluate(() => { const a = document.activeElement; return JSON.stringify([a.tagName, a.id, a.closest('.result')?.dataset.owner || '', a.getAttribute('href') || '', a.closest('details.more') ? 'more' : '']); });
 for (const path of ['', 'channels/momo/']) {
   const name = path || '首頁';
-  // 換日前後的前 12 名各看一次：挑一筆兩邊都在的、一筆換日後不在的
-  const list = async (d) => { const p = await open(`${oldBase}/${path}`, { time: at(d) }); if (!path) await pick(p, 'momo'); const x = await p.evaluate(() => [...document.querySelector('#results .results').children].map((li) => li.dataset.owner)); await p.context().close(); return x; };
+  // 換日前後的整份排行各看一次（先列的與收在「顯示其餘」裡的）：挑一筆兩邊都先列的、一筆兩邊都收在其餘裡的、一筆換日後整份排行都沒有的
+  const list = async (d) => { const p = await open(`${oldBase}/${path}`, { time: at(d) }); if (!path) await pick(p, 'momo'); const x = await p.evaluate(() => { const of = (el) => [...(el?.children || [])].map((li) => li.dataset.owner); return { top: of(document.querySelector('#results .results')), more: of(document.querySelector('#results details.more .results')) }; }); await p.context().close(); return x; };
   const [was, is] = [await list(EVE), await list(day)];
-  const stay = was.find((x) => is.includes(x)), gone = was.find((x) => !is.includes(x));
+  const stay = was.top.find((x) => is.top.includes(x)), rest = was.more.find((x) => is.more.includes(x));
+  const gone = [...was.top, ...was.more].find((x) => ![...is.top, ...is.more].includes(x));
+  ok(`分頁開著跨日（${name}）：找得到三種卡可以驗（兩天都先列、兩天都收在其餘、換日後沒有）`, stay && rest && gone, JSON.stringify([stay, rest, gone]));
   const cases = [
     ['條件的摺疊標題', `#results .result[data-owner="${stay}"] details.cond > summary`, true],
     ['卡片名稱的連結', `#results .result[data-owner="${stay}"] h3 a`, true],
     ['顯示其餘幾張', '#results details.more > summary', true],
     ['排行標題', '#r-cards', true],
     ...(path ? [['最上方答案的連結', '#r-answer a', true]] : []),
+    ...(rest ? [['展開的其餘排行裡的卡', `#results details.more .result[data-owner="${rest}"] h3 a`, true]] : []),
     ...(gone ? [['換日後不在排行裡的卡', `#results .result[data-owner="${gone}"] h3 a`, false]] : []),
   ];
   for (const [what, sel, keep] of cases) {
     const p = await open(`${oldBase}/${path}`, { time: at(EVE, '23:50:00') });
     if (!path) await pick(p, 'momo');
+    if (await p.locator(sel).first().evaluate((n) => !n.matches('summary') && !!n.closest('details.more'))) await p.locator('#results details.more > summary').click(); // 收在「顯示其餘」裡的先展開
     await p.locator(sel).first().focus();
     const a = await spot(p), node = await p.locator(sel).first().elementHandle(), y = await still(p);
     await roll(p);
@@ -303,8 +309,9 @@ for (const path of ['', 'channels/momo/']) {
   await r.context().close();
 }
 {
-  const p = await open(`${oldBase}/`, { time: at(EVE, '23:50:00') });
-  if (await p.locator('#nearby').count()) {
+  const geo = (await fetch(`${oldBase}/data/geo/index.json`)).ok;
+  const p = await open(`${oldBase}/${geo ? 'nearby/' : ''}`, { time: at(EVE, '23:50:00') });
+  if (geo) {
     const old = () => p.evaluate(() => [...document.querySelectorAll('#n-old')].map((x) => x.textContent));
     const days = (t) => Number(t[0]?.match(/店點資料是 (\d+) 天前的/)?.[1]);
     const t0 = await old();

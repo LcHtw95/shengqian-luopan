@@ -1,6 +1,6 @@
 // 省錢羅盤｜瀏覽器端互動（查詢器、到期標示、我的卡、帳戶試算；附近店點與「我的羅盤」是另外動態載入的模組）
 import { buildIndex, rank, validity, todayTaipei, daysBetween, fmtDate, fmtMoney, searchChannels, windowItems, allExpired, goneAt, pendingStats, accountView, compareAccounts, applyClosed } from './engine.js';
-import { esc, resultsList, interestCell, answerLine, rateCell, isPick, bestFree, pickNote, scopeNote, pendingText, untilText, TOP_N, MAX_AMOUNT, pendingBrief, pendingListText, nextChip, ownGoneNote, payNoteLine, PAY_ONLY_NONE, applyText } from './render.js';
+import { esc, resultsList, interestCell, answerLine, rateCell, isPick, bestFree, pickNote, scopeNote, pendingText, untilText, TOP_LIVE, MAX_AMOUNT, pendingBrief, pendingListText, nextChip, ownGoneNote, payNoteLine, PAY_ONLY_NONE, applyText } from './render.js';
 
 // 這個模組（連同它匯入的 engine.js、render.js）載入成功的記號。theme.js 在 DOMContentLoaded 時看不到這個記號，
 // 就把 <html> 的 js 類別拿掉，版面退回「沒有 JavaScript」的樣子（選單展開、只靠指令運作的元件不顯示）。
@@ -28,11 +28,10 @@ const validAmount = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 1
 // ----- 事件 -----
 // 查詢器與附近清單只負責「發生了什麼」，在 document 上發 luopan:* 事件；要不要記、怎麼記是 game-ui.js 的事。
 //   luopan:query   { ch, cat, auto }                       選定通路並畫出排行（auto：通路頁進頁面時自動算的那一次）
-//   luopan:compare { ch, cat }                             換金額或篩選條件後重畫排行
+//   luopan:compare { ch, cat }                             換金額或篩選條件後重畫排行（「附近」頁由 nearby.js 替展開的那一列發）
 //   luopan:cond    { ch, cat, owner, hasCap }              展開一張結果卡的條件
 //   luopan:owned   { size }                                「我有這張」的勾選有變動
 //   luopan:place   { ch, cat }                             在附近清單展開一個通路（nearby.js 發；不帶座標）
-//   luopan:prefs   { amount, owned, includeNew, noCondition }  查詢器的金額與篩選條件有變動（附近清單跟著重算；不暫存）
 // 事件不帶金額以外的個人資料：沒有座標、沒有「是否已達上限」。
 const emit = (type, detail) => document.dispatchEvent(new CustomEvent(type, { detail }));
 // game-ui.js 是動態匯入的，它準備好之前發生的事件先暫存（最多 20 筆），由 deps.drain() 取走並停止暫存
@@ -313,8 +312,10 @@ function startFinder() {
     if (finder.dataset.channel) {
       const list = $('#r-card-list');
       const hasStatic = !!(list && $('.result', list));
+      // 靜態頁印了幾張就說幾張（比 TOP_LIVE 多）；全部都印得下的通路沒有 #r-rest，就不說「只列」
+      const partly = $('#r-rest') ? `，只列前 ${$$('.result', list).length} 名` : '';
       msg = hasStatic
-        ? `互動試算載入失敗。下方是以 ${fmtMoney(Number($('#f-amount')?.defaultValue) || 1000)} 估算的預設排行，只列前 ${TOP_N} 名；請重新整理頁面。`
+        ? `互動試算載入失敗。下方是以 ${fmtMoney(Number($('#f-amount')?.defaultValue) || 1000)} 估算的預設排行${partly}；請重新整理頁面。`
         : '資料載入失敗，無法計算排行。請重新整理頁面。';
       const note = $('#r-note');
       if (note) note.textContent = msg;
@@ -443,6 +444,31 @@ async function initFinder(finder, more) {
 
   // 最後一次合理的金額：金額欄填了不合理的值時，換通路或改篩選條件仍用它重畫，結果區才會對得上所選的通路
   let lastAmount = Number(amt.defaultValue) || 1000;
+  let moreOpen = false; // 使用者有沒有展開「顯示其餘 N 張」
+  let drawn = ''; // 上一次畫的是哪一個通路
+  /**
+   * 通路頁的靜態排行印了 12 張。資料晚到、使用者已經捲到第 6 張以後時，接手畫的排行要直接展開：
+   * 收起來的話，正在看的那一張會消失，畫面變成很後面的段落。
+   */
+  const readingRest = (box) => {
+    const li = $$('#r-card-list .result', box);
+    const bar = header ? header.getBoundingClientRect().bottom : 0;
+    if (li.findIndex((x) => x.contains(document.activeElement)) >= TOP_LIVE) return true; // 用鍵盤走到第 6 張以後也一樣
+    return li.length > TOP_LIVE && li[TOP_LIVE].getBoundingClientRect().top <= bar && li.at(-1).getBoundingClientRect().bottom > bar;
+  };
+  /** 通路頁的第一次重畫：記住正在看的那一張（焦點所在的，沒有就是畫面裡最上面、標題看得到的），畫完捲回同樣的高度（第 5 張後面多了「顯示其餘」那一列，內容會往下移）。 */
+  const keepReading = (box) => {
+    const bar = header ? header.getBoundingClientRect().bottom : 0;
+    const find = (f) => $$('#r-card-list .result', box).find(f);
+    const li = find((x) => x.contains(document.activeElement)) || find((x) => { const t = x.getBoundingClientRect().top; return t >= bar && t < innerHeight; }) || find((x) => x.getBoundingClientRect().bottom > bar);
+    const top = li?.getBoundingClientRect().top;
+    if (!li) return null;
+    return () => {
+      const now = find((x) => x.dataset.owner === li.dataset.owner);
+      const d = now ? now.getBoundingClientRect().top - top : 0;
+      if (Math.abs(d) > 1) scrollBy({ top: d, behavior: 'instant' });
+    };
+  };
   /** 讀金額欄：不合理的值不拿別的數字頂替，而是標示錯誤並回傳 null。 */
   const readAmount = () => {
     const raw = amt.value.trim() === '' ? NaN : Number(amt.value);
@@ -467,11 +493,9 @@ async function initFinder(finder, more) {
     if (bad && fromAmount) { if (announce && amtErr) say(amtErr.textContent); return; }
     const amount = lastAmount;
     const target = index.get(current);
-    // 金額與篩選條件記下來（還沒選通路也記：附近清單沿用同一組設定）。金額欄的值不合理而且沒有通路可重畫時不寫
+    // 金額與篩選條件記下來（還沒選通路也記：同意記錄的人到「附近」頁會沿用同一組設定）。金額欄的值不合理而且沒有通路可重畫時不寫
     if (reason !== 'day' && (!bad || target)) {
-      const prefs = { amount, owned: own.checked, includeNew: neu.checked, noCondition: noc.checked };
-      store.set('luopan.finder', prefs);
-      emit('luopan:prefs', prefs);
+      store.set('luopan.finder', { amount, owned: own.checked, includeNew: neu.checked, noCondition: noc.checked });
     }
     if (!target) { if (bad && announce && amtErr) say(amtErr.textContent); return; }
     syncPend(); // 首頁換了通路：只收指定付款方式的通路，張數和其他通路不同
@@ -489,11 +513,19 @@ async function initFinder(finder, more) {
     const note = scopeNote({ amount, total: data.cards.length, matched: cardList.length, own: ownNote });
     // 重畫前記下使用者展開了哪些項目，重畫後還原
     const box = $('#results');
-    const moreOpen = !!$('details.more', box)?.open;
+    // 「顯示其餘」：勾選條件後可能少到不必收，那時沒有東西可看，沿用上一次的狀態；張數又變多時才不會自己收起來。
+    // 換了一家店就回到先列 5 張：展開是對上一家店做的
+    const moreEl = $('details.more', box);
+    const reading = reason === 'auto' && readingRest(box);
+    if (drawn && drawn !== target.id) moreOpen = false;
+    else if (moreEl) moreOpen = moreEl.open;
+    else if (reason === 'auto') moreOpen = reading;
+    drawn = target.id;
+    const putBack = reading ? keepReading(box) : null;
     const opened = new Set($$('.result', box).filter((li) => $('details.cond', li)?.open).map((li) => li.dataset.owner));
-    const putFocus = reason === 'day' ? keepFocus(box) : null;
-    const cardsHtml = resultsList(cardList.slice(0, TOP_N), cctx) + (cardList.length > TOP_N
-      ? `<details class="more"${moreOpen ? ' open' : ''}><summary>顯示其餘 ${cardList.length - TOP_N} 張</summary>${resultsList(cardList.slice(TOP_N), cctx, TOP_N)}</details>` : '');
+    const putFocus = reason === 'day' || reason === 'auto' ? keepFocus(box) : null;
+    const cardsHtml = resultsList(cardList.slice(0, TOP_LIVE), cctx) + (cardList.length > TOP_LIVE
+      ? `<details class="more"${moreOpen ? ' open' : ''}><summary>顯示其餘 ${cardList.length - TOP_LIVE} 張</summary>${resultsList(cardList.slice(TOP_LIVE), cctx, TOP_LIVE)}</details>` : '');
     if (onChannelPage) {
       $('#r-note').textContent = note;
       $('#r-card-list').innerHTML = cardsHtml;
@@ -522,6 +554,7 @@ async function initFinder(finder, more) {
     for (const li of $$('.result', box)) if (opened.has(li.dataset.owner)) $('details.cond', li).open = true;
     refreshValidity(box);
     putFocus?.();
+    putBack?.();
     if (announce || (reason === 'day' && saidResult)) {
       const best = cardList[0];
       const text = (bad && amtErr ? `${amtErr.textContent}目前仍以 ${fmtMoney(amount)} 估算。` : '') + `${target.name}：消費 ${fmtMoney(amount)}，比較 ${cardList.length} 張卡，` + (isPick(best)
@@ -557,7 +590,17 @@ async function initFinder(finder, more) {
       if (above) requestAnimationFrame(() => { const d2 = next.getBoundingClientRect().top - was; if (Math.abs(d2) > 1) scrollBy({ top: d2, behavior: 'instant' }); });
     }).catch((e) => console.error(e));
   };
-  if (promoCh.size) q.addEventListener('focus', () => { deps.loadPromos().then((d) => { if (d?.ok) promoData = d; }); }, { once: true });
+  // 搜尋建議要用的活動資料：點進搜尋框就去拿（首頁本來就會載入，共用同一份）；沒載到的，下次點進來再試一次
+  let asking = false; // 正在等：載到之前離開再點回來，不重複排隊（不然同一份清單會補兩次）
+  const wantPromos = () => {
+    if (promoData || asking) return;
+    asking = true;
+    deps.loadPromos().then((d) => { if (d?.ok) { promoData = d; lateSuggest(); } }).catch((e) => console.error(e)).finally(() => { asking = false; });
+  };
+  if (promoCh.size) {
+    q.addEventListener('focus', wantPromos);
+    if (document.activeElement === q) wantPromos(); // 這段程式準備好之前就點進來了
+  }
 
   /**
    * 首頁：由搜尋框選定時一律把焦點移到結果標題（手機會收起鍵盤）；
@@ -609,19 +652,58 @@ async function initFinder(finder, more) {
     sug.hidden = true; sug.innerHTML = ''; none.hidden = true; active = -1;
     q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant');
   };
+  // 活動類型的建議（買一送一、今天、快結束）與品牌今天的項數：只有首頁有，活動資料載到之後才有。
+  // 活動類型一律排在通路後面：資料晚到時接在最後，已經列出來的不會移動
+  const promoCtx = () => ({ today: deps.today(), channelName });
+  const activityOf = (text) => (promoCh.size && promoData && deps.promoView()?.suggestFilters(text, promoData, promoCtx())) || [];
+  const brandNote = (id) => (promoCh.has(id) && promoData && deps.promoView()?.suggestBrand(id, promoData, promoCtx())) || '';
+  // 有項數時取代類別名稱，不並列：窄螢幕上一列還是一行，資料晚到補上時高度不變
+  const smallHtml = (c) => { const t = brandNote(c.id); return t ? `<small class="sg-promo">${esc(t)}</small>` : `<small>${c.isCategory ? '類別' : esc(channelName(c.category))}</small>`; };
+  const activityLi = (list, from) => list.map((a, i) => `<li role="option" id="sg-${from + i}" aria-selected="false" data-show="${esc(a.show)}"><span>${esc(a.label)}</span> <small>${esc(a.count)}</small></li>`).join('');
+  const saySuggest = (n) => say(`有 ${n} 個建議，用上下鍵選擇，或直接按 Enter 選第一個。`);
   const show = () => {
     const s = q.value.trim();
     if (!s) return hide();
     const found = search(s).slice(0, 8);
-    sug.innerHTML = found.map((c, i) => `<li role="option" id="sg-${i}" aria-selected="false" data-id="${esc(c.id)}"><span>${esc(c.name)}</span> <small>${c.isCategory ? '類別' : esc(channelName(c.category))}</small></li>`).join('');
-    sug.hidden = !found.length; none.hidden = !!found.length; active = -1;
-    q.setAttribute('aria-expanded', String(!!found.length)); q.removeAttribute('aria-activedescendant');
-    say(found.length ? `有 ${found.length} 個建議，用上下鍵選擇，或直接按 Enter 選第一個。` : none.textContent);
+    const acts = activityOf(s);
+    const n = found.length + acts.length;
+    sug.innerHTML = found.map((c, i) => `<li role="option" id="sg-${i}" aria-selected="false" data-id="${esc(c.id)}"><span>${esc(c.name)}</span> ${smallHtml(c)}</li>`).join('') + activityLi(acts, found.length);
+    sug.hidden = !n; none.hidden = !!n; active = -1;
+    q.setAttribute('aria-expanded', String(!!n)); q.removeAttribute('aria-activedescendant');
+    if (n) saySuggest(n); else say(none.textContent);
+  };
+  /**
+   * 活動資料在使用者打字途中才載到：補上品牌的項數，活動類型接在清單最後。
+   * 已經列出來的選項、目前選到的那一個、焦點與打到一半的字都不動；清單是使用者自己收起來的就不再打開。
+   */
+  const lateSuggest = () => {
+    if (document.activeElement !== q || !q.value.trim() || (sug.hidden && none.hidden)) return;
+    const acts = activityOf(q.value);
+    if (sug.hidden) { if (acts.length) show(); return; }
+    for (const li of options().filter((x) => x.dataset.id)) $('small', li).outerHTML = smallHtml(index.get(li.dataset.id));
+    if (!acts.length) return;
+    sug.insertAdjacentHTML('beforeend', activityLi(acts, options().length));
+    saySuggest(options().length);
   };
   const pick = (id) => { q.value = ''; hide(); go(id, true); };
-  finder.addEventListener('submit', (e) => { e.preventDefault(); const f = q.value.trim() && search(q.value)[0]; if (f) pick(f.id); });
+  /** 選了活動類型：到店家活動頁，並套用那一種篩選（單頁版的網址帶不了參數，先交代給 promos.js）。 */
+  const pickActivity = (kind) => {
+    q.value = ''; hide();
+    if (SPA) deps.promoView()?.askFilter(kind);
+    location.href = href('promos/') + (SPA ? '' : `?show=${kind}`);
+  };
+  const choose = (li) => (li.dataset.show ? pickActivity(li.dataset.show) : pick(li.dataset.id));
+  /** 沒有從清單挑就送出：第一個通路，沒有符合的通路才用活動類型（和清單的順序相同）。 */
+  const submitTyped = () => {
+    if (!q.value.trim()) return;
+    const c = search(q.value)[0], a = c ? null : activityOf(q.value)[0];
+    if (c) pick(c.id); else if (a) pickActivity(a.show);
+  };
+  finder.addEventListener('submit', (e) => { e.preventDefault(); submitTyped(); });
   q.addEventListener('input', show);
   q.addEventListener('keydown', (e) => {
+    // 輸入法還在組字（注音選字按 Enter、上下鍵挑字）：那一下是給輸入法的，不送出也不移動選項。Safari 確認選字的那一下只看得出 keyCode 229
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       if (sug.hidden) show();
       const n = options().length;
@@ -632,15 +714,14 @@ async function initFinder(finder, more) {
     } else if (e.key === 'Enter') {
       e.preventDefault();
       const li = options()[active] || options()[0];
-      const id = li ? li.dataset.id : q.value.trim() && search(q.value)[0]?.id;
-      if (id) pick(id);
+      if (li) choose(li); else submitTyped();
     } else if (e.key === 'Escape' && !(sug.hidden && none.hidden)) {
       e.preventDefault(); hide();
     }
   });
   sug.addEventListener('mousedown', (e) => {
     const li = e.target.closest('[role="option"]');
-    if (li) { e.preventDefault(); pick(li.dataset.id); }
+    if (li) { e.preventDefault(); choose(li); }
   });
   q.addEventListener('blur', () => setTimeout(hide, 120));
 
@@ -735,20 +816,20 @@ let promoDay = TODAY;
 deps.today = () => promoDay;
 
 let nearbyMod = null;
-/** 首頁有 #nearby 就載入附近模組；沒有（單頁版換到別頁）而模組載入過，就讓它收拾。 */
+/** 「附近」頁的互動區（帶 data-geo-ver 的 #nearby；首頁的同名入口沒有這個屬性）在畫面上就載入附近模組；沒有而模組載入過（單頁版換到別頁），就讓它收拾。 */
 function startNearby() {
-  const el = $('#nearby');
+  const el = $('#nearby[data-geo-ver]');
   if (!el) { nearbyMod?.destroy(); return; }
   import('./nearby.js').then((m) => { nearbyMod = m; return m.init(el, deps); }).catch((e) => {
     console.error(e);
     if (!el.isConnected) return;
     // 不留按了沒反應的元件；有靜態的通路清單就把它顯示出來
-    for (const x of $$('.n-main, #n-privacy, .n-body', el)) x.hidden = true;
+    for (const x of $$('.n-main, #n-privacy, #n-privacy-more, .n-body', el)) x.hidden = true;
     const list = $('#nearby-nojs');
     list?.classList.remove('no-js-only');
     const msg = $('#n-msg', el);
     if (msg) {
-      msg.innerHTML = `<h3>附近店點功能載入失敗</h3><p>請重新整理頁面。上面的查詢器不受影響${list ? '；下面是本站收錄的實體通路清單' : ''}。</p>`;
+      msg.innerHTML = `<h3>附近店點功能載入失敗</h3><p>請重新整理頁面。首頁的查詢器不受影響${list ? '；下面是本站收錄的實體通路清單' : ''}。</p>`;
       msg.hidden = false;
     }
   });
@@ -810,7 +891,8 @@ addEventListener('afterprint', () => { for (const d of printOpened) d.open = fal
 
 // ----- 單頁模式的路由 -----
 const SECTIONS = ['home', 'channels', 'cards', 'accounts', 'payments', 'guides', 'invest', 'deadlines', 'about', 'me'];
-if (body.dataset.promos === '1') SECTIONS.push('promos'); // 店家活動頁只在這次建置有輸出時才是路由
+if (body.dataset.promos === '1') SECTIONS.push('promos'); // 店家活動頁與附近頁只在這次建置有輸出時才是路由
+if (body.dataset.geo === '1') SECTIONS.push('nearby');
 const isRoute = (name) => { const parts = name.split('--'); return SECTIONS.includes(parts[0]) && parts.length <= 2; };
 const pageCache = new Map();
 function loadSection(section) {
@@ -854,6 +936,7 @@ async function route(focus) {
   setNav(false);
   initPage();
   if (focus) { window.scrollTo(0, 0); main.setAttribute('tabindex', '-1'); main.focus({ preventScroll: true }); }
+  else if (document.getElementById(name)) window.scrollTo({ top: 0, behavior: 'instant' }); // 頁面裡有和路由同名的 id（「附近」頁的 #nearby）：直接打開網址時也從頁首開始
 }
 
 /**

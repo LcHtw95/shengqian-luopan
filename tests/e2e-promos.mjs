@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// 實機驗收：店家活動的瀏覽器端（規格 9.5 的 P37 到 P44，查核後補的 R1 到 R8，收合卡片與活動頁的 P45 到 P47，改版驗收門檻的 P48，品牌頁版面的 P49，首頁查詢結果的 P50）。
+// 實機驗收：店家活動的瀏覽器端（規格 9.5 的 P37 到 P44，查核後補的 R1 到 R8，收合卡片與活動頁的 P45 到 P47，改版驗收門檻的 P48，品牌頁版面的 P49，首頁查詢結果的 P50，附近清單「只看有活動的」的 P51，首頁搜尋框活動類型建議的 S1）。
 //   node tests/e2e-promos.mjs [--only=P41,P42,R3]
-// 這支程式自己建置五份產物（開、關、清單異常且首頁沒有可列的、一筆活動都沒有、單頁版），放在 dist-e2e-promos-*（結束時刪掉），
+// 這支程式自己建置六份產物（開、關、清單異常且首頁沒有可列的、一筆活動都沒有、單頁版、附近清單各種狀態混在一起的），放在 dist-e2e-promos-*（結束時刪掉），
 // 各自用本機的連接埠（4950 起）預覽；資料是 tests/fixtures/promos/ 的固定資料加示範店點，建置日固定 2026-12-24，
 // 裝置日期用瀏覽器的假時鐘指定。不連任何外部網站：站外的請求一律在瀏覽器這一側擋下，圖磚回一張 1×1 的圖。
 // 和其他實機驗收一樣不放進 npm test。
@@ -80,6 +80,27 @@ const ALT = await serve(build('alt', { DATA_DIR: dataDir((doc) => {
 }) }));
 // 一筆活動都沒有（品牌照常對照過）：全站空狀態用
 const EMPTY = await serve(build('empty', { DATA_DIR: dataDir((doc) => { doc.promos = []; }) }));
+// 附近清單的各種狀態混在一起：摩斯全部未複核、全聯暫停、康是美今天的全部限卡
+// 示範店點沒有這兩家：在台北車站東邊約 3.5 公里各補一間（排在前 8 家後面），其他情境的店點不動
+function geoDir() {
+  const dir = mkdtempSync(join(tmpdir(), 'luopan-e2e-promos-geo-'));
+  made.push(dir);
+  cpSync(join(root, 'tests/fixtures/geo'), dir, { recursive: true });
+  const read = (n) => JSON.parse(readFileSync(join(dir, n), 'utf8'));
+  const [doc, meta] = [read('places.json'), read('meta.json')];
+  doc.places.push(['cosmed', 'n900000041', 2504900, 12155500, '測試東店'], ['mos', 'n900000042', 2505100, 12155600, '測試東店']);
+  doc.places.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : 1));
+  for (const ch of ['cosmed', 'mos']) meta.channels[ch] = { count: 1, fetchedAt: meta.generatedAt, carried: false };
+  meta.total += 2;
+  writeFileSync(join(dir, 'places.json'), JSON.stringify(doc));
+  writeFileSync(join(dir, 'meta.json'), JSON.stringify(meta));
+  return dir;
+}
+const MIX = await serve(build('mix', { GEO_DIR: geoDir(), DATA_DIR: dataDir((doc) => {
+  doc.brands.find((b) => b.channel === 'pxmart').state = 'paused';
+  doc.promos = doc.promos.filter((p) => p.channelId !== 'pxmart'); // 暫停的品牌不會有上架的紀錄
+  for (const p of doc.promos) { if (p.channelId === 'mos') p.confirmed = false; if (p.channelId === 'cosmed') p.payLimit = '限某一張聯名卡'; }
+}) }));
 const SPA = await serve(build('spa', { DATA_DIR: onData, SPA: '1' }));
 
 const browser = await chromium.launch();
@@ -164,9 +185,9 @@ const snapHome = (page) => page.evaluate(() => {
     tiles: Object.fromEntries([...document.querySelectorAll('#p-home-brands [data-p-tile]')].map((e) => [e.dataset.pTile, e.textContent])),
   };
 });
-/** 開首頁、選台北車站一帶，等附近清單出現。 */
+/** 開「附近」頁、選台北車站一帶，等附近清單出現。 */
 async function openNearby(page, origin, { wait = 'networkidle', spa = false } = {}) {
-  await page.goto(spa ? `${origin}/index.html` : `${origin}/`, { waitUntil: wait });
+  await page.goto(spa ? `${origin}/index.html#nearby` : `${origin}/nearby/`, { waitUntil: wait });
   await page.waitForFunction(() => document.querySelectorAll('#n-area option').length > 1, null, { timeout: 15000 });
   await page.focus('#n-area');
   await page.keyboard.press('Shift');
@@ -228,7 +249,9 @@ await scenario('P38', '12/26：加註；清單異常', async () => {
   ok('P38 12/26：品牌格不把太久沒對照的品牌寫成 0 項，寫「待對照」', h.tiles.louisa === T.page.jumpPending && h.tiles['seven-eleven'] === T.page.jumpPending && Object.values(h.tiles).every(Boolean), h.tiles);
   await openNearby(f.page, ON);
   const n = await snapNearby(f.page);
-  ok('P38 12/26：附近清單的收合列都沒有店家活動那一行', n.rows.length > 0 && n.rows.every((r) => !r.promo), n.rows.map((r) => r.promo));
+  // 以前這時候收合列什麼都不寫，看起來像沒有活動；現在寫明待對照，仍然不寫件數與標題
+  const lines26 = n.rows.filter((r) => r.promo).map((r) => r.promo);
+  ok('P38 12/26：附近清單的收合列寫「待對照，不代表沒有活動」，沒有件數，也沒有「只看有活動的」', lines26.length >= 2 && n.rows.find((r) => r.ch === 'starbucks').promo === fill(T.nearby.held, { state: T.page.jumpPending }) && lines26.every((t) => t.includes('不代表沒有活動') && !/\d/.test(t)) && !(await f.page.locator('#n-only-row').isVisible()), n.rows.map((r) => r.promo));
   await expand(f.page, 'starbucks');
   const d = await f.page.evaluate(() => { const el = document.querySelector('#n-pd-starbucks'); return el ? { text: el.textContent, cards: el.querySelectorAll('.p-card').length, link: el.querySelector('a')?.getAttribute('href') || '' } : null; });
   ok('P38 12/26：展開區是「還沒能再對照」的說明加店家活動頁連結，不列卡片', d && d.text.includes('星巴克的店家活動自 2026/12/24 之後還沒能再對照官網，這裡先不列。') && d.cards === 0 && /promos\/$/.test(d.link), d);
@@ -245,7 +268,7 @@ await scenario('P38', '12/26：加註；清單異常', async () => {
   ok('P38 清單異常：首頁品牌格不寫項數', !!ah.tiles.starbucks && !/\d/.test(ah.tiles.starbucks), ah.tiles);
   await openNearby(g.page, ALT);
   const an = await snapNearby(g.page);
-  ok('P38 清單異常：附近清單的收合列不列', an.rows.some((r) => r.ch === 'starbucks') && !an.rows.find((r) => r.ch === 'starbucks').promo);
+  ok('P38 清單異常：附近清單的收合列只寫確認中，不寫件數，也不說沒有活動', an.rows.find((r) => r.ch === 'starbucks')?.promo === fill(T.nearby.held, { state: T.page.jumpReview }), an.rows.find((r) => r.ch === 'starbucks'));
   await expand(g.page, 'starbucks');
   const ad = await g.page.evaluate(() => { const el = document.querySelector('#n-pd-starbucks'); return el ? { text: el.textContent, cards: el.querySelectorAll('.p-card').length } : null; });
   ok('P38 清單異常：展開區是一句說明，不列卡片', ad && ad.text.includes('官網活動清單和前一次差很多，本站還沒確認，這裡先不列。') && ad.cards === 0, ad);
@@ -381,7 +404,7 @@ await scenario('P41', '首頁區塊與篩選鈕', async () => {
 });
 
 // =====================================================================================================
-// P42：附近的實體通路清單
+// P42：「附近」頁的清單
 // =====================================================================================================
 await scenario('P42', '附近清單', async () => {
   // 開與關各開一次，展開同一列
@@ -393,12 +416,14 @@ await scenario('P42', '附近清單', async () => {
   const m = await snapNearby(o.page);
 
   const withPromo = n.rows.filter((r) => r.promo);
-  const patterns = [/^店家活動 \d+ 項，其中 \d+ 項今天在期間內。條件與期限展開看。$/, /^店家活動 \d+ 項。今天能不能用，展開看條件與期限。$/];
-  ok('P42 有活動的品牌收合列出現店家活動那一行，文字是兩種句型之一', withPromo.length >= 2 && withPromo.every((r) => patterns.some((p) => p.test(r.promo)) && r.promoId === `n-p-${r.ch}` && r.promoAfterH4), withPromo.map((r) => r.promo));
-  ok('P42 星巴克：4 項裡有時段的與限付款方式的不算進「今天在期間內」（2 項）', n.rows.find((r) => r.ch === 'starbucks')?.promo === '店家活動 4 項，其中 2 項今天在期間內。條件與期限展開看。', n.rows.find((r) => r.ch === 'starbucks')?.promo);
-  const titles = JSON.parse(readFileSync(join(root, FIX, 'site/promos.json'), 'utf8')).promos.map((p) => p.title);
-  ok('P42 那一行不含活動標題、「元」字、日期、「適用」', withPromo.every((r) => !/元|適用|\d{1,2}\/\d{1,2}|\d{4}/.test(r.promo) && !titles.some((t) => r.promo.includes(t))));
-  ok('P42 沒對照過、不收錄、設定檔沒有的品牌沒有那一行', ['seven-eleven', 'familymart', 'mcdonalds', 'cpc'].every((ch) => !n.rows.find((r) => r.ch === ch)?.promo));
+  const patterns = [/^活動 \d+ 項｜.+ 今天 \d+ 項在期間內(，含 .+)?(；另有 \d+ 項.+)?。$/, /^活動待對照，不代表沒有活動。展開看說明。$/];
+  ok('P42 收合列的店家活動：有活動的寫項數與一筆標題，收著沒列的寫原因', withPromo.filter((r) => /^活動 \d/.test(r.promo)).length >= 2 && withPromo.every((r) => patterns.some((p) => p.test(r.promo)) && r.promoId === `n-p-${r.ch}` && r.promoAfterH4), withPromo.map((r) => r.promo));
+  // 舊算法排除有時段與限付款的（寫 2 項），和店家活動頁的「今天」（3 項）對不起來；現在算進來，並在同一行寫出幾項有限制
+  ok('P42 星巴克：今天的項數和店家活動頁相同（3 項），同一行寫出其中 1 項有時段限制', n.rows.find((r) => r.ch === 'starbucks')?.promo === '活動 4 項｜鹹甜套餐 199 元（可頌＋蛋糕）等 今天 3 項在期間內，含 1 項有時段限制。', n.rows.find((r) => r.ch === 'starbucks')?.promo);
+  // 定案改成收合列直接寫一筆標題（標題裡本來就可能有價格）；標題必須是已複核的，標題以外的字仍然不下結論
+  const all = JSON.parse(readFileSync(join(root, FIX, 'site/promos.json'), 'utf8')).promos;
+  ok('P42 那一行的標題是同品牌已複核的活動；其餘的字沒有日期、「適用」「可用」', withPromo.filter((r) => /^活動 \d/.test(r.promo)).every((r) => { const p = all.find((x) => x.channelId === r.ch && x.confirmed && r.promo.includes(`｜${x.title}`)); return p && !/適用|可用|\d{1,2}\/\d{1,2}|\d{4}/.test(r.promo.replace(p.title, '')); }), withPromo.map((r) => r.promo));
+  ok('P42 不收錄、設定檔沒有的品牌沒有那一行；沒對照過的不寫件數', ['familymart', 'mcdonalds', 'cpc'].every((ch) => !n.rows.find((r) => r.ch === ch)?.promo) && !/\d/.test(n.rows.find((r) => r.ch === 'seven-eleven')?.promo || ''));
   const strip = (rows) => rows.map(({ ch, name, dist, open, cur }) => ({ ch, name, dist, open, cur }));
   ok('P42 清單的順序、圖釘、預設展開的列和關閉店家活動時完全相同', JSON.stringify(strip(n.rows)) === JSON.stringify(strip(m.rows)) && JSON.stringify(n.pins) === JSON.stringify(m.pins) && n.summary === m.summary && n.rows.length > 3, `${n.rows.map((r) => r.ch)}｜${m.rows.map((r) => r.ch)}`);
 
@@ -412,15 +437,15 @@ await scenario('P42', '附近清單', async () => {
     return {
       order: [at((k) => k.matches('.results, ul.results') || k.querySelector?.('.result')), at((k) => k.matches('.n-promos')), at((k) => k.tagName === 'H5' && k.textContent.includes('範圍內的門市'))],
       cards: [...box.querySelectorAll('.p-card')].map((c) => ({ id: c.id, heading: c.querySelector('.p-title').tagName, status: c.querySelector('[data-p-status]').textContent })),
-      h5: box.querySelector('h5').textContent, lead: box.querySelector('h5 + p').textContent,
+      h5: box.querySelector('h5').textContent, lead: det.firstElementChild === box ? box.firstElementChild.textContent : '',
       all: { href: box.querySelector(':scope > p:last-child a').getAttribute('href'), text: box.querySelector(':scope > p:last-child a').textContent },
       detailsCond: [...document.querySelectorAll('.p-card details')].map((x) => x.className),
       dupIds: [...document.querySelectorAll('[id]')].map((e) => e.id).filter((id, i, list) => list.indexOf(id) !== i),
     };
   });
-  ok('P42 展開區的店家活動在刷卡排行之後、「範圍內的門市」之前', d.order[0] >= 0 && d.order[0] < d.order[1] && d.order[1] < d.order[2], d.order);
+  ok('P42 展開區先放店家活動，再放刷卡排行，最後是「範圍內的門市」', d.order[1] === 0 && d.order[1] < d.order[0] && d.order[0] < d.order[2], d.order);
   ok('P42 展開區最多 3 張卡片（h6、id 前綴 np-、帶當天的狀態）', d.cards.length === 3 && d.cards.every((c) => c.id.startsWith('np-') && c.heading === 'H6' && c.status), d.cards);
-  ok('P42 展開區的標題與說明', d.h5 === '星巴克的店家活動' && d.lead === T.nearby.lead, `${d.h5}｜${d.lead}`);
+  ok('P42 展開區最前面是固定的一句「請問門市」，接著是標題', d.h5 === '星巴克的店家活動' && d.lead === T.nearby.lead, `${d.h5}｜${d.lead}`);
   ok('P42 一般版的「看全部」連結以 #promos 結尾', /channels\/starbucks\/#promos$/.test(d.all.href) && d.all.text === '看星巴克全部 4 項活動', d.all);
   ok('P42 活動卡片裡的 <details> 沒有 cond 類別；同一頁的 id 不重複', d.detailsCond.length > 0 && d.detailsCond.every((c) => c === 'p-more') && d.dupIds.length === 0, [...d.detailsCond, ...d.dupIds]);
   const offDetail = await detailHtml(o.page, 'starbucks');
@@ -457,6 +482,7 @@ await scenario('P42', '附近清單', async () => {
   const ed = await e.page.evaluate(() => { const el = document.querySelector('#n-pd-starbucks'); return el ? { text: el.textContent, link: el.querySelector('a')?.getAttribute('href') || '', cards: el.querySelectorAll('.p-card').length } : null; });
   ok('P42 資料檔回 500：收合列沒有店家活動那一行', en.rows.length === n.rows.length && en.rows.every((r) => !r.promo));
   ok('P42 資料檔回 500：展開區是載入失敗的說明加店家活動頁連結', ed && ed.text === `${T.nearby.loadFailed}${T.nearby.pageLink}` && /promos\/$/.test(ed.link) && ed.cards === 0, ed);
+  ok('P42 資料檔回 500：清單上方寫明資料沒有載到，不出現「只看有活動的」', (await e.page.textContent('#n-only-note')) === T.nearby.loadFailed && await e.page.locator('#n-only-note').isVisible() && !(await e.page.locator('#n-only-row').isVisible()));
   await expand(e.page, 'pxmart');
   ok('P42 資料檔回 500：清單其餘功能正常（順序相同、其他列照常展開、排行還在）', JSON.stringify(strip(en.rows)) === JSON.stringify(strip((await fresh(OFF, DAY).then(async (x) => { await openNearby(x.page, OFF); const s = await snapNearby(x.page); await x.ctx.close(); return s; })).rows)) && (await row(e.page, 'pxmart').locator('.n-detail .result').count()) > 0 && e.errs.length === 0, e.errs);
   await e.ctx.close();
@@ -499,15 +525,17 @@ await scenario('P43', '版面', async () => {
   });
   ok('P43 390 像素寬：收錄範圍的表格一個品牌疊成一塊，不用橫向捲動，短欄位用欄名當小標', table.scroll <= 1 && table.head === 0 && table.cells[1].w > table.wrapW * 0.9 && table.cells[2].label === '"最後對照"' && table.cells[3].label === '"目前項數"' && table.cells[2].w < table.wrapW * 0.6, table);
   const mapH = (page) => page.evaluate(() => document.querySelector('#n-map').getBoundingClientRect().height);
-  await go(f.page, `${ON}/`);
+  const seen = (page) => page.evaluate(() => { const r = document.querySelector('#n-map').getBoundingClientRect(); return Math.round(Math.min(r.bottom, window.innerHeight) - r.top); });
+  await go(f.page, `${ON}/nearby/`);
   const mapOn = await mapH(f.page);
+  const seenOn = await seen(f.page);
   await f.ctx.close();
   const o = await fresh(OFF, DAY);
-  await go(o.page, `${OFF}/`);
+  await go(o.page, `${OFF}/nearby/`);
   const mapOff = await mapH(o.page);
-  const seenOff = await o.page.evaluate(() => { const r = document.querySelector('#n-map').getBoundingClientRect(); return Math.min(r.bottom, window.innerHeight) - r.top; });
+  const seenOff = await seen(o.page);
   await o.ctx.close();
-  ok('P43 手機：地圖下移後高度不低於關閉店家活動時；關閉時第一屏照舊看得到地圖', mapOn >= mapOff && mapOn >= 200 && seenOff > 100, `${mapOn}／${mapOff}／${seenOff}`);
+  ok('P43 手機「附近」頁：地圖高度不低於關閉店家活動時；開著與關著第一屏都看得到至少 200 像素高的地圖', mapOn >= mapOff && mapOn >= 200 && seenOn >= 200 && seenOff >= 200, `${mapOn}／${mapOff}／${seenOn}／${seenOff}`);
 
   const header = async (origin) => {
     const d = await fresh(origin, DAY, { viewport: DESKTOP });
@@ -567,7 +595,7 @@ await scenario('P44', '失效情境', async () => {
   const n = await fresh(ON, DAY, { js: false });
   await n.page.goto(`${ON}/promos/`, { waitUntil: 'load' });
   const ns = await n.page.evaluate(() => { const vis = (el) => !!el && el.getClientRects().length > 0; return { nojs: vis(document.querySelector('[data-p-nojs]')), cards: [...document.querySelectorAll('[data-promo]')].filter(vis).length, filter: vis(document.querySelector('#p-filter')), status: [...document.querySelectorAll('[data-p-status]')].filter(vis).length, aging: vis(document.querySelector('#p-b-louisa .p-aging')), stale: vis(document.querySelector('#p-b-starbucks .p-stale')), nav: [...document.querySelectorAll('#site-nav a')].filter(vis).length }; });
-  ok('沒有 JavaScript：店家活動頁的卡片與說明都在，沒有狀態用語與篩選鈕，主選單看得見 10 項', ns.nojs && ns.cards === 19 && !ns.filter && ns.status === 0 && ns.nav === 10, ns);
+  ok('沒有 JavaScript：店家活動頁的卡片與說明都在，沒有狀態用語與篩選鈕，主選單看得見 11 項（示範建置有「附近」頁）', ns.nojs && ns.cards === 19 && !ns.filter && ns.status === 0 && ns.nav === 11, ns);
   // 沒有 JavaScript 也能點開卡片、用品牌跳轉列；收合時的限制與短標都在
   await n.page.click('#p-starbucks-20261202-n5542 .p-more > summary');
   const no = await n.page.evaluate(() => ({ open: document.querySelector('#p-starbucks-20261202-n5542 .p-src a').checkVisibility(), other: document.querySelector('#p-starbucks-20261224-n5601 .p-src a').checkVisibility(), jump: document.querySelector('#p-brands').checkVisibility(), off: document.querySelector('#p-b-costco').checkVisibility(), limits: [...document.querySelectorAll('.p-card')].every((c) => (c.querySelector('.p-limit') || c.querySelector('.p-pay')).checkVisibility()), reset: document.querySelector('#p-f-reset').checkVisibility() }));
@@ -640,14 +668,18 @@ await scenario('R1', '頁面開著換了日期', async () => {
   const h = await fresh(ON, DAY, { viewport: DESKTOP });
   await openNearby(h.page, ON);
   await expand(h.page, 'starbucks');
-  const home0 = await snapHome(h.page);
+  const hh = await fresh(ON, DAY, { viewport: DESKTOP });
+  await go(hh.page, `${ON}/`);
+  const home0 = await snapHome(hh.page);
   const line0 = await h.page.textContent('#n-p-starbucks');
   await h.page.evaluate(() => { for (const d of document.querySelectorAll('#n-pd-starbucks details.p-more')) d.open = true; });
   await h.page.focus('#n-pd-starbucks .p-card:last-of-type .p-src a');
   await h.page.waitForTimeout(900); // 捲動有動畫，等它停
   await fireDay(h.page, '2026-12-25');
   await h.page.waitForTimeout(900);
-  const home1 = await snapHome(h.page);
+  await fireDay(hh.page, '2026-12-25');
+  await hh.page.waitForTimeout(900);
+  const home1 = await snapHome(hh.page);
   const near1 = await h.page.evaluate(() => ({
     line: document.querySelector('#n-p-starbucks')?.textContent || '', ids: [...document.querySelectorAll('#n-pd-starbucks .p-card')].map((c) => c.id),
     status: [...document.querySelectorAll('#n-pd-starbucks [data-p-status]')].map((x) => x.textContent),
@@ -655,9 +687,10 @@ await scenario('R1', '頁面開著換了日期', async () => {
     open: document.querySelector('.n-row[data-ch="starbucks"] .n-row-btn').getAttribute('aria-expanded'),
   }));
   ok('R1 換日：首頁區塊重新挑過，沒有前一天的單日活動，留下的都是今天在期間內的', home0.cards.some((c) => c.id === `h${SINGLE}`) && home1.shown && !home1.cards.some((c) => c.id === `h${SINGLE}`) && home1.cards.every((c) => c.status === T.status.today || c.status === T.status['today-timed']), home1.cards.map((c) => c.id));
-  ok('R1 換日：附近清單的件數與展開區依新的日期重算', line0 === '店家活動 4 項，其中 2 項今天在期間內。條件與期限展開看。' && near1.line === '店家活動 3 項，其中 1 項今天在期間內。條件與期限展開看。' && !near1.ids.includes(`n${SINGLE}`) && near1.status.every((t) => t) && near1.open === 'true', near1);
+  ok('R1 換日：附近清單的件數與展開區依新的日期重算', line0 === '活動 4 項｜鹹甜套餐 199 元（可頌＋蛋糕）等 今天 3 項在期間內，含 1 項有時段限制。' && near1.line === '活動 3 項｜鹹甜套餐 199 元（可頌＋蛋糕）等 今天 2 項在期間內，含 1 項有時段限制。' && !near1.ids.includes(`n${SINGLE}`) && near1.status.every((t) => t) && near1.open === 'true', near1);
   ok('R1 換日的重畫：焦點留在店家活動那一段裡、在畫面內', near1.focus === 'n-pd-starbucks' && near1.inView, near1);
-  ok('R1 換日：沒有錯誤', h.errs.length === 0, h.errs);
+  ok('R1 換日：沒有錯誤', h.errs.length === 0 && hh.errs.length === 0, [...h.errs, ...hh.errs]);
+  await hh.ctx.close();
   await h.ctx.close();
 
   // 一直開在前景的分頁（沒有任何事件）：計時器每分鐘看一次
@@ -807,8 +840,11 @@ await scenario('R4', '無障礙', async () => {
     await openNearby(h.page, ON);
     await expand(h.page, 'starbucks');
     await fold(h.page, true);
-    const hp = await targets(h.page, '#home-promos, #home-promos-all, #n-pd-starbucks');
-    ok(`R4 ${name} 像素寬：首頁區塊與附近展開區的店家活動連結（含「看全部」）至少 44 像素高，彼此不重疊`, fine(hp, (7 + 3) * 2 + 2), hp);
+    const np = await targets(h.page, '#n-pd-starbucks');
+    await go(h.page, `${ON}/`);
+    await fold(h.page, true);
+    const hp = await targets(h.page, '#home-promos, #home-promos-all, #nearby');
+    ok(`R4 ${name} 像素寬：首頁區塊（含「看全部」與「附近」的入口）與附近展開區的店家活動連結至少 44 像素高，彼此不重疊`, fine(hp, 7 * 2 + 2) && fine(np, 3 * 2 + 1), [hp, np]);
     const c = await fresh(ON, DAY, { viewport: vp });
     await go(c.page, `${ON}/channels/starbucks/`);
     await fold(c.page, true);
@@ -855,7 +891,8 @@ await scenario('R5', '附近清單重畫', async () => {
   await row(f.page, 'starbucks').locator('.n-detail').waitFor({ state: 'visible' });
   // 焦點放到展開區裡第二張回饋卡的 summary
   await f.page.evaluate(() => { const el = document.querySelectorAll('#n-list .n-row[data-ch="starbucks"] .n-detail .result details.cond > summary')[1]; el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center', behavior: 'instant' }); });
-  const where = () => f.page.evaluate(() => { const a = document.activeElement; const r = a.getBoundingClientRect(); return { tag: a.tagName, owner: a.closest('.result')?.dataset.owner || '', row: a.closest('.n-row')?.dataset.ch || '', inView: r.top >= 0 && r.bottom <= innerHeight, btn: a.classList.contains('n-row-btn') }; });
+  const where = () => f.page.evaluate(() => { const a = document.activeElement; const r = a.getBoundingClientRect(); return { tag: a.tagName, owner: a.closest('.result')?.dataset.owner || '', row: a.closest('.n-row')?.dataset.ch || '', inView: r.top >= 0 && r.bottom <= innerHeight, btn: a.classList.contains('n-row-btn'), top: Math.round(r.top) }; });
+  await f.page.waitForTimeout(700); // 展開時的捲動停了再量
   const w0 = await where();
   release();
   await f.page.waitForSelector('#n-pd-starbucks .p-card');
@@ -863,14 +900,17 @@ await scenario('R5', '附近清單重畫', async () => {
   const w1 = await where();
   ok('R5 店家活動資料晚到：焦點留在展開區裡原本那張回饋卡的 summary（不跳回列按鈕），而且在畫面內', w0.tag === 'SUMMARY' && w0.owner !== '' && w1.tag === 'SUMMARY' && w1.owner === w0.owner && w1.row === 'starbucks' && !w1.btn && w1.inView, `${JSON.stringify(w0)}｜${JSON.stringify(w1)}`);
 
+  ok('R5 店家活動資料晚到：活動段落插在上方，讀到一半的那一列停在畫面同樣的高度（差 2 像素以內）', Math.abs(w1.top - w0.top) <= 2, [w0.top, w1.top]);
+
   // 展開活動卡片與一張回饋卡的條件，再改消費金額（清單重畫）
   await f.page.evaluate(() => {
     document.querySelector('#n-pd-starbucks details.p-more').open = true;
     document.querySelector('#n-list .n-row[data-ch="starbucks"] .result details.cond').open = true;
   });
   const cardId = await f.page.evaluate(() => document.querySelector('#n-pd-starbucks details.p-more').closest('.p-card').id);
-  await f.page.fill('#f-amount', '2000');
-  await f.page.dispatchEvent('#f-amount', 'change');
+  await f.page.click('#n-finder > summary');
+  await f.page.fill('#n-amount', '2000');
+  await f.page.dispatchEvent('#n-amount', 'change');
   await f.page.waitForFunction(() => /2,000/.test(document.querySelector('#n-list .n-row[data-ch="starbucks"] .n-detail p.muted')?.textContent || ''));
   const kept = await f.page.evaluate((id) => ({ promo: document.querySelector(`#${id} details.p-more`)?.open, other: [...document.querySelectorAll('#n-pd-starbucks details.p-more')].filter((d) => d.open).length, cond: document.querySelector('#n-list .n-row[data-ch="starbucks"] .result details.cond').open }), cardId);
   ok('R5 清單重畫（改了消費金額）：已展開的活動卡片維持展開，和既有的條件摺疊一樣', kept.promo === true && kept.other === 1 && kept.cond === true, kept);
@@ -1109,9 +1149,14 @@ await scenario('SPA', '單頁版', async () => {
   await f.ctx.close();
 
   const g = await fresh(SPA, DAY);
-  await openNearby(g.page, SPA, { spa: true });
+  await go(g.page, `${SPA}/index.html`);
   const h = await snapHome(g.page);
   ok('單頁版：首頁區塊照常出現（張數和一般版相同），品牌格與「看全部」是路由', h.shown && h.cards.length === 7 && !h.nojs && /#promos$/.test(h.all?.href || '') && await g.page.evaluate(() => [...document.querySelectorAll('#p-home-brands a')].every((a) => /^#channels--[a-z0-9-]+$/.test(a.getAttribute('href')))), h);
+  await g.page.click('.nearby-entry a[href="#nearby"]');
+  await g.page.waitForSelector('#nearby[data-geo-ver]');
+  ok('單頁版：首頁的入口與主選單的「附近」都是路由，換過去主選單標出目前位置', (await g.page.locator('#site-nav a[aria-current="page"]').textContent()) === '附近' && (await g.page.locator('#site-nav a[href="#nearby"]').count()) === 1);
+  await g.page.goto('about:blank');
+  await openNearby(g.page, SPA, { spa: true });
   await expand(g.page, 'starbucks');
   const href = await g.page.evaluate(() => document.querySelector('#n-pd-starbucks > p:last-child a').getAttribute('href'));
   ok('單頁版：附近清單「看全部」的連結是路由，不接錨點', /^#channels--starbucks$/.test(href) || (/channels--starbucks$/.test(href) && !href.includes('#promos')), href);
@@ -1157,13 +1202,24 @@ await scenario('R8', '頁內錨點', async () => {
     await f.page.waitForTimeout(1800);
     if (moved) { await f.page.mouse.move(200, 400); await f.page.mouse.wheel(0, -900); await f.page.waitForTimeout(600); }
     const before = await at(f.page);
+    // 使用者正在看的那張結果卡：畫面中間那一張、它的位置與名次
+    const eye = () => f.page.evaluate(() => {
+      const all = [...document.querySelectorAll('#r-card-list .result')];
+      const li = all.find((x) => x.checkVisibility() && x.getBoundingClientRect().bottom > 400);
+      return li ? { owner: li.dataset.owner, top: Math.round(li.getBoundingClientRect().top), nth: all.indexOf(li) } : null;
+    });
+    const seen = await eye();
     const h = await f.page.evaluate(() => { window.__top = []; const el = document.getElementById(location.hash.slice(1)); const tick = () => { window.__top.push(Math.round(el.getBoundingClientRect().top)); requestAnimationFrame(tick); }; tick(); return document.documentElement.scrollHeight; });
     release();
     await f.page.waitForTimeout(1200);
     const after = await f.page.evaluate(() => ({ h: document.documentElement.scrollHeight, tops: window.__top }));
     ok(`R8 資料晚到（#${id}，${moved ? '使用者已捲走' : '停在錨點'}）：高度真的變了`, after.h !== h, { h, after: after.h });
     if (!moved) ok(`R8 資料晚到（#${id}）：標題全程停在原處，沒有再跳一次`, before.top >= before.bar && after.tops.every((t) => Math.abs(t - before.top) <= 2), { before, tops: [...new Set(after.tops)] });
-    else ok('R8 資料晚到：使用者捲走後不拉回錨點', Math.min(...after.tops) > 500, { before, tops: [...new Set(after.tops)] });
+    else {
+      ok('R8 資料晚到：使用者捲走後不拉回錨點', Math.min(...after.tops) > 500, { before, tops: [...new Set(after.tops)] });
+      const now = await eye();
+      ok('R8 資料晚到：使用者正在看第 6 張以後的卡時，畫面上還是那一張，位置也不動（其餘排行直接展開，多出來的「顯示其餘」那一行用捲動補回）', seen && seen.nth >= 5 && now && now.owner === seen.owner && Math.abs(now.top - seen.top) <= 2, { seen, now });
+    }
     await f.ctx.close();
   }
 });
@@ -1245,6 +1301,153 @@ await scenario('P48', '改版的驗收門檻', async () => {
   await f.ctx.close();
 });
 
+await scenario('S1', '搜尋框的活動類型建議', async () => {
+  const look = (page) => page.evaluate(() => {
+    const q = document.querySelector('#f-q'), ul = document.querySelector('#f-suggest');
+    return { hidden: ul.hidden, expanded: q.getAttribute('aria-expanded'), act: q.getAttribute('aria-activedescendant'), focus: document.activeElement.id, value: q.value, caret: q.selectionStart, none: !document.querySelector('#f-none').hidden, said: document.querySelector('#r-status').textContent,
+      rows: [...ul.children].map((li) => { const r = li.getBoundingClientRect(); return { id: li.id, role: li.getAttribute('role'), sel: li.getAttribute('aria-selected'), ch: li.dataset.id || '', show: li.dataset.show || '', name: li.querySelector('span').textContent, small: li.querySelector('small').textContent, top: Math.round(r.top), h: Math.round(r.height) }; }), over: document.documentElement.scrollWidth > innerWidth };
+  });
+  const type = async (page, t) => { await page.click('#f-q'); await page.fill('#f-q', t); await page.waitForTimeout(150); return look(page); };
+  const ready = (page) => page.waitForFunction(() => /\d/.test(document.querySelector('#p-today').textContent));
+  const pressed = (page) => page.evaluate(() => ({ url: location.pathname + location.search, on: [...document.querySelectorAll('#p-filter [aria-pressed="true"]')].map((b) => b.dataset.show).join(), n: document.querySelector('#p-filter [aria-pressed="true"] [data-p-n]')?.textContent, cards: [...document.querySelectorAll('#p-list .p-card')].filter((c) => c.checkVisibility()).length, h1: document.querySelector('h1').textContent,
+    what: ((c) => { const w = [c.some((x) => x.dataset.pay) && '限卡', c.some((x) => x.dataset.confirmed !== '1') && '未複核'].filter(Boolean); return w.length ? `・含${w.join('與')}` : ''; })([...document.querySelectorAll('#p-list .p-card')].filter((c) => c.checkVisibility())) }));
+  // 三種各走一次：建議的件數＝點過去按下的那顆鈕的件數＝看得見的卡片數
+  for (const [text, show, how] of [['買一送一', 'bogo', 'enter'], ['今天', 'today', 'arrow'], ['快結束', 'soon', 'click']]) {
+    const f = await fresh(ON, DAY);
+    await go(f.page, `${ON}/`); await ready(f.page);
+    const s = await type(f.page, text);
+    const row = s.rows[0] || {};
+    ok(`S1 打「${text}」：建議是選項、有件數、觸控高度夠，並播報幾個建議`, s.rows.length === 1 && row.show === show && row.role === 'option' && row.sel === 'false' && row.id === 'sg-0' && /^[1-9]\d* 項活動(・含(限卡|未複核|確認中|限卡與未複核|限卡與確認中|未複核與確認中|限卡、未複核與確認中))?$/.test(row.small) && row.h >= 44 && s.expanded === 'true' && !s.hidden && !s.none && s.said.startsWith('有 1 個建議') && !s.over, s);
+    if (how === 'arrow') {
+      await f.page.keyboard.press('ArrowDown');
+      const a = await look(f.page);
+      ok('S1 方向鍵選到活動類型：aria-activedescendant 與 aria-selected 對得上，焦點留在輸入框', a.act === 'sg-0' && a.rows[0].sel === 'true' && a.focus === 'f-q', a);
+    }
+    if (how === 'click') await f.page.click('#f-suggest [data-show]'); else await f.page.keyboard.press('Enter');
+    await f.page.waitForURL(/\/promos\//); await f.page.waitForSelector(`#p-f-${show}[aria-pressed="true"]`);
+    const p = await pressed(f.page);
+    ok(`S1 選「${text}」：到 /promos/?show=${show}，篩選是選取狀態，件數和建議寫的一樣，「含限卡、未複核」和看得見的卡片對得起來`, p.url === `/promos/?show=${show}` && p.on === show && row.small === `${p.n} 項活動${p.what}` && String(p.cards) === p.n && !f.errs.length, [p, row, f.errs]);
+    await f.ctx.close();
+  }
+  // 品牌後面寫今天幾項；沒有的、收著沒列的不寫，也不印 0
+  {
+    const f = await fresh(ON, DAY, { viewport: { width: 320, height: 700 } });
+    await go(f.page, `${ON}/`); await ready(f.page);
+    const tile = await f.page.locator('[data-p-tile="starbucks"]').textContent();
+    const a = await type(f.page, '星巴克'), b = await type(f.page, '7-ELEVEN'), c = await type(f.page, 'momo');
+    ok('S1 打品牌名：建議列寫出今天幾項，和品牌格相同；收著沒列與沒收錄的不寫，320 寬不橫向捲動', a.rows[0].ch === 'starbucks' && a.rows[0].small.includes(tile) && /今天 [1-9]/.test(tile) && !/活動/.test(b.rows[0].small) && !/活動/.test(c.rows[0].small) && !a.over, [tile, a.rows, b.rows[0], c.rows[0]]);
+    await f.ctx.close();
+  }
+  // 資料晚到：打字的人不失焦、已選到的那一個與已列出的選項都不動；活動類型接在最後
+  for (const [text, first] of [['買', 'rows'], ['買一送一', 'none']]) {
+    const f = await fresh(ON, DAY);
+    let release;
+    const held = new Promise((r) => { release = r; });
+    await f.page.route('**/data/promos.json', async (r) => { await held; await r.continue(); });
+    await f.page.goto(`${ON}/`, { waitUntil: 'load' });
+    await f.page.waitForSelector('#nearby, #find'); await f.page.waitForTimeout(700);
+    const s0 = await type(f.page, text);
+    if (first === 'rows') await f.page.keyboard.press('ArrowDown');
+    const s1 = await look(f.page);
+    ok(`S1 活動資料還沒載到時打「${text}」：沒有活動類型的建議`, s0.rows.every((r) => !r.show && !/項/.test(r.small)) && (first === 'rows' ? s0.rows.length > 0 : s0.none), s0);
+    release();
+    await f.page.waitForSelector('#f-suggest [data-show="bogo"]');
+    const s2 = await look(f.page);
+    const n = s1.rows.length;
+    ok(`S1 打「${text}」途中活動資料才載到：焦點、游標、選到的與已列出的選項都不動，活動類型接在最後`, s2.focus === 'f-q' && s2.value === text && s2.caret === s1.caret && s2.act === s1.act && JSON.stringify(s2.rows.slice(0, n)) === JSON.stringify(s1.rows) && s2.rows.length === n + 1 && s2.rows[n].id === `sg-${n}` && s2.rows[n].show === 'bogo' && s2.expanded === 'true' && !s2.none, [s1, s2]);
+    await f.ctx.close();
+  }
+  // 晚到、而且清單裡有收錄活動的品牌：只換右邊那幾個字，320 寬也不會多一行把下面的選項推走
+  {
+    const f = await fresh(ON, DAY, { viewport: { width: 320, height: 700 } });
+    let release;
+    const held = new Promise((r) => { release = r; });
+    await f.page.route('**/data/promos.json', async (r) => { await held; await r.continue(); });
+    await f.page.goto(`${ON}/`, { waitUntil: 'load' }); await f.page.waitForTimeout(700);
+    await type(f.page, '摩'); await f.page.keyboard.press('ArrowDown');
+    const s1 = await look(f.page);
+    release();
+    await f.page.waitForSelector('#f-suggest .sg-promo');
+    const s2 = await look(f.page);
+    const at = (s) => JSON.stringify(s.rows.map((r) => [r.id, r.name, r.top, r.h, r.sel]));
+    ok('S1 品牌的項數晚到：320 寬每一列的位置、高度與選取狀態都不變', s1.rows.length > 1 && at(s1) === at(s2) && s2.act === 'sg-0' && s2.focus === 'f-q' && /^活動今天 [1-9]/.test(s2.rows.find((r) => r.ch === 'mos').small) && !s2.over, [s1.rows, s2.rows]);
+    await f.ctx.close();
+  }
+  // 晚到之前離開搜尋框再點回來（每次獲得焦點都會要一次資料）：活動類型只補一次，不出錯
+  {
+    const f = await fresh(ON, DAY);
+    let release;
+    const held = new Promise((r) => { release = r; });
+    await f.page.route('**/data/promos.json', async (r) => { await held; await r.continue(); });
+    await f.page.goto(`${ON}/`, { waitUntil: 'load' }); await f.page.waitForTimeout(700);
+    for (const sel of ['#f-q', '#f-amount', '#f-q', '#f-amount', '#f-q']) { await f.page.click(sel); await f.page.waitForTimeout(200); }
+    await f.page.keyboard.type('買'); await f.page.waitForTimeout(150);
+    const s1 = await look(f.page);
+    release();
+    await f.page.waitForSelector('#f-suggest [data-show="bogo"]'); await f.page.waitForTimeout(200);
+    const s2 = await look(f.page);
+    ok('S1 資料載到前離開搜尋框再點回來兩次：活動類型只補一個，主控台沒有錯誤', s1.rows.length > 0 && s2.rows.length === s1.rows.length + 1 && s2.rows.filter((r) => r.show).length === 1 && f.errs.length === 0, [s2.rows, f.errs]);
+    await f.ctx.close();
+  }
+  // 注音選字：組字中的 Enter 與上下鍵是給輸入法的，不送出、不移動選項；選完字之後的 Enter 照常
+  {
+    const f = await fresh(ON, DAY);
+    await go(f.page, `${ON}/`); await ready(f.page);
+    await f.page.click('#f-q');
+    const cdp = await f.page.context().newCDPSession(f.page);
+    await cdp.send('Input.imeSetComposition', { text: '今天', selectionStart: 2, selectionEnd: 2 });
+    await f.page.waitForSelector('#f-suggest [data-show="today"]');
+    const press = (key, init) => f.page.evaluate(([k, i]) => { const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...i }); document.querySelector('#f-q').dispatchEvent(e); return e.defaultPrevented; }, [key, init]);
+    const taken = [];
+    // 一般瀏覽器：isComposing；Safari 確認選字的那一下：isComposing 已經是 false，只剩 keyCode 229
+    for (const init of [{ isComposing: true }, { isComposing: false, keyCode: 229 }]) for (const key of ['ArrowDown', 'ArrowUp', 'Enter']) taken.push(await press(key, init));
+    await f.page.waitForTimeout(400);
+    const s = await look(f.page);
+    ok('S1 輸入法組字中按 Enter、上下鍵：不換頁、不選取，按鍵留給輸入法', taken.length === 6 && taken.every((x) => x === false) && new URL(f.page.url()).pathname === '/' && s.act === null && s.rows.length === 1 && s.rows[0].sel === 'false' && s.expanded === 'true', [taken, f.page.url(), s]);
+    await cdp.send('Input.insertText', { text: '今天' });
+    await f.page.waitForTimeout(150);
+    await f.page.keyboard.press('Enter');
+    const went = await f.page.waitForURL(/\/promos\/\?show=today/, { timeout: 5000 }).then(() => true, () => false);
+    ok('S1 選完字之後按 Enter：照常送出', went && f.errs.length === 0, [f.page.url(), f.errs]);
+    await f.ctx.close();
+  }
+  // 晚到、但使用者已經按 Esc 收起清單：不再自己打開
+  {
+    const f = await fresh(ON, DAY);
+    let release;
+    const held = new Promise((r) => { release = r; });
+    await f.page.route('**/data/promos.json', async (r) => { await held; await r.continue(); });
+    await f.page.goto(`${ON}/`, { waitUntil: 'load' }); await f.page.waitForTimeout(700);
+    await type(f.page, '買'); await f.page.keyboard.press('Escape');
+    release(); await ready(f.page); await f.page.waitForTimeout(200);
+    const s = await look(f.page);
+    ok('S1 使用者收起清單之後活動資料才載到：清單不會自己打開', s.hidden && s.rows.length === 0 && s.expanded === 'false' && s.value === '買', s);
+    await f.ctx.close();
+  }
+  // 沒載到、總開關關著、品牌全部收起：沒有活動類型的建議，也不印 0
+  for (const [name, origin, day, fail] of [['資料檔回 500', ON, DAY, true], ['總開關關著', OFF, DAY, false], ['品牌全部收起', ON, '2026-12-29', false]]) {
+    const f = await fresh(origin, day);
+    if (fail) await f.page.route('**/data/promos.json', (r) => r.fulfill({ status: 500, body: 'x' }));
+    await go(f.page, `${origin}/`);
+    const a = await type(f.page, '買一送一'), b = await type(f.page, '星巴克');
+    ok(`S1 ${name}：沒有活動類型的建議，品牌後面也不寫項數`, a.rows.length === 0 && a.none && b.rows[0].ch === 'starbucks' && !/活動|\d/.test(b.rows[0].small), [a, b.rows]);
+    await f.ctx.close();
+  }
+  // 單頁版：網址帶不了篩選，換頁之後一樣是選取狀態；之後再進店家活動頁是「全部」
+  {
+    const f = await fresh(SPA, DAY);
+    await go(f.page, `${SPA}/`); await ready(f.page);
+    await type(f.page, '買一送一'); await f.page.keyboard.press('Enter');
+    await f.page.waitForSelector('#p-f-bogo[aria-pressed="true"]');
+    const p = await pressed(f.page);
+    await f.page.evaluate(() => { location.hash = '#home'; }); await f.page.waitForSelector('#finder');
+    await f.page.evaluate(() => { location.hash = '#promos'; }); await f.page.waitForSelector('#p-f-all[aria-pressed="true"]');
+    const again = await pressed(f.page);
+    ok('S1 單頁版：選「買一送一」換到店家活動頁並套用篩選，只套用一次', p.on === 'bogo' && String(p.cards) === p.n && again.on === 'all' && !f.errs.length, [p, again, f.errs]);
+    await f.ctx.close();
+  }
+});
+
 await scenario('P50', '首頁查詢結果的店家活動', async () => {
   const query = async (page, q) => { await page.fill('#f-q', q); await page.waitForSelector('#f-suggest [role="option"]'); await page.keyboard.press('Enter'); await page.waitForSelector('#results .result'); await page.waitForTimeout(700); };
   const look = (page) => page.evaluate(() => {
@@ -1319,6 +1522,182 @@ await scenario('P50', '首頁查詢結果的店家活動', async () => {
   ok('P50 資料檔回 500：寫「沒有載到」並連到店家活動頁，不說沒有活動，排行照常', ev.ids.length === 0 && ev.text.includes('活動資料沒有載到') && !/沒有活動/.test(ev.text) && ev.links.some((h) => /promos\/$/.test(h)) && ev.n > 0 && e.errs.length === 0, ev);
   ok('P50 資料檔回 500：首頁品牌格與 H1 下一行不出現數字', eh.today === T.home.note && Object.values(eh.tiles).every((t) => !/\d/.test(t)), eh);
   await e.ctx.close();
+});
+
+// P51：附近清單的「只看有活動的」與各種狀態
+await scenario('P51', '附近清單只看有活動的', async () => {
+  const look = (page) => page.evaluate(() => {
+    const vis = (el) => !!el && el.getClientRects().length > 0;
+    const a = document.activeElement;
+    const box = document.querySelector('#n-only');
+    return {
+      toggle: vis(document.querySelector('#n-only-row')) ? document.querySelector('#n-only-t').textContent : '', on: box.checked, h: Math.round(box.closest('label').getBoundingClientRect().height),
+      note: vis(document.querySelector('#n-only-note')) ? document.querySelector('#n-only-note').textContent : '',
+      rows: [...document.querySelectorAll('#n-list .n-row')].map((li) => li.dataset.ch), lines: Object.fromEntries([...document.querySelectorAll('#n-list .n-promo')].map((p) => [p.closest('.n-row').dataset.ch, p.textContent])),
+      open: [...document.querySelectorAll('#n-list .n-row.is-open')].map((li) => li.dataset.ch), more: vis(document.querySelector('#n-more')),
+      focus: a.id || a.className || a.tagName, focusRow: a.closest?.('.n-row')?.dataset.ch || '', inView: (() => { const r = a.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })(),
+      wide: document.documentElement.scrollWidth > innerWidth, pins: document.querySelectorAll('#n-map .n-pin').length, sub: document.querySelector('#n-summary .n-sum-lead')?.textContent || '',
+    };
+  });
+  const keys = (page) => page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
+  const f = await fresh(MIX, DAY);
+  await openNearby(f.page, MIX);
+  await f.page.selectOption('#n-radius', '5000');
+  await f.page.waitForFunction(() => document.querySelector('#n-summary').textContent.includes('5 公里內'));
+  const v0 = await look(f.page);
+  if (v0.more) await f.page.click('#n-more');
+  const v1 = await look(f.page);
+  const has = v1.rows.filter((ch) => /^活動 \d/.test(v1.lines[ch] || ''));
+  ok('P51 預設不勾：先照距離列前 8 家，切換寫出有活動的家數（等於收合列寫得出「活動 N 項」的家數），至少 44 像素高', !v0.on && v0.rows.length === 8 && v0.more && v1.rows.length > 8 && has.length >= 3 && v0.toggle === fill(T.nearby.only, { n: has.length }) && v0.h >= 44 && v0.note === '', { ...v0, has });
+  ok('P51 全部未複核的品牌寫「活動 N 項（未複核）」；暫停的寫暫停、不說沒有活動；今天全部限卡的標出來', v1.lines.mos === '活動 2 項（未複核）' && v1.lines.pxmart === fill(T.nearby.held, { state: T.page.jumpPaused }) && /（限特定卡或支付）等 .*含 \d+ 項限特定卡或支付/.test(v1.lines.cosmed), v1.lines);
+  await expand(f.page, 'mos');
+  const mos = await f.page.evaluate(() => { const b = document.querySelector('#n-pd-mos'); return { text: b.textContent, cards: b.querySelectorAll('.p-card').length, href: b.querySelector('a').getAttribute('href') }; });
+  ok('P51 全部未複核的品牌：展開區寫明只讀過一次、先不列，連到品牌頁的活動段落，沒有卡片，不說沒有可列的活動', mos.text.startsWith(T.nearby.lead) && mos.text.includes('本站只讀過一次、還沒複核，先不列在這裡') && !mos.text.includes('沒有可列') && mos.cards === 0 && /channels\/mos\/#promos$/.test(mos.href), mos);
+  // 整份清單逐家展開：沒有任何未複核的卡片
+  const un = [];
+  for (const ch of v1.rows.filter((c) => v1.lines[c])) { await expand(f.page, ch); un.push(...await f.page.evaluate(() => [...document.querySelectorAll('#n-list .p-card')].filter((c) => c.dataset.confirmed !== '1').map((c) => c.id))); if (ch !== 'starbucks') await row(f.page, ch).locator('.n-row-btn').click(); }
+  ok('P51 附近清單逐家展開：沒有未複核的活動卡片', un.length === 0, un);
+
+  // 展開一家有活動的與一家沒有活動的，各點開一筆條件，再用鍵盤切換
+  const plain = v1.rows.find((ch) => !v1.lines[ch]);
+  await expand(f.page, plain);
+  await f.page.evaluate((ch) => { document.querySelector('#n-pd-starbucks details.p-more').open = true; document.querySelector(`#n-list .n-row[data-ch="${ch}"] details.cond`).open = true; }, plain);
+  const conds = () => f.page.evaluate((ch) => [document.querySelector('#n-pd-starbucks details.p-more')?.open, document.querySelector(`#n-list .n-row[data-ch="${ch}"] details.cond`)?.open], plain);
+  const store0 = await keys(f.page);
+  const net0 = f.reqs.length;
+  await f.page.focus('#n-only');
+  await f.page.keyboard.press('Space');
+  await f.page.waitForTimeout(300);
+  const on = await look(f.page);
+  const c1 = await conds();
+  const said = await f.page.waitForFunction((t) => document.querySelector('#n-status').textContent === t, fill(T.nearby.onlySaid, { n: has.length }), { timeout: 5000 }).then(() => true, () => false);
+  ok('P51 勾選：只剩有活動的、照原本的距離順序全部列出，不受前 8 家限制', on.on && JSON.stringify(on.rows) === JSON.stringify(has) && !on.more, on.rows);
+  ok('P51 勾選：說明寫出有品牌收著沒列、不代表沒有活動；地圖與上面的數字不變', on.note.includes(fill(T.nearby.onlyHeld, { k: v1.rows.filter((ch) => (v1.lines[ch] || '').includes('不代表沒有活動')).length })) && on.pins === v1.pins && on.sub === v1.sub, on.note);
+  ok('P51 勾選：焦點留在勾選框，已展開的列與活動卡片維持展開，播報一句', on.focus === 'n-only' && on.inView && on.open.includes('starbucks') && c1[0] === true && said, { ...on, c1, said });
+  await f.page.keyboard.press('Space');
+  await f.page.waitForTimeout(300);
+  const back = await look(f.page);
+  const c2 = await conds();
+  ok('P51 取消勾選：清單完全復原，被濾掉的那一列仍然展開、裡面點開的條件也還在，焦點在勾選框', !back.on && JSON.stringify(back.rows) === JSON.stringify(v1.rows) && back.open.includes(plain) && back.open.includes('starbucks') && c2.every((x) => x === true) && back.focus === 'n-only' && back.note === '', { open: back.open, c2, focus: back.focus });
+  ok('P51 切換不寫入任何儲存空間、不發請求', (await keys(f.page)) === store0 && f.reqs.length === net0 && f.external.length === 0, f.reqs.slice(net0));
+
+  // 勾著的時候改金額、換範圍：仍然只列有活動的，展開的列留著
+  await f.page.click('#n-only');
+  await f.page.click('#n-finder > summary');
+  await f.page.fill('#n-amount', '2000');
+  await f.page.dispatchEvent('#n-amount', 'change');
+  await f.page.waitForTimeout(300);
+  const amt = await look(f.page);
+  await f.page.selectOption('#n-radius', '2000');
+  await f.page.waitForTimeout(300);
+  const near = await look(f.page);
+  ok('P51 勾著的時候改金額、換範圍：維持只列有活動的，展開的列還在', amt.on && JSON.stringify(amt.rows) === JSON.stringify(has) && amt.open.includes('starbucks') && near.on && near.rows.length > 0 && near.rows.every((ch) => /^活動 \d/.test(near.lines[ch])) && near.toggle === fill(T.nearby.only, { n: near.rows.length }), { amt: amt.rows, near: near.rows });
+
+  // 要看的那一家被濾掉了（小卡的「看排行與門市」；這裡把小卡指到沒有活動的那一家）
+  await f.page.selectOption('#n-radius', '5000');
+  await f.page.waitForTimeout(300);
+  const want = plain;
+  await f.page.evaluate((ch) => { document.querySelector('#n-pick .n-pick-row').dataset.ch = ch; }, want);
+  await f.page.click('#n-pick .n-pick-row');
+  await f.page.waitForTimeout(900);
+  const jump = await look(f.page);
+  ok('P51 要看的那一家被濾掉時：自動取消勾選、展開那一列，焦點在它的標題', !jump.on && jump.open.includes(want) && jump.focusRow === want && jump.inView, jump);
+  ok('P51 沒有橫向捲動、沒有錯誤', ![v0, v1, on, back, amt, near, jump].some((x) => x.wide) && f.errs.length === 0, f.errs);
+  await f.page.click('#n-only');
+  await f.page.emulateMedia({ media: 'print' });
+  const pr = await f.page.evaluate(() => { const vis = (e) => !!e && e.getClientRects().length > 0; return { box: vis(document.querySelector('#n-only')), note: vis(document.querySelector('#n-only-note')), line: vis(document.querySelector('.n-promo > span')), day: vis(document.querySelector('.n-promo > span + span')) }; });
+  ok('P51 列印：不印勾選框與「今天幾項」，看得出清單篩選過', !pr.box && pr.note && pr.line && !pr.day, pr);
+  await f.ctx.close();
+
+  // 勾著的時候換了日期：對照滿兩天，全部變成待對照。焦點不掉回文件開頭，不說沒有活動
+  const g = await fresh(ON, DAY);
+  await openNearby(g.page, ON);
+  await expand(g.page, 'starbucks');
+  await g.page.click('#n-only');
+  await g.page.focus('#n-pd-starbucks .p-more > summary');
+  await g.page.waitForTimeout(900); // 捲動有動畫，等它停
+  await fireDay(g.page, '2026-12-25');
+  await g.page.waitForTimeout(900);
+  const d1 = await look(g.page);
+  ok('P51 勾著的時候換日：仍然只列有活動的，展開與焦點都留在原本那一家', d1.on && d1.rows.every((ch) => /^活動 \d/.test(d1.lines[ch])) && d1.open.includes('starbucks') && d1.focusRow === 'starbucks' && d1.inView, d1);
+  await g.page.focus('#n-only');
+  await fireDay(g.page, '2026-12-26');
+  await g.page.waitForTimeout(900);
+  const d2 = await look(g.page);
+  ok('P51 換日後全部待對照：切換收起來、改列全部並說明，焦點移到清單標題，不說沒有活動', d2.toggle === '' && d2.rows.length > d1.rows.length && d2.note.startsWith(T.nearby.onlyNone) && d2.note.includes('不代表沒有活動') && d2.focus === 'n-list-h' && d2.inView && g.errs.length === 0, d2);
+  await g.ctx.close();
+
+  // 示範按鈕、各種寬度與深色：第一家有活動的店收合列看得到「活動 N 項」
+  for (const [w, colorScheme] of [[390, 'light'], [390, 'dark'], [360, 'light'], [320, 'light']]) {
+    const s = await fresh(ON, DAY, { viewport: { width: w, height: 844 }, colorScheme });
+    await go(s.page, `${ON}/nearby/`);
+    await s.page.click('#n-demo');
+    await s.page.waitForSelector('#n-list .n-promo');
+    const sv = await look(s.page);
+    const line = await s.page.evaluate(`(() => { const contrast = ${CONTRAST}; const el = [...document.querySelectorAll('#n-list .n-promo > span:first-child')].find((e) => /^活動 \\d+ 項｜/.test(e.textContent)); return el && { shown: el.checkVisibility() && el.scrollWidth <= el.clientWidth + 1, open: !!el.closest('.is-open'), c: Math.min(...[...el.parentElement.children].map((x) => contrast(getComputedStyle(x).color, getComputedStyle(el.closest('.n-row')).backgroundColor))) }; })()`);
+    ok(`P51 按示範（${w}px，${colorScheme}）：第一家有活動的店收合列看得到「活動 N 項」，對比 4.5 以上，沒有橫向捲動`, !!line && line.shown && !line.open && line.c >= 4.5 && !sv.wide && sv.toggle !== '', { ...line, wide: sv.wide });
+    await s.ctx.close();
+  }
+  // 手機上按示範：地圖下方的小卡與結果那一行，不必捲到清單就看得到這一帶有哪些活動；選到有活動的店時，小卡和清單同一列寫得一樣
+  const spot = (page) => page.evaluate(() => {
+    const el = document.querySelector('#n-pick'), only = el.querySelector('.n-pick-only'), line = el.querySelector('.n-promo');
+    const inV = (x) => { if (!x) return false; const r = x.getBoundingClientRect(); return r.height > 0 && r.top >= document.querySelector('.site-header').getBoundingClientRect().bottom && r.bottom <= innerHeight; };
+    return { name: el.querySelector('.n-pick-name strong').textContent, line: line?.textContent || '', id: line?.id || '', lineIn: inV(line?.firstElementChild), only: only?.textContent || '', onlyIn: inV(only), h: only ? Math.round(only.getBoundingClientRect().height) : 0, row: el.querySelector('.n-pick-row').dataset.ch,
+      found: document.querySelector('#n-found').textContent, dup: [...document.querySelectorAll('[id]')].map((e) => e.id).filter((id, i, l) => l.indexOf(id) !== i), wide: document.documentElement.scrollWidth > innerWidth };
+  });
+  const listed = (page) => page.evaluate(() => [...document.querySelectorAll('#n-list .n-row')].map((li) => ({ ch: li.dataset.ch, name: li.querySelector('.n-name').textContent, line: li.querySelector('.n-promo')?.textContent || '' })));
+  for (const w of [390, 320]) {
+    const s = await fresh(ON, DAY, { viewport: { width: w, height: 844 } });
+    let release;
+    const held = new Promise((r) => { release = r; });
+    await s.page.route('**/data/promos.json', async (r) => { await held; await r.continue(); });
+    await s.page.goto(`${ON}/nearby/`, { waitUntil: 'load' });
+    await s.page.waitForFunction(() => document.querySelectorAll('#n-area option').length > 1);
+    await s.page.click('#n-demo');
+    await s.page.waitForSelector('#n-pick .n-pick-row'); await s.page.waitForTimeout(900);
+    const p0 = await spot(s.page);
+    ok(`P51 小卡（${w}px）：活動資料還沒載到時不寫活動、不寫家數、不印 0`, p0.line === '' && p0.only === '' && !/活動/.test(p0.found), p0);
+    release();
+    await s.page.waitForSelector('#n-list .n-promo'); await s.page.waitForTimeout(400);
+    const p1 = await spot(s.page);
+    if (await s.page.locator('#n-more').isVisible()) await s.page.click('#n-more');
+    const rows = await listed(s.page);
+    const mine = rows.filter((r) => /^活動 \d/.test(r.line));
+    ok(`P51 小卡（${w}px）：資料晚到之後，結果那一行補上幾家有收錄活動，和清單數得出來的一樣`, mine.length >= 2 && p1.found.includes(`間門市，其中 ${mine.length} 家有收錄活動。`) && !p1.wide && p1.dup.length === 0, [p1, mine.length]);
+    ok(`P51 小卡（${w}px）：最近的那一家沒有活動時，多一顆按鈕寫出有活動的家數與最近的一家，在第一屏裡、至少 44 像素高`, !/^活動 \d/.test(p1.line) && p1.only === `只看有活動的 ${mine.length} 家，最近的是${mine[0].name}` && p1.h >= 44 && (w < 390 || p1.onlyIn), p1);
+    // 選到有活動的店（點那一家的門市，和點地圖上的標記是同一件事）
+    await expand(s.page, mine[0].ch);
+    await s.page.locator(`#n-list .n-row[data-ch="${mine[0].ch}"] .n-show`).first().click();
+    await s.page.waitForTimeout(900);
+    const p2 = await spot(s.page);
+    ok(`P51 小卡（${w}px）：選到有活動的店，小卡寫出活動項數、一筆標題與今天幾項，和清單那一列一字不差，id 不重複`, p2.row === mine[0].ch && p2.line === mine[0].line && /^活動 \d+ 項｜/.test(p2.line) && p2.id === `n-pick-p-${mine[0].ch}` && p2.only === '' && p2.dup.length === 0 && !p2.wide, [p2, mine[0]]);
+    // 開著跨過午夜：小卡與結果那一行跟著換，不留前一天的項數
+    await fireDay(s.page, '2026-12-26'); await s.page.waitForTimeout(500);
+    const p3 = await spot(s.page);
+    ok(`P51 小卡（${w}px）：換日後全部待對照，小卡改寫原因、結果那一行不再寫家數`, p3.line === (await listed(s.page)).find((r) => r.ch === mine[0].ch).line && /不代表沒有活動/.test(p3.line) && !/收錄活動/.test(p3.found) && p3.only === '' && s.errs.length === 0, [p3, s.errs]);
+    await s.ctx.close();
+  }
+  // 那一顆按鈕：等於勾選「只看有活動的」，帶到清單標題；自己一行的連結至少 44 像素高
+  {
+    const s = await fresh(ON, DAY, { viewport: { width: 390, height: 844 } });
+    await go(s.page, `${ON}/nearby/`);
+    await s.page.click('#n-demo'); await s.page.waitForSelector('#n-pick .n-pick-only');
+    await s.page.click('#n-pick .n-pick-only'); await s.page.waitForTimeout(900);
+    const v = await look(s.page);
+    ok('P51 小卡的「只看有活動的」：清單只剩有活動的，勾選框是勾著的，焦點移到清單標題，按鈕收起來', v.on && v.rows.length > 0 && v.rows.every((ch) => /^活動 \d/.test(v.lines[ch])) && v.focus === 'n-list-h' && v.inView && (await s.page.locator('.n-pick-only').count()) === 0 && s.errs.length === 0, v);
+    await expand(s.page, v.rows[0]);
+    const h = await s.page.evaluate(() => [...document.querySelectorAll('#n-list .n-all a')].map((a) => [a.textContent, Math.round(a.getBoundingClientRect().height * 10) / 10]));
+    ok('P51 展開區自己一行的連結（看全部活動、完整排行）至少 44 像素高', h.length >= 2 && h.some(([t]) => /^看.+全部 \d+ 項活動$/.test(t)) && h.some(([t]) => t.includes('完整排行')) && h.every(([, x]) => x >= 44), h);
+    await s.ctx.close();
+  }
+  // 總開關關著、一筆活動都沒有：沒有切換
+  const o = await fresh(OFF, DAY);
+  await openNearby(o.page, OFF);
+  const none = await fresh(EMPTY, DAY);
+  await openNearby(none.page, EMPTY);
+  ok('P51 總開關關著時沒有切換的元件；一筆活動都沒有時不顯示切換、不印 0 家', (await o.page.locator('#n-only').count()) === 0 && o.errs.length === 0 && (await look(none.page)).toggle === '' && none.errs.length === 0);
+  await o.ctx.close();
+  await none.ctx.close();
 });
 
 await browser.close();

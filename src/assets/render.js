@@ -8,8 +8,10 @@ export function esc(s) {
 /** 連結只接受 https 網址；其他協定（javascript:、data: 等）一律不輸出成連結。回傳網址或空字串。 */
 export const safeUrl = (u) => (typeof u === 'string' && /^https:\/\/[^\s"'<>`]+$/.test(u) ? u : '');
 
-/** 靜態頁先列出的名次數、查詢器接受的金額上限（建置與瀏覽器共用同一個數字）。 */
-export const TOP_N = 12;
+/** 排行先列幾張：靜態頁（沒有 JavaScript 時沒辦法再展開，所以多印一些）與瀏覽器端（其餘收在「顯示其餘」裡）。 */
+export const TOP_STATIC = 12;
+export const TOP_LIVE = 5;
+/** 查詢器接受的金額上限（建置與瀏覽器共用同一個數字）。 */
 export const MAX_AMOUNT = 10000000;
 
 const PERIOD = { month: '每月', quarter: '每季', half: '每半年', year: '每年', campaign: '活動期間', statement: '每期帳單', transaction: '每筆' };

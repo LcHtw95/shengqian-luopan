@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildIndex, rank, validity, addDays, accountView, compareAccounts, pendingStats, applyClosed } from '../src/assets/engine.js';
 import { esc, resultsList, bestFree, rateCell, interestCell, untilText, applyText } from '../src/assets/render.js';
+import { PROMO_TEXT } from '../src/assets/promo-text.js';
 import { resolveSiteUrl, DEFAULT_SITE_URL } from '../scripts/site-url.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -272,6 +273,9 @@ test('分享預覽圖與結構化資料：og:image、twitter:card、BreadcrumbLi
   const png = readFileSync(join(main.dir, 'assets/og.png'));
   assert.equal(png.subarray(1, 4).toString(), 'PNG');
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+  // 圖上的標語和 og:image:alt 是同一句：make-og.mjs 把畫上去的那一句寫進圖檔的文字區塊；改了文案沒有重新產生圖，這裡會失敗
+  assert.ok(png.includes(Buffer.from(PROMO_TEXT.home.metaTitle, 'utf8')), '分享圖的標語和文案不同，請重跑 node scripts/make-og.mjs');
+  assert.match(readFileSync(join(root, 'scripts/make-og.mjs'), 'utf8'), /<p class="lead">\$\{tagline\}<\/p>/);
   const html = read(main.dir, 'channels/pxmart/index.html');
   assert.equal(meta(html, 'og:image'), `${DEFAULT_SITE_URL}/assets/og.png`);
   assert.equal(meta(html, 'twitter:card'), 'summary_large_image');
