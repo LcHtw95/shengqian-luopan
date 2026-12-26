@@ -276,10 +276,28 @@ const ASSET_VER = (() => {
 const asset = (base, name) => `${base}assets/${name}${SPA ? '' : `?v=${ASSET_VER}`}`;
 
 // ---------- 版面 ----------
-const NAV = [
-  ['', '查詢'], ['channels/', '通路'], ['cards/', '信用卡'], ['accounts/', '數位帳戶'], ['payments/', '行動支付'],
-  ['guides/', '攻略'], ['invest/', '理財'], ['deadlines/', '到期清單'], ['about/', '關於'],
+// 主選單：看得見的主要入口是「店家活動｜附近｜刷哪張卡」，其餘分三組收在「更多」裡。
+// 「店家活動」與「附近」只在這次建置有輸出那些內容時才有；單頁版的 # 是路由，連不到首頁中間的附近區塊，所以沒有「附近」。
+const NAV_MORE = [
+  ['卡片與帳戶', [['cards/', '信用卡'], ['payments/', '行動支付'], ['accounts/', '數位帳戶'], ['deadlines/', '到期清單']]],
+  ['學怎麼省', [['guides/', '攻略'], ['invest/', '理財']]],
+  ['本站', [['', '首頁'], ['me/', '我的羅盤'], ['about/', '關於']]],
 ];
+function siteNav(path, href) {
+  const here = (p) => (p === '' ? path === '' : path.startsWith(p));
+  const cur = (p) => (here(p) ? ' aria-current="page"' : '');
+  const more = NAV_MORE.map(([name, items], i) => `<div class="nav-group" role="group" aria-labelledby="nav-g${i}"><p id="nav-g${i}">${name}</p>${items.map(([p, t]) => (p === 'me/'
+    // 「我的羅盤」的內容全靠瀏覽器端，沒有 JavaScript 時不顯示；等級小字由 game-ui.js 填
+    ? `<a class="js-only" id="me-link" href="${href(p)}"${cur(p)}>${t}<span id="me-lv"></span></a>`
+    : `<a href="${href(p)}"${cur(p)}>${t}</a>`)).join('')}</div>`).join('');
+  return [
+    PROMOS ? `<a href="${href('promos/')}"${cur('promos/')}>${PT.nav}</a>` : '',
+    geo && !SPA ? `<a class="js-only" href="${href('')}#nearby">附近</a>` : '',
+    // 手機上看到的是「刷卡」：中間兩個字用樣式藏起來，報讀器唸的仍是完整的「刷哪張卡」
+    `<a href="${href('channels/')}"${cur('channels/')}>刷<span class="nav-wide">哪張</span>卡</a>`,
+    `<div class="nav-more"><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-more"${NAV_MORE.some(([, items]) => items.some(([p]) => here(p))) ? ' aria-current="true"' : ''}>更多</button><div id="nav-more" class="nav-panel">${more}<button class="nav-theme" type="button">切換深色或淺色</button></div></div>`,
+  ].join('');
+}
 const pages = [];
 // 頁面產生超過這麼多天，瀏覽器端會在頁面上方提醒（每天重建的設計下，正常不會超過 1 天）
 const STALE_DAYS = 2;
@@ -316,12 +334,6 @@ function layout(path, { title, description, body, jsonld, noindex }) {
   const { base, href } = mk(path);
   const canonical = `${SITE_URL}/${path}`;
   const full = path === '' ? `${SITE}｜${PROMOS ? PT.home.metaTitle : '消費前先查：信用卡與行動支付回饋比較'}` : `${title}｜${SITE}`;
-  const nav = NAV.map(([p, t]) => {
-    const cur = p === '' ? path === '' : path.startsWith(p);
-    return `<a href="${href(p)}"${cur ? ' aria-current="page"' : ''}>${t}</a>`;
-  }).join('')
-    // 第十項「我的羅盤」：內容全靠瀏覽器端，沒有 JavaScript 時不顯示；等級小字由 game-ui.js 填
-    + `<a class="js-only" id="me-link" href="${href('me/')}"${path.startsWith('me/') ? ' aria-current="page"' : ''}>我的羅盤<span id="me-lv"></span></a>`;
   const ld = [].concat(jsonld || []).map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('\n');
   const html = `<!DOCTYPE html>
 <html lang="zh-Hant-TW">
@@ -357,8 +369,7 @@ ${ld}
 <header class="site-header">
   <div class="wrap bar">
     <a class="brand" href="${href('')}"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M21.5 10.5 18 18l-7.5 3.5L14 14z" fill="currentColor"/><circle cx="16" cy="16" r="1.6" fill="var(--bg)"/></svg><span>${SITE}</span></a>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">選單</button>
-    <nav id="site-nav" class="nav" aria-label="主選單">${nav}</nav>
+    <nav id="site-nav" class="nav" aria-label="主選單">${siteNav(path, href)}</nav>
     <button class="theme-toggle" type="button" aria-label="切換深色或淺色模式" title="切換深色或淺色模式">◐</button>
   </div>
 </header>
@@ -397,7 +408,8 @@ function page(path, opts) {
   pages.push({ path, html, title: full, main: body, noindex: !!opts.noindex, lastmod: isDay(opts.lastmod) ? opts.lastmod : null });
 }
 
-const crumbs = (ctx, items) => `<nav class="crumbs" aria-label="目前位置">${items.map(([p, t]) => (p === null ? `<span>${esc(t)}</span>` : `<a href="${esc(ctx.href(p))}">${esc(t)}</a>`)).join('<span aria-hidden="true">›</span>')}</nav>`;
+// 只有「首頁 › 這一頁」一層的，手機上收起來（crumbs-one），讓內容早一點出現；結構化資料照樣輸出
+const crumbs = (ctx, items) => `<nav class="crumbs${items.length === 2 ? ' crumbs-one' : ''}" aria-label="目前位置">${items.map(([p, t]) => (p === null ? `<span>${esc(t)}</span>` : `<a href="${esc(ctx.href(p))}">${esc(t)}</a>`)).join('<span aria-hidden="true">›</span>')}</nav>`;
 
 // ---------- 店家活動（品牌自己辦的門市活動；開關關著或資料不可用時，這一整段什麼都不輸出） ----------
 // 資料只讀合併好的 data/site/promos.json。檔案不存在、enabled 是 false、全站暫停或 PROMOS_OFF=1 都當成關閉；
@@ -717,7 +729,6 @@ if (PROMOS) {
     PROMOS = null;
   }
 }
-if (PROMOS) NAV.splice(2, 0, ['promos/', PT.nav]); // 主選單放在「通路」之後
 
 // ---------- 查詢器（伺服端先畫好，瀏覽器端再接手互動） ----------
 function finderBox(ctx, target) {
@@ -1008,7 +1019,9 @@ ${deadlineBlock}
 // ---------- 通路 ----------
 {
   const ctx = mk('channels/');
-  const body = `<h1>依通路比較付款回饋</h1>
+  // 這次建置有列出店家活動的品牌：磁磚加一行小字
+  const withPromos = new Set(PROMOS ? PROMOS.brands.filter((b) => b.list.length).map((b) => b.channel) : []);
+  const body = `<h1>刷哪張卡：先選一家店</h1>
 <p class="lead">共 ${channelsDoc.channels.length} 個通路。點進去可以看本站收錄的信用卡在該通路的估算回饋排行、支付工具回饋與會員疊加攻略。</p>
 <input id="chan-filter" class="filter" type="search" placeholder="篩選通路名稱" aria-label="篩選通路名稱">
 <p id="filter-status" class="filter-status" role="status"></p>
@@ -1017,7 +1030,7 @@ ${channelsDoc.categories.map((cat) => {
     // 沒有整類適用回饋的類別：標題不連結，也不放「整個類別」的磁磚；類別名稱改併進底下各通路的篩選字串，輸入「繳稅」「水電瓦斯」仍找得到
     const whole = !emptyIds.has(cat.id);
     return `<section class="cat" data-filter-group><h2>${whole ? `<a href="${ctx.href(`channels/${cat.id}/`)}">${esc(cat.name)}</a>` : esc(cat.name)}</h2>
-<ul class="grid chips-grid">${list.map((c) => `<li data-filter-item="${esc([c.name, ...(c.aliases || []), ...(whole ? [] : [cat.name])].join(' ').toLowerCase())}"><a class="tile" href="${ctx.href(`channels/${c.id}/`)}"><span>${esc(c.name)}</span></a></li>`).join('')}
+<ul class="grid chips-grid">${list.map((c) => `<li data-filter-item="${esc([c.name, ...(c.aliases || []), ...(whole ? [] : [cat.name])].join(' ').toLowerCase())}"><a class="tile" href="${ctx.href(`channels/${c.id}/`)}"><span>${esc(c.name)}</span>${withPromos.has(c.id) ? `<small>${esc(PT.brand.tile)}</small>` : ''}</a></li>`).join('')}
 ${whole ? `<li data-filter-item="${esc(cat.name.toLowerCase())}"><a class="tile ghost" href="${ctx.href(`channels/${cat.id}/`)}"><span>${esc(cat.name)}（整個類別）</span></a></li>` : ''}</ul></section>`;
   }).join('')}`;
   page('channels/', { title: '依通路比較付款回饋', description: '全聯、7-ELEVEN、好市多、momo、蝦皮、高鐵、加油、海外消費等通路的信用卡估算回饋排行與疊加攻略，比較範圍為本站收錄的卡片。', body, crumbs: [['', '首頁'], [null, '通路']], lastmod: DATA_DATE });

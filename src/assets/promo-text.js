@@ -113,6 +113,8 @@ export const PROMO_TEXT = {
     overflow: '{n} 項沒有列出（每個品牌最多列 {perBrand} 項）',
     backlog: '{n} 則新公告還沒整理',
     cardsLink: '在這家店刷哪張卡',
+    // 通路清單的磁磚上，有列出活動的品牌加這一行小字
+    tile: '有店家活動',
     officialLink: '{brand}官方活動入口',
     // 沒有執行瀏覽器端程式時仍然看得見的說明（data-p-nojs）
     nojs: '這份清單產生於 {date}，已結束的活動可能還在，請看每一筆的日期。',

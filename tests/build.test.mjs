@@ -285,6 +285,10 @@ test('分享預覽圖與結構化資料：og:image、twitter:card、BreadcrumbLi
   // 畫面上的麵包屑與結構化資料是同一份
   const crumbs = text(html.match(/<nav class="crumbs"[^>]*>([\s\S]*?)<\/nav>/)[1]).split('›');
   assert.deepEqual(crumbs, bc.itemListElement.map((x) => x.name));
+  // 只有一層的麵包屑（首頁 › 這一頁）才標上手機收起來的記號，兩層以上的照樣看得到；結構化資料兩種都有
+  assert.ok(!html.includes('crumbs-one'));
+  const cards = read(main.dir, 'cards/index.html');
+  assert.ok(cards.includes('<nav class="crumbs crumbs-one"') && cards.includes('"@type":"BreadcrumbList"'));
   const home = read(main.dir, 'index.html');
   assert.equal(JSON.parse(home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@type'], 'WebSite');
 });

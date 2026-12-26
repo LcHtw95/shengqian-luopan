@@ -378,19 +378,44 @@ test('checkPromoCard：少任何一樣就指出來', () => {
 
 // ----- 開著的建置（P23、P29 到 P31） -----
 
-test('P23 開著：有店家活動頁與 data/promos.json、每頁 body 有 data-promos、主選單 11 項（店家活動在通路之後、我的羅盤最後）', () => {
+/** 主選單：看得見的入口、「更多」裡的三組，以及每個連結的開頭標籤（依畫面順序）。 */
+function navOf(html) {
+  const nav = html.match(/<nav id="site-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
+  const at = nav.indexOf('<div class="nav-more">');
+  const names = (part) => [...part.matchAll(/<a [^>]*>([\s\S]*?)<\/a>/g)].map((m) => textOf(m[1]));
+  return {
+    main: names(nav.slice(0, at)),
+    groups: nav.slice(at).split('<div class="nav-group"').slice(1).map((g) => [textOf(g.match(/<p id="[^"]*">([^<]*)<\/p>/)[1]), ...names(g)]),
+    items: nav.match(/<a [^>]*>/g),
+  };
+}
+const MORE = [['卡片與帳戶', '信用卡', '行動支付', '數位帳戶', '到期清單'], ['學怎麼省', '攻略', '理財'], ['本站', '首頁', '我的羅盤', '關於']];
+
+test('P23 開著：有店家活動頁與 data/promos.json、每頁 body 有 data-promos、主選單四個入口（店家活動｜附近｜刷哪張卡｜更多），其餘分三組收在更多裡', () => {
   assert.ok(existsSync(join(on.dir, 'promos/index.html')) && existsSync(join(on.dir, 'data/promos.json')));
   assert.ok(!Object.hasOwn(JSON.parse(read(on.dir, 'data/site-data.json')), 'promos'));
   for (const f of htmlFiles(on.dir)) {
     const html = readFileSync(f, 'utf8');
     assert.match(html, /<body[^>]* data-promos="1"/, f);
-    const items = html.match(/<nav id="site-nav"[^>]*>([\s\S]*?)<\/nav>/)[1].split(/(?=<a )/);
-    assert.equal(items.length, 11, f);
-    assert.equal(items.filter((a) => /class="js-only"/.test(a)).length, 1, '沒有 JavaScript 時看得見 10 項');
-    assert.match(items[1], />通路<\/a>$/);
-    assert.match(items[2], /href="[^"]*promos\/"[^>]*>店家活動<\/a>$/);
-    assert.match(items[10], /^<a class="js-only" id="me-link" /);
+    const nav = navOf(html);
+    assert.deepEqual(nav.main, ['店家活動', '附近', '刷哪張卡'], f);
+    assert.deepEqual(nav.groups, MORE, f);
+    assert.equal(nav.items.filter((a) => /class="js-only"/.test(a)).length, 2, '沒有 JavaScript 時看得見 10 項');
+    assert.match(nav.items[0], /href="[^"]*promos\/"/);
+    assert.match(nav.items[1], /^<a class="js-only" href="[^"]*#nearby">/);
+    assert.match(nav.items[2], /href="[^"]*channels\/"/);
+    // 所在頁收在「更多」裡時，按鈕也標示目前位置；同一時間最多一個連結是目前頁面
+    const cur = nav.items.findIndex((a) => a.includes('aria-current="page"'));
+    assert.ok(nav.items.filter((a) => a.includes('aria-current="page"')).length <= 1, f);
+    assert.equal(/<button class="nav-toggle"[^>]* aria-current="true"/.test(html), cur > 2, f);
   }
+  // 通路清單：有列出活動的品牌，磁磚上多一行小字；沒有的、關著的都沒有
+  const tiles = read(on.dir, 'channels/index.html');
+  const tile = (ch) => textOf(tiles.match(new RegExp(`<a class="tile" href="[^"]*${ch}/">([\\s\\S]*?)</a>`))[1]);
+  assert.match(tiles, /<h1>刷哪張卡：先選一家店<\/h1>/);
+  for (const b of pub.brands) assert.equal(tile(b.channel).endsWith('有店家活動'), b.count > 0, b.channel);
+  assert.equal((tiles.match(/有店家活動/g) || []).length, pub.brands.filter((b) => b.count > 0).length);
+  assert.ok(!read(off.dir, 'channels/index.html').includes('有店家活動'));
   assert.match(promosPage, /<a href="\.\/" aria-current="page">店家活動<\/a>|<a href="[^"]*" aria-current="page">店家活動<\/a>/);
   // 送到瀏覽器的資料：用這次的建置日，不帶官方原文與整理過程的欄位
   assert.equal(pub.builtFor, DAY);
@@ -657,9 +682,10 @@ test('P24 關著的四種情況（enabled 是 false、全站暫停、PROMOS_OFF=
     for (const f of htmlFiles(b.dir)) {
       const html = readFileSync(f, 'utf8');
       for (const w of ['data-promos', 'id="home-promos"', 'id="promos"', 'class="p-card"', 'data-p-brand', 'data-p-nojs', 'home-promos-all', 'p-jump']) assert.ok(!html.includes(w), `${name} ${f} ${w}`);
-      const items = html.match(/<nav id="site-nav"[^>]*>([\s\S]*?)<\/nav>/)[1].match(/<a [^>]*>/g);
-      assert.equal(items.length, 10, f);
-      assert.equal(items.filter((a) => /class="js-only"/.test(a)).length, 1);
+      const nav = navOf(html);
+      assert.deepEqual(nav.main, ['附近', '刷哪張卡'], f); // 只少「店家活動」一項
+      assert.deepEqual(nav.groups, MORE, f);
+      assert.equal(nav.items.filter((a) => /class="js-only"/.test(a)).length, 2);
     }
     assert.ok(!read(b.dir, 'about/index.html').includes('店家活動'), name);
     assert.ok(!read(b.dir, 'sitemap.xml').includes('/promos/'), name);
@@ -1037,11 +1063,9 @@ test('接線：app.js 只在有店家活動的建置才動態匯入，並把 ini
   // 狀態用語是行內的粗體字：沒有底色、圓角與固定寬度，字再長也會跟著折行；強制色彩模式下選中的篩選鈕用加粗的邊框分辨
   assert.ok(/^\.p-status \{ color: var\(--info\); font-weight: 700; \}/m.test(block) && !/\.p-status \{[^}]*(border-radius|white-space: nowrap|999px)/.test(block));
   assert.match(block, /@media \(forced-colors: active\) \{ #p-filter \[aria-pressed="true"\] \{ border-width: 3px; \} \}/);
-  // 主選單多一項：原本 10 項剛好排成一列的那段寬度再縮一點
-  // 平板直向的寬度：多一項時的左右內距要比 10 項時更小，不然會折成兩列（實際量測在 tests/e2e-promos.mjs 的 R6）
-  const base = css.match(/@media \(min-width: 48rem\) and \(max-width: 61\.99rem\) \{\n(?:  .*\n)*?  \.nav a \{ padding: \S+ (\.\d+)rem;/);
-  const more = block.match(/@media \(min-width: 48rem\) and \(max-width: 61\.99rem\) \{ body\[data-promos\] \.nav a \{ padding-inline: (\.\d+)rem; \} \}/);
-  assert.ok(base && more && Number(more[1]) < Number(base[1]), `10 項 ${base?.[1]}rem、11 項 ${more?.[1]}rem`);
+  // 主選單只有四個入口：不必再為了店家活動縮小間距；每一項至少 44 像素見方（實際量測在 tests/e2e-promos.mjs 的 R6）
+  assert.ok(!/body\[data-promos\] \.nav/.test(css));
+  assert.match(css, /^\.nav a, \.nav-toggle, \.nav-theme \{ [^}]*min-width: 2\.75rem; min-height: 2\.75rem;/m);
   // 篩選鈕的排版規則寫成 .js #p-filter：沒有 JavaScript 時不能蓋過全站藏 .js-only 的規則
   assert.ok(/^\.js #p-filter \{ display: flex;/m.test(block) && !/^#p-filter \{[^}]*display/m.test(block));
   // 付款限制：警示色粗體，不能被藏起來；收合鈕整列可點，至少 44 像素高

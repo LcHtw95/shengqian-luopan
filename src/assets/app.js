@@ -49,7 +49,8 @@ const drain = () => {
 };
 
 // ----- 深色模式與選單 -----
-$('.theme-toggle')?.addEventListener('click', () => {
+// 切換鈕有兩顆：寬版面在頁首，手機在「更多」裡（同一時間只看得到一顆）
+for (const btn of $$('.theme-toggle, .nav-theme')) btn.addEventListener('click', () => {
   const root = document.documentElement;
   const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   root.dataset.theme = dark ? 'light' : 'dark';
@@ -64,9 +65,10 @@ const nav = $('#site-nav');
 const navOpen = () => navBtn?.getAttribute('aria-expanded') === 'true';
 const setNav = (open) => { navBtn?.setAttribute('aria-expanded', String(open)); nav?.classList.toggle('open', open); };
 navBtn?.addEventListener('click', () => setNav(!navOpen()));
-// 展開的選單會讓黏頂頁首變高、蓋住內容：點了連結、按 Esc 或焦點離開頁首就收起來
+// 展開的「更多」會蓋住內容：點了連結、點頁首以外的地方、按 Esc 或焦點離開頁首就收起來
 nav?.addEventListener('click', (e) => { if (e.target.closest('a')) setNav(false); });
 header?.addEventListener('keydown', (e) => { if (e.key === 'Escape' && navOpen()) { setNav(false); navBtn.focus(); } });
+document.addEventListener('pointerdown', (e) => { if (navOpen() && !header.contains(e.target)) setNav(false); });
 header?.addEventListener('focusout', (e) => { if (navOpen() && e.relatedTarget && !header.contains(e.relatedTarget)) setNav(false); });
 
 // ----- 依今天日期重新標示有效狀態（靜態頁建置後仍能正確顯示過期） -----
@@ -847,6 +849,8 @@ async function route(focus) {
   for (const a of $$('#site-nav a')) {
     if (a.getAttribute('href') === '#' + parts[0]) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
+  // 目前這一頁收在「更多」裡時，按鈕也標示目前位置
+  if ($('#nav-more [aria-current]')) navBtn?.setAttribute('aria-current', 'true'); else navBtn?.removeAttribute('aria-current');
   setNav(false);
   initPage();
   if (focus) { window.scrollTo(0, 0); main.setAttribute('tabindex', '-1'); main.focus({ preventScroll: true }); }

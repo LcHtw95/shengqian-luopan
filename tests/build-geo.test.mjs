@@ -189,7 +189,7 @@ test('GEO_DIR 指向不存在的資料夾：沒有附近區塊、不輸出店點
   assert.ok(!existsSync(join(none.dir, 'data/geo')) && !existsSync(join(none.dir, 'assets/vendor')));
   assert.ok(!/<body [^>]*data-geo=/.test(home));
   assert.match(home, /<body [^>]* data-game="ask">/);
-  // 首頁和原本幾乎相同：說明留在 h1 下面，只多了任務條、主選單第十項與「更多選項」
+  // 首頁和原本幾乎相同：說明留在 h1 下面，只多了任務條、主選單的「我的羅盤」與「更多選項」
   const offHome = read(noneOff.dir, 'index.html');
   assert.match(offHome, /<h1>消費前先查：刷哪張、怎麼付比較划算<\/h1>\s*<p class="lead">/);
   assert.ok(offHome.includes('id="g-strip"') && offHome.includes('id="f-more"') && offHome.includes('id="me-link"'));
@@ -787,7 +787,7 @@ test('關於頁：隱私的例外與限制、位置與地圖各段、圖磚提�
   assert.ok(!about.includes('位置與地圖') && !about.includes('街道底圖') && !about.includes('付費露出') && !about.includes('店點位置') && !about.includes('方格'));
 });
 
-test('「我的羅盤」頁：存在、不給搜尋引擎、不在 sitemap、標題不重複；主選單第十項只在有 JavaScript 時顯示', () => {
+test('「我的羅盤」頁：存在、不給搜尋引擎、不在 sitemap、標題不重複；主選單的「我的羅盤」只在有 JavaScript 時顯示', () => {
   for (const t of [fx, none]) {
     const me = read(t.dir, 'me/index.html');
     assert.match(me, /<title>我的羅盤｜省錢羅盤<\/title>/);
@@ -805,7 +805,7 @@ test('「我的羅盤」頁：存在、不給搜尋引擎、不在 sitemap、標
   }
 });
 
-test('首頁與每一頁：沒有行內指令、行內樣式與事件屬性、沒有重複的 id；主選單十項、通知容器緊接在頁首後面', () => {
+test('首頁與每一頁：沒有行內指令、行內樣式與事件屬性、沒有重複的 id；主選單的項目齊全、通知容器緊接在頁首後面', () => {
   for (const t of [fx, osm, none]) {
     for (const f of walk(t.dir).filter((x) => x.endsWith('.html'))) {
       const html = readFileSync(f, 'utf8');
@@ -814,11 +814,13 @@ test('首頁與每一頁：沒有行內指令、行內樣式與事件屬性、�
       assert.ok(!/<style[\s>]/.test(tags) && !/<[a-z][^>]*\sstyle\s*=/i.test(tags) && !/<[a-z][^>]*\son[a-z]+\s*=/i.test(tags), f);
       const nav = html.match(/<nav id="site-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
       const items = nav.match(/<a [^>]*>/g);
-      // 主選單的項數依這次建置有沒有輸出店家活動推算：有（<body data-promos="1">）是 11 項，沒有是 10 項；「我的羅盤」都是最後一項
-      const count = /<body[^>]* data-promos="1"/.test(html) ? 11 : 10;
-      assert.equal(items.length, count, f);
-      assert.equal(items.filter((a) => /class="js-only"/.test(a)).length, 1, f);
-      assert.match(items[count - 1], /^<a class="js-only" id="me-link" href="[^"]*me\/"/);
+      // 主選單依這次建置輸出了什麼推算：原本就有的 10 個去處一定都在，有店家活動多一項、有附近地圖再多一項
+      const names = [...nav.matchAll(/<a [^>]*>([\s\S]*?)<\/a>/g)].map((m) => text(m[1]));
+      const promos = /<body[^>]* data-promos="1"/.test(html), geo = /<body[^>]* data-geo="1"/.test(html);
+      assert.deepEqual(names, [...(promos ? ['店家活動'] : []), ...(geo ? ['附近'] : []), '刷哪張卡', '信用卡', '行動支付', '數位帳戶', '到期清單', '攻略', '理財', '首頁', '我的羅盤', '關於'], f);
+      // 只有「附近」與「我的羅盤」要靠 JavaScript 才有內容
+      assert.deepEqual(names.filter((_, i) => /class="js-only"/.test(items[i])), [...(geo ? ['附近'] : []), '我的羅盤'], f);
+      assert.equal((nav.match(/<a class="js-only" id="me-link" href="[^"]*me\/"/g) || []).length, 1, f);
       assert.match(html, /<\/header>\s*<div class="g-toast js-only" id="g-toast" hidden><\/div>\s*<main id="main"/);
     }
     const home = read(t.dir, 'index.html');
