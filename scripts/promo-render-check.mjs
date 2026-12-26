@@ -3,13 +3,13 @@
 //
 // 為什麼要有這一步：某筆紀錄今天還沒到上架的日子（或還排不進每個品牌的上限），建置時不會被畫出來；
 // 等到幾天後第一次被畫出來才發現畫壞了，就來不及了。所以在合併之前，先用幾個日期各畫一次：
-// 今天、加 1 天、加 7 天、加 15 天、這筆的起始日、這筆的最後適用日；完整與精簡兩種樣式、已複核與還沒複核兩種狀態都畫，
+// 今天、加 1 天、加 7 天、加 15 天、這筆的起始日、這筆的最後適用日；已複核與還沒複核兩種狀態都畫，
 // 再加一次靜態頁的畫法（不帶日期）。每一張都交給 check-dist.mjs 的 checkPromoCard() 檢查。
 //
 // 用法：node scripts/promo-render-check.mjs [目錄或檔案…]
 //   沒給參數時讀 <DATA_DIR 或 data>/catalog/promos-*.json；給目錄時讀裡面的 promos-*.json。
 //   環境變數：BUILD_DATE=YYYY-MM-DD（把哪一天當成今天）、PROMO_CONFIG（測試用的設定檔）、DATA_DIR。
-// 有任何一張畫不出來或檢查不過就以代碼 1 結束，並指出是哪一筆、哪一天、哪一種樣式。
+// 有任何一張畫不出來或檢查不過就以代碼 1 結束，並指出是哪一筆、哪一天。
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, dirname, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -61,19 +61,17 @@ for (const file of files) {
     const seen = new Set();
     for (const confirmed of [true, false]) {
       const rec = { ...raw, channelId: doc.channelId, confirmed };
-      for (const variant of ['full', 'compact']) {
-        for (const day of [null, ...days]) {
-          renders++;
-          const at = `${label}：${id}（${day ? `${day} 當天` : '靜態頁'}，${variant === 'full' ? '完整' : '精簡'}樣式；${span}）`;
-          let html = '';
-          try { html = promoCard(rec, { idPrefix: 'p-', heading: 'h3', variant, brandName, today: day }); } catch (e) { errors.push(`${at}：渲染時出錯：${e.message}`); continue; }
-          if (!html) { errors.push(`${at}：畫不出卡片`); continue; }
-          for (const bad of checkPromoCard(html, { hosts: brand?.hosts, static: day === null })) {
-            // 同一筆的同一個問題只報第一次出現的那一天
-            if (seen.has(bad)) continue;
-            seen.add(bad);
-            errors.push(`${at}：${bad}`);
-          }
+      for (const day of [null, ...days]) {
+        renders++;
+        const at = `${label}：${id}（${day ? `${day} 當天` : '靜態頁'}；${span}）`;
+        let html = '';
+        try { html = promoCard(rec, { idPrefix: 'p-', heading: 'h3', brandName, today: day }); } catch (e) { errors.push(`${at}：渲染時出錯：${e.message}`); continue; }
+        if (!html) { errors.push(`${at}：畫不出卡片`); continue; }
+        for (const bad of checkPromoCard(html, { hosts: brand?.hosts, static: day === null })) {
+          // 同一筆的同一個問題只報第一次出現的那一天
+          if (seen.has(bad)) continue;
+          seen.add(bad);
+          errors.push(`${at}：${bad}`);
         }
       }
     }

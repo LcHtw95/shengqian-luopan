@@ -672,17 +672,20 @@ const promosReady = body.dataset.promos === '1'
   : null;
 function startPromos() {
   if (promosFailed) {
+    document.documentElement.classList.add('p-failed'); // 平常先藏著的「這份清單產生於…」這時才顯示（樣式在 style.css）
     for (const el of $$('#p-filter')) el.hidden = true;
     $('#home-promos-nojs')?.classList.remove('no-js-only'); // 首頁區塊出不來，留一條通往店家活動頁的路
     return;
   }
   try { promosMod?.initPromos(document, deps); } catch (e) { console.error(e); }
 }
+// 程式遲遲沒載到（網路卡住、沒有成功也沒有失敗）：先把說明顯示出來，之後載到了會自己收起來
+if (promosReady) setTimeout(() => { if (!promosMod) document.documentElement.classList.add('p-failed'); }, 8000);
 // 店家活動的資料（只給附近清單用）；<body> 沒有 data-promos 時不會發請求
 deps.loadPromos = () => (promosReady ? promosReady.then((m) => (m ? m.loadPromos(deps) : { ok: false })) : Promise.resolve({ ok: false, off: true }));
 // 附近清單那兩段的 HTML 由 promos.js 的純函式產生；還沒載到或功能關閉時是 null
 deps.promoView = () => promosMod;
-// 店家活動的「今天」：分頁開著沒重新整理、跨過午夜時要跟著換日，不然昨天就結束的活動還寫著「今天在活動期間內」。
+// 店家活動的「今天」：分頁開著沒重新整理、跨過午夜時要跟著換日，不然昨天就結束的活動還寫著「今天在期間內」。
 // 日期只會往後，不會倒退；和 TODAY 一起由 rollDay 更新
 let promoDay = TODAY;
 deps.today = () => promoDay;

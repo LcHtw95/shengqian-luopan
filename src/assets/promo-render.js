@@ -3,7 +3,12 @@
 // 簽名、ctx 的形狀、卡片上的 data-* 屬性與 CSS 類別是凍結的介面，要改得先和其他用到的程式一起談。
 //
 // 守住的事：
-// - 四樣不拆：內容、期限、條件、官方來源一定一起出現；.p-pay（付款限制）緊接在標題下面，.p-facts（怎麼買才算→會員→門市）永遠顯示、不收合。
+// - 卡片只有一種畫法：收合時是短卡，點開 <details class="p-more"> 才看細節。官方來源、內容查核日、全部條件、可信度的完整句子
+//   一定在同一張卡片裡，點一下就看得到，而且一條都不能少。
+// - 付款、會員、怎麼買才算、門市四種限制，只要存在，收合時就一定看得到對應的字：.p-pay（付款限制）緊接在標題下面，
+//   其餘在 .p-limit（promoLimitText）。都沒有時改印條件的第一條，不讓卡片看起來像沒有限制。
+// - 收合鈕寫出實際的條件數；依圖整理、還沒複核、部分待複核的短標（.p-tag）寫在收合鈕上，收合時就看得到。
+//   這幾條由 check-dist.mjs 的 checkPromoCard() 逐張檢查。
 // - 靜態 HTML 只印絕對日期；.p-status 留空，由瀏覽器端依當下日期填入（文字見 PROMO_TEXT.status）。
 // - 不顯示官方標題、官方引句、官方圖片（source.title、source.quote、period.text 都不輸出）。
 // - 所有文字經 esc()；連結只接受 https（safeUrl）；卡片裡的 <details> 不帶 cond 類別（那個類別展開時會發遊戲層事件）。
@@ -11,7 +16,7 @@
 // - 寧可不顯示：少了任何一樣必要的資料（期間、會員說明、門市說法、官方來源…）就整張不畫，不畫出缺一塊的卡片。
 import { esc, safeUrl, confidenceLabel } from './render.js';
 import { PROMO_TEXT, fill, promoDay } from './promo-text.js';
-import { isDate, effectiveUntil, nextDay, promoStatus, NO_DAY } from './promo-core.js';
+import { isDate, effectiveUntil, nextDay, promoStatus, isBogo, NO_DAY } from './promo-core.js';
 
 const T = PROMO_TEXT;
 const ID = /^[a-z0-9][a-z0-9-]*$/;
@@ -70,24 +75,84 @@ export function promoWhenText(p) {
   const dates = Array.isArray(p.onDates) ? p.onDates.filter(isDate) : [];
   const days = Array.isArray(p.weekdays) ? p.weekdays.filter((w) => Number.isInteger(w) && w >= 1 && w <= 7) : [];
   if (dates.length) out += fill(T.card.whenDates, { dates: dates.map((d) => dayNear(d, base)).join(T.date.join) });
-  else if (days.length) out += fill(T.card.whenWeekdays, { days: days.map((w) => fill(T.date.weekName, { w: T.date.weekdayNames[w - 1] })).join(T.date.join) });
+  else if (days.length) out += fill(T.card.whenWeekdays, { days: weekNames(days) });
   const eff = effectiveUntil(p);
   if ((dates.length || days.length) && eff && eff !== NO_DAY && eff !== until) out += fill(T.card.whenLastDay, { day: dayNear(eff, base) });
+  return [out, ...periodNotes(p)].join('。');
+}
+
+/** 期間的註記：年份或月份是推定的、官方兩處寫的不一致。 */
+function periodNotes(p) {
   const notes = [];
   if (p.period?.basis === 'year-inferred') notes.push(T.card.noteYearInferred);
   if (p.period?.basis === 'month-only') notes.push(T.card.noteMonthOnly);
   // 送到瀏覽器的那一份不帶官方原文（period.alt 的文字），只留 hasAlt 這個記號
   if (p.period?.alt || p.period?.hasAlt === true) notes.push(T.card.noteAlt);
-  return [out, ...notes].join('。');
+  return notes;
+}
+
+const weekNames = (days) => days.map((w) => fill(T.date.weekName, { w: T.date.weekdayNames[w - 1] })).join(T.date.join);
+
+/**
+ * 收合時的到期日（未跳脫，只有絕對日期）：取最後一個適用日，和起始日不同年（或沒有起始日）時帶年份；
+ * 指定星期的寫「每週二，到 …」；期間有註記的在後面提一句，全文在展開區。畫不出來時回傳空字串。
+ */
+export function promoDueText(p) {
+  const eff = effectiveUntil(p);
+  if (eff === NO_DAY) return '';
+  const from = isDate(p.validFrom) ? p.validFrom : null;
+  const days = Array.isArray(p.weekdays) ? p.weekdays : [];
+  const day = eff ? dayNear(eff, from) : '';
+  let out;
+  if (!eff) out = T.card.dueOngoing;
+  else if (Array.isArray(p.onDates)) out = fill(T.card.dueDates, { day });
+  else out = fill(from === eff && !days.length ? T.card.dueSingle : T.card.dueUntil, { day });
+  if (days.length && !Array.isArray(p.onDates)) out = fill(T.card.dueWeekdays, { days: weekNames(days) }) + out;
+  return out + (periodNotes(p).length ? T.card.dueNoted : '');
+}
+
+// 付款限制的字已經講到要有會員卡或憑卡時，會員那一項不必再講一次
+const PAY_COVERS_MEMBER = /會員|卡友|憑卡/;
+
+/**
+ * 收合時的限制（未跳脫）：會員→怎麼買才算→門市，存在的一定寫出來；有付款限制時它自己在標題下面（.p-pay），這裡不重複。
+ * 四種限制都沒有時改印條件的第一條；連條件也沒有時照實說官方沒有寫。只有付款限制時回傳空字串。
+ */
+export function promoLimitText(p) {
+  const pay = text(p.payLimit);
+  const s = p.storeScope || {};
+  const parts = [];
+  if (p.needsMembership === true && !PAY_COVERS_MEMBER.test(pay)) {
+    const who = text(p.memberNote);
+    parts.push(who.includes('限') ? who : fill(T.card.limitMember, { who }));
+  }
+  if (text(p.howLimit)) parts.push(text(p.howLimit));
+  if (s.type === 'excludes' || s.type === 'listed') parts.push(T.card.limitStores);
+  if (parts.length) return parts.join(T.card.limitJoin);
+  if (pay) return '';
+  const conds = list(p.conditions);
+  if (conds.length) return conds[0];
+  // 官方寫明不限會員，或寫全門市適用時，不能說「沒有寫」
+  if (p.needsMembership === false || s.type === 'all') return [p.needsMembership === false ? T.card.memberOpen : T.card.memberUnstated, s.type === 'all' ? T.card.storesAll : T.card.storesUnstated].join(T.card.limitJoin);
+  return T.card.limitNone;
+}
+
+/** 可信度：[收合時的短標, 展開後的完整句子] 的清單；已對照文字頁面、信心高、已複核的是空陣列。 */
+function confOf(p) {
+  const out = [];
+  if (p.source.method === 'image') out.push([T.card.tagImage, T.card.confImage]);
+  else if (p.source.confidence !== 'high') out.push([p.source.confidence === 'medium' ? T.card.tagPartial : T.card.tagLow, confidenceLabel(p.source).text]);
+  if (p.confirmed !== true) out.push([T.card.tagUnconfirmed, T.card.confUnconfirmed]);
+  return out;
 }
 
 /**
  * 狀態用語（未跳脫）。status 是 promoStatus() 的回傳值；
- * info：{ timeText（有時段時的文字）, next（下一個適用日）, from（起始日） }。少了需要的資料就回傳空字串。
+ * info：{ next（下一個適用日）, from（起始日） }。少了需要的資料就回傳空字串。時段的文字在卡片上緊接在狀態後面，這裡不重複。
  */
 export function promoStatusText(status, info = {}) {
   if (status === 'today') return T.status.today;
-  if (status === 'today-timed') return text(info.timeText) ? fill(T.status['today-timed'], { timeText: text(info.timeText) }) : '';
+  if (status === 'today-timed') return T.status['today-timed'];
   if (status === 'offday') return isDate(info.next) ? fill(T.status.offday, { day: promoDay(info.next) }) : '';
   if (status === 'upcoming') return isDate(info.from) ? fill(T.status.upcoming, { day: promoDay(info.from) }) : '';
   return '';
@@ -99,8 +164,7 @@ export function promoStatusText(status, info = {}) {
  * p：合併輸出的活動紀錄（data/site/promos.json 的 promos[] 一項：規格 3.3 的欄位，外加 channelId、effectiveUntil、confirmed）。
  * ctx：{
  *   idPrefix,   // 卡片 id 的前綴：店家活動頁與通路頁 'p-'、首頁區塊 'hp-'、附近清單 'np-'
- *   heading,    // 標題用的元素：'h3' | 'h4' | 'h6'
- *   variant,    // 'full'（條件全部列出）| 'compact'（只印第一條，其餘收進 <details class="p-cond">）
+ *   heading,    // 標題用的元素：'h2' | 'h3' | 'h4' | 'h6'
  *   brandName,  // 通路名（官方來源連結的文字用）
  *   today,      // 'YYYY-MM-DD' 或 null；null 表示靜態輸出（.p-status 留空）
  *   // 以下三個是選用的，只有首頁區塊會給：
@@ -111,16 +175,16 @@ export function promoStatusText(status, info = {}) {
  *
  * 卡片上的 data-* 屬性（瀏覽器端只靠這些判斷，promo-core.js 的 fromDataset() 會把它們還原成紀錄）：
  *   data-promo、data-ch、data-from、data-until、data-eff、data-weekdays、data-dates、data-timed、
- *   data-first、data-checked、data-method、data-confirmed，有付款限制時另加 data-pay="1"。
- * 類別：p-card p-title p-shop p-mech p-what p-when p-status p-time p-facts p-pay p-how p-member p-stores
- *       p-cond p-src p-checked p-conf p-note
- * 卡片裡另有三個 id（卡片 id 加底線與一個字母）：標題 _t、官方來源連結 _s、官方門市名單連結 _l，
- * 只給連結的 aria-labelledby 用（連結的名稱＝連結自己的文字＋這張卡片的標題）。
+ *   data-first、data-checked、data-method、data-confirmed，有付款限制時另加 data-pay="1"，買一送一的另加 data-bogo="1"。
+ * 收合時看得到：p-title（p-shop）、p-pay、p-line（p-status p-from p-time p-due）、p-limit、收合鈕（p-tag）；瀏覽器端加的 p-note 也不收合。
+ * 展開後：p-body 裡的 p-what（p-mech）、p-when、p-facts（p-how p-member p-stores）、p-cond、p-src（p-checked）、p-conf。
+ * 卡片裡另有四個 id（卡片 id 加底線與一個字母）：標題 _t、收合鈕 _m、官方來源連結 _s、官方門市名單連結 _l，
+ * 只給 aria-labelledby 用（名稱＝自己的文字＋這張卡片的標題）。
  */
 export function promoCard(p, ctx) {
   if (promoCardProblem(p)) return '';
   const c = ctx || {};
-  const h = ['h3', 'h4', 'h6'].includes(c.heading) ? c.heading : 'h3';
+  const h = ['h2', 'h3', 'h4', 'h6'].includes(c.heading) ? c.heading : 'h3';
   const prefix = typeof c.idPrefix === 'string' && /^[a-z][a-z-]*$/.test(c.idPrefix) ? c.idPrefix : 'p-';
   const brandName = text(c.brandName);
   const when = promoWhenText(p);
@@ -132,7 +196,7 @@ export function promoCard(p, ctx) {
   const confirmed = p.confirmed === true;
   const today = isDate(c.today) ? c.today : null;
   const status = today ? promoStatus(p, today) : '';
-  const statusText = today ? promoStatusText(status, { timeText, next: nextDay(p, today), from: p.validFrom }) : '';
+  const statusText = today ? promoStatusText(status, { next: nextDay(p, today), from: p.validFrom }) : '';
 
   const attrs = [
     `id="${esc(prefix + p.id)}"`, 'data-promo', `data-ch="${esc(p.channelId)}"`,
@@ -141,13 +205,19 @@ export function promoCard(p, ctx) {
     `data-timed="${timeText ? '1' : '0'}"`, `data-first="${esc(p.firstSeenAt)}"`, `data-checked="${esc(p.source.verifiedAt)}"`,
     `data-method="${esc(p.source.method)}"`, `data-confirmed="${confirmed ? '1' : '0'}"`,
     ...(pay ? ['data-pay="1"'] : []),
+    ...(isBogo(p) ? ['data-bogo="1"'] : []),
     ...(c.brand ? [`data-reconciled="${esc(isDate(c.brand.reconciledAt) ? c.brand.reconciledAt : '')}"`, `data-state="${esc(text(c.brand.state))}"`] : []),
     ...(c.hidden || status === 'ended' ? ['hidden'] : []),
   ].join(' ');
 
   const items = list(p.items);
-  const what = `<p class="p-what">${esc(text(p.summary))}${items.length ? `<br>${esc(fill(items.length > 1 ? T.card.itemsSome : T.card.itemOnly, { items: items.join(T.date.join) }))}` : ''}</p>`;
-  const whenHtml = `<p class="p-when"><span class="p-status" data-p-status>${esc(statusText)}</span>${esc(when)}${timeText ? `<br><span class="p-time">${esc(timeText)}</span>` : ''}</p>`;
+  const what = `<p class="p-what"><span class="p-mech">${esc(T.mechanic[p.mechanic])}</span>${esc(text(p.summary))}${items.length ? `<br>${esc(fill(items.length > 1 ? T.card.itemsSome : T.card.itemOnly, { items: items.join(T.date.join) }))}` : ''}</p>`;
+
+  // 收合時的那一行：狀態（瀏覽器端填）、時段、到期日。收錄時還沒開始的，靜態頁先寫起始日，不讓「到 12/30」看起來像已經開始；
+  // 瀏覽器端填了狀態就把它收起來
+  const notYet = !today && isDate(p.validFrom) && p.validFrom > p.source.verifiedAt && p.validFrom !== eff;
+  const line = `<p class="p-line"><span class="p-status" data-p-status>${esc(statusText)}</span>${notYet ? `<span class="p-from" data-p-from>${esc(fill(T.card.dueFrom, { day: promoDay(p.validFrom) }) + T.card.sep)}</span>` : ''}${timeText ? `<span class="p-time">${esc(timeText)}</span>${T.card.sep}` : ''}<span class="p-due">${esc(promoDueText(p))}</span></p>`;
+  const limit = promoLimitText(p);
 
   // 每張卡片的連結文字都一樣（「官方來源：某品牌官方活動頁」），脫離卡片就分不出是哪一筆：
   // 連結的名稱由「自己的文字＋這張卡片的標題」組成（aria-labelledby），看得見的字不變。
@@ -164,30 +234,25 @@ export function promoCard(p, ctx) {
 
   const conds = list(p.conditions);
   const li = (x) => `<li>${esc(x)}</li>`;
-  let cond = '';
-  if (conds.length && c.variant === 'compact') {
-    cond = `\n  <ul class="p-cond">${li(conds[0])}</ul>`;
-    if (conds.length > 1) cond += `\n  <details class="p-cond"><summary>${esc(fill(T.card.moreConditions, { n: conds.length - 1 }))}</summary><ul>${conds.slice(1).map(li).join('')}</ul></details>`;
-  } else if (conds.length) {
-    cond = `\n  <ul class="p-cond">${conds.map(li).join('')}</ul>`;
-  }
+  const cond = conds.length ? `\n  <ul class="p-cond">${conds.map(li).join('')}</ul>` : '';
 
   const url = safeUrl(p.source.url);
   const pdf = p.source.method === 'pdf' || /\.pdf$/i.test(url.split(/[?#]/)[0]);
   const src = `<p class="p-src"><a ${named('s')} href="${esc(url)}" target="_blank" rel="noopener nofollow">${esc(fill(pdf ? T.card.sourcePdf : T.card.sourcePage, { brand: brandName }))} ↗</a><span class="p-checked">${esc(fill(T.card.checked, { date: promoDay(p.source.verifiedAt, { plain: true }) }))}</span></p>`;
 
   // 圖片來源一定標明；還沒複核的再多一句。其餘只有信心不是「高」的才標（沿用全站的說法）
-  const conf = [];
-  if (p.source.method === 'image') conf.push(T.card.confImage);
-  else if (p.source.confidence !== 'high') conf.push(confidenceLabel(p.source).text);
-  if (!confirmed) conf.push(T.card.confUnconfirmed);
-  const confHtml = conf.length ? `\n  <p class="p-conf">${conf.map((x) => `<span>${esc(x)}</span>`).join('')}</p>` : '';
+  const conf = confOf(p);
+  const confHtml = conf.length ? `\n  <p class="p-conf">${conf.map(([, full]) => `<span>${esc(full)}</span>`).join('')}</p>` : '';
+  const summary = `<summary ${named('m')}><span class="p-more-t">${esc(conds.length ? fill(T.card.more, { n: conds.length }) : T.card.moreNone)}</span>${conf.length ? `<span class="p-tag">${esc(conf.map(([tag]) => tag).join(T.card.sep))}</span>` : ''}</summary>`;
 
   return `<article class="p-card" ${attrs}>
-  <${h} class="p-title" id="${uid}_t">${c.showBrand === true ? `<span class="p-shop">${esc(brandName)}</span>` : ''}<span class="p-mech">${esc(T.mechanic[p.mechanic])}</span>${esc(text(p.title))}</${h}>${pay ? `\n  <p class="p-pay">${esc(pay)}</p>` : ''}
+  <${h} class="p-title" id="${uid}_t">${c.showBrand === true ? `<span class="p-shop">${esc(brandName)}</span>` : ''}${esc(text(p.title))}</${h}>${pay ? `\n  <p class="p-pay">${esc(pay)}</p>` : ''}
+  ${line}${limit ? `\n  <p class="p-limit">${esc(limit)}</p>` : ''}
+  <details class="p-more">${summary}<div class="p-body">
   ${what}
-  ${whenHtml}
+  <p class="p-when">${esc(when)}</p>
   ${facts}${cond}
   ${src}${confHtml}
+  </div></details>
 </article>`;
 }

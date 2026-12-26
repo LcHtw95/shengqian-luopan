@@ -2,7 +2,7 @@
 //
 // 這個檔不可以 import 別的模組：合併腳本的測試只會把它單獨複製到暫存專案。
 // 十個函式的簽名與回傳值是凍結的介面（規格 5.3）。這裡的「今天在期間內」只看日期，
-// 不看時段、門市、付款方式與會員資格，所以畫面上只能說「今天在活動期間內」，不能說「今天適用」。
+// 不看時段、門市、付款方式與會員資格，所以畫面上只能說「今天在期間內」，不能說「今天適用」。
 
 const DAY = 86400000;
 
@@ -157,6 +157,36 @@ export function sortPromos(list, today) {
     (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map((x) => x.p);
 }
 
+/**
+ * 店家活動頁與通路頁的排序（回傳新陣列）：today 當天在適用日內的在前，其中最後適用日近的在前、
+ * 官方沒寫結束日的排這一組最後；其餘依下一個適用日。同一天的依 id。附近清單不用這一個，仍用 sortPromos()。
+ */
+export function sortBoard(list, today) {
+  const LAST = '9999-99-99';
+  const key = (p) => { const rank = todayRank(p, today); return { p, rank, at: (rank ? nextDay(p, today) : effectiveUntil(p)) ?? LAST, id: String(p.id ?? '') }; };
+  return [...(list || [])].map(key).sort((a, b) =>
+    a.rank - b.rank ||
+    (a.at < b.at ? -1 : a.at > b.at ? 1 : 0) ||
+    (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map((x) => x.p);
+}
+
+/** 篩選「快結束」算幾天內（最後適用日在今天到今天加這麼多天）。 */
+export const SOON_DAYS = 3;
+
+/** 最後適用日在 today 起 SOON_DAYS 天內。已結束的、官方沒寫結束日的都不算。 */
+export function endsSoon(p, today) {
+  const end = effectiveUntil(p);
+  return isDate(today) && end !== null && end !== NO_DAY && end >= today && end <= addDays(today, SOON_DAYS);
+}
+
+/**
+ * 篩選「買一送一」：活動類型是買一送一，或標題、摘要提到「買一送一」「買 1 送 1」。
+ * 條件裡提到的不算（多半是排除說明，例如「買一送一商品不列入」）。
+ */
+export function isBogo(p) {
+  return p?.mechanic === 'bogo' || [p?.title, p?.summary].some((t) => typeof t === 'string' && /買\s*[一1１]\s*送\s*[一1１]/.test(t));
+}
+
 // brandState：{ state, reconciledAt }，也就是 data/site/promos.json 的 brands[] 那一項（多的欄位不看）。
 // 品牌可以進首頁區塊與附近清單的條件：狀態是 ok，而且清單對照是 fresh
 const brandLive = (brandState, today, fresh) =>
@@ -196,7 +226,7 @@ export function nearbyCounts(list, brandState, today, fresh) {
  * 從活動卡片的 data-* 屬性（規格 6.1，凍結）還原成上面這些函式看得懂的最小紀錄。
  * d 是元素的 dataset，或有同名鍵的一般物件：
  *   from、until（空字串表示 null）、weekdays（「1,2」）、dates（「2026-12-15,2026-12-22」）、
- *   timed（「1」表示有時段）、pay（「1」表示有付款限制）、confirmed（「1」表示已複核）、checked、first、ch。
+ *   timed（「1」表示有時段）、pay（「1」表示有付款限制）、bogo（「1」表示買一送一）、confirmed（「1」表示已複核）、checked、first、ch。
  * until 是空的表示官方沒寫結束日（卡片只會由已上架的紀錄產生，不會是期間不明的）。
  * timeText、payLimit 只還原成有或沒有（true／null），不含原本的文字。
  */
@@ -218,6 +248,7 @@ export function fromDataset(d, id = '') {
     timeText: d?.timed === '1' ? true : null,
     payLimit: d?.pay === '1' ? true : null,
     confirmed: d?.confirmed === '1',
+    mechanic: d?.bogo === '1' ? 'bogo' : null,
     firstSeenAt: isDate(d?.first) ? d.first : null,
     source: { verifiedAt: isDate(d?.checked) ? d.checked : null },
   };

@@ -859,8 +859,8 @@ function renderList({ keepSpot = false } = {}) {
     const owners = [...li.querySelectorAll('.result')].filter((r) => r.querySelector('details.cond')?.open).map((r) => r.dataset.owner);
     if (owners.length) openConds.set(li.dataset.ch, new Set(owners));
   }
-  // 活動卡片裡展開的「其餘條件」也要保留（用卡片的 id 記）
-  const openPromoConds = new Set([...list.querySelectorAll('.p-card')].filter((c) => c.id && c.querySelector('details.p-cond')?.open).map((c) => c.id));
+  // 活動卡片展開的內容也要保留（用卡片的 id 記）
+  const openPromoConds = new Set([...list.querySelectorAll('.p-card')].filter((c) => c.id && c.querySelector('details.p-more')?.open).map((c) => c.id));
   const active = list.contains(document.activeElement) ? document.activeElement : null;
   const focusedLi = active?.closest('.n-row') || null;
   const focused = focusedLi ? focusedLi.dataset.ch : null;
@@ -872,7 +872,7 @@ function renderList({ keepSpot = false } = {}) {
   }
   const shown = mem.showAll ? groups : groups.slice(0, FIRST_ROWS);
   list.innerHTML = shown.map(rowHtml).join('');
-  for (const card of list.querySelectorAll('.p-card')) if (openPromoConds.has(card.id)) { const d = card.querySelector('details.p-cond'); if (d) d.open = true; }
+  for (const card of list.querySelectorAll('.p-card')) if (openPromoConds.has(card.id)) { const d = card.querySelector('details.p-more'); if (d) d.open = true; }
   for (const li of list.querySelectorAll('.n-row')) {
     const set = openConds.get(li.dataset.ch);
     if (set) for (const r of li.querySelectorAll('.result')) if (set.has(r.dataset.owner)) { const d = r.querySelector('details.cond'); if (d) d.open = true; }

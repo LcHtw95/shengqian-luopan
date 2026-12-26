@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   appliesOn, effectiveUntil, nextDay, promoStatus, brandFreshness, contentFreshness, liveToday, sortPromos,
-  homeEligible, nearbyCounts, fromDataset, isoWeekday, addDays, daysBetween, isDate, NO_DAY, FRESH_DEFAULTS,
+  homeEligible, nearbyCounts, fromDataset, isoWeekday, addDays, daysBetween, isDate, NO_DAY, FRESH_DEFAULTS, sortBoard, endsSoon, isBogo, SOON_DAYS,
 } from '../src/assets/promo-core.js';
 import { PROMO_TEXT, fill, promoDay, promoTextEntries } from '../src/assets/promo-text.js';
 import { PROMO_HYPE, RELATIVE_DAY_WORDS, URGENCY_WORDS, PROMO_MECHANICS, PROMO_OFF_REASONS } from '../scripts/promo-config.mjs';
@@ -303,6 +303,53 @@ test('fromDataset：從卡片的 data-* 屬性還原，判斷結果和原紀錄�
   assert.equal(homeEligible(fromDataset(undefined), OK_BRAND, T, FRESH), false);
 });
 
+// ----- 店家活動頁的排序與篩選 -----
+
+test('sortBoard：當天適用的在前、快結束的更前面、沒寫結束日的排這一組最後；其餘依下一個適用日；同一天依 id', () => {
+  const p = (id, extra) => ({ id, validFrom: '2026-12-01', validUntil: '2026-12-31', ongoing: false, timeText: null, onDates: null, weekdays: null, ...extra });
+  const l = [
+    p('z-open', { validUntil: null, ongoing: true }),
+    p('y-later', { validFrom: '2026-12-26' }),
+    p('x-mon', { weekdays: [1] }),
+    p('w-far', { validUntil: '2027-01-31' }),
+    p('v-timed', { validUntil: '2026-12-25', timeText: '每天 19:00 之後' }),
+    p('b-same', { validUntil: '2026-12-28' }),
+    p('a-same', { validUntil: '2026-12-28' }),
+  ];
+  const before = structuredClone(l);
+  assert.deepEqual(sortBoard(l, '2026-12-24').map((x) => x.id), ['v-timed', 'a-same', 'b-same', 'w-far', 'z-open', 'y-later', 'x-mon']);
+  assert.deepEqual(l, before, '不改動傳進來的陣列');
+  assert.deepEqual(sortBoard([...l].reverse(), '2026-12-24').map((x) => x.id), sortBoard(l, '2026-12-24').map((x) => x.id), '和原本的順序無關');
+  // 星期一當天：x-mon 適用了，最後適用日是 12/28，排到前面
+  assert.equal(sortBoard(l, '2026-12-28').map((x) => x.id).indexOf('x-mon') < 4, true);
+  assert.deepEqual(sortBoard(null, '2026-12-24'), []);
+});
+
+test('endsSoon：最後適用日在當天起 3 天內；看的是最後一個適用日，不是期間的最後一天', () => {
+  assert.equal(SOON_DAYS, 3);
+  const p = (extra) => ({ validFrom: '2026-12-01', validUntil: '2026-12-31', ongoing: false, onDates: null, weekdays: null, ...extra });
+  assert.equal(endsSoon(p({ validUntil: '2026-12-26' }), '2026-12-26'), true, '當天就結束');
+  assert.equal(endsSoon(p({ validUntil: '2026-12-29' }), '2026-12-26'), true);
+  assert.equal(endsSoon(p({ validUntil: '2026-12-30' }), '2026-12-26'), false);
+  assert.equal(endsSoon(p({ validUntil: '2026-12-25' }), '2026-12-26'), false, '已經結束的不算');
+  assert.equal(endsSoon(p({ weekdays: [1] }), '2026-12-26'), true, '期間到 12/31，但最後一個週一是 12/28');
+  assert.equal(endsSoon(p({ validUntil: null, ongoing: true }), '2026-12-26'), false);
+  assert.equal(endsSoon(p({ onDates: ['2027-05-01'] }), '2026-12-26'), false, '一天都不適用');
+});
+
+test('isBogo：看活動類型、標題與摘要；只在條件裡提到的不算', () => {
+  const p = (extra) => ({ mechanic: 'price-off', title: '指定品項特價', summary: '第二件半價。', conditions: [], ...extra });
+  assert.equal(isBogo(p({ mechanic: 'bogo' })), true);
+  assert.equal(isBogo(p({ title: '憑卡買一送一：米與奶粉' })), true);
+  assert.equal(isBogo(p({ summary: '指定飲料買 1 送 1。' })), true);
+  assert.equal(isBogo(p({ conditions: ['買一送一商品不列入'] })), false);
+  assert.equal(isBogo(p({})), false);
+  for (const bad of [null, undefined, {}, { title: 3 }]) assert.equal(isBogo(bad), false);
+  // 瀏覽器端從卡片屬性還原的紀錄，判斷要一樣
+  assert.equal(isBogo(fromDataset({ from: '2026-12-01', until: '2026-12-31', bogo: '1' })), true);
+  assert.equal(isBogo(fromDataset({ from: '2026-12-01', until: '2026-12-31' })), false);
+});
+
 // ----- 固定文案 -----
 
 const FORBIDDEN = [...URGENCY_WORDS, ...PROMO_HYPE, '線下', '都適用', '今天適用', '今天限時段'];
@@ -320,15 +367,15 @@ test('P22 PROMO_TEXT：每一個字串都不含催促與誇大用語、「線下
 
 test('P22 五種狀態用語逐一通過同一個檢查，鍵就是 promoStatus 的回傳值', () => {
   assert.deepEqual(Object.keys(PROMO_TEXT.status).sort(), ['ended', 'offday', 'today', 'today-timed', 'upcoming']);
-  assert.equal(PROMO_TEXT.status.today, '今天在活動期間內');
-  assert.equal(PROMO_TEXT.status['today-timed'], '今天有時段限制：{timeText}');
+  assert.equal(PROMO_TEXT.status.today, '今天在期間內');
+  assert.equal(PROMO_TEXT.status['today-timed'], '今天有時段限制');
   assert.equal(PROMO_TEXT.status.offday, '今天不在適用日，下次 {day}');
   assert.equal(PROMO_TEXT.status.upcoming, '{day}開始');
   assert.equal(PROMO_TEXT.status.ended, '');
   for (const [k, s] of Object.entries(PROMO_TEXT.status)) assert.deepEqual(badWords(s), [], k);
   // 帶入實際的值之後（日期只有月日與星期）也不含催促用語
   const filled = [
-    fill(PROMO_TEXT.status['today-timed'], { timeText: EX1.timeText }),
+    `${PROMO_TEXT.status['today-timed']}：${EX1.timeText}`, // 卡片上時段緊接在狀態後面（冒號由樣式表加）
     fill(PROMO_TEXT.status.offday, { day: promoDay(nextDay(EX5, T)) }),
     fill(PROMO_TEXT.status.upcoming, { day: promoDay(EX3.validFrom) }),
   ];
@@ -341,9 +388,14 @@ test('PROMO_TEXT：鍵和列舉一致，驗收條件會檢查的句子都在', (
   assert.deepEqual(Object.keys(PROMO_TEXT.offReason).sort(), [...PROMO_OFF_REASONS].sort());
   assert.equal(PROMO_TEXT.date.weekdayNames.length, 7);
   assert.equal(PROMO_TEXT.coverage.columns.length, 5);
-  assert.equal(PROMO_TEXT.page.filterToday, '今天在期間內');
+  assert.equal(PROMO_TEXT.page.filterToday + PROMO_TEXT.page.filterTodayRest, '今天在期間內');
   assert.ok(PROMO_TEXT.page.intro.includes('沒有合作或贊助關係'));
-  assert.ok(PROMO_TEXT.page.intro.includes('多數和你用哪張卡、哪種支付無關'));
+  assert.ok(PROMO_TEXT.page.scope.includes('多數和你用哪張卡、哪種支付無關'));
+  assert.ok(PROMO_TEXT.page.caveat.includes('沒標出限制，不代表沒有限制'));
+  assert.ok(PROMO_TEXT.page.caveatFull.includes('活動內容以品牌官方公告與門市現場為準'));
+  assert.ok(PROMO_TEXT.offList.lead.includes('不代表沒有活動'));
+  assert.deepEqual(Object.keys(PROMO_TEXT.offList.reason).sort(), [...PROMO_OFF_REASONS].sort());
+  assert.deepEqual([PROMO_TEXT.card.tagImage, PROMO_TEXT.card.tagUnconfirmed, PROMO_TEXT.card.tagPartial], ['依活動圖', '未複核', '部分待複核']);
   assert.ok(PROMO_TEXT.coverage.scope.includes('沒收錄不代表沒有活動'));
   assert.ok(PROMO_TEXT.coverage.noEndorsement.includes('不代表品牌同意或和本站有任何合作'));
   assert.ok(PROMO_TEXT.brand.channelNote.includes('上面的刷卡回饋'));
@@ -372,14 +424,14 @@ test('PROMO_TEXT：靜態頁面會直接印出來的字串不含相對日期用�
 
 test('PROMO_TEXT：會變的數字都留空由設定帶入，帶入之後沒有殘留的空格', () => {
   const vars = { brand: '星巴克', date: '2026/12/24', day: '12/28（一）', from: '2026/7/1（三）', until: '12/31（四）', n: 3, m: 1, perBrand: 8,
-    agingDays: 2, rereadDays: 7, noteDays: 14, hideDays: 21, total: 27, auto: 6, reason: PROMO_TEXT.offReason.blocked, items: 'A、B', days: '週一', dates: '12/15（二）',
+    agingDays: 2, who: '金卡會員', rereadDays: 7, noteDays: 14, hideDays: 21, total: 27, auto: 6, reason: PROMO_TEXT.offReason.blocked, items: 'A、B', days: '週一', dates: '12/15（二）',
     shown: 2, rest: 4, timeText: '每天 19:00 之後', y: 2026, m2: 0, d: 24, w: '四' };
   for (const [path, s] of promoTextEntries()) {
     const out = fill(s, { ...vars, m: path.includes('.date.') ? 12 : 1 });
     assert.ok(!/[{}]/.test(out), `${path}：「${out}」`);
     assert.ok(!/undefined|null|NaN/.test(out), `${path}：「${out}」`);
   }
-  assert.equal(fill(PROMO_TEXT.brand.overflow, { n: 2, perBrand: 5 }), '另有 2 項沒有列出，每個品牌最多列 5 項。');
+  assert.equal(fill(PROMO_TEXT.brand.overflow, { n: 2, perBrand: 5 }), '2 項沒有列出（每個品牌最多列 5 項）');
   assert.equal(fill(PROMO_TEXT.coverage.scope, { perBrand: 5 }), '沒有列在這裡的品牌，本站還沒有研究。沒收錄不代表沒有活動。每個品牌最多列 5 項。');
   assert.equal(fill(PROMO_TEXT.nearby.lineWithToday, { n: 3, m: 1 }), '店家活動 3 項，其中 1 項今天在活動期間內。條件與期限展開看。');
   assert.equal(fill(PROMO_TEXT.nearby.line, { n: 3 }), '店家活動 3 項。今天能不能用，展開看條件與期限。');
