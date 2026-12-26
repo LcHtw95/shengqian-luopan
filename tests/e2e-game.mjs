@@ -663,7 +663,7 @@ await scenario('已同意的一趟', async () => {
   await page.goto(base + '/', { waitUntil: 'networkidle' });
   await page.check('#f-owned');
   await query(page, '全聯');
-  const home = await page.evaluate(() => ({ note: document.querySelector('#results .muted')?.textContent, owners: [...document.querySelectorAll('#results .result')].map((li) => li.dataset.owner) }));
+  const home = await page.evaluate(() => ({ note: [...document.querySelectorAll('#results .muted')].filter((x) => x.checkVisibility() && x.textContent.startsWith('依消費 ')).map((x) => x.textContent).join(''), owners: [...document.querySelectorAll('#results .result')].map((li) => li.dataset.owner) }));
   ok('取消勾選一張卡後，首頁勾「只看我有的卡」只比較剩下那一張', home.note.includes('你勾選了只看自己的 1 張卡') && !home.owners.includes(ownIds[0]), home);
 
   // 已同意的任務條按「不用了」＝暫停（另一份狀態：任務還沒做完）
