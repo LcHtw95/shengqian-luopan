@@ -352,7 +352,8 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
         key: cards.every((c) => { const k = c.querySelector('.key'); return k && k.offsetHeight > 0 && k.children.length >= 2 && k.textContent.trim().length > 8; }),
         badge: cards.every((c) => c.querySelector('.title [data-validity]')?.offsetHeight > 0),
         folded: cards.every((c) => { const d = c.querySelector('details.cond'); return d && !d.open && d.querySelector('.src a[href^="https://"]') && d.querySelector('summary').offsetHeight >= 44; }),
-        toggles: ['.nav-toggle', '.theme-toggle'].map((sel) => { const b = box(document.querySelector(sel)); return Math.min(b.width, b.height); }),
+        toggles: [...document.querySelectorAll('.site-header a, .site-header button')].filter((e) => e.getClientRects().length).map((e) => { const b = box(e); return Math.round(Math.min(b.width, b.height)); }),
+        header: { h: box(document.querySelector('.site-header')).height, names: [...document.querySelectorAll('#site-nav > a, .nav-toggle')].filter((e) => e.getClientRects().length).map((e) => e.innerText.replace(/\s/g, '')), tops: new Set([...document.querySelectorAll('.brand, #site-nav > a, .nav-toggle')].filter((e) => e.getClientRects().length).map((e) => Math.round(box(e).top + box(e).height / 2))).size },
       };
     });
     const brand = await page.evaluate(() => { const nav = document.querySelector('.p-jump'); return nav ? { bottom: Math.round(nav.getBoundingClientRect().bottom), links: [...nav.querySelectorAll('a')].map((a) => ({ to: a.getAttribute('href'), h: a.getBoundingClientRect().height, there: !!document.querySelector(a.getAttribute('href')) })) } : null; });
@@ -360,7 +361,8 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
     ok('mobile 結果卡收合後一張不超過半屏多', m.n === 12 && m.tallest <= 520, `最高 ${m.tallest}px`);
     ok('mobile 結果卡摺疊外看得到上限、到期日與有效標示', m.key && m.badge);
     ok('mobile 結果卡的條件與官方來源收在 details 內、沒有刪掉', m.folded);
-    ok('mobile 選單與深色切換鈕至少 44px', m.toggles.every((x) => x >= 44), m.toggles.join(','));
+    ok('mobile 頁首看得見的每個連結與按鈕至少 44px 見方', m.toggles.length >= 4 && m.toggles.every((x) => x >= 44), m.toggles.join(','));
+    ok('mobile 主要入口不必按選單就看得到，和標誌同一列、頁首不超過 64px', m.header.h <= 64 && m.header.tops === 1 && m.header.names.at(-1) === '更多' && m.header.names.some((t) => t.startsWith('刷')) && (!brand || m.header.names[0] === '店家活動'), JSON.stringify(m.header));
     await page.locator('#r-card-list .result details.cond > summary').first().click();
     ok('mobile 展開後看得到官方來源連結', await page.locator('#r-card-list .result').first().locator('.src a[href^="https://"]').isVisible());
     await page.click('#r-answer a');
@@ -401,8 +403,14 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
     ok(`${vp.name} ${p} 可開啟`, r.status() === 200 && (await page.locator('h1').count()) === 1);
     await noOverflow(p); await snap(p.replace('/', ''));
   }
-  // 深色模式
-  await page.click('.theme-toggle');
+  // 深色模式：手機的切換鈕收在「更多」裡
+  const flipTheme = async () => {
+    if (vp.name !== 'mobile') return page.click('.theme-toggle');
+    await page.click('.nav-toggle');
+    await page.click('.nav-theme');
+    await page.keyboard.press('Escape');
+  };
+  await flipTheme();
   ok(`${vp.name} 深淺色切換`, !!(await page.evaluate(() => document.documentElement.dataset.theme)));
   await snap('dark');
   await page.fill('#chan-filter', 'zzzz不存在'); await page.waitForTimeout(100);
@@ -413,13 +421,28 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
   await page.fill('#chan-filter', '');
   if (vp.name === 'mobile') {
     await page.click('.nav-toggle');
-    ok('mobile 選單可展開', await page.locator('#site-nav a').first().isVisible());
+    const menu = () => page.evaluate(() => ({ open: document.querySelector('#nav-more').getClientRects().length > 0, expanded: document.querySelector('.nav-toggle').getAttribute('aria-expanded'), links: [...document.querySelectorAll('#nav-more a')].filter((a) => a.getClientRects().length).length, small: [...document.querySelectorAll('#nav-more a, #nav-more button')].filter((e) => { const r = e.getBoundingClientRect(); return r.height < 44 || r.width < 44; }).length, groups: [...document.querySelectorAll('#nav-more [role="group"]')].map((g) => document.getElementById(g.getAttribute('aria-labelledby')).textContent), focus: document.activeElement.className, h: document.querySelector('.site-header').getBoundingClientRect().height }));
+    const opened = await menu();
+    ok('mobile 選單可展開：三組各有小標題、九個連結都在、每項至少 44px，頁首不變高', opened.open && opened.expanded === 'true' && opened.links === 9 && opened.small === 0 && opened.groups.join() === '卡片與帳戶,學怎麼省,本站' && opened.h <= 64, JSON.stringify(opened));
     await page.keyboard.press('Escape');
-    ok('mobile 選單可用 Esc 收合，焦點回到選單鈕', !(await page.locator('#site-nav a').first().isVisible()) && (await page.evaluate(() => document.activeElement.className)) === 'nav-toggle');
+    const closed = await menu();
+    ok('mobile 選單可用 Esc 收合，焦點回到選單鈕', !closed.open && closed.expanded === 'false' && closed.focus === 'nav-toggle', JSON.stringify(closed));
+    await page.click('.nav-toggle');
+    await page.mouse.click(195, 800);
+    ok('mobile 選單開著時點頁首以外的地方會收合', !(await menu()).open);
+    // 「附近」：從別頁點過去，停在首頁的附近區塊（活動清單晚到、上方變高時也要停好），標題不被頁首蓋住
+    if (await page.locator('body[data-geo="1"]').count()) {
+      await page.click('#site-nav > a[href$="#nearby"]');
+      await page.waitForURL(/#nearby$/);
+      await page.waitForTimeout(2500);
+      const near = await page.evaluate(() => ({ top: Math.round(document.querySelector('#nearby').getBoundingClientRect().top), bar: Math.round(document.querySelector('.site-header').getBoundingClientRect().bottom) }));
+      ok('mobile 主選單的「附近」停在首頁的附近區塊，沒有被頁首蓋住', near.top >= near.bar && near.top <= near.bar + 40, JSON.stringify(near));
+      await page.goto(base + '/channels/', { waitUntil: 'networkidle' });
+    }
   }
   // 深色模式下的輸入框邊框
   const cur = await page.evaluate(() => document.documentElement.dataset.theme);
-  if (cur !== 'dark') await page.click('.theme-toggle');
+  if (cur !== 'dark') await flipTheme();
   await page.goto(base + '/', { waitUntil: 'networkidle' });
   const lookDark = await fieldLook();
   ok(`${vp.name} 深色模式輸入框邊框對比 ≥ 3、提示文字對比 ≥ 4.5`, lookDark.border >= 3 && lookDark.placeholder >= 4.5, JSON.stringify(lookDark));
@@ -650,12 +673,12 @@ for (const [k, v] of [['luopan.owned', '5'], ['luopan.owned', '{"a":1}'], ['luop
   const page = await ctx.newPage();
   await page.goto(base + '/', { waitUntil: 'networkidle' });
   const vis = (sel) => page.locator(sel).first().isVisible();
-  ok('無 JS：手機主選單直接展開', (await vis('#site-nav a')) && (await page.locator('#site-nav a:visible').count()) === (await navNoJs(page)) && !(await vis('.nav-toggle')) && !(await vis('.theme-toggle')));
+  ok('無 JS：手機主選單直接展開', (await vis('#site-nav a')) && (await page.locator('#site-nav a:visible').count()) === (await navNoJs(page)) && !(await vis('.nav-toggle')) && !(await vis('.theme-toggle')) && !(await vis('.nav-theme')));
   ok('無 JS：首頁不顯示查詢器，改顯示說明', !(await vis('#finder')) && (await page.locator('#results .no-js-only').isVisible()) && (await page.locator('#results').innerText()).includes('查詢器需要 JavaScript') && !(await page.locator('#results').innerText()).includes('先選一個通路'));
   ok('無 JS：首頁無橫向捲動', await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'));
-  await page.locator('#site-nav a', { hasText: '通路' }).click();
+  await page.locator('#site-nav a', { hasText: '刷哪張卡' }).click();
   await page.waitForURL(/channels\/$/);
-  ok('無 JS：可從主選單到通路頁', (await page.locator('h1').innerText()).includes('通路') && !(await vis('#chan-filter')));
+  ok('無 JS：可從主選單到通路頁', (await page.locator('h1').innerText()) === '刷哪張卡：先選一家店' && !(await vis('#chan-filter')));
   await page.goto(base + '/channels/momo/', { waitUntil: 'networkidle' });
   const tail = await page.locator('#r-card-list').innerText();
   ok('無 JS：通路頁有一行答案與靜態排行，說明不寫「載入完成後會顯示」', (await vis('#r-answer')) && (await page.locator('#r-card-list .result').count()) === 12 && !(await vis('#finder')) && !tail.includes('載入完成後') && tail.includes('需要瀏覽器執行 JavaScript'));

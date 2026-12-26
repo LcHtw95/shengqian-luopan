@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 實機驗收：店家活動的瀏覽器端（規格 9.5 的 P37 到 P44，查核後補的 R1 到 R8，以及收合卡片與活動頁的 P45 到 P47）。
+// 實機驗收：店家活動的瀏覽器端（規格 9.5 的 P37 到 P44，查核後補的 R1 到 R8，收合卡片與活動頁的 P45 到 P47，以及改版驗收門檻的 P48）。
 //   node tests/e2e-promos.mjs [--only=P41,P42,R3]
 // 這支程式自己建置五份產物（開、關、清單異常且首頁沒有可列的、一筆活動都沒有、單頁版），放在 dist-e2e-promos-*（結束時刪掉），
 // 各自用本機的連接埠（4950 起）預覽；資料是 tests/fixtures/promos/ 的固定資料加示範店點，建置日固定 2026-12-24，
@@ -512,12 +512,12 @@ await scenario('P43', '版面', async () => {
   const header = async (origin) => {
     const d = await fresh(origin, DAY, { viewport: DESKTOP });
     await go(d.page, `${origin}/`);
-    const v = await d.page.evaluate(() => ({ h: document.querySelector('.site-header').getBoundingClientRect().height, tops: [...new Set([...document.querySelectorAll('#site-nav a')].filter((a) => a.getClientRects().length).map((a) => Math.round(a.getBoundingClientRect().top)))], n: [...document.querySelectorAll('#site-nav a')].filter((a) => a.getClientRects().length).length, toggle: document.querySelector('.theme-toggle').getBoundingClientRect().right <= window.innerWidth }));
+    const v = await d.page.evaluate(() => ({ h: document.querySelector('.site-header').getBoundingClientRect().height, tops: [...new Set([...document.querySelectorAll('#site-nav > a, .nav-toggle')].map((a) => Math.round(a.getBoundingClientRect().top)))], main: [...document.querySelectorAll('#site-nav > a, .nav-toggle')].filter((a) => a.getClientRects().length).map((a) => a.textContent).join('｜'), n: document.querySelectorAll('#site-nav a').length, toggle: document.querySelector('.theme-toggle').getBoundingClientRect().right <= window.innerWidth }));
     await d.ctx.close();
     return v;
   };
   const [hOn, hOff] = [await header(ON), await header(OFF)];
-  ok('P43 1280 像素寬：頁首高度和關閉店家活動時相同，主選單 11 項沒有換行', hOn.h === hOff.h && hOn.tops.length === 1 && hOn.n === 11 && hOff.n === 10 && hOn.toggle, `${JSON.stringify(hOn)}｜${JSON.stringify(hOff)}`);
+  ok('P43 1280 像素寬：頁首高度和關閉店家活動時相同，主選單四個入口沒有換行；關閉時只少「店家活動」一項', hOn.h === hOff.h && hOn.tops.length === 1 && hOn.main === '店家活動｜附近｜刷哪張卡｜更多' && hOff.main === '附近｜刷哪張卡｜更多' && hOn.n === 12 && hOff.n === 11 && hOn.toggle, `${JSON.stringify(hOn)}｜${JSON.stringify(hOff)}`);
 
   for (const scheme of ['dark', 'light']) {
     const d = await fresh(ON, DAY, { colorScheme: scheme });
@@ -601,7 +601,7 @@ await scenario('P44', '失效情境', async () => {
   const ob = await o.page.evaluate(() => ({ promos: document.body.dataset.promos || '', nPromo: document.querySelectorAll('.n-promo, .n-promos, .p-card, [data-p-brand], #home-promos').length, nav: [...document.querySelectorAll('#site-nav a')].length }));
   ok('P44 關閉狀態：請求紀錄裡沒有 data/promos.json', !o.reqs.some((r) => r.includes('promos.json')), o.reqs.filter((r) => /promo/.test(r)));
   ok('P44 關閉狀態：店家活動的四個程式檔一個都沒下載', !o.reqs.some((r) => /\/assets\/promo/.test(r)), o.reqs.filter((r) => /promo/.test(r)));
-  ok('P44 關閉狀態：頁面上沒有任何店家活動的元素，主選單 10 項，展開區沒有多出東西', ob.promos === '' && ob.nPromo === 0 && ob.nav === 10 && od.length > 200 && !/n-promo|p-card/.test(od), ob);
+  ok('P44 關閉狀態：頁面上沒有任何店家活動的元素，主選單 11 項（比開著時少一項），展開區沒有多出東西', ob.promos === '' && ob.nPromo === 0 && ob.nav === 11 && od.length > 200 && !/n-promo|p-card/.test(od), ob);
   await o.page.goto(`${OFF}/promos/`, { waitUntil: 'load' });
   ok('P44 關閉狀態：沒有店家活動頁', (await o.page.textContent('body')).includes('not found') || (await o.page.title()).includes('找不到'));
   ok('P44 關閉狀態：沒有錯誤', o.errs.length === 0, o.errs);
@@ -877,23 +877,25 @@ await scenario('R5', '附近清單重畫', async () => {
   await f.ctx.close();
 });
 
-// R6：主選單多一項之後，各種寬度的頁首高度
+// R6：各種寬度的頁首高度：手機不超過 64 像素，每種寬度都只有一列
 await scenario('R6', '頁首高度', async () => {
-  const widths = [...new Set([...Array.from({ length: 43 }, (_, i) => 768 + i * 8), 899, 900, 910, 920, 929, 930, 991, 992, 993, 1280])].sort((a, b) => a - b);
+  const widths = [...new Set([320, 340, 360, 375, 384, 390, 412, 430, 600, 767, ...Array.from({ length: 43 }, (_, i) => 768 + i * 8), 899, 900, 910, 920, 929, 930, 991, 992, 993, 1280])].sort((a, b) => a - b);
   const measure = async (origin) => {
     const d = await fresh(origin, DAY, { viewport: { width: 900, height: 800 } });
     await go(d.page, `${origin}/cards/`);
     const out = {};
     for (const w of widths) {
       await d.page.setViewportSize({ width: w, height: 800 });
-      out[w] = await d.page.evaluate(() => ({ h: Math.round(document.querySelector('.site-header').getBoundingClientRect().height), rows: new Set([...document.querySelectorAll('#site-nav a')].filter((a) => a.getClientRects().length).map((a) => Math.round(a.getBoundingClientRect().top))).size, wide: document.documentElement.scrollWidth > innerWidth + 1 }));
+      out[w] = await d.page.evaluate(() => ({ h: Math.round(document.querySelector('.site-header').getBoundingClientRect().height), rows: new Set([...document.querySelectorAll('.brand, #site-nav > a, .nav-toggle')].filter((a) => a.getClientRects().length).map((a) => Math.round(a.getBoundingClientRect().top))).size, wide: document.documentElement.scrollWidth > innerWidth + 1 }));
     }
     await d.ctx.close();
     return out;
   };
   const [on, off] = [await measure(ON), await measure(OFF)];
   const worse = widths.filter((w) => on[w].h > off[w].h || on[w].rows > off[w].rows || on[w].wide);
-  ok('R6 768 到 1104 像素寬（含 900、910、920）：頁首的高度與主選單的列數都不超過關閉店家活動時', worse.length === 0 && on[900].rows === 1 && off[900].rows === 1 && on[1280].rows === 1, worse.map((w) => `${w}:${on[w].h}/${off[w].h}`));
+  const tall = widths.filter((w) => on[w].h > 64 || on[w].rows !== 1 || off[w].h > 64 || off[w].rows !== 1);
+  ok(`R6 320 到 1280 像素寬共 ${widths.length} 種：標誌與主選單同一列，頁首都不超過 64 像素（360：${on[360].h}、390：${on[390].h}）`, tall.length === 0, tall.map((w) => `${w}:${JSON.stringify(on[w])}`));
+  ok('R6 各種寬度：頁首的高度與主選單的列數都不超過關閉店家活動時', worse.length === 0 && on[900].rows === 1 && off[900].rows === 1 && on[1280].rows === 1, worse.map((w) => `${w}:${on[w].h}/${off[w].h}`));
 });
 
 // P45：收合的卡片
@@ -1164,6 +1166,48 @@ await scenario('P45', '品牌頁版面', async () => {
   ok('P45 設定檔沒有的通路：內容和關閉店家活動時逐字相同（只有全站共用的查詢框標籤與例子不同）', (await mainOf(f.page)) === (await mainOf(o.page)));
   ok('P45 品牌頁：沒有錯誤', f.errs.length === 0 && o.errs.length === 0, [...f.errs, ...o.errs]);
   await o.ctx.close();
+  await f.ctx.close();
+});
+
+// P48：改版的驗收門檻（手機）。除了下面兩項，都和正式資料用同一個門檻。
+// 店家活動頁的全頁高度，正式資料 29 張卡的門檻是 7,000 像素，這份固定資料只有 19 張，收緊成 5,000 像素（量到 4,757）。
+// 第一張卡片的位置，正式資料的門檻是 430；固定資料的第一個品牌多一行「另有幾項沒列」的說明（約 25 像素），所以門檻是 440。
+await scenario('P48', '改版的驗收門檻', async () => {
+  const promos = JSON.parse(readFileSync(join(root, FIX, 'site/promos.json'), 'utf8')).promos;
+  const look = (page, sel) => page.evaluate((q) => {
+    const cards = [...document.querySelectorAll(`${q} .p-card`)].filter((c) => c.checkVisibility()).map((c) => c.getBoundingClientRect());
+    return {
+      page: document.documentElement.scrollHeight, wide: document.documentElement.scrollWidth > innerWidth, head: document.querySelector('.site-header').getBoundingClientRect().height,
+      n: cards.length, first: Math.round(cards[0].top + scrollY), full: cards.filter((b) => b.top >= 0 && b.bottom <= innerHeight).length,
+      avg: Math.round(cards.reduce((t, b) => t + b.height, 0) / cards.length), max: Math.round(Math.max(...cards.map((b) => b.height))),
+    };
+  }, sel);
+  for (const w of [390, 360, 320]) {
+    const f = await fresh(ON, DAY, { viewport: { width: w, height: 844 } });
+    await go(f.page, `${ON}/promos/`);
+    const p = await look(f.page, '#p-list');
+    await go(f.page, `${ON}/`);
+    const h = await look(f.page, '#home-promos');
+    await go(f.page, `${ON}/channels/mos/`);
+    const b = await look(f.page, '#promos');
+    const jump = await f.page.evaluate(() => { const a = document.querySelector('.p-jump a[href="#r-cards"]'); return !!a && a.checkVisibility() && !!document.querySelector('#r-cards'); });
+    ok(`P48 ${w} 像素寬：店家活動頁、首頁、品牌頁都沒有橫向捲動，頁首不超過 64 像素`, [p, h, b].every((v) => !v.wide && v.head <= 64), { p, h, b });
+    if (w === 390) {
+      ok('P48 店家活動頁：全頁高度、卡片平均 165 以內與單張 230 以內、第一張卡片在門檻內', p.n === 19 && p.page <= 5000 && p.avg <= 165 && p.max <= 230 && p.first <= 440, p);
+      ok('P48 首頁：第一張卡片 430 以內、第一個畫面完整看到至少 2 張、列出的不只 2 張', h.first <= 430 && h.full >= 2 && h.n > 2, h);
+      ok('P48 品牌頁（摩斯）：第一張卡片 460 以內，有「刷哪張卡」的頁內連結', b.first <= 460 && jump, b);
+    }
+    ok(`P48 ${w} 像素寬：沒有錯誤`, f.errs.length === 0, f.errs);
+    await f.ctx.close();
+  }
+  // 逐張點開：每一條條件、官方來源、查核日、怎麼買與門市的原句都看得到，一條不少
+  const f = await fresh(ON, DAY);
+  await go(f.page, `${ON}/promos/`);
+  for (const s of await f.page.locator('#p-list .p-card .p-more > summary').all()) await s.click();
+  const open = await f.page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#p-list .p-card')].map((c) => [c.id, { text: c.innerText, conds: [...c.querySelectorAll('.p-cond > li')].filter((l) => l.checkVisibility()).map((l) => l.textContent), src: c.querySelector('.p-src a')?.checkVisibility() ? c.querySelector('.p-src a').href : '' }])));
+  const lost = promos.filter((p) => { const c = open[`p-${p.id}`]; return !c || JSON.stringify(c.conds) !== JSON.stringify(p.conditions) || c.src !== new URL(p.source.url).href || !c.text.includes(p.source.verifiedAt.split('-').map(Number).join('/'))
+    || [p.howLimit, p.payLimit, p.memberNote, p.storeScope.note, p.timeText].some((t) => t && !c.text.includes(t)) || (p.source.method === 'image' && !c.text.includes(T.card.confImage)); }).map((p) => p.id);
+  ok(`P48 店家活動頁：${promos.length} 張逐一點開，條件、官方來源、查核日、付款、會員、怎麼買、門市與時段的原句一條不少`, lost.length === 0, lost);
   await f.ctx.close();
 });
 

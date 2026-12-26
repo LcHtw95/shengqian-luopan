@@ -101,6 +101,8 @@ const keys = (page) => page.evaluate(() => Object.keys(localStorage).filter((k) 
 const live = (page) => page.evaluate(() => window.__live.splice(0));
 const toastText = (page) => page.evaluate(() => { const t = document.querySelector('#g-toast'); return t && !t.hidden ? t.innerText.trim() : ''; });
 const toastShown = (page) => page.evaluate(() => { const t = document.querySelector('#g-toast'); return !!t && !t.hidden && t.children.length > 0; });
+/** 打開主選單的「更多」（「我的羅盤」在裡面）。已經開著就不動。 */
+const openMenu = async (page) => { if ((await page.getAttribute('.nav-toggle', 'aria-expanded')) !== 'true') await page.click('.nav-toggle'); };
 const navText = (page) => page.evaluate(() => document.querySelector('#me-link')?.textContent || '');
 const stripState = (page) => page.evaluate(() => { const s = document.querySelector('#g-strip'); return !s ? null : { hidden: s.hidden || !s.getClientRects().length, mode: s.dataset.mode || '', text: s.innerText }; });
 const noOverflow = async (page, name) => ok(`${name} 無橫向捲動`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), await page.evaluate(() => `${document.documentElement.scrollWidth}/${window.innerWidth}`));
@@ -953,9 +955,11 @@ for (const scheme of ['dark', 'light']) {
     await page.uncheck('#me-on');
     await page.locator('#me-stored > summary').click();
     await page.waitForSelector('#me-stored .g-store');
+    await openMenu(page); // 等級小字與「我的羅盤」在「更多」裡，打開才量得到
     const me = await contrasts(page, '.g-level, #me-xp-text, .g-what, .g-state, .g-cond, .g-new, .g-dir, .g-cat, .g-me .muted, .g-cards a, .g-cards button, .g-check, .g-confirm p, .g-confirm button, #me-clear-game, #me-clear-all, .g-store p, .g-store li, .g-store dt, .g-store dd, #me-link, #me-lv, #me-rule');
     const lowMe = me.filter((x) => x.c < 4.5);
     ok(`${scheme}：「我的羅盤」頁的文字對比至少 4.5（${me.length} 處）`, me.length > 40 && lowMe.length === 0, lowMe.slice(0, 6));
+    await page.keyboard.press('Escape');
     await page.click('#me-off-cancel');
     await page.goto(base + '/', { waitUntil: 'networkidle' });
     const strip = await contrasts(page, '#g-strip-text, #g-strip a, #g-strip button');
@@ -1007,14 +1011,14 @@ await scenario('mobile 通知與我的羅盤', async () => {
   await page.keyboard.press('Enter');
   await waitToast(page, '', 16000);
   await page.waitForSelector('#g-close');
-  await page.locator('.theme-toggle').focus();
+  await page.locator('.nav-toggle').focus(); // 手機頁首的最後一個按鈕
   await page.keyboard.press('Tab');
   ok('通知開著時從頁首按 Tab 進到通知的關閉鈕', (await page.evaluate(() => document.activeElement?.id)) === 'g-close');
   await page.waitForTimeout(9000);
   ok('鍵盤焦點在通知裡時不會自己收起', await toastShown(page));
   await page.keyboard.press('Escape');
   await page.waitForTimeout(100);
-  ok('按 Esc 收起通知，焦點回到進通知之前的元素', !(await toastShown(page)) && (await page.evaluate(() => document.activeElement?.className)) === 'theme-toggle', await page.evaluate(() => document.activeElement?.className));
+  ok('按 Esc 收起通知，焦點回到進通知之前的元素', !(await toastShown(page)) && (await page.evaluate(() => document.activeElement?.className)) === 'nav-toggle', await page.evaluate(() => document.activeElement?.className));
   await page.goto(base + '/me/', { waitUntil: 'networkidle' });
   await page.waitForSelector('.g-cards');
   await snap(page, 'mobile-me-consented', true);
@@ -1068,8 +1072,9 @@ await scenario('game-ui.js 載入失敗', async () => {
   await page.goto(base + '/', { waitUntil: 'networkidle' });
   await query(page, '全聯');
   await page.waitForTimeout(ASK_DELAY + 800);
-  const v = await page.evaluate(() => ({ h2: document.querySelector('#results h2')?.textContent, link: document.querySelector('#me-link').getClientRects().length, strip: document.querySelector('#g-strip').getClientRects().length, toast: document.querySelector('#g-toast').hidden }));
-  ok('game-ui.js 載入失敗：查詢器照常可查；主選單沒有「我的羅盤」、首頁沒有任務條與通知', v.h2.includes('全聯') && v.link === 0 && v.strip === 0 && v.toast && (await rawGame(page)) === null, v);
+  await openMenu(page);
+  const v = await page.evaluate(() => ({ menu: document.querySelector('#nav-more').getClientRects().length, h2: document.querySelector('#results h2')?.textContent, link: document.querySelector('#me-link').getClientRects().length, strip: document.querySelector('#g-strip').getClientRects().length, toast: document.querySelector('#g-toast').hidden }));
+  ok('game-ui.js 載入失敗：查詢器照常可查；主選單沒有「我的羅盤」、首頁沒有任務條與通知', v.menu > 0 && v.h2.includes('全聯') && v.link === 0 && v.strip === 0 && v.toast && (await rawGame(page)) === null, v);
   await page.goto(base + '/me/', { waitUntil: 'networkidle' });
   ok('game-ui.js 載入失敗：直接開 me/ 顯示「這一頁載入失敗，請重新整理…」', (await page.locator('#me-app').innerText()).includes('這一頁載入失敗，請重新整理。你勾選的卡與設定都還在瀏覽器裡，沒有遺失。'));
   ok('game-ui.js 載入失敗：沒有未捕捉的例外', errs.filter((e) => e.startsWith('pageerror')).length === 0, errs.filter((e) => e.startsWith('pageerror')).join('｜'));
@@ -1080,8 +1085,9 @@ await scenario('game.js 載入失敗', async () => {
   await ctx.route(/\/assets\/game\.js/, (r) => r.abort());
   await page.goto(base + '/', { waitUntil: 'networkidle' });
   await query(page, '全聯');
-  const v = await page.evaluate(() => ({ h2: document.querySelector('#results h2')?.textContent, link: document.querySelector('#me-link').getClientRects().length, strip: document.querySelector('#g-strip').getClientRects().length }));
-  ok('game.js（規則）載入失敗：一樣退回沒有遊戲化的樣子，查詢器照常', v.h2.includes('全聯') && v.link === 0 && v.strip === 0 && errs.filter((e) => e.startsWith('pageerror')).length === 0, v);
+  await openMenu(page);
+  const v = await page.evaluate(() => ({ menu: document.querySelector('#nav-more').getClientRects().length, h2: document.querySelector('#results h2')?.textContent, link: document.querySelector('#me-link').getClientRects().length, strip: document.querySelector('#g-strip').getClientRects().length }));
+  ok('game.js（規則）載入失敗：一樣退回沒有遊戲化的樣子，查詢器照常', v.menu > 0 && v.h2.includes('全聯') && v.link === 0 && v.strip === 0 && errs.filter((e) => e.startsWith('pageerror')).length === 0, v);
   await ctx.close();
 });
 
@@ -1271,7 +1277,9 @@ await scenario('建置設定 off', async () => {
   const off = await extraBase('E2E_GAME_OFF_URL', 'off', { GAME_CONFIG: cfg });
   const { ctx, page, errs } = await fresh({}, off);
   await page.goto(off + '/', { waitUntil: 'networkidle' });
+  await openMenu(page);
   ok('建置設定 off：<body data-game="off">，首頁沒有任務條，主選單入口照常', (await page.evaluate(() => document.body.dataset.game)) === 'off' && (await stripState(page)).hidden && (await page.locator('#me-link').isVisible()) && (await navText(page)) === '我的羅盤');
+  await page.keyboard.press('Escape');
   await query(page, '全聯');
   await page.locator('#results .result details.cond > summary').first().click();
   await page.waitForTimeout(ASK_DELAY + 1500);
@@ -1303,6 +1311,7 @@ await scenario('單頁版', async () => {
   await page.waitForSelector('#me-app section');
   const cur = () => page.evaluate(() => [...document.querySelectorAll('#site-nav a[aria-current="page"]')].map((a) => a.id || a.getAttribute('href')));
   ok('單頁版：#me 可用，主選單的 aria-current 在「我的羅盤」，光開這一頁不寫入', JSON.stringify(await cur()) === '["me-link"]' && (await page.locator('#me-ask-yes').count()) === 1 && (await rawGame(page)) === null, await cur());
+  await openMenu(page);
   await page.click('#site-nav a[href="#home"]');
   await page.waitForSelector('#f-q');
   ok('單頁版：換頁後主選單的 aria-current 正確', JSON.stringify(await cur()) === '["#home"]' && (await stripState(page)).mode === 'ask', await cur());
@@ -1310,6 +1319,7 @@ await scenario('單頁版', async () => {
   await page.locator('#results .result details.cond > summary').first().click();
   await waitAsk(page);
   ok('單頁版：還沒同意時查詢與看條件都不寫入', (await rawGame(page)) === null);
+  await openMenu(page);
   await page.click('#me-link');
   await page.waitForSelector('#me-ask-yes');
   const note = await page.locator('#me-level').innerText();
@@ -1322,6 +1332,7 @@ await scenario('單頁版', async () => {
   const g = await game(page);
   ok('單頁版：還沒同意時在同一次瀏覽累積的進度，按「好」之後一起寫入', g && g.xp === 34 && g.notice === 1 && g.quests.q1 === today && g.quests.q2 === today && !(await toastShown(page)) && (await navText(page)) === '我的羅盤 Lv 2', g);
   // 單頁版的任務條連結不能用 #cards（那是信用卡頁的路由）：仍然帶到我的卡區塊
+  await openMenu(page);
   await page.click('#site-nav a[href="#home"]');
   await page.waitForSelector('#g-strip-link');
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('luopan.game')); s.quests.q5 = s.quests.q1; localStorage.setItem('luopan.game', JSON.stringify(s)); });
@@ -1418,13 +1429,13 @@ const headerState = (page) => page.evaluate(() => {
   const cr = chip && chip.getClientRects().length ? chip.getBoundingClientRect() : null;
   const tg = document.querySelector('.site-header .nav-toggle');
   const tr = tg && tg.getClientRects().length ? tg.getBoundingClientRect() : null;
-  const links = [...document.querySelectorAll('.site-header nav a')].filter((a) => a.getClientRects().length).map((a) => Math.round(a.getBoundingClientRect().top));
+  const links = [...document.querySelectorAll('#site-nav > a, .nav-toggle')].filter((a) => a.getClientRects().length).map((a) => Math.round(a.getBoundingClientRect().top));
   return {
     h: Math.round(head.getBoundingClientRect().height), sw: document.documentElement.scrollWidth, iw: innerWidth,
     chip: !!chip, chipShown: !!cr, chipBox: cr ? [Math.round(cr.width), Math.round(cr.height)] : null, chipText: chip ? chip.textContent : '', chipLabel: chip ? chip.getAttribute('aria-label') : '', chipHref: chip ? chip.getAttribute('href') : '',
     chipBeforeToggle: !!cr && !!tr && cr.right <= tr.left + 1 && Math.abs((cr.top + cr.bottom) / 2 - (tr.top + tr.bottom) / 2) <= 3,
     dots: chip ? chip.querySelectorAll('.g-dot').length : 0, done: chip ? chip.querySelectorAll('.g-dot.is-done').length : 0, dotsHidden: chip?.querySelector('.g-dots')?.getAttribute('aria-hidden') || '',
-    lv: document.querySelector('#me-lv') && document.querySelector('#me-lv').getClientRects().length ? document.querySelector('#me-lv').textContent : '',
+    lv: document.querySelector('#me-lv')?.textContent || '',
     navRows: new Set(links).size, navShown: links.length,
   };
 });
@@ -1450,7 +1461,7 @@ await scenario('手機頁首的等級與任務進度（J-5）', async () => {
     console.log(`INFO 手機頁首：等級標記 ${s.chipBox?.join('×')}px「${s.chipLabel}」，頁首高 ${s.h}px`);
     ok('手機 記錄中：不必打開選單，頁首就看得到等級（Lv N）與新手任務的進度點', s.chipShown && /^Lv \d+$/.test(s.chipText) && s.dots === 5 && s.done === 2 && s.dotsHidden === 'true', s);
     ok('手機 等級標記的名稱寫出同樣的資訊（等級、任務做了幾個），連到「我的羅盤」', /^我的羅盤 Lv \d+，新手任務 2／5$/.test(s.chipLabel) && s.chipLabel.includes(s.chipText) && /me\/?(index\.html)?$/.test(s.chipHref), `${s.chipLabel}｜${s.chipHref}`);
-    ok('手機 等級標記至少 44×44px、在選單鈕左邊同一列，頁首仍然一列高、沒有橫向捲動', s.chipBox[0] >= 44 && s.chipBox[1] >= 44 && s.chipBeforeToggle && s.h <= 60 && s.sw <= s.iw, s);
+    ok('手機 等級標記至少 44×44px、在主選單左邊同一列，頁首仍然一列高、沒有橫向捲動', s.chipBox[0] >= 44 && s.chipBox[1] >= 44 && s.chipBeforeToggle && s.h <= 60 && s.sw <= s.iw, s);
     const strip = await page.evaluate(() => { const d = document.querySelector('#g-strip-dots'); return d ? { n: d.children.length, done: d.querySelectorAll('.is-done').length, hidden: d.getAttribute('aria-hidden'), shown: d.getClientRects().length > 0 } : null; });
     ok('手機 首頁的任務條也有同一排進度點（5 個裡 2 個完成），文字照樣寫出進度', !!strip && strip.n === 5 && strip.done === 2 && strip.hidden === 'true' && strip.shown && /2\s*[／/]\s*5/.test((await stripState(page)).text), strip);
     const cz = await contrasts(page, '#me-chip .me-chip-lv');
@@ -1485,14 +1496,14 @@ await scenario('手機頁首的等級與任務進度（J-5）', async () => {
     ok('手機 新手任務結束之後：標記只留等級，名稱不再提任務', s.chipShown && s.dots === 0 && /^我的羅盤 Lv \d+$/.test(s.chipLabel), s.chipLabel);
     await ctx.close();
   }
-  for (const [name, size, want] of [['1280px', DESKTOP, false], ['340px（很窄）', { width: 340, height: 700 }, false], ['360px', { width: 360, height: 740 }, true]]) {
+  for (const [name, size, want] of [['1280px', DESKTOP, true], ['340px（很窄）', { width: 340, height: 700 }, false], ['360px', { width: 360, height: 740 }, true]]) {
     const { ctx, page } = await fresh({ viewport: size });
     await seed(page, { 'luopan.game': consentedState() });
     await page.goto(base + '/', { waitUntil: 'networkidle' });
     await page.waitForSelector('#me-chip', { state: 'attached' });
     const s = await headerState(page);
-    if (size.width >= 768) ok(`${name}：主選單已經有等級，頁首不重複顯示標記`, !s.chipShown && /Lv\s*\d+/.test(s.lv) && s.h <= 60, s);
-    else ok(`${name}：${want ? '放得下，顯示標記' : '放不下就不顯示'}，頁首一列高、沒有橫向捲動`, s.chipShown === want && s.h <= 60 && s.sw <= s.iw, s);
+    // 「我的羅盤 Lv N」收在「更多」裡，所以寬版面的頁首也要看得到標記；選單裡的等級照樣在
+    ok(`${name}：${want ? '放得下，顯示標記' : '放不下就不顯示'}，頁首一列高、沒有橫向捲動`, s.chipShown === want && /Lv\s*\d+/.test(s.lv) && s.h <= 60 && s.sw <= s.iw, s);
     await ctx.close();
   }
 });
@@ -1529,18 +1540,18 @@ for (const scheme of ['light', 'dark']) {
   });
 }
 
-await scenario('平板寬度的頁首不折成兩列（RP-1）', async () => {
+await scenario('手機到桌機各種寬度的頁首不折成兩列（RP-1）', async () => {
   const rows = [];
   for (const who of ['沒有記錄', '記錄中']) {
     const { ctx, page } = await fresh({ viewport: { width: 768, height: 900 } });
     if (who === '記錄中') await seed(page, { 'luopan.game': consentedState({ xp: 99999 }) });
-    for (const w of [600, 767, 768, 800, 834, 860, 900, 920, 960, 991, 992, 1024, 1280]) {
+    for (const w of [360, 375, 384, 390, 430, 600, 767, 768, 800, 834, 860, 900, 920, 960, 991, 992, 1024, 1280]) {
       await page.setViewportSize({ width: w, height: 900 });
       await page.goto(base + '/', { waitUntil: 'networkidle' });
       await page.waitForTimeout(150);
       const s = await headerState(page);
       rows.push(`${who} ${w}px：${s.h}px`);
-      ok(`${who} ${w}px 寬：頁首一列高（${s.h}px）、主選單的連結在同一列、沒有橫向捲動`, s.h <= 60 && s.navRows <= 1 && s.sw <= s.iw && (w < 768 || s.navShown >= 5), s);
+      ok(`${who} ${w}px 寬：頁首一列高（${s.h}px）、主選單的連結在同一列、沒有橫向捲動`, s.h <= 60 && s.navRows <= 1 && s.sw <= s.iw && s.navShown >= 3, s);
     }
     await ctx.close();
   }

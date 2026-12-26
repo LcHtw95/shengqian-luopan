@@ -613,7 +613,7 @@ test('首頁區塊：整段與每張卡片預設隱藏，候選沒有限定付�
   // 限卡、還沒複核、內容查核過久、品牌已經兩天沒對照的不在
   for (const id of ['hp-starbucks-20260701-n5404-mon', 'hp-mos-20261201-id1091-hotdog', 'hp-cosmed-20261201-id3150']) assert.ok(!ids.includes(id), id);
   // 位置：H1、當天項數、品牌格、活動清單、「看全部」，再來才是查詢器、附近、常用通路；任務條在最底
-  const list = ['<h1>今天有哪些店家活動</h1>', '<p id="p-today">', '<nav id="p-home-brands" aria-label="有活動的品牌">', 'id="home-promos"', 'id="home-promos-all"', '<h2>查一家店：活動與刷哪張卡</h2>', 'id="finder"', 'id="nearby"', '<h2>常用通路</h2>', '<h2>快到期的刷卡優惠</h2>', '<summary>刷卡回饋怎麼算、怎麼排</summary>', '本站不放辦卡導流連結、不收推薦佣金', 'id="g-strip"'].map((s) => home.indexOf(s));
+  const list = ['<h1>今天有哪些店家活動</h1>', '<p id="p-today">', '<nav id="p-home-brands" aria-label="有活動的品牌">', 'id="home-promos"', 'id="home-promos-all"', '<h2>查一家店：活動與刷哪張卡</h2>', 'id="finder"', 'id="nearby"', '<h2>常用通路</h2>', '<h2>快到期的優惠</h2>', '<summary>刷卡回饋怎麼算、怎麼排</summary>', '本站不放辦卡導流連結、不收推薦佣金', 'id="g-strip"'].map((s) => home.indexOf(s));
   assert.ok(list.every((p, i) => p > 0 && (i === 0 || p > list[i - 1])), list.join(','));
   assert.match(home, /<title>省錢羅盤｜店家活動與刷卡回饋，出門前先查<\/title>/);
   for (const re of [/<meta name="description" content="([^"]*)"/, /<meta property="og:description" content="([^"]*)"/, /<meta name="claude:search" content="([^"]*)"/, /<meta property="og:image:alt" content="([^"]*)"/]) {
@@ -659,7 +659,7 @@ test('P32 到期清單頁與首頁的 21 天到期區不含店家活動（和關
   // 首頁那一區：開著時標題不同、只列 3 組，每一組都要是關著的那一份裡原有的
   const soon = (html, h) => section(html, new RegExp(`<h2>${h}<\\/h2>[\\s\\S]*?<\\/section>`));
   const rows = (html) => (html.match(/<li data-live-row[\s\S]*?<\/li>/g) || []).map((x) => x.replace(/ hidden>/, '>'));
-  const mine = soon(home, '快到期的刷卡優惠');
+  const mine = soon(home, '快到期的優惠');
   const all = rows(soon(read(off.dir, 'index.html'), '21 天內到期'));
   for (const row of rows(mine)) assert.ok(all.includes(row), row);
   assert.match(home, /<section data-live-group="hide" data-live-window="21" data-live-buffer="30" data-live-max="3">/);

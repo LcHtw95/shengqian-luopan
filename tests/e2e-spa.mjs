@@ -43,11 +43,13 @@ await page.keyboard.press('Enter');
 await page.waitForFunction(() => document.querySelector('#results h2')?.textContent.includes('LINE Pay'), null, { timeout: 3000 }).catch(() => {});
 ok('搜尋 line 首選 LINE Pay', (await page.locator('#results h2').first().innerText()).includes('LINE Pay'));
 
-for (const [hash, text] of [['channels', '依通路'], ['cards', '資料庫'], ['accounts', '數位帳戶'], ['payments', '行動支付'], ['guides', '攻略'], ['invest', '理財'], ['deadlines', '到期'], ['about', '關於']]) {
-  await page.click('.nav-toggle');
+for (const [hash, text] of [['channels', '先選一家店'], ['cards', '資料庫'], ['accounts', '數位帳戶'], ['payments', '行動支付'], ['guides', '攻略'], ['invest', '理財'], ['deadlines', '到期'], ['about', '關於']]) {
+  // 「刷哪張卡」（#channels）直接看得到，其餘收在「更多」裡
+  if (hash !== 'channels') await page.click('.nav-toggle');
   await page.click(`#site-nav a[href="#${hash}"]`);
   await page.waitForFunction((t) => document.querySelector('h1')?.textContent.includes(t), text);
   ok(`導覽到 #${hash}`, (await page.locator('h1').count()) === 1 && (await page.locator(`#site-nav a[aria-current="page"]`).getAttribute('href')) === '#' + hash);
+  ok(`#${hash}：「更多」收合，目前頁面在裡面時按鈕也標示目前位置`, !(await page.locator('#nav-more').isVisible()) && (await page.locator('.nav-toggle').getAttribute('aria-current')) === (hash === 'channels' ? null : 'true'));
 }
 // 通路頁：由首頁磁磚進入，結果由瀏覽器端算出
 await page.goto(base + '/index.html#channels--seven-eleven', { waitUntil: 'networkidle' });
@@ -100,10 +102,10 @@ ok('無 JS 錯誤', errs.length === 0, errs.slice(0, 3).join(' | '));
 {
   const p = await ctx.newPage();
   await p.goto(base + '/', { waitUntil: 'networkidle' });
-  await p.click('.nav-toggle');
+  await p.click('.nav-toggle'); // 先打開「更多」，再點外面的主要入口：選單也要收起來
   await p.click('#site-nav a[href="#channels"]');
-  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('依通路'));
-  ok('點連結後主選單收合', !(await p.locator('#site-nav a').first().isVisible()));
+  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('先選一家店'));
+  ok('點連結後主選單收合', !(await p.locator('#nav-more').isVisible()) && (await p.locator('.nav-toggle').getAttribute('aria-expanded')) === 'false');
   await p.goBack();
   await p.waitForFunction((t) => document.querySelector('h1')?.textContent.includes(t), H1, { timeout: 3000 }).catch(() => {});
   const st = await p.evaluate(() => ({ hash: location.hash, h1: document.querySelector('h1').textContent, title: document.title, cur: document.querySelector('#site-nav a[aria-current="page"]')?.getAttribute('href') }));
@@ -113,8 +115,8 @@ ok('無 JS 錯誤', errs.length === 0, errs.slice(0, 3).join(' | '));
   await p.waitForSelector('#results .result', { timeout: 3000 }).catch(() => {});
   ok('回到首頁後查詢器可用', (await p.locator('#results .result').count()) > 0);
   await p.goForward();
-  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('依通路'), null, { timeout: 3000 }).catch(() => {});
-  ok('下一頁可前進', (await p.locator('h1').innerText()).includes('依通路'));
+  await p.waitForFunction(() => document.querySelector('h1')?.textContent.includes('先選一家店'), null, { timeout: 3000 }).catch(() => {});
+  ok('下一頁可前進', (await p.locator('h1').innerText()).includes('先選一家店'));
   await p.close();
 }
 // 以不是路由的 hash 載入（頁內錨點或不認得的名稱）：顯示首頁，而且互動要有初始化

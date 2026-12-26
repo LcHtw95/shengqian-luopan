@@ -138,7 +138,7 @@ test('附近區塊的 DOM：順序、必要的 id、沒有 JavaScript 時的替�
   inOrder(offHome, ['id="finder"', 'id="results"', 'id="nearby"', 'id="nearby-nojs"', 'id="g-strip"', '<h2>常用通路</h2>', '<h2>這個站怎麼幫你省</h2>', '<p class="lead">']);
   assert.equal(offHome.match(/<p class="lead">/g).length, 1);
   // 有店家活動的首頁：活動打頭，查詢器、附近、常用通路依序往下，說明收進收合列，任務條在最底
-  if (hasPromos(home)) inOrder(home, ['<h1>今天有哪些店家活動</h1>', 'id="p-today"', 'id="home-promos"', 'id="home-promos-all"', '<h2>查一家店：活動與刷哪張卡</h2>', 'id="finder"', 'id="results"', 'id="nearby"', 'id="nearby-nojs"', '<h2>常用通路</h2>', '<h2>快到期的刷卡優惠</h2>', '<summary>刷卡回饋怎麼算、怎麼排</summary>', '<p class="lead">', 'id="g-strip"']);
+  if (hasPromos(home)) inOrder(home, ['<h1>今天有哪些店家活動</h1>', 'id="p-today"', 'id="home-promos"', 'id="home-promos-all"', '<h2>查一家店：活動與刷哪張卡</h2>', 'id="finder"', 'id="results"', 'id="nearby"', 'id="nearby-nojs"', '<h2>常用通路</h2>', '<h2>快到期的優惠</h2>', '<summary>刷卡回饋怎麼算、怎麼排</summary>', '<p class="lead">', 'id="g-strip"']);
   assert.equal(home.match(/<p class="lead">/g).length, 1);
   assert.match(home, /<p class="g-strip js-only" id="g-strip" hidden><\/p>/);
   const nojs = block(home, 'nearby-nojs', /<\/section>/);
