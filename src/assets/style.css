@@ -185,7 +185,8 @@ input[type="checkbox"] { width: 1.2rem; height: 1.2rem; accent-color: var(--bran
 .filter { margin: .5rem 0 0; max-width: 24rem; }
 .suggest { position: absolute; top: 100%; left: 0; right: 0; z-index: 10; margin: .25rem 0 0; padding: .3rem; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 18%); max-height: 20rem; overflow: auto; }
 .suggest li { padding: .6rem .7rem; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 1rem; }
-.suggest li small { color: var(--muted); }
+.suggest li small { color: var(--muted); white-space: nowrap; }
+.suggest li small.sg-promo { color: var(--text); }
 .suggest li.active, .suggest li:hover { background: var(--brand-soft); }
 .suggest.none { padding: .9rem 1rem; color: var(--muted); }
 .hint, .empty { background: var(--surface-2); border-radius: var(--radius); padding: 1rem; color: var(--muted); }

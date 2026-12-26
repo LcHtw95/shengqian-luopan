@@ -1202,13 +1202,24 @@ await scenario('R8', '頁內錨點', async () => {
     await f.page.waitForTimeout(1800);
     if (moved) { await f.page.mouse.move(200, 400); await f.page.mouse.wheel(0, -900); await f.page.waitForTimeout(600); }
     const before = await at(f.page);
+    // 使用者正在看的那張結果卡：畫面中間那一張、它的位置與名次
+    const eye = () => f.page.evaluate(() => {
+      const all = [...document.querySelectorAll('#r-card-list .result')];
+      const li = all.find((x) => x.checkVisibility() && x.getBoundingClientRect().bottom > 400);
+      return li ? { owner: li.dataset.owner, top: Math.round(li.getBoundingClientRect().top), nth: all.indexOf(li) } : null;
+    });
+    const seen = await eye();
     const h = await f.page.evaluate(() => { window.__top = []; const el = document.getElementById(location.hash.slice(1)); const tick = () => { window.__top.push(Math.round(el.getBoundingClientRect().top)); requestAnimationFrame(tick); }; tick(); return document.documentElement.scrollHeight; });
     release();
     await f.page.waitForTimeout(1200);
     const after = await f.page.evaluate(() => ({ h: document.documentElement.scrollHeight, tops: window.__top }));
     ok(`R8 資料晚到（#${id}，${moved ? '使用者已捲走' : '停在錨點'}）：高度真的變了`, after.h !== h, { h, after: after.h });
     if (!moved) ok(`R8 資料晚到（#${id}）：標題全程停在原處，沒有再跳一次`, before.top >= before.bar && after.tops.every((t) => Math.abs(t - before.top) <= 2), { before, tops: [...new Set(after.tops)] });
-    else ok('R8 資料晚到：使用者捲走後不拉回錨點', Math.min(...after.tops) > 500, { before, tops: [...new Set(after.tops)] });
+    else {
+      ok('R8 資料晚到：使用者捲走後不拉回錨點', Math.min(...after.tops) > 500, { before, tops: [...new Set(after.tops)] });
+      const now = await eye();
+      ok('R8 資料晚到：使用者正在看第 6 張以後的卡時，畫面上還是那一張（其餘排行直接展開，只多出「顯示其餘」那一行的高度）', seen && seen.nth >= 5 && now && now.owner === seen.owner && now.top >= seen.top && now.top - seen.top <= 60, { seen, now });
+    }
     await f.ctx.close();
   }
 });
@@ -1288,6 +1299,114 @@ await scenario('P48', '改版的驗收門檻', async () => {
     || [p.howLimit, p.payLimit, p.memberNote, p.storeScope.note, p.timeText].some((t) => t && !c.text.includes(t)) || (p.source.method === 'image' && !c.text.includes(T.card.confImage)); }).map((p) => p.id);
   ok(`P48 店家活動頁：${promos.length} 張逐一點開，條件、官方來源、查核日、付款、會員、怎麼買、門市與時段的原句一條不少`, lost.length === 0, lost);
   await f.ctx.close();
+});
+
+await scenario('S1', '搜尋框的活動類型建議', async () => {
+  const look = (page) => page.evaluate(() => {
+    const q = document.querySelector('#f-q'), ul = document.querySelector('#f-suggest');
+    return { hidden: ul.hidden, expanded: q.getAttribute('aria-expanded'), act: q.getAttribute('aria-activedescendant'), focus: document.activeElement.id, value: q.value, caret: q.selectionStart, none: !document.querySelector('#f-none').hidden, said: document.querySelector('#r-status').textContent,
+      rows: [...ul.children].map((li) => { const r = li.getBoundingClientRect(); return { id: li.id, role: li.getAttribute('role'), sel: li.getAttribute('aria-selected'), ch: li.dataset.id || '', show: li.dataset.show || '', name: li.querySelector('span').textContent, small: li.querySelector('small').textContent, top: Math.round(r.top), h: Math.round(r.height) }; }), over: document.documentElement.scrollWidth > innerWidth };
+  });
+  const type = async (page, t) => { await page.click('#f-q'); await page.fill('#f-q', t); await page.waitForTimeout(150); return look(page); };
+  const ready = (page) => page.waitForFunction(() => /\d/.test(document.querySelector('#p-today').textContent));
+  const pressed = (page) => page.evaluate(() => ({ url: location.pathname + location.search, on: [...document.querySelectorAll('#p-filter [aria-pressed="true"]')].map((b) => b.dataset.show).join(), n: document.querySelector('#p-filter [aria-pressed="true"] [data-p-n]')?.textContent, cards: [...document.querySelectorAll('#p-list .p-card')].filter((c) => c.checkVisibility()).length, h1: document.querySelector('h1').textContent }));
+  // 三種各走一次：建議的件數＝點過去按下的那顆鈕的件數＝看得見的卡片數
+  for (const [text, show, how] of [['買一送一', 'bogo', 'enter'], ['今天', 'today', 'arrow'], ['快結束', 'soon', 'click']]) {
+    const f = await fresh(ON, DAY);
+    await go(f.page, `${ON}/`); await ready(f.page);
+    const s = await type(f.page, text);
+    const row = s.rows[0] || {};
+    ok(`S1 打「${text}」：建議是選項、有件數、觸控高度夠，並播報幾個建議`, s.rows.length === 1 && row.show === show && row.role === 'option' && row.sel === 'false' && row.id === 'sg-0' && /^[1-9]\d* 項活動$/.test(row.small) && row.h >= 44 && s.expanded === 'true' && !s.hidden && !s.none && s.said.startsWith('有 1 個建議') && !s.over, s);
+    if (how === 'arrow') {
+      await f.page.keyboard.press('ArrowDown');
+      const a = await look(f.page);
+      ok('S1 方向鍵選到活動類型：aria-activedescendant 與 aria-selected 對得上，焦點留在輸入框', a.act === 'sg-0' && a.rows[0].sel === 'true' && a.focus === 'f-q', a);
+    }
+    if (how === 'click') await f.page.click('#f-suggest [data-show]'); else await f.page.keyboard.press('Enter');
+    await f.page.waitForURL(/\/promos\//); await f.page.waitForSelector(`#p-f-${show}[aria-pressed="true"]`);
+    const p = await pressed(f.page);
+    ok(`S1 選「${text}」：到 /promos/?show=${show}，篩選是選取狀態，件數和建議寫的一樣`, p.url === `/promos/?show=${show}` && p.on === show && row.small === `${p.n} 項活動` && String(p.cards) === p.n && !f.errs.length, [p, row, f.errs]);
+    await f.ctx.close();
+  }
+  // 品牌後面寫今天幾項；沒有的、收著沒列的不寫，也不印 0
+  {
+    const f = await fresh(ON, DAY, { viewport: { width: 320, height: 700 } });
+    await go(f.page, `${ON}/`); await ready(f.page);
+    const tile = await f.page.locator('[data-p-tile="starbucks"]').textContent();
+    const a = await type(f.page, '星巴克'), b = await type(f.page, '7-ELEVEN'), c = await type(f.page, 'momo');
+    ok('S1 打品牌名：建議列寫出今天幾項，和品牌格相同；收著沒列與沒收錄的不寫，320 寬不橫向捲動', a.rows[0].ch === 'starbucks' && a.rows[0].small.includes(tile) && /今天 [1-9]/.test(tile) && !/活動/.test(b.rows[0].small) && !/活動/.test(c.rows[0].small) && !a.over, [tile, a.rows, b.rows[0], c.rows[0]]);
+    await f.ctx.close();
+  }
+  // 資料晚到：打字的人不失焦、已選到的那一個與已列出的選項都不動；活動類型接在最後
+  for (const [text, first] of [['買', 'rows'], ['買一送一', 'none']]) {
+    const f = await fresh(ON, DAY);
+    let release;
+    const held = new Promise((r) => { release = r; });
+    await f.page.route('**/data/promos.json', async (r) => { await held; await r.continue(); });
+    await f.page.goto(`${ON}/`, { waitUntil: 'load' });
+    await f.page.waitForSelector('#nearby, #find'); await f.page.waitForTimeout(700);
+    const s0 = await type(f.page, text);
+    if (first === 'rows') await f.page.keyboard.press('ArrowDown');
+    const s1 = await look(f.page);
+    ok(`S1 活動資料還沒載到時打「${text}」：沒有活動類型的建議`, s0.rows.every((r) => !r.show && !/項/.test(r.small)) && (first === 'rows' ? s0.rows.length > 0 : s0.none), s0);
+    release();
+    await f.page.waitForSelector('#f-suggest [data-show="bogo"]');
+    const s2 = await look(f.page);
+    const n = s1.rows.length;
+    ok(`S1 打「${text}」途中活動資料才載到：焦點、游標、選到的與已列出的選項都不動，活動類型接在最後`, s2.focus === 'f-q' && s2.value === text && s2.caret === s1.caret && s2.act === s1.act && JSON.stringify(s2.rows.slice(0, n)) === JSON.stringify(s1.rows) && s2.rows.length === n + 1 && s2.rows[n].id === `sg-${n}` && s2.rows[n].show === 'bogo' && s2.expanded === 'true' && !s2.none, [s1, s2]);
+    await f.ctx.close();
+  }
+  // 晚到、而且清單裡有收錄活動的品牌：只換右邊那幾個字，320 寬也不會多一行把下面的選項推走
+  {
+    const f = await fresh(ON, DAY, { viewport: { width: 320, height: 700 } });
+    let release;
+    const held = new Promise((r) => { release = r; });
+    await f.page.route('**/data/promos.json', async (r) => { await held; await r.continue(); });
+    await f.page.goto(`${ON}/`, { waitUntil: 'load' }); await f.page.waitForTimeout(700);
+    await type(f.page, '摩'); await f.page.keyboard.press('ArrowDown');
+    const s1 = await look(f.page);
+    release();
+    await f.page.waitForSelector('#f-suggest .sg-promo');
+    const s2 = await look(f.page);
+    const at = (s) => JSON.stringify(s.rows.map((r) => [r.id, r.name, r.top, r.h, r.sel]));
+    ok('S1 品牌的項數晚到：320 寬每一列的位置、高度與選取狀態都不變', s1.rows.length > 1 && at(s1) === at(s2) && s2.act === 'sg-0' && s2.focus === 'f-q' && /^活動今天 [1-9]/.test(s2.rows.find((r) => r.ch === 'mos').small) && !s2.over, [s1.rows, s2.rows]);
+    await f.ctx.close();
+  }
+  // 晚到、但使用者已經按 Esc 收起清單：不再自己打開
+  {
+    const f = await fresh(ON, DAY);
+    let release;
+    const held = new Promise((r) => { release = r; });
+    await f.page.route('**/data/promos.json', async (r) => { await held; await r.continue(); });
+    await f.page.goto(`${ON}/`, { waitUntil: 'load' }); await f.page.waitForTimeout(700);
+    await type(f.page, '買'); await f.page.keyboard.press('Escape');
+    release(); await ready(f.page); await f.page.waitForTimeout(200);
+    const s = await look(f.page);
+    ok('S1 使用者收起清單之後活動資料才載到：清單不會自己打開', s.hidden && s.rows.length === 0 && s.expanded === 'false' && s.value === '買', s);
+    await f.ctx.close();
+  }
+  // 沒載到、總開關關著、品牌全部收起：沒有活動類型的建議，也不印 0
+  for (const [name, origin, day, fail] of [['資料檔回 500', ON, DAY, true], ['總開關關著', OFF, DAY, false], ['品牌全部收起', ON, '2026-12-29', false]]) {
+    const f = await fresh(origin, day);
+    if (fail) await f.page.route('**/data/promos.json', (r) => r.fulfill({ status: 500, body: 'x' }));
+    await go(f.page, `${origin}/`);
+    const a = await type(f.page, '買一送一'), b = await type(f.page, '星巴克');
+    ok(`S1 ${name}：沒有活動類型的建議，品牌後面也不寫項數`, a.rows.length === 0 && a.none && b.rows[0].ch === 'starbucks' && !/活動|\d/.test(b.rows[0].small), [a, b.rows]);
+    await f.ctx.close();
+  }
+  // 單頁版：網址帶不了篩選，換頁之後一樣是選取狀態；之後再進店家活動頁是「全部」
+  {
+    const f = await fresh(SPA, DAY);
+    await go(f.page, `${SPA}/`); await ready(f.page);
+    await type(f.page, '買一送一'); await f.page.keyboard.press('Enter');
+    await f.page.waitForSelector('#p-f-bogo[aria-pressed="true"]');
+    const p = await pressed(f.page);
+    await f.page.evaluate(() => { location.hash = '#home'; }); await f.page.waitForSelector('#finder');
+    await f.page.evaluate(() => { location.hash = '#promos'; }); await f.page.waitForSelector('#p-f-all[aria-pressed="true"]');
+    const again = await pressed(f.page);
+    ok('S1 單頁版：選「買一送一」換到店家活動頁並套用篩選，只套用一次', p.on === 'bogo' && String(p.cards) === p.n && again.on === 'all' && !f.errs.length, [p, again, f.errs]);
+    await f.ctx.close();
+  }
 });
 
 await scenario('P50', '首頁查詢結果的店家活動', async () => {

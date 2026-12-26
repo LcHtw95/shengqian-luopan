@@ -277,6 +277,11 @@ export const PROMO_TEXT = {
     count: '列出 {n} 項，{m} 項今天在期間內',
     unconfirmed: '，本站還沒複核',
     all: '看{brand}全部活動',
+    // 搜尋框的建議清單：活動類型（鍵同店家活動頁的篩選）與品牌後面的項數。
+    // {n}：和店家活動頁按下那顆篩選鈕看到的一樣多；{days}：快結束算幾天內；{tile}：home.tile 那三種寫法之一
+    suggest: { today: '今天在期間內', bogo: '買一送一', soon: '快結束（{days} 天內）' },
+    suggestCount: '{n} 項活動',
+    suggestBrand: '活動{tile}',
   },
 
   // 附近的實體通路清單（規格 6.5）。{n}、{m}：件數；{brand}：通路名；{date}：plain 的結果；{reason}：offReason 的一項

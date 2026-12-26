@@ -438,7 +438,7 @@ test('PROMO_TEXT：會變的數字都留空由設定帶入，帶入之後沒有�
   const vars = { brand: '星巴克', date: '2026/12/24', day: '12/28（一）', from: '2026/7/1（三）', until: '12/31（四）', n: 3, m: 1, all: 5, perBrand: 8,
     agingDays: 2, who: '金卡會員', rereadDays: 7, noteDays: 14, hideDays: 21, total: 27, auto: 6, reason: PROMO_TEXT.offReason.blocked, items: 'A、B', days: '週一', dates: '12/15（二）',
     k: 2, title: '大杯那堤買一送一', state: '待對照',
-    brands: 6, what: '限卡', timeText: '每天 19:00 之後', y: 2026, m2: 0, d: 24, w: '四' };
+    brands: 6, what: '限卡', tile: '今天 3 項', timeText: '每天 19:00 之後', y: 2026, m2: 0, d: 24, w: '四' };
   for (const [path, s] of promoTextEntries()) {
     const out = fill(s, { ...vars, m: path.includes('.date.') ? 12 : 1 });
     assert.ok(!/[{}]/.test(out), `${path}：「${out}」`);

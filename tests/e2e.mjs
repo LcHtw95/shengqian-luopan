@@ -143,14 +143,40 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
   const v2 = await page.locator('#results .result .est strong').first().innerText().catch(() => '');
   ok(`${vp.name} 改金額後重新估算`, v1 && v2 && v1 !== v2, `${v1} → ${v2}`);
   ok(`${vp.name} 逐字輸入金額只播報一次摘要`, liveTyped.length === 1 && liveTyped[0] < 200, liveTyped.join(','));
-  // 「估算最高」只會有一個（展開其餘排行後也一樣）
+  // 排行先列 5 張，其餘收起來；標題寫的張數要和裡面的一樣，點得開
+  const five = () => page.evaluate(() => { const li = [...document.querySelectorAll('#results .results')[0].children]; const d = document.querySelector('#results details.more'); return { first: li.length, seen: li.every((x) => x.checkVisibility()), rest: d.querySelectorAll('.result').length, open: d.open, restSeen: [...d.querySelectorAll('.result')].filter((x) => x.checkVisibility()).length, label: d.querySelector('summary').textContent, h: Math.round(d.querySelector('summary').getBoundingClientRect().height) }; });
+  const f0 = await five();
   await page.locator('#results details.more > summary').click();
+  const f1 = await five();
+  ok(`${vp.name} 首頁查詢：排行先列 5 張，「顯示其餘」寫的張數相符而且點得開`, f0.first === 5 && f0.seen && !f0.open && f0.restSeen === 0 && f0.rest > 0 && f0.label === `顯示其餘 ${f0.rest} 張` && f0.h >= 44 && f1.open && f1.restSeen === f1.rest && f1.rest === f0.rest, JSON.stringify([f0, f1]));
+  // 「估算最高」只會有一個（展開其餘排行後也一樣）
   ok(`${vp.name} 估算最高只標一張`, (await page.locator('#results .results').first().locator('.pick').count()) === 1 && (await page.locator('#results details.more .pick').count()) === 0 && (await page.locator('#results details.more .result.top').count()) === 0);
   // 重畫後保留使用者展開的項目
   await page.locator('#results .result details.cond > summary').nth(2).click();
   await openMore(page);
   await page.check('#f-nocond'); await page.uncheck('#f-nocond');
   ok(`${vp.name} 重新估算後保留已展開的項目`, await page.evaluate(() => document.querySelector('#results details.more').open && document.querySelectorAll('#results .result details.cond')[2].open));
+  // 展開「其餘」之後改金額：維持展開。只看自己的卡（不足 5 張，沒有東西可收）再取消，也不會自己收起來
+  {
+    const c3 = await newCtx({ viewport: { width: vp.width, height: vp.height }, locale: 'zh-TW' });
+    const q = await c3.newPage();
+    const ids = await page.evaluate(() => [...document.querySelectorAll('#results .result[data-owner]')].slice(0, 2).map((li) => li.dataset.owner));
+    await q.addInitScript((v) => localStorage.setItem('luopan.owned', JSON.stringify(v)), ids);
+    await q.goto(base + '/', { waitUntil: 'networkidle' });
+    await q.fill('#f-q', '全聯'); await q.waitForSelector('#f-suggest [role="option"]'); await q.keyboard.press('Enter');
+    await q.waitForSelector('#results details.more');
+    const st = () => q.evaluate(() => { const d = document.querySelector('#results details.more'); return { more: d ? d.open : null, n: document.querySelectorAll('#results .result[data-owner]').length }; });
+    const before = await st();
+    await q.locator('#results details.more > summary').click();
+    await q.fill('#f-amount', '777');
+    await q.waitForFunction(() => document.querySelector('#r-status').textContent.includes('NT$777'));
+    const amount = await st();
+    await openMore(q);
+    await q.check('#f-owned'); const mine = await st();
+    await q.uncheck('#f-owned'); const back = await st();
+    ok(`${vp.name} 展開其餘排行後改金額、只看自己的卡再取消：維持展開`, before.more === false && amount.more === true && mine.more === null && mine.n < before.n && back.more === true && back.n === before.n, JSON.stringify([before, amount, mine, back]));
+    await c3.close();
+  }
   await noOverflow('首頁結果'); await snap('home-results');
   // 下拉選單
   await page.selectOption('#f-channel', 'japan');
@@ -345,8 +371,13 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
     const m = await page.evaluate(() => {
       const box = (e) => e.getBoundingClientRect();
       const ans = document.querySelector('#r-answer');
-      const cards = [...document.querySelectorAll('#r-card-list > .results > .result')];
-      return {
+      // 先列 5 張，其餘收在「顯示其餘」裡：量的時候先展開，每一張都看，量完收回去
+      const more = document.querySelector('#r-card-list > details.more');
+      const lead = document.querySelectorAll('#r-card-list > .results > .result').length, wasOpen = more.open;
+      more.open = true;
+      const cards = [...document.querySelectorAll('#r-card-list .result')];
+      const out = {
+        lead, wasOpen,
         answer: ans.textContent.replace(/\s+/g, ' ').trim(), answerBottom: Math.round(box(ans).bottom + scrollY), finderTop: Math.round(box(document.querySelector('#finder')).top + scrollY),
         n: cards.length, tallest: Math.max(...cards.map((c) => Math.round(box(c).height))),
         key: cards.every((c) => { const k = c.querySelector('.key'); return k && k.offsetHeight > 0 && k.children.length >= 2 && k.textContent.trim().length > 8; }),
@@ -355,10 +386,12 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
         toggles: [...document.querySelectorAll('.site-header a, .site-header button')].filter((e) => e.getClientRects().length).map((e) => { const b = box(e); return Math.round(Math.min(b.width, b.height)); }),
         header: { h: box(document.querySelector('.site-header')).height, names: [...document.querySelectorAll('#site-nav > a, .nav-toggle')].filter((e) => e.getClientRects().length).map((e) => e.innerText.replace(/\s/g, '')), tops: new Set([...document.querySelectorAll('.brand, #site-nav > a, .nav-toggle')].filter((e) => e.getClientRects().length).map((e) => Math.round(box(e).top + box(e).height / 2))).size },
       };
+      more.open = false;
+      return out;
     });
     const brand = await page.evaluate(() => { const nav = document.querySelector('.p-jump'); return nav ? { bottom: Math.round(nav.getBoundingClientRect().bottom), links: [...nav.querySelectorAll('a')].map((a) => ({ to: a.getAttribute('href'), h: a.getBoundingClientRect().height, there: !!document.querySelector(a.getAttribute('href')) })) } : null; });
     ok('mobile 有店家活動的品牌頁：第一屏有「店家活動」與「刷哪張卡」兩個頁內連結；一行答案在查詢器之前', (brand ? brand.bottom < vp.height && brand.links.map((l) => l.to).join() === '#promos,#r-cards' && brand.links.every((l) => l.there && l.h >= 44) : m.answerBottom < vp.height) && m.answer.includes('估算最高') && m.answer.includes('約回饋 NT$') && m.answerBottom <= m.finderTop, `${JSON.stringify(brand)}｜${m.answer}｜底 ${m.answerBottom}px`);
-    ok('mobile 結果卡收合後一張不超過半屏多', m.n === 12 && m.tallest <= 520, `最高 ${m.tallest}px`);
+    ok('mobile 通路頁排行先列 5 張，其餘收著；每一張結果卡收合後都不超過半屏多', m.lead === 5 && !m.wasOpen && m.n > 12 && m.tallest <= 520, `先列 ${m.lead} 張、共 ${m.n} 張、最高 ${m.tallest}px`);
     ok('mobile 結果卡摺疊外看得到上限、到期日與有效標示', m.key && m.badge);
     ok('mobile 結果卡的條件與官方來源收在 details 內、沒有刪掉', m.folded);
     ok('mobile 頁首看得見的每個連結與按鈕至少 44px 見方', m.toggles.length >= 4 && m.toggles.every((x) => x >= 44), m.toggles.join(','));
@@ -663,7 +696,7 @@ for (const [k, v] of [['luopan.owned', '5'], ['luopan.owned', '{"a":1}'], ['luop
   await page.route('**/data/site-data.json', (r) => r.abort());
   await page.goto(base + '/channels/pxmart/', { waitUntil: 'networkidle' }); await page.waitForTimeout(300);
   const ch = await page.evaluate(() => ({ note: document.querySelector('#r-note').textContent, said: document.querySelector('#r-status').textContent, results: document.querySelectorAll('#r-card-list .result').length, rest: !!document.querySelector('#r-rest'), disabled: [...document.querySelectorAll('#finder input, #finder select')].every((e) => e.disabled) }));
-  ok('資料載入失敗：通路頁說明是預設排行並停用欄位', ch.note.includes('互動試算載入失敗') && ch.note.includes('NT$1,000') && ch.said === ch.note && ch.results === 12 && !ch.rest && ch.disabled, ch.note);
+  ok('資料載入失敗：通路頁說明是預設排行並停用欄位', ch.note.includes('互動試算載入失敗') && ch.note.includes('NT$1,000') && ch.note.includes('只列前 12 名') && ch.said === ch.note && ch.results === 12 && !ch.rest && ch.disabled, ch.note);
   await page.goto(base + '/accounts/', { waitUntil: 'networkidle' }); await page.waitForTimeout(300);
   const ac = await page.evaluate(() => ({ note: document.querySelector('#acct-note').textContent, role: document.querySelector('#acct-note').getAttribute('role'), disabled: document.querySelector('#a-balance').disabled && document.querySelector('#a-new').disabled, rows: document.querySelectorAll('#acct-table tr[data-account]').length }));
   ok('資料載入失敗：帳戶頁說明是預設估算並停用欄位', ac.note.includes('試算功能載入失敗') && ac.note.includes('NT$100,000') && ac.role === 'status' && ac.disabled && ac.rows > 0, ac.note);

@@ -15,7 +15,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { buildIndex, rank, upcoming, validity, isLive, matchLevel, addDays, todayTaipei, fmtDate, fmtRate, fmtMoney, daysBetween, pendingStats, lapsedRewards, goneAt, accountView, compareAccounts, applyClosed } from './src/assets/engine.js';
-import { esc, safeUrl, resultsList, rewardRow, sourceLine, validityBadge, confidenceLabel, interestCell, answerLine, bestFree, isFree, reqChips, pendingText, scopeNote, tierRange, rateCell, textItem, TOP_N, MAX_AMOUNT, pendingListText, nextChip, payNoteLine, applyChip } from './src/assets/render.js';
+import { esc, safeUrl, resultsList, rewardRow, sourceLine, validityBadge, confidenceLabel, interestCell, answerLine, bestFree, isFree, reqChips, pendingText, scopeNote, tierRange, rateCell, textItem, TOP_STATIC, MAX_AMOUNT, pendingListText, nextChip, payNoteLine, applyChip } from './src/assets/render.js';
 import { withNextTerm, briefText } from './scripts/next-term.mjs';
 import { sliceCells, inTaiwan, validBranch } from './src/assets/geo.js';
 import { validatePlaces, validateAreas } from './scripts/geo-match.mjs';
@@ -329,7 +329,7 @@ const ODBL_URL = 'https://opendatacommons.org/licenses/odbl/1-0/';
 const ext = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener">${text}</a>`;
 
 // 分享圖的替代文字與給搜尋用的整站說明：有店家活動時把它寫在信用卡前面；開關關著時不提
-const siteAlt = () => (PROMOS ? `${SITE}：店家活動與刷卡回饋，出門前先查` : `${SITE}：消費前先查，信用卡與行動支付回饋比較`);
+const siteAlt = () => (PROMOS ? `${SITE}：${PT.home.metaTitle}` : `${SITE}：消費前先查，信用卡與行動支付回饋比較`);
 const siteSearch = () => `省錢羅盤是台灣消費優惠與理財資訊整理站。${PROMOS ? '列出本站收錄的品牌門市活動，附期限、條件與官方來源；也可以選擇' : '選擇'}消費通路與金額，${PROMOS ? '' : '就能'}比較本站收錄的信用卡、行動支付的估算回饋、上限、條件與到期日，並查看數位帳戶活存利率與通路省錢攻略。每筆資料附官方來源與查核日。`;
 function layout(path, { title, description, body, jsonld, noindex }) {
   const { base, href } = mk(path);
@@ -749,7 +749,7 @@ function finderBox(ctx, target) {
   <div class="field grow">
     <label for="f-q">${PROMOS ? '要去哪家店？' : '要去哪裡消費？'}</label>
     <input id="f-q" type="text" inputmode="search" enterkeyhint="search" placeholder="例如：${PROMOS ? '星巴克、全聯、蝦皮' : '全聯、蝦皮、高鐵'}" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="f-suggest">
-    <ul id="f-suggest" class="suggest" role="listbox" aria-label="通路建議" hidden></ul>
+    <ul id="f-suggest" class="suggest" role="listbox" aria-label="${promoCh ? '通路與活動建議' : '通路建議'}" hidden></ul>
     <p id="f-none" class="suggest none" hidden>找不到這個通路，可以改選相近的類別（例如「網購」「餐飲」）。</p>
   </div>
   <div class="field"${home ? ' id="f-channel-field"' : ''}>
@@ -782,13 +782,13 @@ function channelResults(ctx, target, cardList) {
   const rctx = { today: TODAY, amount: REF_AMOUNT, ownerHref: (id) => ctx.href(`cards/${id}/`), kind: 'card', target, channelName, free: bestFree(cardList) };
   // 支付工具連到支付頁的該段落（單頁版的網址只有路由，不能再接錨點）
   const pctx = { today: TODAY, amount: REF_AMOUNT, ownerHref: (id) => ctx.href('payments/') + (SPA ? '' : `#${id}`), kind: 'payment', target, channelName, free: bestFree(payList) };
-  // 靜態頁先列前 12 名，瀏覽器端接手後換成完整排行；沒有 JavaScript 時這段說明就是最後的狀態，所以不寫「載入完成後會顯示」
-  const rest = cardList.length > TOP_N ? `<p class="muted" id="r-rest">以上是估算回饋最高的 ${TOP_N} 張，另有 ${cardList.length - TOP_N} 張卡有資料；完整排行需要瀏覽器執行 JavaScript 才會顯示。</p>` : '';
+  // 靜態頁先列前 12 名，瀏覽器端接手後換成完整排行（先列 5 張，其餘可以展開）；沒有 JavaScript 時這段說明就是最後的狀態，所以不寫「載入完成後會顯示」
+  const rest = cardList.length > TOP_STATIC ? `<p class="muted" id="r-rest">以上是估算回饋最高的 ${TOP_STATIC} 張，另有 ${cardList.length - TOP_STATIC} 張卡有資料；完整排行需要瀏覽器執行 JavaScript 才會顯示。</p>` : '';
   // data-ch、data-cat：這一頁查的通路與它的類別（瀏覽器端發事件時用；首頁的由 app.js 在畫排行時補上）
   return `<section id="results" data-ch="${esc(target.id)}" data-cat="${esc(target.isCategory ? target.id : target.category)}">
   <h2 id="r-cards" tabindex="-1">信用卡回饋排行</h2>
   <p class="muted" id="r-note">${esc(scopeNote({ amount: REF_AMOUNT, total: cards.length, matched: cardList.length }))}</p>
-  <div id="r-card-list">${SPA ? '<p class="hint">排行計算中…</p>' : resultsList(cardList.slice(0, TOP_N), rctx) + rest}</div>
+  <div id="r-card-list">${SPA ? '<p class="hint">排行計算中…</p>' : resultsList(cardList.slice(0, TOP_STATIC), rctx) + rest}</div>
   <section id="r-pay"${payList.length ? '' : ' hidden'}><h2>支付工具本身的回饋</h2><p class="muted">行動支付的回饋通常可以和信用卡回饋疊加，但部分卡片綁定行動支付後回饋會變動，請看各卡的付款方式說明。</p><div id="r-pay-list">${SPA ? '' : resultsList(payList, pctx)}</div></section>
   ${soon.length ? `<section data-live-group="upcoming" data-live-hide-empty><h2>已公告、尚未生效</h2><ul class="plain">${soon.slice(0, 8).map((e) => `<li data-live-row><strong>${esc(e.owner.issuer ? e.owner.issuer + ' ' : '')}${esc(e.owner.name)}</strong>：${esc(e.reward.title)}（${esc(fmtRate(e.reward.rate))}）${validityBadge(e.reward, TODAY)}</li>`).join('')}</ul></section>` : ''}
   ${m ? merchantBlock(m) : ''}
@@ -977,7 +977,9 @@ function nearbyNoJs(ctx) {
   const dl = deadlineGroups(21);
   // 先列前 8 組；其餘的（含緩衝天數內的）先隱藏，前面的到期後由瀏覽器端補上。同一天的最多只會用到 8 組，多的不輸出
   const dlRows = dl.groups.filter((g) => dl.groups.filter((x) => x.date === g.date).indexOf(g) < HOME_MAX);
-  const popular = ['pxmart', 'seven-eleven', 'costco', 'momo', 'shopee', 'ubereats', 'thsr', 'cpc', 'japan', 'agoda', 'insurance-premium', 'netflix'].filter((id) => index.has(id));
+  // 常用通路：上面的品牌格（promoHero）已經有的品牌不再列一次；沒有品牌格時（總開關關著）全部都列
+  const onTiles = new Set(PROMOS ? PROMOS.brands.filter((b) => b.state !== 'off').map((b) => b.channel) : []);
+  const popular = ['pxmart', 'seven-eleven', 'costco', 'momo', 'shopee', 'ubereats', 'thsr', 'cpc', 'japan', 'agoda', 'insurance-premium', 'netflix'].filter((id) => index.has(id) && !onTiles.has(id));
   // 有附近入口時，這段說明搬到下面「這個站怎麼幫你省」，讓查詢器與入口進手機的第一屏
   const lead = `<p class="lead">選通路、填金額，比較本站收錄的 ${cards.length} 張信用卡與 ${payments.length} 種支付工具的估算回饋、上限、條件與到期日。每筆資料都附官方來源與查核日，過期自動標示。</p>`;
   // 開關關著：查詢器在最上面的舊順序。開著：店家活動打頭，查詢器、附近、常用通路依序往下，說明文字收起來
