@@ -330,9 +330,10 @@ if (hasGeo) {
       if (n !== idx.cells[k]) { errors.push(`data/geo/c/${k}.json 的筆數（${n < 0 ? '讀不到' : n}）和索引的 ${idx.cells[k]} 不符`); break; }
     }
     // 首頁只有入口（舊連結 /#nearby 停在這裡），互動區在「附近」頁
-    const entry = sectionOf(pageHtml(''), 'nearby', /<\/section>/);
+    const entry = sectionOf(pageHtml(''), isSpa ? 'nearby-entry' : 'nearby', /<\/section>/);
     if (!entry) errors.push('有店點資料，但首頁沒有「附近」的入口 #nearby');
     else if (!(isSpa ? /<a [^>]*href="#nearby"/ : /<a [^>]*href="[^"#]*nearby\/(?:index\.html)?"/).test(entry)) errors.push('首頁的「附近」入口（#nearby）沒有連到「附近」頁');
+    if (isSpa && /\sid="nearby"/.test(pageHtml(''))) errors.push('單頁版首頁不可以有 id="nearby"：和「附近」頁的路由同名，瀏覽器會先捲過去');
     if (/\bdata-geo-ver=/.test(entry)) errors.push('首頁的 #nearby 只能是入口，不可以是「附近」頁的互動區');
     const near = pageHtml('nearby/');
     if (!near) errors.unshift('有店點資料，但沒有「附近」頁（nearby/）'); // 放最前面：後面每一頁的失效連結都是它造成的
@@ -378,7 +379,7 @@ if (hasGeo) {
   }
 }
 // 沒有店點資料的建置：不可以留下「附近」頁或它的入口
-if (!hasGeo && (pageHtml('nearby/') || /\sid="nearby"/.test(pageHtml('')))) errors.push('沒有店點資料，卻有「附近」頁或首頁的入口');
+if (!hasGeo && (pageHtml('nearby/') || /\sid="nearby(?:-entry)?"/.test(pageHtml('')))) errors.push('沒有店點資料，卻有「附近」頁或首頁的入口');
 // 單頁版：# 是路由，內文裡連到路由的要真的有那一頁
 if (isSpa && existsSync(join(dist, 'data/pages'))) {
   const routes = new Set(['home']);

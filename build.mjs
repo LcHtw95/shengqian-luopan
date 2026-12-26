@@ -861,8 +861,9 @@ function collectDeadlines() {
 
 // 「附近」頁的標題：有店家活動時活動在前；總開關關著時用原本的說法
 const NEARBY_H1 = () => (PROMOS ? '附近的店家活動與刷卡回饋' : '附近的實體通路');
-/** 首頁的入口：一句話加一顆按鈕。id="nearby" 留在這裡，舊連結 /#nearby 才有地方停；沒有 data-geo-ver，app.js 不會在首頁載入附近模組。 */
-const nearbyEntry = (ctx) => `<section class="nearby-entry" id="nearby" aria-label="附近">
+/** 首頁的入口：一句話加一顆按鈕。id="nearby" 留在這裡，舊連結 /#nearby 才有地方停；沒有 data-geo-ver，app.js 不會在首頁載入附近模組。
+ *  單頁版的 #nearby 是「附近」頁的路由：入口用同名的 id 的話，瀏覽器會在換頁之前先捲到入口，所以改用 nearby-entry。 */
+const nearbyEntry = (ctx) => `<section class="nearby-entry" id="${SPA ? 'nearby-entry' : 'nearby'}" aria-label="附近">
   <p>看附近有哪些店、${PROMOS ? '有沒有活動、' : ''}刷哪張卡，不提供位置也能用。</p>
   <a class="btn" href="${ctx.href('nearby/')}">找附近的店</a>
 </section>`;

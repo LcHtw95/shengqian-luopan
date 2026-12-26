@@ -452,7 +452,8 @@ test('單頁版加店點：格子是 0.5 度、只有一個 index.html、資產�
   // 「附近」是單頁版的一頁（#nearby），首頁與主選單的入口都連到它
   const pageDoc = json(t.dir, 'data/pages/nearby.json');
   assert.deepEqual(pageDoc.map((p) => p.path), ['nearby/']);
-  assert.match(html, /<section class="nearby-entry" id="nearby"[^>]*>\s*<p>[^<]+<\/p>\s*<a class="btn" href="#nearby">/);
+  assert.match(html, /<section class="nearby-entry" id="nearby-entry"[^>]*>\s*<p>[^<]+<\/p>\s*<a class="btn" href="#nearby">/);
+  assert.ok(!html.includes(' id="nearby"'), '首頁沒有和路由同名的 id，直接打開 #nearby 才不會先往下捲');
   assert.match(html, /<nav id="site-nav"[\s\S]*?<a href="#nearby">附近<\/a>/);
   assert.match(read(t.dir, 'assets/app.js'), /if \(body\.dataset\.geo === '1'\) SECTIONS\.push\('nearby'\);/);
   const nearby = nearbyOf(pageDoc[0].main);

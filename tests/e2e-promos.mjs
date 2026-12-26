@@ -1123,7 +1123,7 @@ await scenario('SPA', '單頁版', async () => {
   await go(g.page, `${SPA}/index.html`);
   const h = await snapHome(g.page);
   ok('單頁版：首頁區塊照常出現（張數和一般版相同），品牌格與「看全部」是路由', h.shown && h.cards.length === 7 && !h.nojs && /#promos$/.test(h.all?.href || '') && await g.page.evaluate(() => [...document.querySelectorAll('#p-home-brands a')].every((a) => /^#channels--[a-z0-9-]+$/.test(a.getAttribute('href')))), h);
-  await g.page.click('#nearby a[href="#nearby"]');
+  await g.page.click('.nearby-entry a[href="#nearby"]');
   await g.page.waitForSelector('#nearby[data-geo-ver]');
   ok('單頁版：首頁的入口與主選單的「附近」都是路由，換過去主選單標出目前位置', (await g.page.locator('#site-nav a[aria-current="page"]').textContent()) === '附近' && (await g.page.locator('#site-nav a[href="#nearby"]').count()) === 1);
   await g.page.goto('about:blank');

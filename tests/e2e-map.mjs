@@ -1003,9 +1003,9 @@ if (SPA) {
     await page.evaluate(() => { location.hash = '#home'; });
     await page.waitForSelector('#finder');
     await page.waitForTimeout(500);
-    const home = await page.evaluate(() => ({ entry: !!document.querySelector('#nearby a[href="#nearby"]'), maps: document.querySelectorAll('.leaflet-container, #n-list').length }));
+    const home = await page.evaluate(() => ({ entry: !!document.querySelector('.nearby-entry a[href="#nearby"]'), maps: document.querySelectorAll('.leaflet-container, #n-list').length }));
     ok(`${tag} 首頁只有入口，沒有地圖與清單`, home.entry && home.maps === 0, JSON.stringify(home));
-    await page.click('#nearby a[href="#nearby"]');
+    await page.click('.nearby-entry a[href="#nearby"]');
     await page.waitForSelector('#n-list .n-row');
     await page.waitForSelector('#n-map .n-pin', { state: 'attached' });
     await page.waitForTimeout(1600);
@@ -1258,7 +1258,7 @@ await scene('M37', VPS[1], {}, async ({ page, tag, reqs }) => {
   const extra = reqs.filter((u) => /assets\/nearby|vendor\/leaflet|data\/geo\//.test(u));
   ok(`${tag} 首頁沒有附近清單，也不下載附近的程式、地圖與店點資料，不要求定位`, nearby.parts === 0 && nearby.says === 0 && nearby.geo === 0 && extra.length === 0, `${JSON.stringify(nearby)} ${extra.slice(0, 2).join(' ')}`);
   // 入口：一句話加一顆按鈕，夠矮、按得到，按了到「附近」頁；舊連結 /#nearby 停在這裡
-  const e = await page.evaluate(() => { const b = document.querySelector('#nearby'); const a = b.querySelector('a'); return { h: Math.round(b.getBoundingClientRect().height), a: Math.round(a.getBoundingClientRect().height), n: b.querySelectorAll('a, button').length, sw: document.documentElement.scrollWidth, iw: innerWidth }; });
+  const e = await page.evaluate(() => { const b = document.querySelector('.nearby-entry'); const a = b.querySelector('a'); return { h: Math.round(b.getBoundingClientRect().height), a: Math.round(a.getBoundingClientRect().height), n: b.querySelectorAll('a, button').length, sw: document.documentElement.scrollWidth, iw: innerWidth }; });
   console.log(`INFO  ${tag} 首頁的附近入口高 ${e.h}px`);
   ok(`${tag} 首頁的入口不超過 140px 高，只有一顆按鈕而且至少 44px 高`, e.h > 0 && e.h <= 140 && e.a >= 44 && e.n === 1 && e.sw <= e.iw, JSON.stringify(e));
   if (!SPA) {
@@ -1267,11 +1267,11 @@ await scene('M37', VPS[1], {}, async ({ page, tag, reqs }) => {
     await page.waitForTimeout(300);
     ok(`${tag} 舊連結 /#nearby 停在首頁的入口`, await inViewport(page, '#nearby'));
   }
-  await page.click('#nearby a');
+  await page.click('.nearby-entry a');
   await page.waitForSelector('#nearby[data-geo-ver]');
   await page.waitForTimeout(500);
-  const nav = await page.evaluate(() => ({ h1: document.querySelector('main h1').textContent, cur: [...document.querySelectorAll('#site-nav [aria-current="page"]')].map((x) => x.textContent) }));
-  ok(`${tag} 按入口到「附近」頁，主選單標出目前位置`, page.url() === HOME && /^附近的/.test(nav.h1) && JSON.stringify(nav.cur) === '["附近"]', JSON.stringify(nav));
+  const nav = await page.evaluate(() => ({ y: scrollY, h1: document.querySelector('main h1').textContent, cur: [...document.querySelectorAll('#site-nav [aria-current="page"]')].map((x) => x.textContent) }));
+  ok(`${tag} 按入口到「附近」頁，從頁首開始看，主選單標出目前位置`, page.url() === HOME && nav.y === 0 && /^附近的/.test(nav.h1) && JSON.stringify(nav.cur) === '["附近"]', JSON.stringify(nav));
 });
 
 // ===== 設定值被改壞、「了解詳情」 =====

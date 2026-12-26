@@ -852,6 +852,7 @@ async function route(focus) {
   setNav(false);
   initPage();
   if (focus) { window.scrollTo(0, 0); main.setAttribute('tabindex', '-1'); main.focus({ preventScroll: true }); }
+  else if (document.getElementById(name)) window.scrollTo({ top: 0, behavior: 'instant' }); // 頁面裡有和路由同名的 id（「附近」頁的 #nearby）：直接打開網址時也從頁首開始
 }
 
 /**
