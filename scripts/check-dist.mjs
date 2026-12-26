@@ -15,6 +15,26 @@ import { loadPromoConfig, promoBrand, RELATIVE_DAY_WORDS } from './promo-config.
 import { PROMO_TEXT, promoTextEntries, fill as promoFill } from '../src/assets/promo-text.js';
 
 const promoUnescape = (s) => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+
+/** 一張活動卡片和它的資料（data/promos.json 的一筆）對不對得起來。回傳問題清單，沒有問題是空陣列。 */
+export function promoCardVsRecord(html, rec) {
+  const T = PROMO_TEXT.card;
+  const out = [];
+  const plain = (h) => promoUnescape(h.replace(/<[^>]+>/g, '')).trim();
+  const clean = (v) => (typeof v === 'string' ? v.trim() : '');
+  const one = (re) => plain((html.match(re) || ['', ''])[1]);
+  const conds = [...(html.match(/<ul class="p-cond">([\s\S]*?)<\/ul>/)?.[1] || '').matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => plain(m[1]));
+  const want = (rec.conditions || []).map(clean).filter(Boolean);
+  if (JSON.stringify(conds) !== JSON.stringify(want)) out.push(`條件和資料不同：卡片 ${conds.length} 條、資料 ${want.length} 條${conds.length === want.length ? `，第 ${conds.findIndex((c, i) => c !== want[i]) + 1} 條的字不一樣` : ''}`);
+  const tags = [rec.source?.method === 'image' ? T.tagImage : rec.source?.confidence === 'high' ? '' : rec.source?.confidence === 'medium' ? T.tagPartial : T.tagLow, rec.confirmed === true ? '' : T.tagUnconfirmed].filter(Boolean).join(T.sep);
+  const tag = one(/<span class="p-tag">([\s\S]*?)<\/span>/);
+  if (tag !== tags) out.push(`可信度短標是「${tag}」，依資料應該是「${tags}」`);
+  const pay = one(/<p class="p-pay">([\s\S]*?)<\/p>/);
+  if (pay !== clean(rec.payLimit)) out.push(`付款限制（.p-pay）是「${pay}」，資料是「${clean(rec.payLimit)}」`);
+  const how = one(/<li class="p-how">([\s\S]*?)<\/li>/);
+  if (how !== clean(rec.howLimit)) out.push(`怎麼買才算（.p-how）是「${how}」，資料是「${clean(rec.howLimit)}」`);
+  return out;
+}
 const promoDayOrEmpty = /^(?:\d{4}-\d{2}-\d{2})?$/;
 
 /**
@@ -417,8 +437,11 @@ if (hasGeo) {
         const brand = promoBrand(cfg, ch);
         const bad = checkPromoCard(m[0], { hosts: brand?.hosts || [] });
         if (!brand) bad.push(`設定檔裡沒有 ${ch || '（空的 data-ch）'} 這個品牌`);
-        // 信心不是「高」的（圖片來源另有自己的標示）：卡片一定有說明，收合時也有短標
+        // 和資料逐張比對：條件一條不少、一字不差，短標、付款限制與怎麼買才算都要和資料相同。
+        // checkPromoCard() 只看卡片自己前後一致，同時少一條條件、少一個條件數時看不出來
         const rec = pub?.promos?.find((p) => id.endsWith(`-${p.id}`) || id === p.id);
+        if (rec) bad.push(...promoCardVsRecord(m[0], rec)); else bad.push('data/promos.json 裡沒有這一筆');
+        // 信心不是「高」的（圖片來源另有自己的標示）：卡片一定有說明，收合時也有短標
         if (rec && rec.source.confidence !== 'high' && !/<span class="p-tag">[^<]+<\/span>/.test(m[0])) bad.push('資料的信心不是「高」，收合時卻沒有短標（.p-tag）');
         for (const b of bad) cardErrors.push(`${name}：活動卡片 ${id}：${b}`);
       }

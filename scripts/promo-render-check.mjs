@@ -9,13 +9,14 @@
 // 用法：node scripts/promo-render-check.mjs [目錄或檔案…]
 //   沒給參數時讀 <DATA_DIR 或 data>/catalog/promos-*.json；給目錄時讀裡面的 promos-*.json。
 //   環境變數：BUILD_DATE=YYYY-MM-DD（把哪一天當成今天）、PROMO_CONFIG（測試用的設定檔）、DATA_DIR。
+// 條件裡寫了「限實體門市」這類話、howLimit 卻空著的，只印提醒，不算錯誤（卡片收合時程式會自己補上那一小句）。
 // 有任何一張畫不出來或檢查不過就以代碼 1 結束，並指出是哪一筆、哪一天。
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, dirname, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkPromoCard } from './check-dist.mjs';
 import { loadPromoConfig, promoBrand } from './promo-config.mjs';
-import { promoCard, promoCardProblem } from '../src/assets/promo-render.js';
+import { promoCard, promoCardProblem, placeLimitInConditions } from '../src/assets/promo-render.js';
 import { isDate, addDays, effectiveUntil, NO_DAY } from '../src/assets/promo-core.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -32,6 +33,7 @@ const files = args.length
 if (!files.length) { console.log('渲染預檢：沒有店家活動的目錄檔（promos-*.json），略過'); process.exit(0); }
 
 const errors = [];
+const hints = []; // 不擋合併的提醒
 let cfg = null;
 try { cfg = loadPromoConfig(root, process.env); } catch (e) { errors.push(e.message); }
 if (!cfg && !errors.length) errors.push('讀不到店家活動的設定檔（promos.config.json），沒辦法核對連結的主機');
@@ -58,6 +60,8 @@ for (const file of files) {
     const span = `起始日 ${isDate(raw.validFrom) ? raw.validFrom : '沒有'}、最後適用日 ${isDate(eff) && eff !== NO_DAY ? eff : '沒有'}`;
     const why = promoCardProblem({ ...raw, channelId: doc.channelId });
     if (why) { errors.push(`${label}：${id}（${span}）：畫不出卡片：${why}`); continue; }
+    const place = placeLimitInConditions(raw);
+    if (place) hints.push(`${label}：${id}：條件裡寫了「${place}」，howLimit 卻是空的，請補進 howLimit`);
     const seen = new Set();
     for (const confirmed of [true, false]) {
       const rec = { ...raw, channelId: doc.channelId, confirmed };
@@ -79,4 +83,5 @@ for (const file of files) {
 }
 
 console.log(`渲染預檢（以 ${TODAY} 為今天）：${files.length} 個檔、${records} 筆未保留未下架的紀錄、畫了 ${renders} 張卡片：${errors.length ? `${errors.length} 個問題` : '全部通過'}`);
+if (hints.length) console.log(hints.map((h) => `提醒：${h}`).join('\n'));
 if (errors.length) { console.log(errors.slice(0, 40).join('\n')); process.exit(1); }

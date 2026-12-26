@@ -6,7 +6,7 @@
 // - 卡片只有一種畫法：收合時是短卡，點開 <details class="p-more"> 才看細節。官方來源、內容查核日、全部條件、可信度的完整句子
 //   一定在同一張卡片裡，點一下就看得到，而且一條都不能少。
 // - 付款、會員、怎麼買才算、門市四種限制，只要存在，收合時就一定看得到對應的字：.p-pay（付款限制）緊接在標題下面，
-//   其餘在 .p-limit（promoLimitText）。都沒有時改印條件的第一條，不讓卡片看起來像沒有限制。
+//   其餘在 .p-limit（promoLimitText）。都沒有時改印一條條件（先挑「只買一件不是這個價」這類會多花錢的），不讓卡片看起來像沒有限制。
 // - 收合鈕寫出實際的條件數；依圖整理、還沒複核、部分待複核的短標（.p-tag）寫在收合鈕上，收合時就看得到。
 //   這幾條由 check-dist.mjs 的 checkPromoCard() 逐張檢查。
 // - 靜態 HTML 只印絕對日期；.p-status 留空，由瀏覽器端依當下日期填入（文字見 PROMO_TEXT.status）。
@@ -114,9 +114,24 @@ export function promoDueText(p) {
 // 付款限制的字已經講到要有會員卡或憑卡時，會員那一項不必再講一次
 const PAY_COVERS_MEMBER = /會員|卡友|憑卡/;
 
+// 條件裡「在哪裡買才算」的那一小句（限實體門市、限內用…）：howLimit 沒填時，收合的卡片靠這個補上
+const PLACE_LIMIT = /^只?限(?:實體門市|門市|內用|外帶|店內|現場)/;
+// 沒注意到就會多花錢的條件：標的是平均價、只買一件不是那個價
+const COSTLY = /只買一件|單買|要一次|平均價/;
+// 說明本站怎麼分筆的條件，不是買東西的限制
+const FILING = /同一頁另有|另外列一筆|沒算進來/;
+
+/** howLimit 沒填，條件裡卻寫了「限實體門市」「限內用」這類話時，回傳那一小句；沒有就是空字串。渲染預檢也用它提醒補 howLimit。 */
+export function placeLimitInConditions(p) {
+  if (text(p?.howLimit)) return '';
+  return list(p?.conditions).flatMap((c) => c.split(/[；，。]/)).map(text).find((c) => PLACE_LIMIT.test(c)) || '';
+}
+
 /**
  * 收合時的限制（未跳脫）：會員→怎麼買才算→門市，存在的一定寫出來；有付款限制時它自己在標題下面（.p-pay），這裡不重複。
- * 四種限制都沒有時改印條件的第一條；連條件也沒有時照實說官方沒有寫。只有付款限制時回傳空字串。
+ * howLimit 沒填而條件裡寫了「限實體門市」這類話時，補上那一小句。
+ * 會員、怎麼買、門市的欄位都沒有時，再印一條條件：先挑會讓人多花錢的，沒有就用第一條（跳過說明分筆的那種）；
+ * 有付款限制時只補會讓人多花錢的那一條，沒有就不補。連條件也沒有時照實說官方沒有寫。
  */
 export function promoLimitText(p) {
   const pay = text(p.payLimit);
@@ -126,12 +141,14 @@ export function promoLimitText(p) {
     const who = text(p.memberNote);
     parts.push(who.includes('限') ? who : fill(T.card.limitMember, { who }));
   }
-  if (text(p.howLimit)) parts.push(text(p.howLimit));
+  const place = placeLimitInConditions(p);
+  if (text(p.howLimit) || place) parts.push(text(p.howLimit) || place);
   if (s.type === 'excludes' || s.type === 'listed') parts.push(T.card.limitStores);
-  if (parts.length) return parts.join(T.card.limitJoin);
-  if (pay) return '';
+  if (parts.length && parts.join() !== place) return parts.join(T.card.limitJoin);
   const conds = list(p.conditions);
-  if (conds.length) return conds[0];
+  const main = conds.find((c) => COSTLY.test(c)) || (pay ? '' : conds.find((c) => !FILING.test(c)) || conds[0] || '');
+  if (place || main) return [main.includes(place) ? '' : place, main].filter(Boolean).join(T.card.limitJoin);
+  if (pay) return '';
   // 官方寫明不限會員，或寫全門市適用時，不能說「沒有寫」
   if (p.needsMembership === false || s.type === 'all') return [p.needsMembership === false ? T.card.memberOpen : T.card.memberUnstated, s.type === 'all' ? T.card.storesAll : T.card.storesUnstated].join(T.card.limitJoin);
   return T.card.limitNone;
