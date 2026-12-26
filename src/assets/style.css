@@ -449,6 +449,8 @@ button.btn { font: inherit; font-weight: 600; border: 0; cursor: pointer; min-he
 .n-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
 .n-row { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .15rem .9rem .7rem; }
 /* 目前在地圖上選取的那一列：左邊加粗框（不只靠顏色） */
+/* 焦點移到清單標題時，標題下面多留一段：第一家店也看得到，捲動途中版面有幾像素的變動也不會讓標題落在畫面外 */
+#n-list-h { scroll-margin-bottom: 5rem; }
 .n-row[aria-current="true"] { border-left: 5px solid var(--accent); padding-left: calc(.9rem - 4px); }
 .n-row > h4 { margin: 0; font-size: 1.02rem; line-height: 1.45; }
 .n-row-btn { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .7rem; width: 100%; min-height: 2.75rem; padding: .3rem 0; font: inherit; font-weight: 700; color: var(--text); background: none; border: 0; text-align: left; cursor: pointer; }
