@@ -332,8 +332,8 @@ thead th { background: var(--surface-2); font-size: .85rem; white-space: nowrap;
 .dl-group .deadline-list { padding: 0 .9rem; }
 .dl-group .deadline-list li:last-child { border-bottom: 0; }
 
-/* 首頁骨架：精簡查詢器、附近區塊的版面（店家活動的總開關關著時，它決定手機第一屏放得下什麼：390×844 時地圖要有 200px 以上在第一屏）。
-   這一段是版面的骨架；附近區塊與遊戲化的細部樣式寫在下面兩個標了起訖的區塊裡。 */
+/* 首頁的精簡查詢器與「附近」的入口，以及「附近」頁（/nearby/）的版面骨架（390×844 時地圖要有 200px 以上在第一屏）。
+   「附近」頁與遊戲化的細部樣式寫在下面兩個標了起訖的區塊裡。 */
 button.btn { font: inherit; font-weight: 600; border: 0; cursor: pointer; min-height: 2.75rem; }
 .f-more { align-self: end; min-height: 2.9rem; line-height: 1.3; padding-block: .3rem; }
 @media (max-width: 47.99rem) {
@@ -343,20 +343,24 @@ button.btn { font: inherit; font-weight: 600; border: 0; cursor: pointer; min-he
   .finder.compact.more-open .f-more { grid-column: 1 / -1; justify-self: start; }
   .hero.has-nearby h1 { font-size: 1.25rem; margin: .2em 0 .4em; }
   .hero.has-nearby .finder { margin: .6rem 0 .8rem; gap: .6rem 1rem; padding: .8rem; }
-  /* 換期提醒（有卡片的優惠全數到期時才出現，約 134px 高）講的是「目前的排行不含這些卡」：有附近區塊的手機首頁在還沒有排行時先不佔版面
-     （否則地圖在第一屏只剩約 150px），仍留給螢幕閱讀器；選了通路、畫出排行後（app.js 在 .hero 加 has-results）照常顯示。
-     附近清單自己的換期提醒在清單摘要下面，由 nearby.js 輸出。沒有 JavaScript 時不套用（那時沒有查詢器也沒有附近區塊）。
-     「這一頁產生於 N 天前」的過期提示（#stale-note，站台超過兩天沒有重建才出現）刻意不比照處理：它講的是整頁資料可能過時，
-     比地圖重要。那時 390×844 的第一屏只看得到約 100px 的地圖，是「至少 200px」的例外（tests/e2e-map.mjs 的 M26 有對應的斷言）。 */
+  /* 換期提醒（有卡片的優惠全數到期時才出現，約 134px 高）講的是「目前的排行不含這些卡」：手機首頁在還沒有排行時先不佔版面，
+     仍留給螢幕閱讀器；選了通路、畫出排行後（app.js 在 .hero 加 has-results）照常顯示。
+     附近清單自己的換期提醒在清單摘要下面，由 nearby.js 輸出。沒有 JavaScript 時不套用（那時沒有查詢器）。
+     「這一頁產生於 N 天前」的過期提示（#stale-note，站台超過兩天沒有重建才出現）刻意不比照處理：它講的是整頁資料可能過時，每一頁都照常顯示。 */
   .js .hero.has-nearby:not(.has-results) #pending-note { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (min-width: 48rem) { #f-more { display: none; } }
-/* 有附近區塊時，查詢器下方「先選一個通路…」的提示不佔版面（仍留給螢幕閱讀器）：手機上是為了讓地圖進第一屏；
-   桌機上它佔掉約 90px，1280×800 的第一屏因此只看得到 188px 的地圖，而它說的「下方的常用通路」已經被附近區塊隔到很下面 */
+/* 首頁有「附近」的入口時（.has-nearby），查詢器下方「先選一個通路…」的提示不佔版面，仍留給螢幕閱讀器 */
 .hero.has-nearby #results .hint.js-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.nearby > h2 { margin: 1.4em 0 .5em; }
+/* 首頁的入口：一句話加一顆按鈕 */
+.nearby-entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem .9rem; margin: 1rem 0; }
+.nearby-entry > p { flex: 1 1 14rem; margin: 0; line-height: 1.5; }
+.nearby-entry > .btn { flex: none; }
 .n-main { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .5rem; }
-#n-privacy { margin: 0 0 .6rem; line-height: 1.55; }
+#n-privacy { margin: 0; line-height: 1.55; }
+#n-privacy-more { margin: 0 0 .3rem; font-size: .9rem; }
+#n-finder { margin: 0 0 .4rem; }
+#n-finder .field.narrow { max-width: 12rem; }
 #n-msg { background: var(--surface-2); border-radius: var(--radius); padding: .8rem 1rem; margin: 0 0 .8rem; }
 #n-msg > :first-child { margin-top: 0; } #n-msg > :last-child { margin-bottom: 0; }
 .n-body { display: grid; gap: 1rem; }
@@ -376,7 +380,6 @@ button.btn { font: inherit; font-weight: 600; border: 0; cursor: pointer; min-he
 .n-tiles { font-weight: 400; display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; cursor: pointer; }
 .n-listwrap > h3 { margin-top: 1rem; }
 .n-list { list-style: none; padding: 0; margin: 0; }
-@media (max-width: 47.99rem) { .nearby > h2 { margin: .8em 0 .4em; font-size: 1.15rem; } }
 @media (min-width: 48rem) {
   /* 兩欄：地圖在左、清單在右（DOM 順序等於視覺順序）；標題、主要按鈕與位置說明橫跨兩欄 */
   .n-body { grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem); align-items: start; }
@@ -803,7 +806,10 @@ h1 > .nb { display: inline-block; }
     --info: #1d4f91; --info-soft: #fff; --shadow: none; color-scheme: light;
   }
   .site-header, .skip, .finder, .calc, .filter, .own, .js-only, .answer a { display: none; }
-  #nearby, #me-link, .me-chip, .g-strip, .g-toast { display: none; }
+  .nearby-entry, #me-link, .me-chip, .g-strip, .g-toast { display: none; }
+  /* 「附近」頁：印出已經列出來的清單，操作用的元件與地圖不印（沒有 JavaScript 時整段本來就不顯示，印的是通路清單） */
+  .nearby.js-only { display: block; }
+  .n-main, #n-privacy, #n-privacy-more, .n-found, #n-msg, .n-mapwrap, .n-tools, #n-finder > :not(summary), #n-more { display: none; }
   /* 瀏覽器預設不印背景色：靠底色襯托的白字標籤改成深色字加外框 */
   .pick, .answer-k, .btn { background: none; color: var(--text); box-shadow: inset 0 0 0 1px var(--brand); }
   .result, .reward, .card, .info, .tiers li { break-inside: avoid; }

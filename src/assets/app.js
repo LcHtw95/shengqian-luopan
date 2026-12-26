@@ -28,11 +28,10 @@ const validAmount = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 1
 // ----- 事件 -----
 // 查詢器與附近清單只負責「發生了什麼」，在 document 上發 luopan:* 事件；要不要記、怎麼記是 game-ui.js 的事。
 //   luopan:query   { ch, cat, auto }                       選定通路並畫出排行（auto：通路頁進頁面時自動算的那一次）
-//   luopan:compare { ch, cat }                             換金額或篩選條件後重畫排行
+//   luopan:compare { ch, cat }                             換金額或篩選條件後重畫排行（「附近」頁由 nearby.js 替展開的那一列發）
 //   luopan:cond    { ch, cat, owner, hasCap }              展開一張結果卡的條件
 //   luopan:owned   { size }                                「我有這張」的勾選有變動
 //   luopan:place   { ch, cat }                             在附近清單展開一個通路（nearby.js 發；不帶座標）
-//   luopan:prefs   { amount, owned, includeNew, noCondition }  查詢器的金額與篩選條件有變動（附近清單跟著重算；不暫存）
 // 事件不帶金額以外的個人資料：沒有座標、沒有「是否已達上限」。
 const emit = (type, detail) => document.dispatchEvent(new CustomEvent(type, { detail }));
 // game-ui.js 是動態匯入的，它準備好之前發生的事件先暫存（最多 20 筆），由 deps.drain() 取走並停止暫存
@@ -467,11 +466,9 @@ async function initFinder(finder, more) {
     if (bad && fromAmount) { if (announce && amtErr) say(amtErr.textContent); return; }
     const amount = lastAmount;
     const target = index.get(current);
-    // 金額與篩選條件記下來（還沒選通路也記：附近清單沿用同一組設定）。金額欄的值不合理而且沒有通路可重畫時不寫
+    // 金額與篩選條件記下來（還沒選通路也記：同意記錄的人到「附近」頁會沿用同一組設定）。金額欄的值不合理而且沒有通路可重畫時不寫
     if (reason !== 'day' && (!bad || target)) {
-      const prefs = { amount, owned: own.checked, includeNew: neu.checked, noCondition: noc.checked };
-      store.set('luopan.finder', prefs);
-      emit('luopan:prefs', prefs);
+      store.set('luopan.finder', { amount, owned: own.checked, includeNew: neu.checked, noCondition: noc.checked });
     }
     if (!target) { if (bad && announce && amtErr) say(amtErr.textContent); return; }
     syncPend(); // 首頁換了通路：只收指定付款方式的通路，張數和其他通路不同
@@ -735,20 +732,20 @@ let promoDay = TODAY;
 deps.today = () => promoDay;
 
 let nearbyMod = null;
-/** 首頁有 #nearby 就載入附近模組；沒有（單頁版換到別頁）而模組載入過，就讓它收拾。 */
+/** 「附近」頁的互動區（帶 data-geo-ver 的 #nearby；首頁的同名入口沒有這個屬性）在畫面上就載入附近模組；沒有而模組載入過（單頁版換到別頁），就讓它收拾。 */
 function startNearby() {
-  const el = $('#nearby');
+  const el = $('#nearby[data-geo-ver]');
   if (!el) { nearbyMod?.destroy(); return; }
   import('./nearby.js').then((m) => { nearbyMod = m; return m.init(el, deps); }).catch((e) => {
     console.error(e);
     if (!el.isConnected) return;
     // 不留按了沒反應的元件；有靜態的通路清單就把它顯示出來
-    for (const x of $$('.n-main, #n-privacy, .n-body', el)) x.hidden = true;
+    for (const x of $$('.n-main, #n-privacy, #n-privacy-more, .n-body', el)) x.hidden = true;
     const list = $('#nearby-nojs');
     list?.classList.remove('no-js-only');
     const msg = $('#n-msg', el);
     if (msg) {
-      msg.innerHTML = `<h3>附近店點功能載入失敗</h3><p>請重新整理頁面。上面的查詢器不受影響${list ? '；下面是本站收錄的實體通路清單' : ''}。</p>`;
+      msg.innerHTML = `<h3>附近店點功能載入失敗</h3><p>請重新整理頁面。首頁的查詢器不受影響${list ? '；下面是本站收錄的實體通路清單' : ''}。</p>`;
       msg.hidden = false;
     }
   });
@@ -810,7 +807,8 @@ addEventListener('afterprint', () => { for (const d of printOpened) d.open = fal
 
 // ----- 單頁模式的路由 -----
 const SECTIONS = ['home', 'channels', 'cards', 'accounts', 'payments', 'guides', 'invest', 'deadlines', 'about', 'me'];
-if (body.dataset.promos === '1') SECTIONS.push('promos'); // 店家活動頁只在這次建置有輸出時才是路由
+if (body.dataset.promos === '1') SECTIONS.push('promos'); // 店家活動頁與附近頁只在這次建置有輸出時才是路由
+if (body.dataset.geo === '1') SECTIONS.push('nearby');
 const isRoute = (name) => { const parts = name.split('--'); return SECTIONS.includes(parts[0]) && parts.length <= 2; };
 const pageCache = new Map();
 function loadSection(section) {

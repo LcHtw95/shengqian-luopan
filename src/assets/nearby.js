@@ -1,4 +1,4 @@
-// 省錢羅盤｜首頁「附近的實體通路」。這個檔只由 app.js 動態載入。
+// 省錢羅盤｜「附近」頁（/nearby/）的互動。這個檔只由 app.js 動態載入（首頁只有入口，不載入這個檔）。
 //
 // 原則「動手才發生」：載入時不取定位、不查定位權限、不連第三方、不寫 localStorage。
 //   使用者按了找附近的按鈕、選了地區、點了地圖上的數字或按「搜尋這個區域」之後，才下載那個位置所在方格與相鄰 8 格的店點檔
@@ -10,9 +10,11 @@
 //
 // deps（app.js 傳入）：{ loadData, store, href, BASE, TODAY, SPA, owned, saveOwned, calm, emit, drain }
 //   這個模組用得到的是 loadData、store、href、BASE、TODAY、SPA、owned、calm、emit；drain 是 game-ui.js 專用的，不要呼叫。
-// 會發的事件：emit('luopan:place', { ch, cat })（展開清單的一個通路時；不帶座標、格子與門市名）。
-// 會聽的事件：document 上的 luopan:prefs（查詢器的金額與篩選條件有變動，detail 是 { amount, owned, includeNew, noCondition }）、
-//   luopan:owned（「我有這張」有變動）。
+// 會發的事件：emit('luopan:place', { ch, cat })（展開清單的一個通路時；不帶座標、格子與門市名）、
+//   emit('luopan:compare', { ch, cat })（有展開的列時改了估算設定；不帶金額）。
+// 會聽的事件：document 上的 luopan:owned（「我有這張」有變動）。
+// 估算設定（#n-finder 的金額與三個篩選）：使用者同意「我的羅盤」記錄時帶入 luopan.finder 存的那一組，其餘用預設值；
+//   在這一頁改的只放在記憶體，不寫入任何儲存空間。
 import { buildIndex, rank, allExpired, goneAt, pendingStats, daysBetween, fmtMoney } from './engine.js';
 import { esc, safeUrl, resultsList, placeSummary, payNoteLine, bestFree, pendingBrief, MAX_AMOUNT } from './render.js';
 import { cellsAround, decodeCell, groupNearby, pickMarkers, densePoint, inTaiwan, fmtDistance } from './geo.js';
@@ -22,6 +24,7 @@ const RADIUS_TEXT = { 500: '500 公尺', 1000: '1 公里', 2000: '2 公里', 500
 const FIRST_ROWS = 8; // 清單先顯示幾列，其餘收在「顯示其餘 n 個通路」
 const STORES_FIRST = 5; // 展開一列時先列最近的幾間門市
 const STORES_STEP = 30; // 「再顯示」每次多列幾間
+const TYPING_DELAY = 250; // 金額逐字輸入時，停手這麼久才重算（和查詢器相同）
 const BUSY_MS = 250; // 下載超過這麼久才顯示「正在載入…」（很快就好的時候不閃一下）
 const OLD_DAYS = 35; // 店點資料超過這麼多天就提醒
 const SAY_GAP = 1200; // 兩句播報至少隔這麼久，後一句才不會蓋掉前一句
@@ -30,7 +33,7 @@ const LOCATE_GUARD_MS = 20000; // 按了定位之後這麼久瀏覽器還沒有�
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const DEMO_AREA = 'taipei-main-station';
 
-// ----- 跨頁保留的狀態（只在記憶體；單頁版換頁再回首頁時用它還原，重新整理就沒了） -----
+// ----- 跨頁保留的狀態（只在記憶體；單頁版換頁再回來時用它還原，重新整理就沒了） -----
 const mem = {
   gesture: false, // 這一頁有過使用者的手勢（信任的 pointerdown、keydown 或 click）
   gpsUsed: false, // 這次瀏覽曾經定位成功過
@@ -45,6 +48,7 @@ const mem = {
   cells: new Map(), // 格子 → Promise<店點陣列>；失敗的不留
   site: null, // Promise<{ data, index, noPage }>
   best: new Map(), // 通路 → { cardList, payList }
+  finder: null, // 使用者在這一頁改過的估算設定；沒有改過是 null
   promos: null, // 店家活動資料（deps.loadPromos 的結果）；還沒載到之前是 null，功能關閉時是 { ok: false, off: true }
   expanded: new Set(), // 展開中的通路
   placeSent: new Set(), // 這次瀏覽已經發過 luopan:place 的通路
@@ -124,11 +128,18 @@ function readPrefs(store) {
 /** 只在使用者親手改了地區、範圍或底圖選擇時呼叫。只存地名 id、半徑與底圖選擇，不存座標。 */
 const savePrefs = () => { const p = ui.prefs; ui.deps.store.set('luopan.nearby', { v: 1, radius: p.radius, area: p.area, tiles: p.tiles }); };
 
-/** 查詢器的金額與篩選條件（luopan.finder）：附近清單沿用同一組。 */
-function readFinder(deps) {
-  const raw = deps.store.get('luopan.finder', {});
-  const s = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
-  return cleanFinder(s, Number(document.querySelector('#f-amount')?.defaultValue) || 1000);
+const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+/** 使用者有沒有同意記錄：「我的羅盤」回應過告知（notice 是 1）而且目前記錄中。只讀不寫。 */
+const recordingOk = (store) => { const g = store.get('luopan.game', null); return isObj(g) && g.notice === 1 && g.on === true; };
+/**
+ * 開頁時的估算設定。from 是它的來源（畫面上要寫明）：'saved'（同意記錄的人，沿用查詢器存的 luopan.finder）、
+ * 'default'（其餘情況：預設金額、不篩選）；使用者在這一頁改過之後是 'here'。
+ */
+function readFinder(deps, root) {
+  if (mem.finder) return { ...mem.finder };
+  const base = Number(root.querySelector('#n-amount')?.defaultValue) || 1000;
+  const raw = recordingOk(deps.store) ? deps.store.get('luopan.finder', null) : null;
+  return { ...cleanFinder(isObj(raw) ? raw : {}, base), from: isObj(raw) ? 'saved' : 'default' };
 }
 function cleanFinder(s, fallback) {
   const ok = typeof s.amount === 'number' && Number.isFinite(s.amount) && s.amount >= 1 && s.amount <= MAX_AMOUNT;
@@ -146,7 +157,7 @@ const areaById = (id) => (id && mem.areas ? mem.areas.find((a) => a.id === id) |
 // ----- 播報與訊息 -----
 /**
  * 給螢幕閱讀器的一句話（#n-status，role=status）。整份清單不放進 live region；兩句之間留間隔，後一句才不會蓋掉前一句。
- * kind 是這句話的種類（'locate' 定位開始、'list' 清單的結果或載入狀態、'ask' 底圖詢問、'tiles' 回答底圖詢問或底圖載不到、'pick' 點了地圖上的標記）：
+ * kind 是這句話的種類（'locate' 定位開始、'list' 清單的結果或載入狀態、'ask' 底圖詢問、'tiles' 回答底圖詢問或底圖載不到、'pick' 點了地圖上的標記、'amount' 金額不合理）：
  * 同一類還排著沒唸的舊句子直接換成新的，連續操作時不會把已經過時的結果一句一句唸完。
  */
 function say(text, kind = 'list') {
@@ -262,7 +273,7 @@ function loadSite() {
   }).catch((e) => { mem.site = null; throw e; }));
 }
 
-/** 換期提醒的張數（和查詢器上方那一則同一個函式）。target：只講某一個通路時傳它；整份清單的提醒不傳。 */
+/** 換期提醒的張數（和首頁查詢器上方那一則同一個函式）。target：只講某一個通路時傳它；整份清單的提醒不傳。 */
 const pendingNow = (target = null) => pendingStats(ui.site.data.cards, ui.site.index, ui.deps.TODAY, target);
 /** 只看自己的卡時，其中優惠全數到期的那幾張；沒有這樣篩選時是空的。 */
 const ownGone = (target) => (ownedOnly() ? goneAt(ui.site.data.cards.filter((c) => ui.deps.owned.has(c.id) && allExpired(c, ui.deps.TODAY)), target) : []);
@@ -282,6 +293,15 @@ function bestFor(ch) {
     });
   }
   return mem.best.get(ch);
+}
+/** 「估算設定」收合時的那一行：寫明數字用的是哪個金額、從哪裡來、有沒有篩選。 */
+function syncBasis() {
+  const el = $('#n-basis');
+  if (!el) return;
+  const f = ui.finder;
+  const from = { saved: '沿用你在查詢器填過的設定', default: '預設金額', here: '你在這一頁填的' }[f.from];
+  const n = [f.owned, f.includeNew, f.noCondition].filter(Boolean).length;
+  el.textContent = `以 ${fmtMoney(f.amount)} 估算（${from}${n ? `，套用 ${n} 項篩選` : ''}）`;
 }
 const ownedOnly = () => ui.finder.owned && ui.deps.owned.size > 0;
 
@@ -371,13 +391,13 @@ function locate() {
     }
     if (!inTaiwan(lat, lng)) {
       // 不在台灣：不下載任何格子、不載圖磚
-      if (my.alive) showMsg({ title: '你的位置不在台灣', body: '本站只收錄台灣的實體門市。也可能是定位不準，可以改選地區。人在國外的話，可以用上面的查詢器搜尋「日本」「海外」看海外消費的回饋。', focus: true });
+      if (my.alive) showMsg({ title: '你的位置不在台灣', body: '本站只收錄台灣的實體門市。也可能是定位不準，可以改選地區。人在國外的話，可以用首頁的查詢器搜尋「日本」「海外」看海外消費的回饋。', focus: true });
       return;
     }
     mem.gpsUsed = true;
     const accuracy = Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : 0;
     const a = { kind: 'you', lat, lng, label: '你的位置', areaId: null, accuracy };
-    if (my.alive) { syncLocateBtn(); setAnchor(a, { from: 'top' }); } else { mem.anchor = a; mem.loaded = false; mem.failed = ''; } // 等待期間換了頁：記在記憶體，回首頁時還原
+    if (my.alive) { syncLocateBtn(); setAnchor(a, { from: 'top' }); } else { mem.anchor = a; mem.loaded = false; mem.failed = ''; } // 等待期間換了頁：記在記憶體，回到這一頁時還原
   };
   const onErr = (err) => {
     release();
@@ -385,7 +405,7 @@ function locate() {
     const code = err?.code;
     if (code === 3) showMsg({ title: '定位花太久了', body: '等了 10 秒還沒有取得位置，可能是訊號不好，或裝置的定位功能沒開。可以再試一次，或改選地區。', action: retry, focus: true });
     else if (code === 2) showMsg({ title: '目前取不到位置', body: '裝置沒有回報位置。請確認裝置的定位功能已開啟，或改選地區。', action: retry, focus: true });
-    else showMsg({ title: '沒有取得位置', body: `瀏覽器沒有提供位置：可能是你沒有允許，或這個環境沒有開放定位。這完全沒問題，你可以選地區、點地圖上的數字${$('#n-demo') ? '、先用台北車站示範' : ''}，或直接用上面的查詢器。之後想改用定位，請到瀏覽器的網站設定把「位置」改成允許，再按一次「用我的位置找附近」。`, focus: true });
+    else showMsg({ title: '沒有取得位置', body: `瀏覽器沒有提供位置：可能是你沒有允許，或這個環境沒有開放定位。這完全沒問題，你可以選地區、點地圖上的數字${$('#n-demo') ? '、先用台北車站示範' : ''}，或直接用首頁的查詢器。之後想改用定位，請到瀏覽器的網站設定把「位置」改成允許，再按一次「用我的位置找附近」。`, focus: true });
   };
   try {
     navigator.geolocation.getCurrentPosition(onPos, onErr, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
@@ -434,7 +454,7 @@ async function show({ announce = true, fit = true, from = '' } = {}) {
     renderPick();
     syncMap({ fit });
     if (format) { showMsg({ title: '店點資料格式已更新', body: '請重新整理頁面。' }); say('店點資料格式已更新，請重新整理頁面。'); return; }
-    showMsg({ title: '附近店點的資料載入失敗', body: '請檢查網路後再試一次。上面的查詢器不受影響。', action: { label: '再試一次', fn: () => show({ announce, fit }) } });
+    showMsg({ title: '附近店點的資料載入失敗', body: '請檢查網路後再試一次。首頁的查詢器不受影響。', action: { label: '再試一次', fn: () => show({ announce, fit }) } });
     say('附近店點的資料載入失敗，請檢查網路後再試一次。');
   };
   try { await loadIndex(); } catch (e) { console.warn(e); failed(e?.format === true); return; }
@@ -669,7 +689,7 @@ function renderSummary() {
     s.push(`${whereText(a)} ${radiusText(r)}內有 ${groups.length} 個通路、${m} 間門市。${from}`);
     s.push('回饋是依通路整理的，個別門市不一定適用；不必為了回饋多買。');
     if (ownedOnly()) s.push(`只比較你勾選的 ${ui.deps.owned.size} 張卡。`);
-    more.push(`回饋率依本站收錄的 ${ui.site.data.cards.length} 張卡整理，依距離排序；展開一列可以看金額估算（沿用上面查詢器的金額與篩選，目前是 ${fmtMoney(f.amount)}）。`);
+    more.push(`回饋率依本站收錄的 ${ui.site.data.cards.length} 張卡整理，依距離排序；展開一列可以看金額估算（以 ${fmtMoney(f.amount)} 估算，可以在清單上方更改）。`);
   }
   if (normal && a.kind === 'you' && a.accuracy > 1000) s.push(`定位誤差約 ${(a.accuracy / 1000).toFixed(1)} 公里，距離僅供參考。想更準可以改選地區。`);
   el.textContent = '';
@@ -680,7 +700,7 @@ function renderSummary() {
   lead.textContent = s.join('');
   el.append(lead);
   if (groups.length && f.owned && !ui.deps.owned.size) {
-    // 勾了「只看我有的卡」但還沒有勾過任何卡：照實說明這裡比較的是全部的卡（查詢器那邊有同樣的提示）
+    // 勾了「只看我有的卡」但還沒有勾過任何卡：照實說明這裡比較的是全部的卡（首頁的查詢器有同樣的提示）
     lead.append('你勾了「只看我有的卡」，但還沒有勾選任何卡，這裡先比較全部的卡。');
     const link = document.createElement('a');
     link.id = 'n-own-hint';
@@ -707,7 +727,7 @@ function renderSummary() {
     b.addEventListener('click', act.fn);
     el.append(' ', b);
   }
-  // 換期提醒：首頁上方那一則在手機上、還沒有排行時是收起來的，所以清單自己帶一則（放在出處下面、清單上面）
+  // 換期提醒（放在出處下面、清單上面）
   let pend = $('#n-pending');
   const { full, partial } = groups.length ? pendingNow() : { full: 0, partial: 0 };
   const n = full + partial;
@@ -776,7 +796,7 @@ function detailHtml(g) {
       ? `這裡的門市位置是本站人工標註的，可能有誤差，門市也可能已經搬遷或歇業，也不是完整的門市清單。${tail}`
       : `${manual ? '除了標示「本站人工標註」的以外，' : ''}門市位置來自 OpenStreetMap，可能已經搬遷或歇業，也不是完整的門市清單。${tail}${toOsm}`;
   return `<h5>信用卡估算回饋前 3 名</h5>
-<p class="muted small">依消費 ${esc(fmtMoney(f.amount))} 估算，沿用上面查詢器的金額與篩選。</p>
+<p class="muted small">依消費 ${esc(fmtMoney(f.amount))} 估算，金額與篩選可以在清單上方更改。</p>
 ${payNoteLine(b.target)}${cards}
 ${pays ? `<h5>支付工具本身的回饋</h5>${pays}` : ''}${promoPart('nearbyPromoDetail', g.ch)}
 <h5>範圍內的門市</h5>
@@ -1050,7 +1070,7 @@ async function bubble(g) {
   let pts;
   try { pts = await loadCell(key); } catch (e) {
     console.warn(e);
-    if (my.alive) { showMsg({ title: '附近店點的資料載入失敗', body: '請檢查網路後再試一次。上面的查詢器不受影響。', action: { label: '再試一次', fn: () => bubble(g) } }); say('附近店點的資料載入失敗，請檢查網路後再試一次。'); }
+    if (my.alive) { showMsg({ title: '附近店點的資料載入失敗', body: '請檢查網路後再試一次。首頁的查詢器不受影響。', action: { label: '再試一次', fn: () => bubble(g) } }); say('附近店點的資料載入失敗，請檢查網路後再試一次。'); }
     return;
   }
   if (!my.alive) return;
@@ -1217,13 +1237,13 @@ function syncOld() {
 }
 
 /**
- * 初始化附近區塊。el 是 #nearby；可重複呼叫（單頁版回到首頁時，el 是新的元素）。
+ * 初始化「附近」頁的互動區。el 是帶 data-geo-ver 的 #nearby；可重複呼叫（單頁版回到這一頁時，el 是新的元素）。
  * 載入時不連第三方、不要求定位權限、不寫 localStorage。
  */
 export async function init(el, deps) {
   destroy();
   const my = ui = {
-    root: el, deps, cfg: readCfg(el, deps), prefs: readPrefs(deps.store), finder: readFinder(deps), site: null,
+    root: el, deps, cfg: readCfg(el, deps), prefs: readPrefs(deps.store), finder: readFinder(deps, el), site: null,
     ac: new AbortController(), timers: new Set(), alive: true, sayAt: 0, sayQ: [], sayTimer: 0, askLater: false, revealAt: 0,
     map: null, mapPromise: null, mapFailed: false, tilesShown: false, io: null, idle: 0, idleKind: '',
     locating: false, pendingArea: null, areasFilled: false, indexing: null,
@@ -1237,27 +1257,16 @@ export async function init(el, deps) {
   syncTilesBox();
   syncLocateBtn();
 
-  // 沒有定位功能，或不是安全連線：不留按了沒反應的定位鈕，說明換成不支援的版本（底圖那一段與「了解詳情」保留）
+  // 沒有定位功能，或不是安全連線：不留按了沒反應的定位鈕，短版說明換成不支援的版本（底圖那一段與「了解詳情」保留）
   if (!navigator.geolocation || !window.isSecureContext) {
     const btn = $('#n-locate');
     if (btn) btn.hidden = true;
     const loc = $('#n-privacy-loc');
-    if (loc) loc.textContent = `這個瀏覽器不支援定位，請選地區、點地圖上的數字，或用上面的查詢器。選了地區或點了地圖之後，為了下載那一帶的店點檔，本站主機看得出你查的是哪一個約 ${cfg.cellKm} 公里見方的方格。`;
+    if (loc) loc.textContent = `這個瀏覽器不支援定位，請選地區、點地圖上的數字，或用首頁的查詢器。選了地區或點了地圖之後，為了下載那一帶的店點檔，本站主機看得出你查的是哪一個約 ${cfg.cellKm} 公里見方的方格。`;
   }
 
   // 店點資料超過 35 天：在出處後面加一句
   syncOld();
-
-  // 「了解詳情」：單純跳到錨點不會自己展開，這裡把詳細說明打開並把焦點移到它的標題
-  on(my.root.querySelector('#n-privacy a[href="#n-privacy-more"]'), 'click', (e) => {
-    const d = $('#n-privacy-more');
-    if (!d) return;
-    e.preventDefault();
-    d.open = true;
-    const s = d.querySelector('summary');
-    s?.focus({ preventScroll: true });
-    (s || d).scrollIntoView({ block: 'nearest', behavior: deps.calm() ? 'auto' : 'smooth' });
-  });
 
   // 按鈕只聽 click：本來就要使用者按
   on($('#n-locate'), 'click', () => locate());
@@ -1328,20 +1337,37 @@ export async function init(el, deps) {
     }
   });
 
-  // 查詢器的金額與篩選條件、「我有這張」變了：清單跟著重算。不播報（查詢器自己的 #r-status 已經在播）
+  // 估算設定、「我有這張」變了：清單跟著重算。不播報（只是重算，範圍與門市沒有變）
   const redraw = () => { mem.best.clear(); if (mem.groups && my.site) { renderSummary(); renderList(); renderPick(); } };
-  on(document, 'luopan:prefs', (e) => {
-    const next = cleanFinder(e.detail || {}, my.finder.amount);
-    const changed = JSON.stringify(next) !== JSON.stringify(my.finder);
-    my.finder = next;
+  const amt = $('#n-amount');
+  const checks = [['#n-owned', 'owned'], ['#n-new', 'includeNew'], ['#n-nocond', 'noCondition']].map(([sel, k]) => [$(sel), k]);
+  // 欄位一律由程式填（瀏覽器重新整理時還原的舊值不算數），畫面上的數字和清單用的才會是同一組
+  if (amt) amt.value = String(my.finder.amount);
+  for (const [box, k] of checks) if (box) box.checked = my.finder[k];
+  syncBasis();
+  const applyFinder = () => {
+    const raw = amt.value.trim() === '' ? NaN : Number(amt.value);
+    const good = Number.isFinite(raw) && raw >= 1 && raw <= MAX_AMOUNT;
+    const err = $('#n-amount-err');
+    if (good) amt.removeAttribute('aria-invalid'); else amt.setAttribute('aria-invalid', 'true');
+    if (err) { if (!good && err.hidden) say(err.textContent, 'amount'); err.hidden = good; }
+    // 金額不合理時不拿別的數字頂替：用最後一次合理的金額繼續算
+    const next = { amount: good ? Math.round(raw) : my.finder.amount };
+    for (const [box, k] of checks) next[k] = !!box?.checked;
+    if (Object.keys(next).every((k) => next[k] === my.finder[k])) return;
+    my.finder = mem.finder = { ...next, from: 'here' }; // 只在記憶體
+    syncBasis();
     redraw();
-    // 查詢器沒有選通路時，改金額或篩選條件重算的是附近清單裡展開的那一列：替那一列發一次 luopan:compare（不帶金額）。
-    // 查詢器有選通路時 app.js 自己會發，這裡不重複
-    if (changed && mem.groups && my.site && mem.expanded.size && !document.querySelector('#results')?.dataset.ch) {
+    // 重算的是展開的那一列：替它發一次 luopan:compare（不帶金額）；沒有展開的列就沒有東西被重新比較
+    if (mem.groups && my.site && mem.expanded.size) {
       const ch = [...mem.expanded].filter((x) => rowOf(x)).pop();
       if (ch) deps.emit('luopan:compare', { ch, cat: rowOf(ch).dataset.cat || '' });
     }
-  });
+  };
+  let typing = 0;
+  on(amt, 'input', () => { clearTimeout(typing); my.timers.delete(typing); typing = later(() => { typing = 0; applyFinder(); }, TYPING_DELAY, my); });
+  on(amt, 'change', () => { if (typing) { clearTimeout(typing); my.timers.delete(typing); typing = 0; } applyFinder(); });
+  for (const [box] of checks) on(box, 'change', applyFinder);
   on(document, 'luopan:owned', redraw);
 
   // 地圖程式：瀏覽器閒置時、或地圖進入可視範圍時才載入
@@ -1366,7 +1392,7 @@ export async function init(el, deps) {
   await boot();
 }
 
-/** 索引與地名表（同網域）。單頁版回到首頁時這兩份已經在記憶體，接著從記憶體還原清單與地圖。 */
+/** 索引與地名表（同網域）。單頁版回到這一頁時這兩份已經在記憶體，接著從記憶體還原清單與地圖。 */
 async function boot() {
   const my = ui;
   try {
@@ -1375,7 +1401,7 @@ async function boot() {
     console.warn(e);
     if (!my.alive) return;
     if (e?.format === true) showMsg({ title: '店點資料格式已更新', body: '請重新整理頁面。' });
-    else showMsg({ title: '附近店點的資料載入失敗', body: '請檢查網路後再試一次。上面的查詢器不受影響。', action: { label: '再試一次', fn: () => { hideMsg(); boot(); } } });
+    else showMsg({ title: '附近店點的資料載入失敗', body: '請檢查網路後再試一次。首頁的查詢器不受影響。', action: { label: '再試一次', fn: () => { hideMsg(); boot(); } } });
     return;
   }
   if (!my.alive) return;
@@ -1390,7 +1416,7 @@ export function promoDayChanged() {
   if (ui?.alive && ui.site && mem.groups && mem.promos && !mem.promos.off) renderList({ keepSpot: true });
 }
 
-/** 頁面開著換了日期（由 app.js 呼叫，deps.TODAY 已經是新的）：店點資料的天數、排行、摘要與換期提醒依新的日期重算。首頁不在畫面上時只清掉舊的排行。 */
+/** 頁面開著換了日期（由 app.js 呼叫，deps.TODAY 已經是新的）：店點資料的天數、排行、摘要與換期提醒依新的日期重算。這一頁不在畫面上時只清掉舊的排行。 */
 export function dayChanged() {
   mem.best.clear();
   if (!ui?.alive) return;

@@ -415,9 +415,9 @@ test('P23 開著：有店家活動頁與 data/promos.json、每頁 body 有 data
     const nav = navOf(html);
     assert.deepEqual(nav.main, ['店家活動', '附近', '刷哪張卡'], f);
     assert.deepEqual(nav.groups, MORE, f);
-    assert.equal(nav.items.filter((a) => /class="js-only"/.test(a)).length, 2, '沒有 JavaScript 時看得見 10 項');
+    assert.equal(nav.items.filter((a) => /class="js-only"/.test(a)).length, 1, '沒有 JavaScript 時只有「我的羅盤」看不見');
     assert.match(nav.items[0], /href="[^"]*promos\/"/);
-    assert.match(nav.items[1], /^<a class="js-only" href="[^"]*#nearby">/);
+    assert.match(nav.items[1], /^<a href="(?:[^"#]*nearby\/|\.\/)"(?: aria-current="page")?>/);
     assert.match(nav.items[2], /href="[^"]*channels\/"/);
     // 所在頁收在「更多」裡時，按鈕也標示目前位置；同一時間最多一個連結是目前頁面
     const cur = nav.items.findIndex((a) => a.includes('aria-current="page"'));
@@ -702,7 +702,7 @@ test('P24 關著的四種情況（enabled 是 false、全站暫停、PROMOS_OFF=
       const nav = navOf(html);
       assert.deepEqual(nav.main, ['附近', '刷哪張卡'], f); // 只少「店家活動」一項
       assert.deepEqual(nav.groups, MORE, f);
-      assert.equal(nav.items.filter((a) => /class="js-only"/.test(a)).length, 2);
+      assert.equal(nav.items.filter((a) => /class="js-only"/.test(a)).length, 1);
     }
     assert.ok(!read(b.dir, 'about/index.html').includes('店家活動'), name);
     assert.ok(!read(b.dir, 'sitemap.xml').includes('/promos/'), name);

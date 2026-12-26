@@ -125,7 +125,7 @@ const emptyCats = channelsDoc.categories.filter((c) => emptyIds.has(c.id)).map((
 const noPage = new Set(emptyCats.filter((id) => kidsOf(id).length <= 1));
 const hasPage = (id) => index.has(id) && !noPage.has(id);
 
-// ---------- 店點資料（首頁「附近的實體通路」；沒有可用的快照時，這次建置完全不輸出地圖） ----------
+// ---------- 店點資料（「附近」頁 /nearby/；沒有可用的快照時，這次建置完全不輸出地圖） ----------
 /** 檔案不存在回傳 undefined；存在但不是合法 JSON 回傳 null。 */
 const readJsonIf = (file) => { if (!existsSync(file)) return undefined; try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; } };
 const LEAFLET_DIR = join(root, 'src/vendor/leaflet');
@@ -150,7 +150,7 @@ if (existsSync(join(geoDir, 'places.json'))) {
     const detail = [...v.errors.slice(0, 8).map((e) => `  ${e}`), ...(v.errors.length > 8 ? [`  （另有 ${v.errors.length - 8} 項）`] : [])];
     if (GEO_STRICT) throw new Error(`店點快照不可用，已中止建置（GEO_STRICT=1）：${why}。\n${detail.join('\n')}`);
     console.warn(['', '==================== 店點資料警告 ====================',
-      '店點快照不可用，這次建置不輸出地圖（首頁不會有「附近的實體通路」）。其餘頁面照常建置。',
+      '店點快照不可用，這次建置不輸出地圖（不會有「附近」頁，首頁也沒有它的入口）。其餘頁面照常建置。',
       `原因：${why}。`, ...detail,
       '請修正 data/geo/places.json（或重新執行店點管線）後再建置。要讓這種情況直接中止，設定 GEO_STRICT=1。',
       '======================================================', ''].join('\n'));
@@ -277,7 +277,7 @@ const asset = (base, name) => `${base}assets/${name}${SPA ? '' : `?v=${ASSET_VER
 
 // ---------- 版面 ----------
 // 主選單：看得見的主要入口是「店家活動｜附近｜刷哪張卡」，其餘分三組收在「更多」裡。
-// 「店家活動」與「附近」只在這次建置有輸出那些內容時才有；單頁版的 # 是路由，連不到首頁中間的附近區塊，所以沒有「附近」。
+// 「店家活動」與「附近」只在這次建置有輸出那兩頁時才有。「附近」沒有 JavaScript 時也有內容（通路清單），所以一律顯示。
 const NAV_MORE = [
   ['卡片與帳戶', [['cards/', '信用卡'], ['payments/', '行動支付'], ['accounts/', '數位帳戶'], ['deadlines/', '到期清單']]],
   ['學怎麼省', [['guides/', '攻略'], ['invest/', '理財']]],
@@ -293,7 +293,7 @@ function siteNav(path, href) {
   // 目前這一頁收在「更多」裡時，按鈕也標示目前位置；首頁除外（剛進站的人會以為「更多」已經被選取）
   return [
     PROMOS ? `<a href="${href('promos/')}"${cur('promos/')}>${PT.nav}</a>` : '',
-    geo && !SPA ? `<a class="js-only" href="${href('')}#nearby">附近</a>` : '',
+    geo ? `<a href="${href('nearby/')}"${cur('nearby/')}>附近</a>` : '',
     // 手機上看到的是「刷卡」：中間兩個字用樣式藏起來，報讀器唸的仍是完整的「刷哪張卡」
     `<a href="${href('channels/')}"${cur('channels/')}>刷<span class="nav-wide">哪張</span>卡</a>`,
     `<div class="nav-more"><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-more"${NAV_MORE.some(([, items]) => items.some(([p]) => p !== '' && here(p))) ? ' aria-current="true"' : ''}>更多</button><div id="nav-more" class="nav-panel">${more}<button class="nav-theme" type="button">切換深色或淺色</button></div></div>`,
@@ -859,11 +859,19 @@ function collectDeadlines() {
   return items;
 }
 
+// 「附近」頁的標題：有店家活動時活動在前；總開關關著時用原本的說法
+const NEARBY_H1 = () => (PROMOS ? '附近的店家活動與刷卡回饋' : '附近的實體通路');
+/** 首頁的入口：一句話加一顆按鈕。id="nearby" 留在這裡，舊連結 /#nearby 才有地方停；沒有 data-geo-ver，app.js 不會在首頁載入附近模組。 */
+const nearbyEntry = (ctx) => `<section class="nearby-entry" id="nearby" aria-label="附近">
+  <p>看附近有哪些店、${PROMOS ? '有沒有活動、' : ''}刷哪張卡，不提供位置也能用。</p>
+  <a class="btn" href="${ctx.href('nearby/')}">找附近的店</a>
+</section>`;
 /**
- * 首頁的「附近的實體通路」。只在有店點資料時輸出；互動全部在 nearby.js（這裡只有外框與固定文案，見規格第 5 章）。
- * DOM 由上到下就是手機上的視覺順序：標題 → 主要按鈕 → 位置說明（常駐）→ 地圖 → 地區與範圍 → 詳細說明 → 清單。
+ * 「附近」頁（/nearby/）的互動區。只在有店點資料時輸出；互動全部在 nearby.js（這裡只有外框與固定文案，見規格第 5 章）。
+ * H1（#n-h）在這一段外面，沒有 JavaScript 時才不會跟著不見。
+ * DOM 由上到下就是手機上的視覺順序：主要按鈕 → 位置說明（短版常駐，完整的在「了解詳情」）→ 地圖 → 地區與範圍 → 估算設定 → 清單。
  */
-function nearbyBox() {
+function nearbyBox(ctx) {
   const N = geo.cellKm;
   const t = TILES;
   // 圖磚來源在畫面上的稱呼（map.config.json 的 tiles.name）：告訴使用者「資料交給誰」的句子都用它，換供應者時才不會留著上一家的名字
@@ -875,23 +883,28 @@ function nearbyBox() {
     leaflet: 'assets/vendor/leaflet/', 'leaflet-ver': geo.leafletVer, contact: CONTACT ? CONTACT.url : '',
   };
   const data = Object.entries(attrs).map(([k, v]) => `data-${k}="${esc(String(v))}"`).join(' ');
+  const finder = `<a href="${ctx.href('')}${SPA ? '' : '#finder'}">首頁的查詢器</a>`;
   const more = [
+    // 按鈕旁邊只放短版；這兩句是完整的說法
+    `按「用我的位置找附近」：按下後瀏覽器會先問你要不要提供位置。本站的程式只在你的瀏覽器裡用座標算距離，不會把座標傳到任何伺服器；為了下載附近的店點檔，本站主機看得出你在哪一個約 ${N} 公里見方的方格。`,
+    t ? `街道底圖來自 ${tn}：還沒選過時，定位後載入前會先問你；選地區、示範或點地圖時會直接載入。不想連過去，先取消勾選「載入街道底圖」。` : '',
     '本站的程式不會把你的座標傳出去，也不會寫進瀏覽器的儲存空間；重新整理或關掉頁面就不再保留。瀏覽器或裝置本身的定位服務如何取得位置（例如是否連到作業系統或瀏覽器廠商的服務），依其廠商的說明，不是本站能控制的。',
     `你在這一區按下任何一個找附近的按鈕（定位、示範、上次選的地區）、選了地區、點了地圖上的數字，或按「搜尋這個區域」之後，瀏覽器會向本站主機下載那個位置所在方格與相鄰方格的店點檔（每格約 ${N} 公里見方）。本站的代管商因此可能從連線紀錄（IP 位址、時間、檔名）看出你查的是哪一個方格，但看不出你在方格裡的哪裡。換範圍不會再下載。`,
     t ? `街道底圖由 ${esc(t.provider)} 提供。只有在上面那些動作之後才可能載入。還沒選過要不要載入底圖時，這次瀏覽用過定位找附近的話會先問你，你按「載入底圖」才會連過去。選過之後照你的選擇，不再問：只要你勾選過「載入街道底圖」（不論當時有沒有用定位），之後用定位找附近也會直接載入，範圍以你的位置為中心。沒用過定位時，選地區、示範、上次選的地區、點地圖上的數字或按「搜尋這個區域」會直接載入，這時地圖範圍和你的位置無關。載入時，對方的伺服器會收到你的 IP 位址、瀏覽器資訊、你是從本站連過去的，以及正在看的地圖範圍（定位時就是以你的位置為中心的範圍）。不想連到外部伺服器，取消勾選「載入街道底圖」就好，門市與回饋資訊照常顯示。${ext(t.privacyUrl, `${esc(t.provider)}的隱私政策 ↗`)}` : '',
-    '不提供位置也能用：選地區、點地圖上的數字、拖曳地圖後按「搜尋這個區域」，或直接用上面的查詢器。',
+    '不提供位置也能用：選地區、點地圖上的數字、拖曳地圖後按「搜尋這個區域」，或直接用首頁的查詢器。',
     SPA ? '這個預覽版放在第三方環境，可能沒有開放定位，也可能載不到街道底圖。這兩種情況都可以用「選地區」與簡圖操作。這個環境重新載入頁面時，會暫存你在欄位裡選的地區、範圍與勾選狀態以便還原。' : '',
   ].filter(Boolean).map((p) => `<p>${p}</p>`).join('');
   const attr = geo.fixture
     ? '示範用的虛構店點，不是 OpenStreetMap 資料。'
     : `店點資料 ${ext(OSM_COPYRIGHT, '© OpenStreetMap 貢獻者')}，依${ext(ODBL_URL, '開放資料庫授權（ODbL）')}提供，資料時間 ${esc(fmtDate(geo.generatedAt))}。`;
   return `<section class="nearby js-only" id="nearby" aria-labelledby="n-h" ${data}>
-  <h2 id="n-h">附近的實體通路</h2>
+  <h2 class="sr">用位置、地區或地圖找</h2>
   <div class="n-main">
     <button type="button" class="btn" id="n-locate" aria-describedby="n-privacy-loc">用我的位置找附近</button>
     ${geo.hasDemo ? `<button type="button" class="btn-ghost" id="n-demo"${t ? ' aria-describedby="n-privacy-tiles"' : ''}>先用台北車站示範</button>` : ''}
   </div>
-  <p class="muted small" id="n-privacy"><span id="n-privacy-loc">按下後瀏覽器會先問你要不要提供位置。本站的程式只在你的瀏覽器裡用座標算距離，不會把座標傳到任何伺服器；為了下載附近的店點檔，本站主機看得出你在哪一個約 ${N} 公里見方的方格。</span>${t ? `<span id="n-privacy-tiles">街道底圖來自 ${tn}：還沒選過時，定位後載入前會先問你；選地區、示範或點地圖時會直接載入。不想連過去，先取消勾選「載入街道底圖」。</span>` : ''}<a href="#n-privacy-more">了解詳情</a></p>
+  <p class="muted small" id="n-privacy"><span id="n-privacy-loc">座標只在瀏覽器裡用；主機看得出你在哪個約 ${N} 公里方格。</span>${t ? `<span id="n-privacy-tiles">開底圖時 ${tn} 會收到你的 IP；還沒選過時，定位後先問你，示範、選地區直接載入。</span>` : ''}</p>
+  <details class="more" id="n-privacy-more"><summary>了解詳情</summary>${more}</details>
   <p id="n-status" class="sr" role="status"></p>
   <div id="n-msg" tabindex="-1" hidden></div>
   <div class="n-body">
@@ -917,14 +930,24 @@ function nearbyBox() {
         ${t ? `<label class="n-tiles"><input type="checkbox" id="n-tiles" aria-describedby="n-tiles-note"> 載入街道底圖（${tn}）</label>
         <p class="muted small" id="n-tiles-note">勾選時，${tn} 的伺服器會收到你的 IP 位址，以及你正在看的地圖範圍。勾選之後，用定位找附近也會直接載入，範圍以你的位置為中心。</p>` : ''}
       </div>
-      <details class="more" id="n-privacy-more"><summary>位置與底圖的詳細說明</summary>${more}</details>
+      <details class="more" id="n-finder"><summary><span id="n-basis">以 ${fmtMoney(REF_AMOUNT)} 估算（預設金額）</span>・更改</summary>
+        <div class="field narrow"><label for="n-amount">消費金額（元）</label><input id="n-amount" type="number" inputmode="numeric" min="1" max="${MAX_AMOUNT}" step="1" value="${REF_AMOUNT}" aria-describedby="n-amount-err"></div>
+        <p class="field-err" id="n-amount-err" hidden>請輸入 1 到 ${MAX_AMOUNT.toLocaleString('en-US')} 元之間的金額，清單才會重新估算。</p>
+        <fieldset class="opts">
+          <legend class="sr">篩選條件</legend>
+          <label><input id="n-owned" type="checkbox"> 只看我有的卡</label>
+          <label><input id="n-new" type="checkbox"> 包含新戶限定優惠</label>
+          <label><input id="n-nocond" type="checkbox"> 不看需達成資格或任務的優惠</label>
+        </fieldset>
+        <p class="muted small">這裡的更改只用在這一頁，不會儲存。要指定一家店來比較，請用${finder}。</p>
+      </details>
       <div class="n-listwrap">
         <h3 id="n-list-h" tabindex="-1">附近清單</h3>
         <p id="n-summary" class="muted">按「用我的位置找附近」、選一個地區，或直接點地圖上的數字，這裡會列出那一帶的實體通路，以及在那裡刷哪張卡、用哪個支付的回饋率。</p>
         <p class="muted small" id="n-attr">${attr}</p>
         <ol id="n-list" class="n-list"></ol>
         <button type="button" class="btn-ghost" id="n-more" hidden></button>
-        <p class="muted small" id="n-tail">找不到要去的店？回饋是看通路、不是看分店，直接用上面的查詢器搜尋通路名稱。一般餐廳、停車場、醫院診所這類不限品牌的通路不會標在地圖上。</p>
+        <p class="muted small" id="n-tail">找不到要去的店？回饋是看通路、不是看分店，直接用${finder}搜尋通路名稱。一般餐廳、停車場、醫院診所這類不限品牌的通路不會標在地圖上。</p>
       </div>
     </div>
   </div>
@@ -940,7 +963,7 @@ function nearbyNoJs(ctx) {
     .map(([cat, kids]) => `<li><strong>${esc(cat.name)}</strong>：${kids.map((c) => `<a href="${ctx.href(`channels/${c.id}/`)}">${esc(c.name)}</a>`).join('、')}</li>`).join('');
   return `<section class="no-js-only" id="nearby-nojs">
   <h2>實體通路</h2>
-  <p class="muted">附近店點與地圖需要 JavaScript。下面是本站有收錄店點的實體通路，點進去可以看各通路的信用卡回饋排行。</p>
+  <p class="muted">附近店點與地圖需要 JavaScript。下面是本站有收錄店點的實體通路，點進去可以看各通路的信用卡回饋排行。${PROMOS ? `品牌辦的門市活動列在<a href="${ctx.href('promos/')}">店家活動</a>頁。` : ''}</p>
   <ul class="plain">${rows}</ul>
 </section>`;
 }
@@ -952,7 +975,7 @@ function nearbyNoJs(ctx) {
   // 先列前 8 組；其餘的（含緩衝天數內的）先隱藏，前面的到期後由瀏覽器端補上。同一天的最多只會用到 8 組，多的不輸出
   const dlRows = dl.groups.filter((g) => dl.groups.filter((x) => x.date === g.date).indexOf(g) < HOME_MAX);
   const popular = ['pxmart', 'seven-eleven', 'costco', 'momo', 'shopee', 'ubereats', 'thsr', 'cpc', 'japan', 'agoda', 'insurance-premium', 'netflix'].filter((id) => index.has(id));
-  // 有附近區塊時，這段說明搬到下面「這個站怎麼幫你省」，讓查詢器與地圖進手機的第一屏
+  // 有附近入口時，這段說明搬到下面「這個站怎麼幫你省」，讓查詢器與入口進手機的第一屏
   const lead = `<p class="lead">選通路、填金額，比較本站收錄的 ${cards.length} 張信用卡與 ${payments.length} 種支付工具的估算回饋、上限、條件與到期日。每筆資料都附官方來源與查核日，過期自動標示。</p>`;
   // 開關關著：查詢器在最上面的舊順序。開著：店家活動打頭，查詢器、附近、常用通路依序往下，說明文字收起來
   const finderBlock = `${pendingNote()}
@@ -972,7 +995,7 @@ function nearbyNoJs(ctx) {
     <li><strong>最後疊加：</strong>商家會員點數、行動支付、信用卡、導購平台可以一層一層疊，<a href="${ctx.href('guides/')}">攻略頁</a>有順序說明。</li>
   </ol>
   <p class="muted">排行只比較本站收錄的 ${cards.length} 張卡，金額是依你輸入的消費估算，不是保證拿得到的回饋。本站不放辦卡導流連結、不收推薦佣金，排序只看估算回饋金額。</p>`;
-  const nearbyBlock = geo ? `${nearbyBox()}\n${SPA ? '' : nearbyNoJs(ctx)}` : '';
+  const nearbyBlock = geo ? nearbyEntry(ctx) : '';
   const strip = '<p class="g-strip js-only" id="g-strip" hidden></p>';
   const rest = dl.shown.length - HOME_MAX;
   const allDl = PROMOS
@@ -1095,6 +1118,20 @@ ${target.isCategory ? `<section><h2>這個類別的通路</h2>${kids}</section>`
 
 // ---------- 店家活動頁（內容見上面「店家活動」那一段；開關關著時沒有這一頁） ----------
 if (PROMOS) page('promos/', promoPage(mk('promos/')));
+
+// ---------- 附近（有店點資料才有這一頁；總開關關著也有，只是不提活動） ----------
+if (geo) {
+  const ctx = mk('nearby/');
+  page('nearby/', {
+    title: PROMOS ? NEARBY_H1() : '附近的實體通路刷哪張卡',
+    description: `${PROMOS ? '附近有哪些店、有沒有店家活動、刷哪張卡' : '附近有哪些實體通路、刷哪張卡'}：用地圖與清單列出本站收錄的連鎖門市，依距離排序。可以定位、選地區或點地圖，不提供位置也能用；定位座標不離開你的瀏覽器。`,
+    crumbs: [['', '首頁'], [null, '附近']],
+    lastmod: geo.generatedAt,
+    body: `<h1 id="n-h">${NEARBY_H1()}</h1>
+${nearbyBox(ctx)}
+${SPA ? '' : nearbyNoJs(ctx)}`,
+  });
+}
 
 // ---------- 信用卡 ----------
 /** 這張卡在 day 當天如果收錄的回饋已經全數到期，回傳最晚的到期日；還有沒到期的（含尚未生效的）就回傳 null。 */
@@ -1415,7 +1452,7 @@ ${PROMOS ? `${statGrid}\n` : ''}<h2 id="method">資料怎麼來</h2>
   <li><strong>利益揭露：</strong>本站目前未收受任何金融機構或商家的報酬，沒有推薦連結、推薦碼、贊助或廣告。日後若有，會在該內容上方清楚標示。</li>
   <li><strong>商標：</strong>各銀行、支付與商家的名稱及商標屬各權利人所有，本站僅作指示性說明，不表示有合作、授權或贊助關係。本站不使用卡面圖片與機構標誌。</li>
   <li><strong>風險提醒：</strong>信用卡循環利率與各項費用以各行公告為準。請量入為出，不要為了回饋而超額消費。高利活存多有金額上限、期間與任務條件。</li>
-  <li><strong>外部連結：</strong>連到第三方網站後，適用該網站的條款與隱私政策。${geo && TILES ? `首頁地圖的街道底圖來自 ${esc(TILES.name)}，是使用者開啟後才載入的外部內容。` : ''}</li>
+  <li><strong>外部連結：</strong>連到第三方網站後，適用該網站的條款與隱私政策。${geo && TILES ? `「附近」頁地圖的街道底圖來自 ${esc(TILES.name)}，是使用者開啟後才載入的外部內容。` : ''}</li>
   <li><strong>政府資料：</strong>引用政府機關資料時，依各機關的資料開放宣告與政府資料開放授權條款使用，並於該筆資料標示提供機關與出處。</li>
   <li><strong>等級與徽章：</strong>「我的羅盤」的等級與徽章只是使用紀錄，沒有價值、不能兌換，不是鼓勵申辦或消費，也不以未成年人為對象。信用卡須成年並經發卡機構審核才能申辦。</li>
 </ol>
@@ -1426,8 +1463,8 @@ ${PROMOS ? `${statGrid}\n` : ''}<h2 id="method">資料怎麼來</h2>
     ? `對這一頁的內容或你的資料有疑問，可以從這裡聯絡：<a href="${esc(CONTACT.url)}"${CONTACT.external ? ' target="_blank" rel="noopener"' : ''}>${esc(CONTACT.text)}${CONTACT.external ? ' ↗' : ''}</a>。`
     : '本站目前沒有設定聯絡管道。'}</p>
 <p><strong>代管商與連線紀錄</strong>：${HOSTING_NAME ? `本站由 ${esc(HOSTING_NAME)} 代管。` : '本站放在第三方的靜態網站代管服務上。'}你連到本站時，代管商會依其政策保存一般的連線紀錄（IP 位址、時間、請求的檔名）${geo ? '；使用附近店點功能時，檔名會包含你查的方格編號' : ''}。站方不會用這些紀錄分析個別使用者的位置，也沒有啟用代管商的流量分析功能或把紀錄轉送到別處。保存多久依代管商的政策，站方無法代為刪除。</p>
-${geo ? `<p><strong>位置與地圖</strong>：首頁的「附近的實體通路」只有在你按下「用我的位置找附近」之後，才會向瀏覽器要求位置。本站的程式只在你的瀏覽器裡用座標計算距離與排序，不會把座標傳到任何伺服器，也不會寫進瀏覽器的儲存空間；重新整理或關掉頁面就不再保留。瀏覽器或裝置本身的定位服務如何運作，依其廠商的說明。你自己選的地區、範圍與要不要載入街道底圖，會記在瀏覽器裡方便下次帶入。</p>
-<p>你在附近區塊按下任何一個找附近的按鈕、選了地區、點了地圖上的數字或按「搜尋這個區域」之後，瀏覽器會向本站主機下載那個位置所在方格與相鄰方格的店點檔（每格約 ${geo.cellKm} 公里見方）。代管商因此可能從連線紀錄看出你查的是哪一個方格，但看不出你在方格裡的哪裡。</p>
+${geo ? `<p><strong>位置與地圖</strong>：「附近」頁只有在你按下「用我的位置找附近」之後，才會向瀏覽器要求位置。本站的程式只在你的瀏覽器裡用座標計算距離與排序，不會把座標傳到任何伺服器，也不會寫進瀏覽器的儲存空間；重新整理或關掉頁面就不再保留。瀏覽器或裝置本身的定位服務如何運作，依其廠商的說明。你自己選的地區、範圍與要不要載入街道底圖，會記在瀏覽器裡方便下次帶入。估算用的金額與篩選：你同意「我的羅盤」記錄時，沿用你在查詢器填過的；其餘一律用預設的 ${fmtMoney(REF_AMOUNT)}、比較全部的卡。在「附近」頁更改的不會儲存。</p>
+<p>你在「附近」頁按下任何一個找附近的按鈕、選了地區、點了地圖上的數字或按「搜尋這個區域」之後，瀏覽器會向本站主機下載那個位置所在方格與相鄰方格的店點檔（每格約 ${geo.cellKm} 公里見方）。代管商因此可能從連線紀錄看出你查的是哪一個方格，但看不出你在方格裡的哪裡。</p>
 ${TILES ? `<p>街道底圖（圖磚）由 ${esc(TILES.provider)} 提供，只有在上述動作之後才可能載入：還沒選過要不要載入底圖時，這次瀏覽用過定位找附近的話會先問你；你勾選過「載入街道底圖」之後（不論當時有沒有用定位），用定位找附近也會直接載入，範圍以你的位置為中心。沒用過定位時（選地區、示範、點地圖上的數字或搜尋這個區域）會直接載入。載入時，對方會收到你的 IP 位址、瀏覽器資訊、你是從本站連過去的，以及你正在看的地圖範圍（定位時是以你的位置為中心的範圍，可以推知你大約在哪裡），並適用${ext(TILES.privacyUrl, '對方的隱私政策 ↗')}。不想連到外部伺服器，取消勾選「載入街道底圖」即可。每間門市旁的「在 OpenStreetMap 查看或回報」連結也會連到 OpenStreetMap 網站。</p>` : ''}` : ''}
 <p><strong>進度與徽章</strong>：「我的羅盤」的等級、徽章與任務<strong>要你按「好，開始記錄」之後才會儲存</strong>，而且只存在你的瀏覽器裡，不會上傳。會記下次數與有查詢的天數、查過哪些通路類別、開始記錄與取得徽章、完成任務的日期、有沒有整理過自己的卡${geo ? '、看過有上限的條件、用過附近清單' : '與看過有上限的條件'}的註記，以及當天查過的通路、看過條件的卡與比較過的通路（只用來避免重複計算；隔天以後再開啟本站時才會清掉，在那之前會留在瀏覽器裡）；不記金額，也不記位置。可以在「我的羅盤」暫停、關閉並清除，或看到實際存了什麼。使用共用電腦時，建議用完後清除。</p>
 <p>另外有兩個只留在這個分頁、關掉分頁就消失的註記（sessionStorage），都不含查詢內容：通知區問過你要不要記錄、而你沒有回答時，記下「這個分頁問過了」，免得每換一頁就再問一次（這一個在你回答之前就會留下）；你按過「清除所有資料」之後，記下「這次瀏覽不記錄、不詢問」。兩者在「我的羅盤」的「看看存了什麼」都看得到。</p>

@@ -81,7 +81,7 @@ export const BADGES = [
     test: (s) => OUTER.every((k) => s.rose[k] & 1), progress: (s) => upTo(OUTER.filter((k) => s.rose[k] & 1).length, OUTER.length) },
   { id: 'cap-known', name: '上限心裡有數', cond: '展開過一筆有回饋上限的條件',
     test: (s) => !!s.flags.capKnown, progress: (s) => upTo(s.flags.capKnown ? 1 : 0, 1) },
-  { id: 'nearby-first', name: '附近也先查', cond: '在「附近的實體通路」點開一個通路。選地區或用示範也算，不需要提供位置', geo: true,
+  { id: 'nearby-first', name: '附近也先查', cond: '在「附近」頁點開一個通路。選地區或用示範也算，不需要提供位置', geo: true,
     test: (s) => !!s.flags.nearby, progress: (s) => upTo(s.flags.nearby ? 1 : 0, 1) },
 ];
 
@@ -294,7 +294,7 @@ export function describe(state, names = {}) {
   }
   const lv = levelOf(s.xp);
   const zones = ROSE.filter((z) => s.rose[z.key]).map((z) => `${z.dir}（${z.label}）：${s.rose[z.key] & 1 ? '已查過' : '還沒查過'}${s.rose[z.key] & 2 ? '，看過條件' : ''}`);
-  const flagText = { wallet: '勾選過自己有的卡', noCard: '選過「我目前沒有信用卡，或先不設定」', nearby: '在「附近的實體通路」點開過通路', capKnown: '展開過一筆有回饋上限的條件' };
+  const flagText = { wallet: '勾選過自己有的卡', noCard: '選過「我目前沒有信用卡，或先不設定」', nearby: '在「附近」頁點開過通路', capKnown: '展開過一筆有回饋上限的條件' };
   const flags = FLAGS.filter((k) => s.flags[k]).map((k) => flagText[k]);
   const out = [
     { label: '記錄狀態', value: s.on ? '記錄中' : '不記錄（已暫停或關閉）' },
