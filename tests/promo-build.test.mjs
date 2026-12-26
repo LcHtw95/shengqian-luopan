@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promoCard, promoCardProblem, promoWhenText, promoStatusText, promoDueText, promoLimitText } from '../src/assets/promo-render.js';
-import { nearbyPromoLine, nearbyPromoDetail, finderPromos, homeSummary, loadPromos, initPromos } from '../src/assets/promos.js';
+import { nearbyPromoLine, nearbyPromoDetail, finderPromos, homeSummary, suggestFilters, suggestBrand, loadPromos, initPromos } from '../src/assets/promos.js';
 import { PROMO_TEXT, fill } from '../src/assets/promo-text.js';
 import * as core from '../src/assets/promo-core.js';
 import { RELATIVE_DAY_WORDS } from '../scripts/promo-config.mjs';
@@ -651,6 +651,17 @@ test('首頁區塊：整段與每張卡片預設隱藏，候選沒有限定付�
   assert.ok(!home.includes('id="stat-rules"') && read(on.dir, 'about/index.html').includes('id="stat-rules"'));
 });
 
+test('首頁的常用通路不重複品牌格已經有的品牌；開關關著時照舊全部都列', () => {
+  const ids = (html) => [...section(html, /<h2>常用通路<\/h2>[\s\S]*?<\/ul>/).matchAll(/<a class="tile" href="\.\/channels\/([a-z0-9-]+)\/">/g)].map((m) => m[1]);
+  const all = ids(read(off.dir, 'index.html'));
+  assert.deepEqual(all, ['pxmart', 'seven-eleven', 'costco', 'momo', 'shopee', 'ubereats', 'thsr', 'cpc', 'japan', 'agoda', 'insurance-premium', 'netflix']);
+  const brands = [...section(home, /<nav id="p-home-brands"[\s\S]*?<\/nav>/).matchAll(/data-p-tile="([a-z0-9-]+)"/g)].map((m) => m[1]);
+  // 收著沒列的（7-ELEVEN）品牌格上也有，一樣不重複；沒收錄的（好市多）品牌格上沒有，照列
+  assert.ok(brands.includes('seven-eleven') && !brands.includes('costco'));
+  assert.deepEqual(ids(home), all.filter((id) => !brands.includes(id)));
+  assert.equal(ids(home).length, 10);
+});
+
 test('關著的首頁：查詢器在最上面的舊順序與舊標題，沒有新版面的任何一塊', () => {
   const html = read(off.dir, 'index.html');
   const pos = ['<h1>消費前先查：刷哪張、怎麼付比較划算</h1>', '要去哪裡消費？', 'id="nearby"', 'id="g-strip"', '<h2>常用通路</h2>', 'id="stat-rules"', '<h2>21 天內到期</h2>', '<h2>這個站怎麼幫你省</h2>'].map((s) => html.indexOf(s));
@@ -1212,6 +1223,53 @@ test('P42 附近清單展開區：最多 3 張卡片、連到通路頁的那一�
   const badUrl = live();
   badUrl.brands.find((b) => b.channel === 'costco').promoUrl = 'javascript:alert(1)';
   assert.ok(!nearbyPromoDetail('costco', badUrl, NCTX).includes('<a '));
+});
+
+test('搜尋建議的活動類型：件數和店家活動頁的篩選同一個算法，收著沒列與過期的不算，一項都沒有就不建議', () => {
+  const ctx = { today: DAY };
+  const data = live();
+  const show = (text, d = data, c = ctx) => suggestFilters(text, d, c).map((x) => x.show).join();
+  // 用頁面上的卡片（data-* 屬性）另外算一次：兩邊要一樣多
+  const recs = [...promosPage.matchAll(/<article class="p-card" ([^>]*)>/g)].map((m) => core.fromDataset(Object.fromEntries([...m[1].matchAll(/data-([a-z]+)="([^"]*)"/g)].map((a) => [a[1], a[2]]))));
+  assert.equal(recs.length, data.promos.length);
+  const on = recs.filter((r) => core.promoStatus(r, DAY) !== 'ended');
+  const want = { bogo: on.filter(core.isBogo).length, today: on.filter((r) => core.appliesOn(r, DAY)).length, soon: on.filter((r) => core.endsSoon(r, DAY)).length };
+  assert.ok(Object.values(want).every((n) => n > 0), JSON.stringify(want));
+  assert.deepEqual(suggestFilters('買一送一', data, ctx), [{ show: 'bogo', label: '買一送一', count: `${want.bogo} 項活動` }]);
+  assert.deepEqual(suggestFilters('今天', data, ctx), [{ show: 'today', label: '今天在期間內', count: `${want.today} 項活動` }]);
+  assert.deepEqual(suggestFilters('快結束', data, ctx), [{ show: 'soon', label: `快結束（${core.SOON_DAYS} 天內）`, count: `${want.soon} 項活動` }]);
+  // 打到一半、數字與全形、空白、多打幾個字都對得上
+  for (const t of ['買', '買一', '買1送1', '買１送１', ' 買 一 送 一 ', '咖啡買一送一']) assert.equal(show(t), 'bogo', t);
+  for (const t of ['今', '今日', '今天活動', '今天有什麼活動']) assert.equal(show(t), 'today', t);
+  for (const t of ['快', '快到期', '結束', '即將結束']) assert.equal(show(t), 'soon', t);
+  assert.equal(show('活動'), 'bogo,today,soon');
+  for (const t of ['', ' ', '一', '1', '11', '天', '的', '全聯', '711', 'zzz', null]) assert.equal(show(t), '', String(t));
+  // 沒載到、關著、全部收著沒列、那一種一項都沒有：不建議，也不印 0
+  for (const d of [null, { ok: false }, { ok: false, off: true }]) assert.deepEqual(suggestFilters('買一送一', d, ctx), []);
+  assert.deepEqual(suggestFilters('活動', data, { today: '2026-12-29' }), []);
+  const none = live();
+  none.promos = none.promos.filter((p) => !core.isBogo(p));
+  assert.equal(show('活動', none), 'today,soon');
+  // 等人確認、暫停的品牌不算
+  const odd = live();
+  const bogoBrand = odd.promos.find(core.isBogo).channelId;
+  odd.brands.find((b) => b.channel === bogoBrand).state = 'review';
+  const less = data.promos.filter((p) => core.isBogo(p) && p.channelId !== bogoBrand).length;
+  assert.deepEqual(suggestFilters('買一送一', odd, ctx).map((x) => x.count), less ? [`${less} 項活動`] : []);
+});
+
+test('搜尋建議的品牌：後面寫今天有幾項，和品牌格同一個寫法；沒有、收著沒列、異常與沒收錄的不寫', () => {
+  const data = live();
+  const tiles = homeSummary(data, { today: DAY }).tiles;
+  const at = (ch, d = data, today = DAY) => suggestBrand(ch, d, { today });
+  let some = 0;
+  for (const [ch, t] of tiles) { const has = /今天 [1-9]/.test(t); if (has) some++; assert.equal(at(ch), has ? `活動${t}` : '', ch); }
+  assert.ok(some >= 2);
+  assert.equal(at('costco'), '');
+  assert.equal(at('carrefour'), '');
+  assert.equal(at('starbucks', data, '2026-12-29'), '');
+  for (const state of ['suspect', 'review', 'paused', 'stale']) { const d = live(); d.brands.find((b) => b.channel === 'starbucks').state = state; assert.equal(at('starbucks', d), '', state); }
+  for (const d of [null, { ok: false }]) assert.equal(at('starbucks', d), '');
 });
 
 test('首頁的項數與品牌格：只算今天在期間內的；全部未複核的標明；收著沒列與清單異常的寫原因、不算進去', () => {

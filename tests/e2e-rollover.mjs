@@ -219,7 +219,7 @@ const still = async (p) => { let y = null; for (let i = 0; i < 50; i++) { const 
 const spot = (p) => p.evaluate(() => { const a = document.activeElement; return JSON.stringify([a.tagName, a.id, a.closest('.result')?.dataset.owner || '', a.getAttribute('href') || '', a.closest('details.more') ? 'more' : '']); });
 for (const path of ['', 'channels/momo/']) {
   const name = path || '首頁';
-  // 換日前後的前 12 名各看一次：挑一筆兩邊都在的、一筆換日後不在的
+  // 換日前後先列的那幾名各看一次：挑一筆兩邊都在的、一筆換日後不在的
   const list = async (d) => { const p = await open(`${oldBase}/${path}`, { time: at(d) }); if (!path) await pick(p, 'momo'); const x = await p.evaluate(() => [...document.querySelector('#results .results').children].map((li) => li.dataset.owner)); await p.context().close(); return x; };
   const [was, is] = [await list(EVE), await list(day)];
   const stay = was.find((x) => is.includes(x)), gone = was.find((x) => !is.includes(x));

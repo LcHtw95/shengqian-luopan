@@ -92,7 +92,7 @@ function refreshBrand(sec, today) {
     const r = refreshCard(card, today, fresh);
     const gone = r.gone || stale;
     card.hidden = gone;
-    return { card, rec: r.rec, gone, live: isLive(r.status), bogo: isBogo(r.rec), soon: !gone && endsSoon(r.rec, today) };
+    return { card, rec: r.rec, gone, ...marksOf(r.rec, today) };
   });
   if (cards.length) sortCards(sec, cards, today);
   syncFrame(sec);
@@ -110,6 +110,9 @@ function refreshBrand(sec, today) {
   return { ...out, open: true, cards, listed: shown, withheld: stale, notice: stale || state === 'suspect' || freshness === 'aging' };
 }
 
+/** 一筆活動符合哪幾種篩選。店家活動頁的篩選與首頁搜尋建議的件數都用這一份，兩邊才不會各說各話。 */
+const marksOf = (rec, today) => ({ live: isLive(promoStatus(rec, today)), bogo: isBogo(rec), soon: endsSoon(rec, today) });
+
 // 四種篩選（單選）。鍵也是網址參數 ?show= 的值；「全部」不寫進網址
 const FILTERS = {
   all: { keep: () => true, status: T.page.statusAll },
@@ -119,9 +122,12 @@ const FILTERS = {
 };
 const isFilter = (v) => typeof v === 'string' && Object.hasOwn(FILTERS, v);
 const inSpa = () => document.body?.dataset.spa === '1';
-/** 網址上的篩選；單頁版的網址只有路由，不讀也不寫。 */
+let asked = ''; // 單頁版：從搜尋建議點過來時要套用的篩選，用過一次就清掉
+/** 單頁版的網址帶不了篩選：換到店家活動頁之前先在這裡講好要看哪一種（只放在記憶體）。 */
+export function askFilter(show) { asked = isFilter(show) ? show : ''; }
+/** 網址上的篩選；單頁版的網址只有路由，不讀也不寫，改看 askFilter() 交代的那一種。 */
 function showFromUrl() {
-  if (inSpa()) return 'all';
+  if (inSpa()) { const v = asked || 'all'; asked = ''; return v; }
   const v = new URLSearchParams(location.search).get('show');
   return isFilter(v) ? v : 'all';
 }
@@ -285,6 +291,12 @@ function brandWord(brand, today, fresh) {
   return f === 'stale' ? 'stale' : brand.state === 'suspect' ? 'suspect' : f === 'aging' ? 'aging' : 'ok';
 }
 
+/** 一個品牌今天在期間內的項數怎麼寫（品牌格與搜尋建議共用）：有未複核的一定寫出來。 */
+function tileText(mine) {
+  const unsure = mine.filter((p) => p.confirmed !== true).length;
+  return !mine.length ? T.home.tileNone : fill(!unsure ? T.home.tile : unsure === mine.length ? T.home.tileUnconfirmed : T.home.tilePartly, { n: mine.length });
+}
+
 /**
  * 首頁 H1 下一行與品牌格的字，純函式。回傳 { line, tiles: Map(通路 → 字), total }；資料沒載到時是 null。
  * 項數只算今天在期間內的，含限定付款方式與未複核的（那一行會寫出來）；
@@ -309,9 +321,8 @@ export function homeSummary(data, ctx) {
     if (word[state]) { withheld = true; tiles.set(b.channel, word[state]); continue; }
     const mine = page.filter((p) => isLive(promoStatus(p, today)));
     if (mine.length) { brands++; if (state === 'aging') aging = true; }
-    const unsure = mine.filter((p) => p.confirmed !== true).length;
     live.push(...mine);
-    tiles.set(b.channel, !mine.length ? T.home.tileNone : fill(!unsure ? T.home.tile : unsure === mine.length ? T.home.tileUnconfirmed : T.home.tilePartly, { n: mine.length }));
+    tiles.set(b.channel, tileText(mine));
   }
   const what = [live.some((p) => p.payLimit) && T.home.withPay, live.some((p) => p.confirmed !== true) && T.home.withUnconfirmed].filter(Boolean).join(T.home.withJoin);
   const day = promoDay(today);
@@ -320,6 +331,44 @@ export function homeSummary(data, ctx) {
     : fill(what ? T.home.todayWith : T.home.today, { day, brands, n: live.length, what }) + (aging ? T.home.todayAging : '');
   return { line, tiles, total };
 }
+// 首頁搜尋框打哪些字會建議活動類型（1 已經換成一）。鍵同 FILTERS
+const SUGGEST_WORDS = {
+  bogo: ['買一送一的活動'],
+  today: ['今天的活動', '今日活動'],
+  soon: ['快結束的活動', '快到期的活動', '即將結束', '即將到期'],
+};
+/** 打的字對不對得上：從頭打起的一個字也算；兩個字以上時，包含在詞裡，或整個詞（不含「的活動」）包含在打的字裡，都算。 */
+function wordHit(typed, word) {
+  const core = word.replace(/的?活動$/, '');
+  return word.startsWith(typed) || (typed.length > 1 && (word.includes(typed) || typed.includes(core)));
+}
+
+/**
+ * 首頁搜尋框的活動類型建議，純函式。回傳 [{ show, label, count }]：show 是店家活動頁 ?show= 的值。
+ * 件數和按下那顆篩選鈕看到的一樣多：同一份 FILTERS 與 marksOf，只算今天列得出來的（收著沒列的品牌不算）。
+ * 資料沒載到、功能關著、或那一種一項都沒有時不建議，不印 0。
+ */
+export function suggestFilters(text, data, ctx) {
+  if (off() || !data || !data.ok) return [];
+  const typed = String(text ?? '').replace(/\s+/g, '').replace(/[1１]/g, '一');
+  const today = todayOf(data, ctx);
+  if (!typed || !isDate(today)) return [];
+  const hit = Object.keys(SUGGEST_WORDS).filter((show) => SUGGEST_WORDS[show].some((w) => wordHit(typed, w)));
+  if (!hit.length) return [];
+  const marks = data.brands.filter((b) => ['ok', 'suspect', 'aging'].includes(brandWord(b, today, data.fresh)))
+    .flatMap((b) => onPageOf(data, b.channel, today)).map((p) => marksOf(p, today));
+  return hit.map((show) => ({ show, label: fill(T.finder.suggest[show], { days: SOON_DAYS }), n: marks.filter(FILTERS[show].keep).length }))
+    .filter((x) => x.n > 0).map(({ show, label, n }) => ({ show, label, count: fill(T.finder.suggestCount, { n }) }));
+}
+/** 搜尋建議裡品牌名後面的字：今天有幾項在期間內。沒有、收著沒列、清單異常還沒確認、沒收錄、資料沒載到時是空字串。 */
+export function suggestBrand(ch, data, ctx) {
+  const brand = !off() && brandOf(data, ch);
+  const today = brand && todayOf(data, ctx);
+  if (!isDate(today) || !['ok', 'aging'].includes(brandWord(brand, today, data.fresh))) return '';
+  const mine = onPageOf(data, ch, today).filter((p) => isLive(promoStatus(p, today)));
+  return mine.length ? fill(T.finder.suggestBrand, { tile: tileText(mine) }) : '';
+}
+
 /** 首頁：資料載到之後填日期那一行、品牌格的項數與按鈕上的項數。沒載到就維持靜態頁原本的字。 */
 function fillHome(root, deps) {
   if (!root.querySelector('#p-today')) return;

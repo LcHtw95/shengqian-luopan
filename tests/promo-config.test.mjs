@@ -548,13 +548,15 @@ test('殼：三個檔都能載入，簽名在；沒有頁面（功能關閉）�
   assert.equal(render.promoCard(find('starbucks-20261202-n5542'), ctx), '');
 
   const browser = await import('../src/assets/promos.js');
-  assert.deepEqual(Object.keys(browser).sort(), ['finderPromos', 'homeSummary', 'initPromos', 'loadPromos', 'nearbyPromoDetail', 'nearbyPromoLine']);
+  assert.deepEqual(Object.keys(browser).sort(), ['askFilter', 'finderPromos', 'homeSummary', 'initPromos', 'loadPromos', 'nearbyPromoDetail', 'nearbyPromoLine', 'suggestBrand', 'suggestFilters']);
   assert.equal(browser.initPromos({}, {}), undefined);
   assert.deepEqual(await browser.loadPromos({}), { ok: false, off: true });
   assert.equal(browser.nearbyPromoLine('mos', null, { today: T }), '');
   assert.equal(browser.nearbyPromoDetail('mos', null, { today: T }), '');
   assert.equal(browser.finderPromos('mos', null, { today: T }), '');
   assert.equal(browser.homeSummary(null, { today: T }), null);
+  assert.deepEqual(browser.suggestFilters('買一送一', null, { today: T }), []);
+  assert.equal(browser.suggestBrand('mos', null, { today: T }), '');
   assert.equal(browser.homeSummary({ ok: false, off: true }, { today: T }), null);
 
   const adapter = await import('../scripts/promo-adapters/_template.mjs');
