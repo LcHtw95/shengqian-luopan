@@ -378,6 +378,8 @@ button.btn { font: inherit; font-weight: 600; border: 0; cursor: pointer; min-he
 .n-tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7rem, auto); gap: .6rem .8rem; align-items: end; margin: 0 0 .8rem; }
 .n-tools > :not(.field) { grid-column: 1 / -1; margin: 0; }
 .n-tools > button { justify-self: start; }
+/* 瀏覽器的預設字級調得很大時（媒體查詢的 em 跟著它走；一般字級的 320px 是 20em）：範圍那一欄會把「選地區」擠到看不見字，改成上下兩列 */
+@media (max-width: 19em) { .n-tools { grid-template-columns: minmax(0, 1fr); } }
 .n-tiles { font-weight: 400; display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; cursor: pointer; }
 .n-listwrap > h3 { margin-top: 1rem; }
 .n-list { list-style: none; padding: 0; margin: 0; }
@@ -513,6 +515,10 @@ html.n-row-open { scroll-padding-top: 8rem; }
 .n-pick-name .muted { font-size: .88rem; }
 .n-pick .n-best { margin: .15rem 0 .45rem; }
 .n-pick-act { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.n-pick > .n-promo { margin: .2rem 0 .1rem; line-height: 1.4; }
+/* 很窄的手機（多半也矮）：點標記之後，小卡和地圖要同時看得到，小卡收緊一點 */
+@media (max-width: 22.5em) { .n-pick { padding: .4rem .7rem .5rem; } .n-pick-name { line-height: 1.4; } .n-pick .n-best { margin: .1rem 0 .35rem; } }
+.n-pick-act .n-pick-only { grid-column: 1 / -1; font-weight: 600; }
 .n-pick-act .btn-ghost { width: 100%; min-width: 0; padding: .35rem .5rem; line-height: 1.35; }
 @media (min-width: 48rem) { .n-pick { display: none; } }
 /* 總覽圖上的一句說明（數字泡泡是什麼）：疊在地圖左上角、縮放鈕的右邊；示範資料的標籤也在那裡時排到它下面 */
@@ -786,6 +792,9 @@ h1 > .nb { display: inline-block; }
 .n-promos { margin-top: .2rem; }
 .n-promos > .n-lead { margin-top: .7rem; font-weight: 600; }
 .n-promos > p { margin: .4rem 0; font-size: .92rem; }
+/* 自己一行的連結（看全部活動、完整排行）：整條至少 44px 高，不靠外擴的點擊範圍 */
+.n-all a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.n-promos > .n-all a::after { content: none; }
 .n-promos .p-cards { margin: .6rem 0; box-shadow: none; }
 .n-promos .p-title { font-size: 1rem; }
 /* 桌機兩欄：展開的那一張佔滿整列。附近清單的展開區比較窄，維持一欄 */

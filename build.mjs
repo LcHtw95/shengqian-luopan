@@ -185,7 +185,7 @@ if (existsSync(join(geoDir, 'places.json'))) {
     } else if (!fixture && deploying && !CONTACT) {
       console.warn(['', '==================== 店點資料警告 ====================',
         '沒有設定聯絡管道，這次建置不輸出地圖。',
-        '首頁的定位功能要有地方讓使用者聯絡站方：請設定 CONTACT_URL（https 網址或 mailto:），或設定 REPO_URL（用它的議題頁）。',
+        '「附近」頁的定位功能要有地方讓使用者聯絡站方：請設定 CONTACT_URL（https 網址或 mailto:），或設定 REPO_URL（用它的議題頁）。',
         '======================================================', ''].join('\n'));
       geoWhy = '沒有聯絡管道';
     } else {
@@ -864,7 +864,7 @@ const NEARBY_H1 = () => (PROMOS ? '附近的店家活動與刷卡回饋' : '附�
 /** 首頁的入口：一句話加一顆按鈕。id="nearby" 留在這裡，舊連結 /#nearby 才有地方停；沒有 data-geo-ver，app.js 不會在首頁載入附近模組。
  *  單頁版的 #nearby 是「附近」頁的路由：入口用同名的 id 的話，瀏覽器會在換頁之前先捲到入口，所以改用 nearby-entry。 */
 const nearbyEntry = (ctx) => `<section class="nearby-entry" id="${SPA ? 'nearby-entry' : 'nearby'}" aria-label="附近">
-  <p>看附近有哪些店、${PROMOS ? '有沒有活動、' : ''}刷哪張卡，不提供位置也能用。</p>
+  <p>看附近有哪些店、${PROMOS ? '本站收錄的活動、' : ''}刷哪張卡，不提供位置也能用。</p>
   <a class="btn" href="${ctx.href('nearby/')}">找附近的店</a>
 </section>`;
 /**
@@ -944,7 +944,7 @@ function nearbyBox(ctx) {
       </details>
       <div class="n-listwrap">
         <h3 id="n-list-h" tabindex="-1">附近清單</h3>
-        <p id="n-summary" class="muted">按「用我的位置找附近」、選一個地區，或直接點地圖上的數字，這裡會列出那一帶的實體通路，以及在那裡刷哪張卡、用哪個支付的回饋率。</p>
+        <p id="n-summary" class="muted">按「用我的位置找附近」、選一個地區，或直接點地圖上的數字，這裡會列出那一帶的實體通路${PROMOS ? '、有收錄的店家活動，以及刷哪張卡' : '，以及在那裡刷哪張卡'}、用哪個支付的回饋率。</p>
         <p class="muted small" id="n-attr">${attr}</p>
 ${PROMOS ? `        <p class="n-only" id="n-only-row" hidden><label><input type="checkbox" id="n-only" autocomplete="off"> <span id="n-only-t"></span></label></p>
         <p class="muted small" id="n-only-note" hidden></p>
@@ -1129,7 +1129,7 @@ if (geo) {
   const ctx = mk('nearby/');
   page('nearby/', {
     title: PROMOS ? NEARBY_H1() : '附近的實體通路刷哪張卡',
-    description: `${PROMOS ? '附近有哪些店、有沒有店家活動、刷哪張卡' : '附近有哪些實體通路、刷哪張卡'}：用地圖與清單列出本站收錄的連鎖門市，依距離排序。可以定位、選地區或點地圖，不提供位置也能用；定位座標不離開你的瀏覽器。`,
+    description: `${PROMOS ? '附近有哪些店、本站收錄的店家活動、刷哪張卡' : '附近有哪些實體通路、刷哪張卡'}：用地圖與清單列出本站收錄的連鎖門市，依距離排序。可以定位、選地區或點地圖，不提供位置也能用；定位座標不離開你的瀏覽器。`,
     crumbs: [['', '首頁'], [null, '附近']],
     lastmod: geo.generatedAt,
     body: `<h1 id="n-h">${NEARBY_H1()}</h1>

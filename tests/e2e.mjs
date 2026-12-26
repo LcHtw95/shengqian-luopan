@@ -175,7 +175,37 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
     await q.check('#f-owned'); const mine = await st();
     await q.uncheck('#f-owned'); const back = await st();
     ok(`${vp.name} 展開其餘排行後改金額、只看自己的卡再取消：維持展開`, before.more === false && amount.more === true && mine.more === null && mine.n < before.n && back.more === true && back.n === before.n, JSON.stringify([before, amount, mine, back]));
+    // 換查另一家店：展開是對上一家店做的，回到先列 5 張
+    await q.fill('#f-q', '7-ELEVEN'); await q.waitForSelector('#f-suggest [role="option"]'); await q.keyboard.press('Enter');
+    await q.waitForFunction(() => document.querySelector('#results h2').textContent.includes('7-ELEVEN'));
+    const other = await q.evaluate(() => ({ open: document.querySelector('#results details.more')?.open ?? null, seen: document.querySelectorAll('#results .results')[0].children.length, rest: [...document.querySelectorAll('#results details.more .result')].filter((x) => x.checkVisibility()).length }));
+    ok(`${vp.name} 展開其餘排行後換查另一家店：回到先列 5 張`, other.open === false && other.seen === 5 && other.rest === 0, JSON.stringify(other));
     await c3.close();
+  }
+  // 通路頁：資料晚到、使用者已經捲到第 6 張以後。第一次重畫不收起來、正在看的那一張不移動；用鍵盤走到裡面時焦點也留著
+  for (const kb of [false, true]) {
+    const c4 = await newCtx({ viewport: { width: vp.width, height: vp.height }, locale: 'zh-TW' });
+    const q = await c4.newPage();
+    let release;
+    const held = new Promise((r) => { release = r; });
+    await q.route('**/data/site-data.json*', async (r) => { await held; await r.continue(); });
+    await q.goto(base + '/channels/pxmart/', { waitUntil: 'load' });
+    await q.waitForTimeout(500);
+    const id = await q.evaluate((kb) => {
+      const li = document.querySelectorAll('#r-card-list .result')[8];
+      scrollBy({ top: li.getBoundingClientRect().top - document.querySelector('.site-header').getBoundingClientRect().bottom, behavior: 'instant' });
+      if (kb) li.querySelector('details.cond > summary').focus({ preventScroll: true });
+      return li.dataset.owner;
+    }, kb);
+    const at = () => q.evaluate((id) => { const li = document.querySelector(`#r-card-list .result[data-owner="${id}"]`); return { top: Math.round(li.getBoundingClientRect().top), focus: document.activeElement === li.querySelector('details.cond > summary') }; }, id);
+    const a = await at();
+    release();
+    await q.waitForSelector('#r-card-list details.more');
+    await q.waitForTimeout(400);
+    const b = await at();
+    const open = await q.evaluate(() => document.querySelector('#r-card-list details.more').open);
+    ok(`${vp.name} 通路頁資料晚到、正在看第 9 張${kb ? '（用鍵盤）' : ''}：重畫後維持展開、那一張不移動${kb ? '、焦點還在' : ''}`, open && Math.abs(b.top - a.top) <= 2 && b.focus === kb, JSON.stringify([a, b, open]));
+    await c4.close();
   }
   await noOverflow('首頁結果'); await snap('home-results');
   // 下拉選單

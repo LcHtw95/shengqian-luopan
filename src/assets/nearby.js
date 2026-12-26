@@ -542,6 +542,7 @@ function renderFound() {
   if (a && mem.busy) text = `正在載入${whereText(a)}的店點…`;
   else if (a && !mem.failed && mem.loaded && groups.length) text = `${whereText(a)} ${radiusText(radiusNow())}內找到 ${groups.length} 個通路、${groups.reduce((x, g) => x + g.count, 0)} 間門市。`;
   if (!text) { if (el) el.hidden = true; return; }
+  if (!mem.busy) text = text.replace(/。$/, `${ui.deps.promoView?.()?.nearbyOnlyText.found(withPromos().length) || ''}。`);
   if (!el) {
     const main = $('.n-main');
     if (!main) return;
@@ -565,8 +566,9 @@ function renderFound() {
 /**
  * 地圖正下方的一張小卡（只在單欄版面顯示；兩欄時清單就在地圖旁邊，樣式表把它收起來）。
  * 單欄版面的清單在地圖、設定與說明的下方：定位之後第一個畫面要看得到「最近的通路用什麼付」，點了地圖上的標記要看得出選到的是誰。
- * 內容：地圖上選取的那一間（沒有選取時是最近的通路）的通路名稱、門市與距離、和清單同一列相同的回饋摘要（回饋率與上限，沒有金額），
- * 以及兩顆按鈕：到那一列（展開排行與門市）、到清單。卡片不改變排序：選取以外的預設一律是最近的那一個通路。
+ * 內容：地圖上選取的那一間（沒有選取時是最近的通路）的通路名稱、門市與距離、和清單同一列相同的活動那兩行與回饋摘要（回饋率與上限，沒有金額），
+ * 以及兩顆按鈕：到那一列（展開排行與門市）、到清單。這一家沒有列得出的活動、範圍裡別家有的時候，多一顆「只看有活動的」：
+ * 手機上清單在兩個螢幕以下，沒有這顆的話，按了示範看不出這一帶有哪些活動。卡片不改變排序：選取以外的預設一律是最近的那一個通路。
  */
 function renderPick() {
   const my = ui;
@@ -586,7 +588,14 @@ function renderPick() {
     el.addEventListener('click', (e) => {
       const rowBtn = e.target.closest?.('.n-pick-row');
       if (rowBtn) { openRow(rowBtn.dataset.ch); return; }
-      if (e.target.closest?.('.n-pick-list')) { const h = $('#n-list-h'); if (h) { h.focus({ preventScroll: true }); h.scrollIntoView({ block: 'start' }); } }
+      if (e.target.closest?.('.n-pick-only')) {
+        mem.only = true;
+        renderList();
+        renderPick();
+        say(my.deps.promoView().nearbyOnlyText.said(listGroups().length));
+      } else if (!e.target.closest?.('.n-pick-list')) return;
+      const h = $('#n-list-h');
+      if (h) { h.focus({ preventScroll: true }); h.scrollIntoView({ block: 'start' }); }
     });
     wrap.append(el);
   }
@@ -601,13 +610,15 @@ function renderPick() {
   const pendHtml = pendTexts.length ? `<p class="n-pick-pend small" aria-hidden="true">換期提醒：${pendTexts.join('，')}。</p>\n` : '';
   const where = [it.branch, `${fmtDistance(it.d)}・${it.dir}`].filter(Boolean).join('・');
   const label = cur ? '地圖上選取的門市' : '最近的通路';
-  const had = el.contains(document.activeElement) ? (document.activeElement.classList.contains('n-pick-list') ? '.n-pick-list' : '.n-pick-row') : '';
+  const had = el.contains(document.activeElement) ? ['.n-pick-list', '.n-pick-only', '.n-pick-row'].find((x) => document.activeElement.matches(x)) || '' : '';
+  const has = mem.only || promoKind(g.ch) === 'has' ? [] : withPromos();
+  const only = has.length ? `<button type="button" class="btn-ghost n-pick-only">${esc(my.deps.promoView().nearbyOnlyText.pick(has.length, index.get(has[0].ch).name))}</button>` : '';
   el.setAttribute('aria-label', label);
   el.innerHTML = `<p class="n-pick-name" id="n-pick-name"><span class="n-pick-k">${label}</span> <strong>${esc(c.name)}</strong> <span class="muted">${esc(where)}</span></p>
-<div class="n-best">${sum}</div>
-${pendHtml}<p class="n-pick-act"><button type="button" class="btn-ghost n-pick-row" data-ch="${esc(g.ch)}" aria-describedby="n-pick-name">看排行與門市</button><button type="button" class="btn-ghost n-pick-list">看清單（${listGroups().length} 個通路）</button></p>`;
+${promoPart('nearbyPromoLine', g.ch, { idPrefix: 'n-pick-p-' })}<div class="n-best">${sum}</div>
+${pendHtml}<p class="n-pick-act">${only}<button type="button" class="btn-ghost n-pick-row" data-ch="${esc(g.ch)}" aria-describedby="n-pick-name">看排行與門市</button><button type="button" class="btn-ghost n-pick-list">看清單（${listGroups().length} 個通路）</button></p>`;
   el.hidden = false;
-  if (had) el.querySelector(had)?.focus({ preventScroll: true });
+  if (had) (el.querySelector(had) || el.querySelector('.n-pick-row')).focus({ preventScroll: true });
 }
 
 /** 範圍內沒有門市：把訊息框捲到黏頂頁首的正下方（它下面接著就是底圖詢問與地圖）。已經整塊看得到就不動。 */
@@ -754,17 +765,19 @@ function syncPinsNote() {
 }
 
 /** 店家活動那兩段（promos.js 的純函式，由 app.js 載入後經 deps.promoView() 交過來）；功能關閉、程式或資料還沒到時是空字串。 */
-const promoPart = (fn, ch) => ui.deps.promoView?.()?.[fn](ch, mem.promos, pctx()) || '';
+const promoPart = (fn, ch, more = null) => ui.deps.promoView?.()?.[fn](ch, mem.promos, { ...pctx(), ...more }) || '';
 const pctx = () => ({ today: typeof ui.deps.today === 'function' ? ui.deps.today() : ui.deps.TODAY, href: ui.deps.href, spa: ui.cfg.spa, channelName: (id) => ui.site.index.get(id)?.name || '' });
 
 // ----- 「只看有活動的」 -----
 /** 這個通路在附近清單裡算有活動（'has'）、活動收著沒列（'held'），或都不是（''）。 */
 const promoKind = (ch) => promoPart('nearbyPromoKind', ch);
+/** 範圍內有活動的通路（照距離）。 */
+const withPromos = () => (ui?.site ? mem.groups || [] : []).filter((g) => promoKind(g.ch) === 'has');
 /** 清單要列的通路（照距離）：勾了「只看有活動的」而且這個範圍真的有，就只留有活動的；一家都沒有時列全部，並說明原因。 */
 function listGroups() {
   const all = ui?.site ? mem.groups || [] : [];
   if (!mem.only) return all;
-  const has = all.filter((g) => promoKind(g.ch) === 'has');
+  const has = withPromos();
   return has.length ? has : all;
 }
 /** 讓一個通路出現在清單裡：被「只看有活動的」濾掉就取消勾選，還收在「顯示其餘」裡就全部列出。 */
@@ -826,7 +839,7 @@ function detailHtml(g) {
   const cards = resultsList(b.cardList.slice(0, 3), { ...base, kind: 'card', ownedOnly: ownedOnly(), ownGone: ownGone(b.target), ownerHref: (id) => href(`cards/${id}/`), free: bestFree(b.cardList) });
   // 支付工具連到支付頁的該段落（單頁版的網址只有路由，不能再接錨點）
   const pays = b.payList.length ? resultsList(b.payList.slice(0, 2), { ...base, kind: 'payment', ownerHref: (id) => href('payments/') + (cfg.spa ? '' : `#${id}`), free: bestFree(b.payList) }) : '';
-  const page = noPage.has(g.ch) ? '' : `<p><a href="${esc(href(`channels/${g.ch}/`))}">看${esc(c.name)}的完整排行與會員疊加攻略 →</a></p>`;
+  const page = noPage.has(g.ch) ? '' : `<p class="n-all"><a href="${esc(href(`channels/${g.ch}/`))}">看${esc(c.name)}的完整排行與會員疊加攻略 →</a></p>`;
   // 固定提醒依這一列的門市組成寫出處：站方人工標註的點不掛在 OpenStreetMap 名下，也沒有 OpenStreetMap 的連結
   const manual = g.items.filter((it) => it.manual).length;
   const tail = '回饋是依通路整理的，個別門市（例如百貨專櫃、車站與機場門市、加盟店）是否適用，請以官方公告與結帳通路為準。請依自己的需要消費，不要為了回饋而超額消費。';
@@ -965,6 +978,20 @@ function renderList({ keepSpot = false } = {}) {
     more.textContent = rest > 0 ? `顯示其餘 ${rest} 個通路` : '';
   }
   syncOpenClass();
+}
+
+/**
+ * 店家活動的資料晚到、或頁面開著換了日期：清單以外寫到活動的兩處（按鈕下面那一行結果、地圖下方的小卡）跟著重畫。
+ * 兩處都在清單上方：使用者已經捲到清單裡、或焦點在清單裡時，把畫面捲回原本的位置，正在看的那一列不會跳走。
+ */
+function renderPromoSpots() {
+  const list = $('.n-listwrap');
+  const was = list?.getBoundingClientRect().top;
+  renderFound();
+  renderPick();
+  const head = document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0;
+  const moved = list ? list.getBoundingClientRect().top - was : 0;
+  if (moved && (was < head || list.contains(document.activeElement))) window.scrollBy({ top: moved, behavior: 'instant' });
 }
 
 const rowOf = (ch) => [...(ui?.root.querySelectorAll('#n-list .n-row') || [])].find((li) => li.dataset.ch === ch) || null;
@@ -1445,7 +1472,7 @@ export async function init(el, deps) {
   if (typeof deps.loadPromos === 'function') {
     deps.loadPromos().then((data) => {
       mem.promos = data;
-      if (my.alive && !(data && data.off)) { renderList({ keepSpot: true }); if (mem.only) renderPick(); }
+      if (my.alive && !(data && data.off)) { renderList({ keepSpot: true }); renderPromoSpots(); }
     });
   }
 
@@ -1473,7 +1500,7 @@ async function boot() {
 
 /** 店家活動的「今天」換了（頁面開著跨過午夜，由 app.js 呼叫）：重畫一次清單，收合列的那一行與展開區改依新的日期判斷。 */
 export function promoDayChanged() {
-  if (ui?.alive && ui.site && mem.groups && mem.promos && !mem.promos.off) renderList({ keepSpot: true });
+  if (ui?.alive && ui.site && mem.groups && mem.promos && !mem.promos.off) { renderList({ keepSpot: true }); renderPromoSpots(); }
 }
 
 /** 頁面開著換了日期（由 app.js 呼叫，deps.TODAY 已經是新的）：店點資料的天數、排行、摘要與換期提醒依新的日期重算。這一頁不在畫面上時只清掉舊的排行。 */

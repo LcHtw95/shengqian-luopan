@@ -150,10 +150,10 @@ export function liveOn(p, today) {
   const s = promoStatus(p, today);
   return s === 'today' || s === 'today-timed';
 }
-/** list 裡 today 在期間內的項數 m，其中有時段限制的 timed 項、限定付款方式的 pay 項（同一筆兩種都有時兩邊都算）。 */
+/** list 裡 today 在期間內的項數 m，其中有時段限制的 timed 項、限定付款方式的 pay 項、限會員的 member 項（同一筆有好幾種時每一邊都算）。 */
 export function liveCounts(list, today) {
   const live = (list || []).filter((p) => liveOn(p, today));
-  return { m: live.length, timed: live.filter((p) => p.timeText).length, pay: live.filter((p) => p.payLimit).length };
+  return { m: live.length, timed: live.filter((p) => p.timeText).length, pay: live.filter((p) => p.payLimit).length, member: live.filter((p) => p.needsMembership === true).length };
 }
 
 const todayRank = (p, today) => (liveOn(p, today) ? 0 : 1);
@@ -223,12 +223,12 @@ export function homeEligible(p, brandState, today, fresh) {
 /**
  * 附近清單收合列的件數（規格 6.5）。list 是同一個品牌的紀錄。
  *   n：還沒結束、已複核、內容查核沒有過久的筆數。
- *   m、timed、pay：其中今天在期間內的筆數、有時段限制的筆數、限定付款方式的筆數（liveCounts，和店家活動頁同一個判斷）。
+ *   m、timed、pay、member：其中今天在期間內的筆數、有時段限制的筆數、限定付款方式的筆數、限會員的筆數（liveCounts，和店家活動頁同一個判斷）。
  * 品牌狀態不是 ok 或清單對照不是 fresh 時一律全部是 0（不寫件數）。
  * brandState 有 channel、紀錄有 channelId 時，只計入同一個品牌的紀錄。
  */
 export function nearbyCounts(list, brandState, today, fresh) {
-  const zero = { n: 0, m: 0, timed: 0, pay: 0 };
+  const zero = { n: 0, m: 0, timed: 0, pay: 0, member: 0 };
   if (!brandLive(brandState, today, fresh)) return zero;
   const mine = (list || []).filter((p) => !brandState.channel || !p?.channelId || p.channelId === brandState.channel);
   const live = mine.filter((p) => recordLive(p, today, fresh));

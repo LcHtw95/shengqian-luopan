@@ -248,7 +248,10 @@ for (const f of files) {
 
   for (const m of html.matchAll(/(?:href|src)="([^"#]*)(#[^"]*)?"/g)) {
     const u = m[1];
-    if (!u) continue; // 頁內錨點
+    if (!u) { // 同一頁的錨點：這一頁要真的有那個 id（單頁版的 # 是路由，另外檢查）
+      if (!isSpa && m[2] && m[2] !== '#') anchors.push([rel, m[2], f, decodeURIComponent(m[2].slice(1))]);
+      continue;
+    }
     if (/^[a-z][a-z0-9+.-]*:/i.test(u)) {
       // 帶協定的連結只接受 https（資料檔裡的 javascript:、data:、http: 都不該變成連結）；
       // 唯一的例外是關於頁的聯絡管道可以是 mailto: 加一個信箱（建置時由 CONTACT_URL 設定，不是來自資料檔）
@@ -347,7 +350,7 @@ if (hasGeo) {
       const short = textOf((nearby.match(/<p[^>]* id="n-privacy">([\s\S]*?)<\/p>/) || [])[1] || '');
       for (const w of ['方格', ...(tiles ? ['IP', '還沒選過時', '先問你', '直接載入'] : [])]) if (!short.includes(w)) errors.push(`「附近」頁的短版隱私說明（#n-privacy）必須提到「${w}」`);
       const full = textOf((nearby.match(/<details[^>]* id="n-privacy-more">([\s\S]*?)<\/details>/) || [])[1] || '');
-      for (const w of ['不會把座標傳到任何伺服器', '本站主機看得出你在哪一個約', ...(tiles ? [tiles.provider, '還沒選過時，定位後載入前會先問你；選地區、示範或點地圖時會直接載入'] : [])]) if (!full.includes(w)) errors.push(`「附近」頁的「了解詳情」（#n-privacy-more）必須有「${w}」`);
+      for (const w of ['不會把座標傳到任何伺服器', '本站主機看得出你在哪一個約', '不會寫進瀏覽器的儲存空間', '本站的代管商因此可能從連線紀錄', ...(tiles ? [tiles.provider, '對方的伺服器會收到你的 IP 位址', '還沒選過時，定位後載入前會先問你；選地區、示範或點地圖時會直接載入'] : [])]) if (!full.includes(w)) errors.push(`「附近」頁的「了解詳情」（#n-privacy-more）必須有「${w}」`);
     }
     // 在代管平台上建置（要上線的）而有定位功能，就要有聯絡管道；示範資料另有規則擋
     if (nearby && idx.fixture !== true && (process.env.VERCEL || process.env.CF_PAGES) && /\bdata-contact=""/.test((near.match(/<section[^>]*\bid="nearby"[^>]*>/) || [''])[0])) errors.push('有「附近」頁但沒有聯絡管道（data-contact 是空的）：請設定 CONTACT_URL 或 REPO_URL');
@@ -605,6 +608,7 @@ if (existsSync(join(dist, 'sitemap.xml')) && existsSync(join(dist, 'robots.txt')
   try { resolveSiteUrl(process.env); } catch (e) { errors.push(e.message); }
   const want = site.from !== 'default' ? site.url : locs[0] ? locs[0].replace(/\/$/, '') : '';
   if (!locs.length) errors.push('sitemap.xml 沒有任何網址');
+  if (hasGeo && locs.length && !locs.some((u) => /\/nearby\/(?:index\.html)?$/.test(u))) errors.push('有店點資料，但 sitemap.xml 沒有「附近」頁（nearby/）');
   for (const u of [...locs, robots]) if (!(u === want || u.startsWith(want + '/'))) { errors.push(`sitemap／robots 的網址不在正式網址 ${want} 底下：${u}`); break; }
   if (origins.size === 1 && want && new URL(want).origin !== [...origins][0]) errors.push(`canonical 的網域（${[...origins][0]}）與 sitemap（${want}）不一致`);
 }

@@ -134,6 +134,11 @@ test('「附近」頁的 DOM 與首頁的入口：順序、必要的 id、沒有
   assert.match(page, /<a href="[^"]*" aria-current="page">附近<\/a>/);
   assert.match(page, /<link rel="canonical" href="[^"]*\/nearby\/">/);
   assert.ok(read(fx.dir, 'sitemap.xml').includes('/nearby/</loc>'));
+  // 還沒查之前的說明要和標題一致：開著時提到店家活動；不把話說滿（本站只收錄部分品牌）
+  const intro = (h) => text((h.match(/<p id="n-summary"[^>]*>([\s\S]*?)<\/p>/) || [])[1] || '');
+  assert.equal(intro(page).includes('有收錄的店家活動，以及刷哪張卡'), hasPromos(page));
+  assert.ok(intro(offPage).includes('這裡會列出那一帶的實體通路，以及在那裡刷哪張卡、用哪個支付的回饋率。'));
+  for (const h of [home, page]) assert.ok(!/有沒有(店家)?活動/.test(h));
   assert.ok(!page.includes('id="finder"') && !page.includes('id="results"'), '這一頁沒有查詢器');
   // 首頁只有入口：id 留著（舊連結 /#nearby 不死），一句話加一顆連到「附近」頁的按鈕，沒有任何互動區的元件
   const entry = nearbyOf(home);
@@ -893,6 +898,14 @@ test('check-dist：擋代管商的分析指令檔、「我的羅盤」沒寫不�
   expectFail('nearby/index.html', (s) => s.replace(/(<span id="n-privacy-loc">)[^<]*/, '$1座標只在瀏覽器裡用。'), /短版隱私說明（#n-privacy）必須提到「方格」/);
   expectFail('nearby/index.html', (s) => s.replace('會收到你的 IP；還沒選過時，', '會收到你的 IP；'), /短版隱私說明（#n-privacy）必須提到「還沒選過時」/);
   expectFail('nearby/index.html', (s) => s.replace('不會把座標傳到任何伺服器', ''), /「了解詳情」（#n-privacy-more）必須有「不會把座標傳到任何伺服器」/);
+  // 完整說明裡的三段揭露：底圖業者收到什麼、座標不寫進儲存空間、代管商的連線紀錄看得出方格
+  expectFail('nearby/index.html', (s) => s.replace(/載入時，對方的伺服器會收到你的 IP 位址[^。]*。/, ''), /「了解詳情」（#n-privacy-more）必須有「對方的伺服器會收到你的 IP 位址」/);
+  expectFail('nearby/index.html', (s) => s.replace('，也不會寫進瀏覽器的儲存空間', ''), /「了解詳情」（#n-privacy-more）必須有「不會寫進瀏覽器的儲存空間」/);
+  expectFail('nearby/index.html', (s) => s.replace(/本站的代管商因此可能從連線紀錄[^。]*。/, ''), /「了解詳情」（#n-privacy-more）必須有「本站的代管商因此可能從連線紀錄」/);
+  // 同一頁的錨點壞掉、sitemap 少了「附近」頁
+  expectFail('nearby/index.html', (s) => s.replace('href="#n-list-h"', 'href="#n-list-x"'), /nearby\/index\.html：連結的錨點不存在 #n-list-x/);
+  expectFail('index.html', (s) => s.replace('href="#main"', 'href="#mian"'), /index\.html：連結的錨點不存在 #mian/);
+  expectFail('sitemap.xml', (s) => s.replace(/<url><loc>[^<]*\/nearby\/<\/loc>.*?<\/url>/, ''), /sitemap\.xml 沒有「附近」頁/);
   expectFail('nearby/index.html', (s) => s.replace(' aria-current="page">附近', '>附近'), /主選單沒有標出目前位置/);
   expectFail('nearby/index.html', (s) => s.replace(' id="nearby-nojs"', ''), /少了沒有 JavaScript 時的替代內容/);
   const nearPage = join(t.dir, 'nearby/index.html');

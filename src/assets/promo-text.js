@@ -281,6 +281,9 @@ export const PROMO_TEXT = {
     // {n}：和店家活動頁按下那顆篩選鈕看到的一樣多；{days}：快結束算幾天內；{tile}：home.tile 那三種寫法之一
     suggest: { today: '今天在期間內', bogo: '買一送一', soon: '快結束（{days} 天內）' },
     suggestCount: '{n} 項活動',
+    // 件數算進了哪些有限制或還沒確認的（{what}：home.withPay、home.withUnconfirmed、suggestSuspect 的一到三項），接在件數後面
+    suggestWith: '・含{what}',
+    suggestSuspect: '確認中',
     suggestBrand: '活動{tile}',
   },
 
@@ -292,17 +295,25 @@ export const PROMO_TEXT = {
     onlyNone: '這個範圍沒有列得出活動的店，先列全部。',
     onlyHeld: '另有 {k} 家的活動待對照、確認中或暫停，不代表沒有活動。',
     onlySaid: '清單只列有活動的 {n} 家。',
+    // 地圖上方那一行結果的後半，與地圖下方小卡的按鈕（小卡上的那一家沒有列得出的活動時才有）。{brand}：最近一家有活動的店
+    found: '，其中 {n} 家有收錄活動',
+    pickOnly: '只看有活動的 {n} 家，最近的是{brand}',
     allSaid: '清單列出全部通路。',
     // 收合列第一行。{title}：一筆活動的標題，優先挑沒有限定付款方式的；只挑得到限定的就標出來
     line: '活動 {n} 項｜{title}',
     lineMore: '活動 {n} 項｜{title}等',
     titlePay: '{title}（限特定卡或支付）',
-    // 收合列第二行。{m}：今天在期間內的項數；{what}：limitTimed、limitPay 的一項或兩項；{k}：其中的項數
+    // 收合列第二行。{m}：今天在期間內的項數；{what}：limitTimed、limitPay、limitMember 的一到三項；{k}：其中的項數
     today: '今天 {m} 項在期間內',
     todayWith: '今天 {m} 項在期間內，含 {what}',
     todayNone: '今天沒有日期符合的，展開看期限',
+    // 列得出來的今天都沒有、但沒列出來的（未複核等）今天在期間內：不能講成整個品牌今天都沒有。restLive 接在 restUnconfirmed、restOld 後面
+    todayNoneListed: '已複核的今天沒有日期符合的，展開看期限',
+    todayNoneFresh: '這裡列得出來的今天沒有日期符合的，展開看期限',
+    restLive: '，其中 {k} 項今天在期間內',
     limitTimed: '{k} 項有時段限制',
     limitPay: '{k} 項限特定卡或支付',
+    limitMember: '{k} 項限會員',
     restUnconfirmed: '；另有 {k} 項未複核',
     restOld: '；另有 {k} 項未複核或太久沒重新確認',
     // 活動收著沒列的品牌：不能空著，會被看成沒有活動

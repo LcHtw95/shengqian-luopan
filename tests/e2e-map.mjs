@@ -957,11 +957,11 @@ await scene('M26', VPS[1], {}, async ({ page, tag, shot }) => {
   await shot('rollover-first-screen');
   ok(`${tag} 換期日（${day}）：沒有橫向捲動`, top.sw <= top.iw, `${top.sw}/${top.iw}`);
   // 「這一頁產生於 N 天前」的過期提示在附近區塊之外，出現時會把地圖往下推：那是站台超過兩天沒有重建的狀態。
-  // 整合時的決定：這是 M26（至少 200px）的例外——「資料可能過時、請看官方來源」比地圖重要，提示不縮短也不收起；
-  // 但第一屏仍要看得出下面有地圖（至少 80px，實測 100px），數字照實印出來。
+  // 「資料可能過時、請看官方來源」比地圖重要，提示不縮短也不收起；
+  // 地圖搬到自己的頁面之後，上面沒有首頁的內容了：提示出現時第一屏仍看得到 380px（示範、單頁、真實三種建置都一樣），門檻和 M26 其他情況同為 200px。
   if (top.stale) {
     console.log(`INFO  ${tag} 換期日（${day}）而且頁面已過期（建置日 ${built}）：過期提示高 ${top.stale}px，第一屏看得到 ${top.vis}px 的地圖`);
-    ok(`${tag} 換期日而且頁面已過期（M26 的例外：過期提示優先）：第一屏仍然看得到至少 80px 高的地圖`, top.vis >= 80, `看得到 ${top.vis}px，過期提示高 ${top.stale}px`);
+    ok(`${tag} 換期日而且頁面已過期：第一屏仍然看得到至少 200px 高的地圖`, top.vis >= 200, `看得到 ${top.vis}px，過期提示高 ${top.stale}px`);
   } else ok(`${tag} 換期日（${day}，頁面是當天建置的）：第一屏仍然看得到至少 200px 高的地圖`, top.vis >= 200, `看得到 ${top.vis}px`);
   if (MAIN) {
     await pickArea(page, MAIN);
@@ -986,6 +986,17 @@ await scene('M26', VPS[1], {}, async ({ page, tag, shot }) => {
       if (w === 320 && MAIN) ok(`${tag} 很窄的畫面也看得到門市標記`, v.pins > 0, `${v.pins}`);
     });
   }
+}
+
+// 預設字級調到 32px（瀏覽器的字級設定，不是縮放）：「選地區」不可以被範圍那一欄擠到看不見字
+for (const w of [390, 320]) {
+  await scene('M27', { name: `${w}px、預設字級 32px`, width: w, height: 844 }, {}, async ({ page, tag }) => {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+    await open(page);
+    const v = await page.evaluate(() => ({ fs: getComputedStyle(document.documentElement).fontSize, area: document.querySelector('#n-area').offsetWidth, radius: document.querySelector('#n-radius').offsetWidth, sw: document.documentElement.scrollWidth, iw: innerWidth }));
+    ok(`${tag} 「選地區」的選單至少 200px 寬，沒有橫向捲動`, v.fs === '32px' && v.area >= 200 && v.radius >= 100 && v.sw <= v.iw, JSON.stringify(v));
+  });
 }
 
 // ===== M28 單頁版：換頁再回「附近」頁 =====
@@ -1880,6 +1891,7 @@ const pickCard = (page) => page.evaluate(() => {
   const r = el.getBoundingClientRect();
   return {
     k: el.querySelector('.n-pick-k').textContent, name: el.querySelector('.n-pick-name strong').textContent, where: el.querySelector('.n-pick-name .muted').textContent,
+    promo: el.querySelector('.n-promo')?.textContent || '', hasOnly: !!el.querySelector('.n-pick-only'),
     best: el.querySelector('.n-best').textContent.replace(/\s+/g, ' ').trim(), label: el.getAttribute('aria-label'), role: el.getAttribute('role'),
     nameIn: inV(el.querySelector('.n-pick-name')), bestIn: inV(el.querySelector('.n-best')), firstIn: inV(el.querySelector('.n-best .answer-row') || el.querySelector('.n-best .n-sum')), actIn: inV(el.querySelector('.n-pick-row')),
     belowMap: r.top >= m.bottom - 1, gap: Math.round(r.top - m.bottom), h: Math.round(r.height),
@@ -1911,16 +1923,20 @@ for (const vp of [...VPS, SMALL]) {
       const head = document.querySelector('.site-header').getBoundingClientRect().bottom;
       const cur = li.querySelector('.n-stores li[aria-current="true"]');
       const cr = cur ? cur.getBoundingClientRect() : null;
-      return { ch: li.dataset.ch, name: li.querySelector('.n-name').textContent, open: li.querySelector('.n-row-btn').getAttribute('aria-expanded') === 'true', isOpen: li.classList.contains('is-open'), pos: getComputedStyle(h).position, hTop: Math.round(hr.top), hBottom: Math.round(hr.bottom), head: Math.round(head), hIn: hr.top >= head - 2 && hr.bottom <= innerHeight, curIn: !!cr && cr.top >= head && cr.bottom <= innerHeight, y: scrollY, rootCls: document.documentElement.classList.contains('n-row-open') };
+      const toggle = document.querySelector('#n-only-row');
+      return { promo: li.querySelector('.n-promo')?.textContent || '', anyPromo: !!toggle && toggle.getClientRects().length > 0, ch: li.dataset.ch, name: li.querySelector('.n-name').textContent, open: li.querySelector('.n-row-btn').getAttribute('aria-expanded') === 'true', isOpen: li.classList.contains('is-open'), pos: getComputedStyle(h).position, hTop: Math.round(hr.top), hBottom: Math.round(hr.bottom), head: Math.round(head), hIn: hr.top >= head - 2 && hr.bottom <= innerHeight, curIn: !!cr && cr.top >= head && cr.bottom <= innerHeight, y: scrollY, rootCls: document.documentElement.classList.contains('n-row-open') };
     });
     const card = await pickCard(page);
+    // 要不要有「只看有活動的」那一顆，由清單的內容決定，不看小卡自己
+    const wantOnly = !/^活動 \d/.test(row.promo) && row.anyPromo;
     const vis = await mapVisible(page);
     const dist = pin.title.replace(/^.*，/, '');
     if (mobile) {
       console.log(`INFO  ${tag} 點標記之後：頁面捲動 ${Math.round(row.y - y0)}px，地圖還看得到 ${vis}px，小卡高 ${card ? card.h : 0}px（在地圖下方 ${card ? card.gap : '—'}px）`);
       ok(`${tag} 點標記（${pin.title}）：頁面留在地圖，沒有跳到清單（捲動不超過小卡的高度，地圖還看得到至少 ${vp.height >= 800 ? 300 : 150}px）`, !!card && Math.abs(row.y - y0) <= card.h + 16 && vis >= (vp.height >= 800 ? 300 : 150), `捲動 ${row.y - y0}px，地圖 ${vis}px`);
       ok(`${tag} 地圖下方的小卡寫出「地圖上選取的門市」、通路名稱、距離方位與回饋摘要，名稱與摘要在可視範圍內`, !!card && card.k === '地圖上選取的門市' && card.label === '地圖上選取的門市' && card.role === 'group' && pin.title.startsWith(card.name) && card.name === row.name && card.where.includes(dist) && /估算|沒有/.test(card.best) && card.belowMap && card.nameIn && card.bestIn, JSON.stringify(card));
-      ok(`${tag} 小卡的兩顆按鈕至少 44px 高，「看排行與門市」用 aria-describedby 帶到通路名稱`, !!card && card.btns.length === 2 && card.btns.every((b) => b.h >= 44) && card.btns[0].t === '看排行與門市' && card.btns[0].desc === 'n-pick-name' && /^看清單（\d+ 個通路）$/.test(card.btns[1].t), JSON.stringify(card?.btns));
+      ok(`${tag} 小卡的按鈕至少 44px 高，「看排行與門市」用 aria-describedby 帶到通路名稱；選到的這一家沒有活動、範圍裡別家有時才多一顆「只看有活動的」`, !!card && card.btns.length === (wantOnly ? 3 : 2) && card.btns.every((b) => b.h >= 44) && card.btns.at(-2).t === '看排行與門市' && card.btns.at(-2).desc === 'n-pick-name' && /^看清單（\d+ 個通路）$/.test(card.btns.at(-1).t) && (!wantOnly || /^只看有活動的 \d+ 家，最近的是/.test(card.btns[0].t)), JSON.stringify([wantOnly, card?.btns]));
+      ok(`${tag} 小卡的活動那兩行和清單同一列的一字不差（沒有活動的都沒有）`, !!card && card.promo === row.promo, JSON.stringify([card?.promo, row.promo]));
       ok(`${tag} 清單裡對應的列照樣展開並標成 aria-current（鍵盤與螢幕閱讀器走清單）`, row.open && row.isOpen && row.rootCls, JSON.stringify(row));
       await shot('picked');
       await page.click('#n-pick .n-pick-row');
@@ -1992,7 +2008,7 @@ for (const vp of [...VPS, SMALL]) {
       await page.waitForTimeout(500);
       const c3 = await pickCard(page);
       const n = (await snap(page)).summary.match(/(\d+) 個通路/)[1];
-      ok(`${tag} 換成 5 公里：小卡的「看清單（N 個通路）」跟著摘要更新`, !!c3 && c3.btns[1].t === `看清單（${n} 個通路）`, c3?.btns[1].t);
+      ok(`${tag} 換成 5 公里：小卡的「看清單（N 個通路）」跟著摘要更新`, !!c3 && c3.btns.at(-1).t === `看清單（${n} 個通路）`, c3?.btns.at(-1).t);
     }
   });
 }

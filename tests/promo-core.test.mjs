@@ -239,12 +239,14 @@ test('homeEligible：其他不該進首頁的情況', () => {
 // 舊算法把有時段與限付款的整筆排除在 m 之外，和店家活動頁的「今天」對不起來；現在 m 用同一個判斷（liveOn），限制另外數出來
 test('P21 nearbyCounts：3 筆未結束，一筆有時段、一筆限定付款方式、一筆一般 → n 與 m 都是 3，限時段、限付款的各數出 1', () => {
   const list = [P({ id: 'a', timeText: '每天 10:30 以後' }), P({ id: 'b', payLimit: '限某張聯名卡' }), P({ id: 'c' })];
-  assert.deepEqual(nearbyCounts(list, OK_BRAND, T, FRESH), { n: 3, m: 3, timed: 1, pay: 1 });
+  assert.deepEqual(nearbyCounts(list, OK_BRAND, T, FRESH), { n: 3, m: 3, timed: 1, pay: 1, member: 0 });
   // 同一筆又限時段又限付款：兩邊都算
-  assert.deepEqual(liveCounts([P({ timeText: '晚上', payLimit: '限聯名卡' })], T), { m: 1, timed: 1, pay: 1 });
+  assert.deepEqual(liveCounts([P({ timeText: '晚上', payLimit: '限聯名卡' })], T), { m: 1, timed: 1, pay: 1, member: 0 });
   // 今天不在期間內的限卡活動不算進今天的限制
-  assert.deepEqual(liveCounts([P({ payLimit: '限聯名卡', weekdays: [1] }), P()], T), { m: 1, timed: 0, pay: 0 });
-  assert.deepEqual(liveCounts(null, T), { m: 0, timed: 0, pay: 0 });
+  assert.deepEqual(liveCounts([P({ payLimit: '限聯名卡', weekdays: [1] }), P()], T), { m: 1, timed: 0, pay: 0, member: 0 });
+  // 限會員的也數出來；官方沒寫（null）與寫明不限（false）的不算，今天不在期間內的不算
+  assert.deepEqual(liveCounts([P({ needsMembership: true }), P({ needsMembership: true, payLimit: '限聯名卡' }), P({ needsMembership: null }), P({ needsMembership: false }), P({ needsMembership: true, weekdays: [1] })], T), { m: 4, timed: 0, pay: 1, member: 2 });
+  assert.deepEqual(liveCounts(null, T), { m: 0, timed: 0, pay: 0, member: 0 });
   // 和狀態用語是同一件事
   for (const p of [P(), P({ timeText: '晚上' }), P({ weekdays: [1] }), P({ validFrom: '2026-12-26' }), P({ validUntil: '2026-12-23' })]) assert.equal(liveOn(p, T), ['today', 'today-timed'].includes(promoStatus(p, T)));
 });
@@ -258,15 +260,15 @@ test('nearbyCounts：不計入的紀錄與不輸出的品牌狀態', () => {
     P({ id: 'e', validFrom: '2026-12-26' }), // 還沒開始：算在 n，不算在 m
     P({ id: 'f', weekdays: [1] }), // 今天不是適用日：算在 n，不算在 m
   ];
-  assert.deepEqual(nearbyCounts(list, OK_BRAND, T, FRESH), { n: 3, m: 1, timed: 0, pay: 0 });
-  assert.deepEqual(nearbyCounts(list, { state: 'ok', reconciledAt: addDays(T, -2) }, T, FRESH), { n: 0, m: 0, timed: 0, pay: 0 });
-  assert.deepEqual(nearbyCounts(list, { state: 'suspect', reconciledAt: T }, T, FRESH), { n: 0, m: 0, timed: 0, pay: 0 });
-  assert.deepEqual(nearbyCounts(list, null, T, FRESH), { n: 0, m: 0, timed: 0, pay: 0 });
-  assert.deepEqual(nearbyCounts([], OK_BRAND, T, FRESH), { n: 0, m: 0, timed: 0, pay: 0 });
-  assert.deepEqual(nearbyCounts(null, OK_BRAND, T, FRESH), { n: 0, m: 0, timed: 0, pay: 0 });
+  assert.deepEqual(nearbyCounts(list, OK_BRAND, T, FRESH), { n: 3, m: 1, timed: 0, pay: 0, member: 0 });
+  assert.deepEqual(nearbyCounts(list, { state: 'ok', reconciledAt: addDays(T, -2) }, T, FRESH), { n: 0, m: 0, timed: 0, pay: 0, member: 0 });
+  assert.deepEqual(nearbyCounts(list, { state: 'suspect', reconciledAt: T }, T, FRESH), { n: 0, m: 0, timed: 0, pay: 0, member: 0 });
+  assert.deepEqual(nearbyCounts(list, null, T, FRESH), { n: 0, m: 0, timed: 0, pay: 0, member: 0 });
+  assert.deepEqual(nearbyCounts([], OK_BRAND, T, FRESH), { n: 0, m: 0, timed: 0, pay: 0, member: 0 });
+  assert.deepEqual(nearbyCounts(null, OK_BRAND, T, FRESH), { n: 0, m: 0, timed: 0, pay: 0, member: 0 });
   // 傳進來的清單混了別的品牌時，只算自己的
   const mixed = [P({ id: 'a', channelId: 'mos' }), P({ id: 'b', channelId: 'cosmed' })];
-  assert.deepEqual(nearbyCounts(mixed, { ...OK_BRAND, channel: 'mos' }, T, FRESH), { n: 1, m: 1, timed: 0, pay: 0 });
+  assert.deepEqual(nearbyCounts(mixed, { ...OK_BRAND, channel: 'mos' }, T, FRESH), { n: 1, m: 1, timed: 0, pay: 0, member: 0 });
 });
 
 test('sortPromos：今天在期間內的在前，其次下一個適用日較早的，再來第一次看到的日期新到舊，最後 id', () => {

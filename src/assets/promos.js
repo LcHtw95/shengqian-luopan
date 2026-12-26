@@ -296,6 +296,12 @@ function tileText(mine) {
   return !mine.length ? T.home.tileNone : fill(!unsure ? T.home.tile : unsure === mine.length ? T.home.tileUnconfirmed : T.home.tilePartly, { n: mine.length });
 }
 
+/** 件數後面的「・含限卡、未複核與確認中」：算進去的有哪幾種就寫哪幾種，一種都沒有是空字串。 */
+function withText(list, suspect = false, unsure = true) {
+  const what = [list.some((p) => p.payLimit) && T.home.withPay, unsure && list.some((p) => p.confirmed !== true) && T.home.withUnconfirmed, suspect && T.finder.suggestSuspect].filter(Boolean);
+  return what.length ? fill(T.finder.suggestWith, { what: [what.slice(0, -1).join(T.date.join), what.at(-1)].filter(Boolean).join(T.home.withJoin) }) : '';
+}
+
 /**
  * 首頁 H1 下一行與品牌格的字，純函式。回傳 { line, tiles: Map(通路 → 字), total }；資料沒載到時是 null。
  * 項數只算今天在期間內的，含限定付款方式與未複核的（那一行會寫出來）；
@@ -345,6 +351,7 @@ function wordHit(typed, word) {
 /**
  * 首頁搜尋框的活動類型建議，純函式。回傳 [{ show, label, count }]：show 是店家活動頁 ?show= 的值。
  * 件數和按下那顆篩選鈕看到的一樣多：同一份 FILTERS 與 marksOf，只算今天列得出來的（收著沒列的品牌不算）。
+ * 算進了限定付款方式的、未複核的，或官網清單還在確認中的品牌（首頁那一行不算這種品牌，所以數字會不同）時，件數後面寫出來。
  * 資料沒載到、功能關著、或那一種一項都沒有時不建議，不印 0。
  */
 export function suggestFilters(text, data, ctx) {
@@ -354,18 +361,18 @@ export function suggestFilters(text, data, ctx) {
   if (!typed || !isDate(today)) return [];
   const hit = Object.keys(SUGGEST_WORDS).filter((show) => SUGGEST_WORDS[show].some((w) => wordHit(typed, w)));
   if (!hit.length) return [];
-  const marks = data.brands.filter((b) => ['ok', 'suspect', 'aging'].includes(brandWord(b, today, data.fresh)))
-    .flatMap((b) => onPageOf(data, b.channel, today)).map((p) => marksOf(p, today));
-  return hit.map((show) => ({ show, label: fill(T.finder.suggest[show], { days: SOON_DAYS }), n: marks.filter(FILTERS[show].keep).length }))
-    .filter((x) => x.n > 0).map(({ show, label, n }) => ({ show, label, count: fill(T.finder.suggestCount, { n }) }));
+  const all = data.brands.map((b) => [b, brandWord(b, today, data.fresh)]).filter(([, word]) => ['ok', 'suspect', 'aging'].includes(word))
+    .flatMap(([b, word]) => onPageOf(data, b.channel, today).map((p) => ({ p, suspect: word === 'suspect', ...marksOf(p, today) })));
+  return hit.map((show) => [show, all.filter(FILTERS[show].keep)]).filter(([, list]) => list.length)
+    .map(([show, list]) => ({ show, label: fill(T.finder.suggest[show], { days: SOON_DAYS }), count: fill(T.finder.suggestCount, { n: list.length }) + withText(list.map((x) => x.p), list.some((x) => x.suspect)) }));
 }
-/** 搜尋建議裡品牌名後面的字：今天有幾項在期間內。沒有、收著沒列、清單異常還沒確認、沒收錄、資料沒載到時是空字串。 */
+/** 搜尋建議裡品牌名後面的字：今天有幾項在期間內，其中有限定付款方式的就寫「含限卡」（未複核的 tileText 已經寫了）。沒有、收著沒列、清單異常還沒確認、沒收錄、資料沒載到時是空字串。 */
 export function suggestBrand(ch, data, ctx) {
   const brand = !off() && brandOf(data, ch);
   const today = brand && todayOf(data, ctx);
   if (!isDate(today) || !['ok', 'aging'].includes(brandWord(brand, today, data.fresh))) return '';
   const mine = onPageOf(data, ch, today).filter((p) => liveOn(p, today));
-  return mine.length ? fill(T.finder.suggestBrand, { tile: tileText(mine) }) : '';
+  return mine.length ? fill(T.finder.suggestBrand, { tile: tileText(mine) }) + withText(mine, false, false) : '';
 }
 
 /** 首頁：資料載到之後填日期那一行、品牌格的項數與按鈕上的項數。沒載到就維持靜態頁原本的字。 */
@@ -478,14 +485,17 @@ export const nearbyOnlyText = {
   label: (n) => fill(T.nearby.only, { n }),
   note: (n, held) => (n ? fill(T.nearby.onlyNote, { n }) : T.nearby.onlyNone) + (held ? fill(T.nearby.onlyHeld, { k: held }) : ''),
   failed: T.nearby.loadFailed,
+  found: (n) => (n ? fill(T.nearby.found, { n }) : ''),
+  pick: (n, brand) => fill(T.nearby.pickOnly, { n, brand }),
   said: (n) => (n ? fill(T.nearby.onlySaid, { n }) : T.nearby.allSaid),
 };
 
 /**
  * 附近清單收合列的那一段（<p class="n-promo" id="n-p-<通路>">…），純函式，回傳 HTML 字串。
  * ch：通路 id；data：loadPromos 解析出來的物件，還沒載入時是 null；
- * ctx：{ today, href, spa, channelName }。
- * 有活動：「活動 N 項｜一筆標題等」，下一行是今天在期間內的項數，其中限時段、限定付款方式的各有幾項。
+ * ctx：{ today, href, spa, channelName, idPrefix }；idPrefix 是這一段 id 的前綴（預設 n-p-；地圖下方的小卡用另一個，同一頁才不會有兩個相同的 id）。
+ * 有活動：「活動 N 項｜一筆標題等」，下一行是今天在期間內的項數，其中限時段、限定付款方式、限會員的各有幾項。
+ * 已複核的今天都沒有、但沒列出來的（未複核等）今天在期間內時，只說已複核的沒有，並寫出另外那幾項。
  * 全部未複核（或太久沒重新確認）：只寫件數與原因，不放標題。收著沒列的品牌寫原因，不寫件數。其他情況回傳空字串。
  * 不放條件，也不下「可用」這類結論。
  */
@@ -495,10 +505,10 @@ export function nearbyPromoLine(ch, data, ctx) {
   const N = T.nearby;
   const brand = brandOf(data, ch);
   const today = todayOf(data, ctx);
-  const wrap = (...lines) => `<p class="n-promo" id="n-p-${esc(ch)}">${lines.map((t) => `<span>${esc(t)}</span>`).join(' ')}</p>`;
+  const wrap = (...lines) => `<p class="n-promo" id="${esc(ctx?.idPrefix || 'n-p-')}${esc(ch)}">${lines.map((t) => `<span>${esc(t)}</span>`).join(' ')}</p>`;
   if (kind === 'held') return wrap(fill(N.held, { state: HELD[brandWord(brand, today, data.fresh)] }));
   const page = onPageOf(data, ch, today);
-  const { n, m, timed, pay } = nearbyCounts(promosOf(data, ch), { state: brand.state, reconciledAt: brand.reconciledAt, channel: ch }, today, data.fresh);
+  const { n, m, timed, pay, member } = nearbyCounts(promosOf(data, ch), { state: brand.state, reconciledAt: brand.reconciledAt, channel: ch }, today, data.fresh);
   const unconfirmed = (list) => list.every((p) => p.confirmed !== true);
   if (!n) return wrap(fill(unconfirmed(page) ? N.lineUnconfirmed : N.lineOld, { n: page.length }));
   // 標題只從展開區看得到的那幾張裡挑：今天在期間內的優先，其中沒有限定付款方式的再優先；挑到限定的就標明
@@ -507,11 +517,12 @@ export function nearbyPromoLine(ch, data, ctx) {
   const from = live.length ? live : picks;
   const one = from.find((p) => !p.payLimit) || from[0];
   const title = one.payLimit ? fill(N.titlePay, { title: one.title }) : one.title;
-  const what = [timed && fill(N.limitTimed, { k: timed }), pay && fill(N.limitPay, { k: pay })].filter(Boolean).join(T.date.join);
-  const day = !m ? N.todayNone : fill(what ? N.todayWith : N.today, { m, what });
+  const what = [timed && fill(N.limitTimed, { k: timed }), pay && fill(N.limitPay, { k: pay }), member && fill(N.limitMember, { k: member })].filter(Boolean).join(T.date.join);
   // 品牌頁上還有、但沒有算進來的：照實寫出來，「看全部」的項數才對得起來
   const rest = page.filter((p) => !listable(p, today, data.fresh));
-  return wrap(fill(n > 1 ? N.lineMore : N.line, { n, title }), `${day}${rest.length ? fill(unconfirmed(rest) ? N.restUnconfirmed : N.restOld, { k: rest.length }) : ''}。`);
+  const restLive = m ? 0 : rest.filter((p) => liveOn(p, today)).length;
+  const day = m ? fill(what ? N.todayWith : N.today, { m, what }) : !restLive ? N.todayNone : unconfirmed(rest) ? N.todayNoneListed : N.todayNoneFresh;
+  return wrap(fill(n > 1 ? N.lineMore : N.line, { n, title }), `${day}${rest.length ? fill(unconfirmed(rest) ? N.restUnconfirmed : N.restOld, { k: rest.length }) : ''}${restLive ? fill(N.restLive, { k: restLive }) : ''}。`);
 }
 
 /**
@@ -552,15 +563,16 @@ export function nearbyPromoDetail(ch, data, ctx) {
   const onPage = onPageOf(data, ch, today);
   // 通路頁的那一段（單頁版的網址只有路由，不能再接錨點）
   const brandLink = `<a href="${esc(brandHref(ctx, ch))}">${esc(fill(T.nearby.all, { brand: name, n: onPage.length }))}</a>`;
+  const all = `<p class="n-all">${brandLink}</p>`; // 自己一段：手機上要按得到（至少 44px 高）
   const cards = nearbyPicks(onPage, today, fresh)
     .map((x) => promoCard(x, { idPrefix: 'np-', heading: 'h6', brandName: name, today })).filter(Boolean);
   if (!cards.length) {
     // 件數只算點過去真的看得到的；保留與還沒整理的公告在店家活動頁上沒有東西可看，只說有這回事，連到官方活動入口
-    if (onPage.length) return wrap(name, `<p>${esc(fill(onPage.every((x) => x.confirmed !== true) ? T.nearby.noneUnconfirmed : T.nearby.noneOld, { brand: name, n: onPage.length }))}${brandLink}</p>`, T.nearby.lead);
+    if (onPage.length) return wrap(name, `<p>${esc(fill(onPage.every((x) => x.confirmed !== true) ? T.nearby.noneUnconfirmed : T.nearby.noneOld, { brand: name, n: onPage.length }))}</p>${all}`, T.nearby.lead);
     const unread = [brand.held, brand.backlog].some((v) => Number.isInteger(v) && v > 0);
     return unread ? p(esc(fill(T.nearby.noneUnread, { date, brand: name })), official) : p(esc(fill(T.nearby.none, { date, brand: name })));
   }
-  return wrap(name, `<div class="p-cards">${cards.join('')}</div><p>${brandLink}</p>`, T.nearby.lead);
+  return wrap(name, `<div class="p-cards">${cards.join('')}</div>${all}`, T.nearby.lead);
 }
 
 /**

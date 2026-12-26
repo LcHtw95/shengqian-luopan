@@ -445,6 +445,7 @@ async function initFinder(finder, more) {
   // 最後一次合理的金額：金額欄填了不合理的值時，換通路或改篩選條件仍用它重畫，結果區才會對得上所選的通路
   let lastAmount = Number(amt.defaultValue) || 1000;
   let moreOpen = false; // 使用者有沒有展開「顯示其餘 N 張」
+  let drawn = ''; // 上一次畫的是哪一個通路
   /**
    * 通路頁的靜態排行印了 12 張。資料晚到、使用者已經捲到第 6 張以後時，接手畫的排行要直接展開：
    * 收起來的話，正在看的那一張會消失，畫面變成很後面的段落。
@@ -452,7 +453,21 @@ async function initFinder(finder, more) {
   const readingRest = (box) => {
     const li = $$('#r-card-list .result', box);
     const bar = header ? header.getBoundingClientRect().bottom : 0;
+    if (li.findIndex((x) => x.contains(document.activeElement)) >= TOP_LIVE) return true; // 用鍵盤走到第 6 張以後也一樣
     return li.length > TOP_LIVE && li[TOP_LIVE].getBoundingClientRect().top <= bar && li.at(-1).getBoundingClientRect().bottom > bar;
+  };
+  /** 通路頁的第一次重畫：記住正在看的那一張（焦點所在的，沒有就是畫面裡最上面、標題看得到的），畫完捲回同樣的高度（第 5 張後面多了「顯示其餘」那一列，內容會往下移）。 */
+  const keepReading = (box) => {
+    const bar = header ? header.getBoundingClientRect().bottom : 0;
+    const find = (f) => $$('#r-card-list .result', box).find(f);
+    const li = find((x) => x.contains(document.activeElement)) || find((x) => { const t = x.getBoundingClientRect().top; return t >= bar && t < innerHeight; }) || find((x) => x.getBoundingClientRect().bottom > bar);
+    const top = li?.getBoundingClientRect().top;
+    if (!li) return null;
+    return () => {
+      const now = find((x) => x.dataset.owner === li.dataset.owner);
+      const d = now ? now.getBoundingClientRect().top - top : 0;
+      if (Math.abs(d) > 1) scrollBy({ top: d, behavior: 'instant' });
+    };
   };
   /** 讀金額欄：不合理的值不拿別的數字頂替，而是標示錯誤並回傳 null。 */
   const readAmount = () => {
@@ -498,12 +513,17 @@ async function initFinder(finder, more) {
     const note = scopeNote({ amount, total: data.cards.length, matched: cardList.length, own: ownNote });
     // 重畫前記下使用者展開了哪些項目，重畫後還原
     const box = $('#results');
-    // 「顯示其餘」：勾選條件後可能少到不必收，那時沒有東西可看，沿用上一次的狀態；張數又變多時才不會自己收起來
+    // 「顯示其餘」：勾選條件後可能少到不必收，那時沒有東西可看，沿用上一次的狀態；張數又變多時才不會自己收起來。
+    // 換了一家店就回到先列 5 張：展開是對上一家店做的
     const moreEl = $('details.more', box);
-    if (moreEl) moreOpen = moreEl.open;
-    else if (reason === 'auto') moreOpen = readingRest(box);
+    const reading = reason === 'auto' && readingRest(box);
+    if (drawn && drawn !== target.id) moreOpen = false;
+    else if (moreEl) moreOpen = moreEl.open;
+    else if (reason === 'auto') moreOpen = reading;
+    drawn = target.id;
+    const putBack = reading ? keepReading(box) : null;
     const opened = new Set($$('.result', box).filter((li) => $('details.cond', li)?.open).map((li) => li.dataset.owner));
-    const putFocus = reason === 'day' ? keepFocus(box) : null;
+    const putFocus = reason === 'day' || reason === 'auto' ? keepFocus(box) : null;
     const cardsHtml = resultsList(cardList.slice(0, TOP_LIVE), cctx) + (cardList.length > TOP_LIVE
       ? `<details class="more"${moreOpen ? ' open' : ''}><summary>顯示其餘 ${cardList.length - TOP_LIVE} 張</summary>${resultsList(cardList.slice(TOP_LIVE), cctx, TOP_LIVE)}</details>` : '');
     if (onChannelPage) {
@@ -534,6 +554,7 @@ async function initFinder(finder, more) {
     for (const li of $$('.result', box)) if (opened.has(li.dataset.owner)) $('details.cond', li).open = true;
     refreshValidity(box);
     putFocus?.();
+    putBack?.();
     if (announce || (reason === 'day' && saidResult)) {
       const best = cardList[0];
       const text = (bad && amtErr ? `${amtErr.textContent}目前仍以 ${fmtMoney(amount)} 估算。` : '') + `${target.name}：消費 ${fmtMoney(amount)}，比較 ${cardList.length} 張卡，` + (isPick(best)
@@ -570,8 +591,11 @@ async function initFinder(finder, more) {
     }).catch((e) => console.error(e));
   };
   // 搜尋建議要用的活動資料：點進搜尋框就去拿（首頁本來就會載入，共用同一份）；沒載到的，下次點進來再試一次
+  let asking = false; // 正在等：載到之前離開再點回來，不重複排隊（不然同一份清單會補兩次）
   const wantPromos = () => {
-    if (!promoData) deps.loadPromos().then((d) => { if (d?.ok) { promoData = d; lateSuggest(); } }).catch((e) => console.error(e));
+    if (promoData || asking) return;
+    asking = true;
+    deps.loadPromos().then((d) => { if (d?.ok) { promoData = d; lateSuggest(); } }).catch((e) => console.error(e)).finally(() => { asking = false; });
   };
   if (promoCh.size) {
     q.addEventListener('focus', wantPromos);
@@ -656,7 +680,7 @@ async function initFinder(finder, more) {
     if (document.activeElement !== q || !q.value.trim() || (sug.hidden && none.hidden)) return;
     const acts = activityOf(q.value);
     if (sug.hidden) { if (acts.length) show(); return; }
-    for (const li of options()) $('small', li).outerHTML = smallHtml(index.get(li.dataset.id));
+    for (const li of options().filter((x) => x.dataset.id)) $('small', li).outerHTML = smallHtml(index.get(li.dataset.id));
     if (!acts.length) return;
     sug.insertAdjacentHTML('beforeend', activityLi(acts, options().length));
     saySuggest(options().length);
@@ -678,6 +702,8 @@ async function initFinder(finder, more) {
   finder.addEventListener('submit', (e) => { e.preventDefault(); submitTyped(); });
   q.addEventListener('input', show);
   q.addEventListener('keydown', (e) => {
+    // 輸入法還在組字（注音選字按 Enter、上下鍵挑字）：那一下是給輸入法的，不送出也不移動選項。Safari 確認選字的那一下只看得出 keyCode 229
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       if (sug.hidden) show();
       const n = options().length;

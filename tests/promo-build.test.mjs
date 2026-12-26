@@ -1075,10 +1075,12 @@ test('接線：app.js 只在有店家活動的建置才動態匯入，並把 ini
   assert.match(nearby, /return `\$\{promoPart\('nearbyPromoDetail', g\.ch\)\}<h5>信用卡估算回饋前 3 名<\/h5>/);
   assert.match(nearby, /\$\{pays \? `<h5>支付工具本身的回饋<\/h5>\$\{pays\}` : ''\}\n<h5>範圍內的門市<\/h5>/);
   assert.equal((nearby.match(/loadPromos\(\)/g) || []).length, 1);
-  assert.equal((nearby.match(/promoPart\('nearbyPromo(Line|Detail)'/g) || []).length, 2);
+  // 三處：清單的收合列、地圖下方的小卡（同一個函式，id 另外給前綴才不會重複）、展開區
+  assert.equal((nearby.match(/promoPart\('nearbyPromo(Line|Detail)'/g) || []).length, 3);
+  assert.match(nearby, /\$\{promoPart\('nearbyPromoLine', g\.ch, \{ idPrefix: 'n-pick-p-' \}\)\}<div class="n-best">/);
   // 店家活動觸發的重畫（資料晚到、換日）要把焦點放回展開區裡原本的位置；重畫時保留活動卡片的展開狀態
-  assert.match(nearby, /if \(my\.alive && !\(data && data\.off\)\) \{ renderList\(\{ keepSpot: true \}\);/);
-  assert.match(nearby, /export function promoDayChanged\(\) \{\n  if \([^\n]*!mem\.promos\.off\) renderList\(\{ keepSpot: true \}\);\n\}/);
+  assert.match(nearby, /if \(my\.alive && !\(data && data\.off\)\) \{ renderList\(\{ keepSpot: true \}\); renderPromoSpots\(\); \}/);
+  assert.match(nearby, /export function promoDayChanged\(\) \{\n  if \([^\n]*!mem\.promos\.off\) \{ renderList\(\{ keepSpot: true \}\); renderPromoSpots\(\); \}\n\}/);
   assert.match(nearby, /const promos = \[\.\.\.li\.querySelectorAll\('\.p-card'\)\]\.filter/);
   // 「只看有活動的」只在記憶體：不寫進設定
   assert.ok(!/(savePrefs|store\.set)[^\n]*only/.test(nearby) && /only: false, \/\/ [^\n]*只在記憶體/.test(nearby));
@@ -1182,6 +1184,36 @@ test('附近清單收合列：限卡的活動不會被講成人人可用', () =>
   // 今天一項都沒有：不說沒有活動，指到展開區看期限
   for (const p of star) Object.assign(p, { validFrom: '2026-12-26', validUntil: '2026-12-31', ongoing: false, weekdays: null, onDates: null });
   assert.equal(lineOf('starbucks', data)[1], '今天沒有日期符合的，展開看期限。');
+  // 限會員的也在同一行數出來
+  const px = live();
+  assert.match(lineOf('pxmart', px)[1], /^今天 \d 項在期間內，含 1 項限會員。$/);
+  for (const p of px.promos) if (p.channelId === 'pxmart') Object.assign(p, { needsMembership: true, memberNote: '福利卡會員' });
+  const m = px.promos.filter((p) => p.channelId === 'pxmart' && core.liveOn(p, DAY)).length;
+  assert.equal(lineOf('pxmart', px)[1], `今天 ${m} 項在期間內，含 ${m} 項限會員。`);
+});
+
+test('附近清單收合列：已複核的今天都不適用、未複核的今天在期間內時，不講成整個品牌今天都沒有', () => {
+  const data = live();
+  const star = data.promos.filter((p) => p.channelId === 'starbucks');
+  const today = star.filter((p) => core.liveOn(p, DAY));
+  assert.ok(today.length === 3 && star.length === 4);
+  // 今天在期間內的三筆都還沒複核，剩下那一筆已複核、只有週一適用
+  for (const p of today) p.confirmed = false;
+  const line = lineOf('starbucks', data);
+  assert.match(line[0], /^活動 1 項｜/);
+  assert.equal(line[1], '已複核的今天沒有日期符合的，展開看期限；另有 3 項未複核，其中 3 項今天在期間內。');
+  // 和首頁品牌格對得起來：那裡寫今天 3 項、未複核
+  assert.equal(homeSummary(data, { today: DAY }).tiles.get('starbucks'), '今天 3・未複核');
+  // 沒列出來的不是未複核，而是太久沒重新確認：不說成「已複核的」（它們也複核過）
+  const old = live();
+  for (const p of old.promos) if (today.some((x) => x.id === p.id)) p.source.verifiedAt = '2026-12-09';
+  assert.equal(lineOf('starbucks', old)[1], '這裡列得出來的今天沒有日期符合的，展開看期限；另有 3 項未複核或太久沒重新確認，其中 3 項今天在期間內。');
+  // 沒列出來的今天也不在期間內：照舊
+  for (const p of today) Object.assign(p, { validFrom: '2026-12-26', validUntil: '2026-12-31', ongoing: false, weekdays: null, onDates: null });
+  assert.equal(lineOf('starbucks', data)[1], '今天沒有日期符合的，展開看期限；另有 3 項未複核。');
+  // 小卡用同一段、另一個 id 前綴：同一頁的 id 才不會重複
+  assert.equal(nearbyPromoLine('starbucks', data, { ...NCTX, idPrefix: 'n-pick-p-' }), nearbyPromoLine('starbucks', data, NCTX).replace('id="n-p-', 'id="n-pick-p-'));
+  assert.equal(nearbyOnlyText.found(6) + nearbyOnlyText.found(0), '，其中 6 家有收錄活動', '一家都沒有時不寫，不印 0');
 });
 
 test('附近清單：未複核的卡片與標題不進來；活動收著沒列的品牌不說成沒有活動', () => {
@@ -1230,9 +1262,9 @@ test('P42 附近清單展開區：最多 3 張卡片、連到通路頁的那一�
     assert.ok(!/<details[^>]*class="(?:[^"]*\s)?cond[\s"]/.test(c));
   }
   assert.match(star, /<span class="p-status" data-p-status>今天有時段限制<\/span><span class="p-time">每天 19:00 之後<\/span>/);
-  assert.ok(star.endsWith('<p><a href="./channels/starbucks/#promos">看星巴克全部 4 項活動</a></p></div>'));
+  assert.ok(star.endsWith('<p class="n-all"><a href="./channels/starbucks/#promos">看星巴克全部 4 項活動</a></p></div>'));
   // 單頁版的網址只有路由，不接錨點
-  assert.ok(nearbyPromoDetail('starbucks', data, { ...NCTX, spa: true, href: (p) => `#${p.replace(/\/$/, '').replace(/\//g, '--')}` }).endsWith('<p><a href="#channels--starbucks">看星巴克全部 4 項活動</a></p></div>'));
+  assert.ok(nearbyPromoDetail('starbucks', data, { ...NCTX, spa: true, href: (p) => `#${p.replace(/\/$/, '').replace(/\//g, '--')}` }).endsWith('<p class="n-all"><a href="#channels--starbucks">看星巴克全部 4 項活動</a></p></div>'));
   // 全聯 8 項也只列 3 張，「看全部」寫總數
   const px = nearbyPromoDetail('pxmart', data, NCTX);
   assert.equal(cardsOf(px).length, 3);
@@ -1299,9 +1331,19 @@ test('搜尋建議的活動類型：件數和店家活動頁的篩選同一個�
   const on = recs.filter((r) => core.promoStatus(r, DAY) !== 'ended');
   const want = { bogo: on.filter(core.isBogo).length, today: on.filter((r) => core.appliesOn(r, DAY)).length, soon: on.filter((r) => core.endsSoon(r, DAY)).length };
   assert.ok(Object.values(want).every((n) => n > 0), JSON.stringify(want));
-  assert.deepEqual(suggestFilters('買一送一', data, ctx), [{ show: 'bogo', label: '買一送一', count: `${want.bogo} 項活動` }]);
-  assert.deepEqual(suggestFilters('今天', data, ctx), [{ show: 'today', label: '今天在期間內', count: `${want.today} 項活動` }]);
-  assert.deepEqual(suggestFilters('快結束', data, ctx), [{ show: 'soon', label: `快結束（${core.SOON_DAYS} 天內）`, count: `${want.soon} 項活動` }]);
+  // 件數後面寫出算進了哪幾種有限制的：限定付款方式的、未複核的
+  const keep = { bogo: core.isBogo, today: (p) => core.liveOn(p, DAY), soon: (p) => core.endsSoon(p, DAY) };
+  const limits = (kind, d = data) => { const l = d.promos.filter((p) => core.promoStatus(p, DAY) !== 'ended' && keep[kind](p)); const w = [l.some((p) => p.payLimit) && '限卡', l.some((p) => !p.confirmed) && '未複核'].filter(Boolean).join('與'); return w && `・含${w}`; };
+  assert.deepEqual([limits('bogo'), limits('today')], ['・含限卡', '・含未複核'], '固定資料兩種都要有，才驗得到');
+  assert.deepEqual(suggestFilters('買一送一', data, ctx), [{ show: 'bogo', label: '買一送一', count: `${want.bogo} 項活動${limits('bogo')}` }]);
+  assert.deepEqual(suggestFilters('今天', data, ctx), [{ show: 'today', label: '今天在期間內', count: `${want.today} 項活動${limits('today')}` }]);
+  assert.deepEqual(suggestFilters('快結束', data, ctx), [{ show: 'soon', label: `快結束（${core.SOON_DAYS} 天內）`, count: `${want.soon} 項活動${limits('soon')}` }]);
+  // 官網清單還在確認中的品牌：件數照店家活動頁算進去（首頁那一行不算），所以寫「含確認中」；三種都有時用頓號與「與」相接
+  const sus = live();
+  sus.brands.find((b) => b.channel === 'starbucks').state = 'suspect';
+  assert.deepEqual(suggestFilters('今天', sus, ctx).map((x) => x.count), [`${want.today} 項活動・含未複核與確認中`]);
+  sus.promos.find((p) => p.channelId === 'starbucks' && core.liveOn(p, DAY)).payLimit = '限聯名卡';
+  assert.deepEqual(suggestFilters('今天', sus, ctx).map((x) => x.count), [`${want.today} 項活動・含限卡、未複核與確認中`]);
   // 打到一半、數字與全形、空白、多打幾個字都對得上
   for (const t of ['買', '買一', '買1送1', '買１送１', ' 買 一 送 一 ', '咖啡買一送一']) assert.equal(show(t), 'bogo', t);
   for (const t of ['今', '今日', '今天活動', '今天有什麼活動']) assert.equal(show(t), 'today', t);
@@ -1319,7 +1361,7 @@ test('搜尋建議的活動類型：件數和店家活動頁的篩選同一個�
   const bogoBrand = odd.promos.find(core.isBogo).channelId;
   odd.brands.find((b) => b.channel === bogoBrand).state = 'review';
   const less = data.promos.filter((p) => core.isBogo(p) && p.channelId !== bogoBrand).length;
-  assert.deepEqual(suggestFilters('買一送一', odd, ctx).map((x) => x.count), less ? [`${less} 項活動`] : []);
+  assert.deepEqual(suggestFilters('買一送一', odd, ctx).map((x) => x.count), less ? [`${less} 項活動${limits('bogo', { promos: data.promos.filter((p) => p.channelId !== bogoBrand) })}`] : []);
 });
 
 test('搜尋建議的品牌：後面寫今天有幾項，和品牌格同一個寫法；沒有、收著沒列、異常與沒收錄的不寫', () => {
@@ -1329,6 +1371,10 @@ test('搜尋建議的品牌：後面寫今天有幾項，和品牌格同一個�
   let some = 0;
   for (const [ch, t] of tiles) { const has = /今天 [1-9]/.test(t); if (has) some++; assert.equal(at(ch), has ? `活動${t}` : '', ch); }
   assert.ok(some >= 2);
+  // 今天的活動裡有限定付款方式的：後面寫出來（未複核的品牌格已經寫了，不重複）
+  const pay = live();
+  pay.promos.find((p) => p.channelId === 'mos' && p.confirmed && core.liveOn(p, DAY)).payLimit = '限聯名卡';
+  assert.equal(at('mos', pay), `活動${tiles.get('mos')}・含限卡`);
   assert.equal(at('costco'), '');
   assert.equal(at('carrefour'), '');
   assert.equal(at('starbucks', data, '2026-12-29'), '');
