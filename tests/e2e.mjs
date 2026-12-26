@@ -106,9 +106,30 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
   ok(`${vp.name} 首頁查詢有結果`, n1 > 0, `${n1} 筆`);
   // 查到之後：結果要在畫面上看得到（手機會捲過去並把焦點移到結果標題，不被黏頂頁首蓋住）
   await page.waitForTimeout(900);
-  const seen = await page.evaluate(() => { const r = document.querySelector('#results .result').getBoundingClientRect(); const hb = document.querySelector('.site-header').getBoundingClientRect().bottom; const h = document.querySelector('#results h2').getBoundingClientRect(); return { top: Math.round(r.top), headTop: Math.round(h.top), hb: Math.round(hb), vh: innerHeight, focus: document.activeElement.id || document.activeElement.tagName }; });
-  ok(`${vp.name} 查詢後第一張結果卡在畫面內`, seen.top < seen.vh * 0.75 && seen.headTop >= seen.hb, JSON.stringify(seen));
-  if (mobile) ok('mobile 查詢後焦點移到結果標題（收起鍵盤）', seen.focus === 'r-cards', seen.focus);
+  const seenOf = (pg) => pg.evaluate(() => {
+    const box = (sel) => document.querySelector(sel)?.getBoundingClientRect() || null;
+    const promo = [...document.querySelectorAll('#f-promos .p-card')].find((c) => c.checkVisibility())?.getBoundingClientRect() || null;
+    return { top: Math.round(box('#results .result').top), promoTop: promo ? Math.round(promo.top) : null, headTop: Math.round(box('#results h2').top), hb: Math.round(box('.site-header').bottom), vh: innerHeight, focus: document.activeElement.id || document.activeElement.tagName, brand: !!document.querySelector('#f-shop'), order: !document.querySelector('#f-promos') || !!(document.querySelector('#f-promos').compareDocumentPosition(document.querySelector('#r-cards')) & Node.DOCUMENT_POSITION_FOLLOWING) };
+  });
+  const seen = await seenOf(page);
+  // 收錄店家活動的品牌：先列活動再列排行，所以看的是結果區的第一張卡片（活動卡，沒有活動時是刷卡卡片）
+  ok(`${vp.name} 查詢後結果區的第一張卡片在畫面內，店家活動排在刷卡排行前面`, (seen.promoTop ?? seen.top) < seen.vh * 0.75 && seen.headTop >= seen.hb && seen.order, JSON.stringify(seen));
+  if (mobile) ok('mobile 查詢後焦點移到結果標題（收起鍵盤）', seen.focus === (seen.brand ? 'f-shop' : 'r-cards'), seen.focus);
+  // 沒有店家活動可查的通路：第一張就是刷卡卡片，標題與焦點照原本的樣子
+  {
+    const c2 = await newCtx({ viewport: { width: vp.width, height: vp.height }, locale: 'zh-TW' });
+    const q = await c2.newPage();
+    await q.goto(base + '/', { waitUntil: 'networkidle' });
+    await q.fill('#f-q', 'momo');
+    await q.waitForSelector('#f-suggest [role="option"]');
+    await q.keyboard.press('ArrowDown'); await q.keyboard.press('Enter');
+    await q.waitForSelector('#results .result');
+    await q.waitForTimeout(900);
+    const plain = await seenOf(q);
+    ok(`${vp.name} 查沒有店家活動的通路：第一張結果卡在畫面內`, !plain.brand && plain.top < plain.vh * 0.75 && plain.headTop >= plain.hb, JSON.stringify(plain));
+    if (mobile) ok('mobile 查沒有店家活動的通路：焦點移到排行標題', plain.focus === 'r-cards', plain.focus);
+    await c2.close();
+  }
   // live region 只播報一句摘要，不是整份排行
   const said = await status();
   const liveQuery = await live();
@@ -315,7 +336,11 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
   const anchor = await page.evaluate(() => ({ top: Math.round(document.querySelector('#disclaimer').getBoundingClientRect().top), hb: Math.round(document.querySelector('.site-header').getBoundingClientRect().bottom) }));
   ok(`${vp.name} 錨點標題不被黏頂頁首蓋住`, anchor.top >= anchor.hb && anchor.top < 300, JSON.stringify(anchor));
   if (mobile) {
-    // 手機：答案在第一屏、結果卡與帳戶列收合後可掃讀，條件、上限、到期日與官方來源都還在
+    // 手機：答案在第一屏、結果卡與帳戶列收合後可掃讀，條件、上限、到期日與官方來源都還在。
+    // 有店家活動的品牌頁先列活動，第一屏給的是兩顆頁內連結；其餘通路頁第一屏就是一行答案
+    await page.goto(base + '/channels/momo/', { waitUntil: 'networkidle' });
+    const plainAns = await page.evaluate(() => ({ text: document.querySelector('#r-answer').textContent.replace(/\s+/g, ' ').trim(), bottom: Math.round(document.querySelector('#r-answer').getBoundingClientRect().bottom + scrollY), finderTop: Math.round(document.querySelector('#finder').getBoundingClientRect().top + scrollY) }));
+    ok('mobile 通路頁第一屏就有一行答案（在查詢器之前）', plainAns.text.includes('估算最高') && plainAns.text.includes('約回饋 NT$') && plainAns.bottom < vp.height && plainAns.bottom <= plainAns.finderTop, `${plainAns.text}｜底 ${plainAns.bottom}px`);
     await page.goto(base + '/channels/pxmart/', { waitUntil: 'networkidle' });
     const m = await page.evaluate(() => {
       const box = (e) => e.getBoundingClientRect();
@@ -330,7 +355,8 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile
         toggles: ['.nav-toggle', '.theme-toggle'].map((sel) => { const b = box(document.querySelector(sel)); return Math.min(b.width, b.height); }),
       };
     });
-    ok('mobile 通路頁第一屏就有一行答案（在查詢器之前）', m.answer.includes('估算最高') && m.answer.includes('約回饋 NT$') && m.answerBottom < vp.height && m.answerBottom <= m.finderTop, `${m.answer}｜底 ${m.answerBottom}px`);
+    const brand = await page.evaluate(() => { const nav = document.querySelector('.p-jump'); return nav ? { bottom: Math.round(nav.getBoundingClientRect().bottom), links: [...nav.querySelectorAll('a')].map((a) => ({ to: a.getAttribute('href'), h: a.getBoundingClientRect().height, there: !!document.querySelector(a.getAttribute('href')) })) } : null; });
+    ok('mobile 有店家活動的品牌頁：第一屏有「店家活動」與「刷哪張卡」兩個頁內連結；一行答案在查詢器之前', (brand ? brand.bottom < vp.height && brand.links.map((l) => l.to).join() === '#promos,#r-cards' && brand.links.every((l) => l.there && l.h >= 44) : m.answerBottom < vp.height) && m.answer.includes('估算最高') && m.answer.includes('約回饋 NT$') && m.answerBottom <= m.finderTop, `${JSON.stringify(brand)}｜${m.answer}｜底 ${m.answerBottom}px`);
     ok('mobile 結果卡收合後一張不超過半屏多', m.n === 12 && m.tallest <= 520, `最高 ${m.tallest}px`);
     ok('mobile 結果卡摺疊外看得到上限、到期日與有效標示', m.key && m.badge);
     ok('mobile 結果卡的條件與官方來源收在 details 內、沒有刪掉', m.folded);
@@ -717,19 +743,24 @@ for (const broken of ['app', 'engine', 'render']) {
   const measure = (page) => page.evaluate(() => {
     const box = (sel) => { const e = document.querySelector(sel); if (!e || e.hidden) return null; const b = e.getBoundingClientRect(); const c = getComputedStyle(e); return { top: Math.round(b.top), bottom: Math.round(b.bottom), w: Math.round(b.width), h: Math.round(b.height), outer: Math.round(b.height + parseFloat(c.marginTop) + parseFloat(c.marginBottom)), text: e.textContent }; };
     const map = document.querySelector('#n-map').getBoundingClientRect();
-    return { top: Math.round(map.top), visible: Math.round(Math.min(innerHeight, map.bottom) - map.top), pending: box('#pending-note'), stale: box('#stale-note'), results: document.querySelector('.hero').classList.contains('has-results'), scrollY };
+    const find = document.querySelector('.hero').getBoundingClientRect();
+    const cards = [...document.querySelectorAll('#home-promos .p-card')].filter((c) => c.checkVisibility()).map((c) => c.getBoundingClientRect());
+    return { top: Math.round(map.top), inFind: Math.round(map.top - find.top), h: Math.round(map.height), promos: document.body.dataset.promos === '1', cards: cards.length, card: cards.length ? Math.round(cards[0].top) : null, full: cards.filter((c) => c.top >= 0 && c.bottom <= innerHeight).length, visible: Math.round(Math.min(innerHeight, map.bottom) - map.top), pending: box('#pending-note'), stale: box('#stale-note'), results: document.querySelector('.hero').classList.contains('has-results'), scrollY };
   });
   const phone = { width: 390, height: 844 };
   const first = await open(phone);
   if (await first.page.locator('#nearby').count()) {
     const today = await measure(first.page);
-    ok('附近區塊骨架：390×844 第一屏看得到至少 200px 的地圖', today.visible >= 200 && today.scrollY === 0, `地圖頂端 ${today.top}、第一屏可見 ${today.visible}px`);
+    // 有店家活動時首頁先列活動，第一屏看的是活動卡（地圖下移，仍要有 200px 以上）；關著時第一屏照舊看得到地圖
+    if (today.promos) ok('首頁 390×844：地圖至少 200px 高；今天有活動可列時，第一張活動卡在 430px 以內、第一屏至少完整看到 2 張', today.h >= 200 && today.scrollY === 0 && (today.cards === 0 || (today.card <= 430 && today.full >= Math.min(2, today.cards))), JSON.stringify(today));
+    else ok('附近區塊骨架：390×844 第一屏看得到至少 200px 的地圖', today.visible >= 200 && today.scrollY === 0, `地圖頂端 ${today.top}、第一屏可見 ${today.visible}px`);
     // 換期日：首頁的換期提醒（約 134px）在手機上、還沒有排行時不佔版面，地圖不被它往下推
     const ny = await open(phone, '2027-01-02');
     const before = await measure(ny.page);
-    const pushed = before.top - today.top - (before.stale ? before.stale.outer : 0);
+    // 量地圖在查詢區裡的位置：上面的活動清單與過期提示會隨日期改變高度，和換期提醒無關
+    const pushed = before.inFind - today.inFind;
     ok('換期日（390×844）：還沒選通路時，換期提醒不把地圖往下推', before.pending && before.pending.text.includes('換期提醒') && before.pending.h <= 2 && !before.results && Math.abs(pushed) <= 2,
-      `地圖頂端 ${before.top}（平常 ${today.top}${before.stale ? `，過期提示佔 ${before.stale.outer}` : ''}），第一屏可見 ${before.visible}px，換期提醒高 ${before.pending?.h}`);
+      `地圖在查詢區內 ${before.inFind}（平常 ${today.inFind}），換期提醒高 ${before.pending?.h}`);
     // 提醒還在文件裡給輔助科技：沒有 hidden 屬性、沒有 display:none
     const a11y = await ny.page.evaluate(() => { const e = document.querySelector('#pending-note'); const c = getComputedStyle(e); return { hidden: e.hidden, display: c.display, visibility: c.visibility, aria: e.getAttribute('aria-hidden') }; });
     ok('換期日（390×844）：收起來的換期提醒仍然留給螢幕閱讀器', a11y.hidden === false && a11y.display !== 'none' && a11y.visibility === 'visible' && a11y.aria === null, JSON.stringify(a11y));

@@ -865,13 +865,26 @@ await both('M25', { reducedMotion: true }, async ({ page, tag }) => {
 });
 
 // ===== M26 版面 =====
+// 有店家活動的首頁先列活動（第一屏的量法見 e2e-promos 的 P41），地圖在下面：改驗「從查詢區往下捲到地圖時，畫面裡看得到至少 200px 高」。
+// 關著店家活動時沒有活動清單，第一屏的要求不變
+const promosOn = (page) => page.evaluate(() => document.body.dataset.promos === '1');
+const mapWhenScrolled = (page) => page.evaluate(() => {
+  const y = scrollY;
+  document.querySelector('#nearby').scrollIntoView({ block: 'start', behavior: 'instant' });
+  const r = document.querySelector('#n-map').getBoundingClientRect();
+  const bar = document.querySelector('.site-header').getBoundingClientRect().bottom;
+  const vis = Math.round(Math.min(innerHeight, r.bottom) - Math.max(bar, r.top));
+  scrollTo({ top: y, behavior: 'instant' });
+  return vis;
+});
 for (const scheme of ['light', 'dark']) {
   await both('M26', { colorScheme: scheme }, async ({ page, tag, mobile, shot }) => {
     await open(page);
     await page.waitForTimeout(400);
     const top = await page.evaluate(() => { const r = document.querySelector('#n-map').getBoundingClientRect(); return { y: scrollY, vis: Math.round(Math.min(innerHeight, r.bottom) - r.top), top: Math.round(r.top), sw: document.documentElement.scrollWidth, iw: innerWidth }; });
     ok(`${tag} ${scheme} 載入後沒有橫向捲動`, top.sw <= top.iw, `${top.sw}/${top.iw}`);
-    if (mobile) ok(`${tag} ${scheme} 第一屏看得到至少 200px 高的地圖`, top.y === 0 && top.vis >= 200, `看得到 ${top.vis}px（地圖上緣 ${top.top}px）`);
+    if (mobile && await promosOn(page)) { const vis = await mapWhenScrolled(page); ok(`${tag} ${scheme} 捲到附近區塊時看得到至少 200px 高的地圖`, top.y === 0 && vis >= 200, `看得到 ${vis}px`); }
+    else if (mobile) ok(`${tag} ${scheme} 第一屏看得到至少 200px 高的地圖`, top.y === 0 && top.vis >= 200, `看得到 ${top.vis}px（地圖上緣 ${top.top}px）`);
     await shot(`${scheme}-first-screen`);
     await locate(page);
     if (TILE_RE) {
@@ -945,7 +958,11 @@ await scene('M26', VPS[1], {}, async ({ page, tag, shot }) => {
   // 「這一頁產生於 N 天前」的過期提示在附近區塊之外，出現時會把地圖往下推：那是站台超過兩天沒有重建的狀態。
   // 整合時的決定：這是 M26（至少 200px）的例外——「資料可能過時、請看官方來源」比地圖重要，提示不縮短也不收起；
   // 但第一屏仍要看得出下面有地圖（至少 80px，實測 100px），數字照實印出來。
-  if (top.stale) {
+  if (await promosOn(page)) {
+    // 活動清單在地圖上面：過期提示不影響捲到地圖時看得到多少，所以不需要上面說的例外，一律至少 200px
+    const vis = await mapWhenScrolled(page);
+    ok(`${tag} 換期日（${day}）${top.stale ? '而且頁面已過期' : ''}：捲到附近區塊時看得到至少 200px 高的地圖`, vis >= 200, `看得到 ${vis}px，過期提示高 ${top.stale}px`);
+  } else if (top.stale) {
     console.log(`INFO  ${tag} 換期日（${day}）而且頁面已過期（建置日 ${built}）：過期提示高 ${top.stale}px，第一屏看得到 ${top.vis}px 的地圖`);
     ok(`${tag} 換期日而且頁面已過期（M26 的例外：過期提示優先）：第一屏仍然看得到至少 80px 高的地圖`, top.vis >= 80, `看得到 ${top.vis}px，過期提示高 ${top.stale}px`);
   } else ok(`${tag} 換期日（${day}，頁面是當天建置的）：第一屏仍然看得到至少 200px 高的地圖`, top.vis >= 200, `看得到 ${top.vis}px`);
@@ -1230,8 +1247,9 @@ await scene('M37', VPS[1], {}, async ({ page, tag }) => {
   await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
   await page.waitForSelector('#results .result');
   await page.waitForTimeout(900);
-  const v = await page.evaluate(() => { const r = document.querySelector('#results .result').getBoundingClientRect(); const hb = document.querySelector('.site-header').getBoundingClientRect().bottom; return { focus: document.activeElement.id, top: r.top, vh: innerHeight, hb, more: document.querySelector('#finder').classList.contains('more-open'), ch: document.querySelector('#f-channel').getClientRects().length > 0, val: document.querySelector('#f-channel').value }; });
-  ok(`${tag} 手機查詢：焦點在結果標題、第一張結果卡在視窗內`, v.focus === 'r-cards' && v.top < v.vh * 0.75 && v.top >= 0, JSON.stringify(v));
+  // 收錄店家活動的品牌先列活動：第一張卡片是活動卡（沒有活動時是刷卡卡片），標題是店名那一行
+  const v = await page.evaluate(() => { const first = [...document.querySelectorAll('#results .p-card, #results .result')].find((e) => e.checkVisibility()); const r = first.getBoundingClientRect(); const hb = document.querySelector('.site-header').getBoundingClientRect().bottom; return { want: document.querySelector('#results h2').id, focus: document.activeElement.id, top: r.top, vh: innerHeight, hb, more: document.querySelector('#finder').classList.contains('more-open'), ch: document.querySelector('#f-channel').getClientRects().length > 0, val: document.querySelector('#f-channel').value }; });
+  ok(`${tag} 手機查詢：焦點在結果標題、結果區第一張卡片在視窗內`, ['f-shop', 'r-cards'].includes(v.want) && v.focus === v.want && v.top < v.vh * 0.75 && v.top >= 0, JSON.stringify(v));
   ok(`${tag} 手機查詢：通路選單所在的區塊已自動展開`, v.more && v.ch && v.val !== '', v.val);
   const nearby = await page.evaluate(() => ({ rows: document.querySelectorAll('#n-list .n-row').length, says: window.__n.says.length }));
   ok(`${tag} 查詢不會讓附近清單自己動起來`, nearby.rows === 0 && nearby.says === 0);

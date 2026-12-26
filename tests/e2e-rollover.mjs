@@ -42,7 +42,11 @@ for (const path of ['deadlines/', 'guides/']) {
   const seen = [];
   for (const [k, base] of [['old', oldBase], ['new', newBase]]) {
     const p = await open(`${base}/`);
-    seen.push({ stats: await lines(p, '.stats'), note: await p.locator('#pending-note').textContent(), dl: (await lines(p, '[data-live-window]')).map((l) => l.replace(/（\d+ 個項目、共 \d+ 筆）/, '')) });
+    // 統計數字：有店家活動的建置放在關於頁，關著時在首頁
+    const q = (await p.locator('.stats').count()) ? null : await open(`${base}/about/`);
+    const stats = await lines(q || p, '.stats');
+    if (q) await q.context().close();
+    seen.push({ stats, note: await p.locator('#pending-note').textContent(), dl: (await lines(p, '[data-live-window]')).map((l) => l.replace(/（\d+ 個項目、共 \d+ 筆）/, '')) });
     await pick(p, 'momo');
     seen.at(-1).res = await lines(p, '#results');
     // 捲動是平滑捲動，機器忙的時候要等一下；等不到就由下面的檢查報出位置
@@ -52,7 +56,8 @@ for (const path of ['deadlines/', 'guides/']) {
     await shot(p, `${k}-home-momo`);
     await p.context().close();
   }
-  for (const key of ['stats', 'dl', 'res']) same(`首頁 ${key}：舊頁面和重建版相同`, seen[0][key], seen[1][key]);
+  ok('統計數字讀得到', seen.every((x) => x.stats.length > 0));
+  for (const key of ['stats', 'dl', 'res']) same(`${key === 'stats' ? '統計數字（首頁或關於頁）' : `首頁 ${key}`}：舊頁面和重建版相同`, seen[0][key], seen[1][key]);
   ok('首頁換期提醒：舊頁面和重建版相同，有提到部分到期的卡', seen[0].note === seen[1].note && /另有 \d+ 張卡的部分優惠/.test(seen[0].note), seen[0].note);
 }
 {

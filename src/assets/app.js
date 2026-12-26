@@ -399,7 +399,7 @@ async function initFinder(finder, more) {
     }
     sel.value = current;
   }
-  // 換期提醒與首頁的規則筆數：依今天的日期算（站台還沒重建時也算得出來，和重建版同一套算法）
+  // 換期提醒：依今天的日期算（站台還沒重建時也算得出來，和重建版同一套算法）
   const pendNote = $('#pending-note');
   let pend = { full: 0, partial: 0 };
   const syncPend = () => {
@@ -408,12 +408,7 @@ async function initFinder(finder, more) {
     pendNote.textContent = pendingText(pend.full, data.cards.length, pend.partial);
     pendNote.hidden = !pendNote.textContent;
   };
-  const syncDay = () => {
-    syncPend();
-    const rules = $('#stat-rules');
-    if (rules) rules.textContent = data.cards.reduce((n, c) => n + c.rewards.filter((r) => validity(r, TODAY) !== 'expired').length, 0);
-  };
-  syncDay();
+  syncPend();
   const savedRaw = store.get('luopan.finder', {});
   const saved = savedRaw && typeof savedRaw === 'object' && !Array.isArray(savedRaw) ? savedRaw : {};
   if (validAmount(saved.amount)) amt.value = Math.round(saved.amount);
@@ -648,7 +643,20 @@ async function initFinder(finder, more) {
   q.addEventListener('blur', () => setTimeout(hide, 120));
 
   if (onChannelPage) render({ announce: false, reason: 'auto' }); // 進頁面時的第一次計算不播報
-  dayTasks.push(() => { if (!finder.isConnected) return; dataMemo.clear(); syncDay(); render({ announce: false, reason: 'day' }); });
+  dayTasks.push(() => { if (!finder.isConnected) return; dataMemo.clear(); syncPend(); render({ announce: false, reason: 'day' }); });
+}
+
+// ----- 收錄數量 -----
+/** 「幾筆回饋規則」（首頁或關於頁）：扣掉到期的。建置當天的數字本來就對，日期往後了才需要載資料重算。 */
+function startStats() {
+  const el = $('#stat-rules');
+  if (!el) return;
+  const run = () => {
+    if (TODAY <= built) return;
+    loadData().then((data) => { el.textContent = data.cards.reduce((n, c) => n + c.rewards.filter((r) => validity(r, TODAY) !== 'expired').length, 0); }).catch((e) => console.error(e));
+  };
+  run();
+  dayTasks.push(run);
 }
 
 // ----- 數位帳戶試算 -----
@@ -768,6 +776,7 @@ function initPage() {
   startFinder();
   startCalc();
   startDeadlines();
+  startStats();
   startNearby();
   if (gameFailed) gameFail(); else gameUi?.page(); // 單頁版換頁後重畫任務條與「我的羅盤」
   startPromos(); // 店家活動：前面的模組出錯不影響它，它出錯也不影響別人；程式還沒載到時，由載入完成的那一次補跑
