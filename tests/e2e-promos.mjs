@@ -325,7 +325,7 @@ await scenario('P41', '首頁區塊與篩選鈕', async () => {
   ok('P41 首頁：先每個品牌各列一張，再列第二張（一個品牌不會佔滿第一屏）', brandsN > 1 && new Set(turn1).size === brandsN && new Set(turn2).size === turn2.length && JSON.stringify(turn2) === JSON.stringify(turn1.filter((ch) => turn2.includes(ch))), h.cards.map((c) => c.ch));
   ok('P41 首頁：有程式時不顯示「程式沒有執行」的說明，「看全部」寫出收錄的項數', !h.nojs && h.all?.text === fill(T.home.allCount, { n: 19 }) && /promos\/$/.test(h.all.href), h.all);
   ok('P41 首頁：H1 下一行寫今天有幾個品牌、幾項在期間內，裡面有還沒複核的也寫出來', h.today === fill(T.home.todayWith, { day: '12/24（四）', brands: 4, n: 15, what: T.home.withUnconfirmed }), h.today);
-  ok('P41 首頁：品牌格的項數是今天在期間內的項數，加起來等於上面那一行；太久沒對照的寫「待對照」', Object.values(h.tiles).reduce((n, t) => n + (Number((t.match(/^(\d+) 項/) || [])[1]) || 0), 0) === 15 && h.tiles.starbucks === '3 項' && h.tiles.louisa === T.home.tileNone && h.tiles['seven-eleven'] === T.page.jumpPending, h.tiles);
+  ok('P41 首頁：品牌格的項數是今天在期間內的項數，加起來等於上面那一行；太久沒對照的寫「待對照」', Object.values(h.tiles).reduce((n, t) => n + (Number((t.match(/^今天 (\d+)/) || [])[1]) || 0), 0) === 15 && h.tiles.starbucks === '今天 3 項' && h.tiles.mos === fill(T.home.tilePartly, { n: 2 }) && h.tiles.louisa === T.home.tileNone && h.tiles['seven-eleven'] === T.page.jumpPending, h.tiles);
   const shops = await f.page.evaluate(() => [...document.querySelectorAll('#home-promos [data-promo]')].filter((el) => el.getClientRects().length > 0).map((el) => el.querySelector('.p-title > .p-shop')?.textContent || ''));
   ok('P41 首頁：每張卡片的標題都寫出是哪一家', shops.length === 7 && shops.every(Boolean), shops);
   await f.ctx.close();
@@ -629,7 +629,7 @@ await scenario('R1', '頁面開著換了日期', async () => {
   const after = await snap(f.page);
   const b = await perBrand(f.page);
   ok('R1 換日（回到分頁）：前一天的單日活動收起，不再寫「今天在期間內」', before.status[SINGLE] === T.status.today && !(SINGLE in after.status) && after.brands.starbucks.shown.length === 2, after.brands.starbucks.shown);
-  ok('R1 換日：使用者選的篩選還在，狀態列、品牌項數與收錄範圍的項數跟著更新', (await f.page.getAttribute('#p-f-today', 'aria-pressed')) === 'true' && before.filterStatus === fill(T.page.statusToday, { n: 15 }) && after.filterStatus === fill(T.page.statusToday, { n: 14 }) && b.starbucks.count === '2' && b.starbucks.cov === '3' && Object.values(after.status).every((t) => t === T.status.today || t === T.status['today-timed']), `${after.filterStatus}｜${JSON.stringify(b.starbucks)}`);
+  ok('R1 換日：使用者選的篩選還在，狀態列、品牌項數與收錄範圍的項數跟著更新', (await f.page.getAttribute('#p-f-today', 'aria-pressed')) === 'true' && before.filterStatus === fill(T.page.statusToday, { n: 15 }) && after.filterStatus === fill(T.page.statusToday, { n: 14 }) && b.starbucks.count === fill(T.page.countFiltered, { n: 2, all: 3 }) && b.starbucks.cov === '3' && Object.values(after.status).every((t) => t === T.status.today || t === T.status['today-timed']), `${after.filterStatus}｜${JSON.stringify(b.starbucks)}`);
   // 日期不會倒退：裝置時鐘調回前一天也不把收起的救回來
   await fireDay(f.page, '2026-12-24');
   ok('R1 換日之後時鐘調回前一天：收起的卡片不會回來', !((await snap(f.page)).brands.starbucks.shown.includes(SINGLE)));
@@ -709,8 +709,9 @@ await scenario('R3', '項數與全站空狀態', async () => {
   const all = await perBrand(f.page);
   await f.page.click('#p-f-today');
   const today = await perBrand(f.page);
-  const agree = (v) => Object.values(v).every((b) => b.count === null || Number(b.count) === b.cards);
-  ok('R3 篩選「今天在期間內」：每個品牌標題下的「n 項」等於底下看得見的張數', agree(all) && agree(today) && today.starbucks.count === '3' && today.pxmart.count === '7' && today.cosmed.count === '3' && all.starbucks.count === '4', today);
+  // 「全部」時只寫項數；篩選時寫「符合 n 項，共 m」，n 是看得見的張數，m 和收錄範圍表的項數相同
+  const agree = (v, on = false) => Object.values(v).every((b) => b.count === null || b.count === (on ? fill(T.page.countFiltered, { n: b.cards, all: b.cov }) : String(b.cards)));
+  ok('R3 篩選「今天在期間內」：每個品牌標題下的項數等於底下看得見的張數，並寫出全部幾項', agree(all) && agree(today, true) && today.starbucks.cards === 3 && today.pxmart.cards === 7 && today.cosmed.cards === 3 && all.starbucks.count === '4', today);
   ok('R3 篩選不影響收錄範圍表的「目前項數」', today.starbucks.cov === '4' && today.pxmart.cov === '8' && today.cosmed.cov === '5', today);
   await f.page.click('#p-f-all');
   ok('R3 切回「全部」：項數回到原本的數字', JSON.stringify(await perBrand(f.page)) === JSON.stringify(all));
