@@ -316,6 +316,58 @@
         "quote": "限時販售・不限消費金額・報手機・直接買 後背包 快閃購799元",
         "note": "價格、品名與期間讀自活動文件（沒有文字層的 PDF）第 1 頁；文件上的期間沒寫年份，清單文字寫快閃購活動期間 2026/12/09-2026/12/31，兩邊一致。文件寫的 15:00 是 12/09 的開賣時刻，已過。會員與報手機號碼的條件出自清單文字。"
       }
+    },
+    {
+      "id": "seven-eleven-20261029-ep-436",
+      "sourceKey": "ep-436",
+      "title": "JOJO 的奇妙冒險立牌與娃娃會員加價購 279 元起",
+      "summary": "uniopen 會員在門市消費並報會員手機號碼，可加購透光立牌每款 279 元、坐姿娃娃每款 469 元。",
+      "mechanic": "add-on",
+      "items": [
+        "透光立牌",
+        "坐姿娃娃"
+      ],
+      "validFrom": "2026-10-29",
+      "validUntil": "2026-12-31",
+      "ongoing": false,
+      "period": {
+        "text": "10/29 15:00 -12/31",
+        "basis": "year-inferred",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": "結帳時要報會員手機號碼",
+      "conditions": [
+        "要是 uniopen 會員，在門市有消費（金額不限）並在結帳時報會員手機號碼，才能加購",
+        "透光立牌 279 元一款（文件標原價 349 元）、坐姿娃娃 469 元一款（文件標原價 579 元）",
+        "官方寫明是預購到貨，數量有限，以系統當時還能預購的量為準",
+        "不能和其他優惠合併使用"
+      ],
+      "needsMembership": true,
+      "memberNote": "uniopen 會員",
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-27",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.7-11.com.tw/upload3/ePoint/436/jojo_event.pdf",
+        "title": "JOJO的奇妙冒險 黃金之風門市快閃購",
+        "type": "merchant",
+        "method": "image",
+        "image": "https://www.7-11.com.tw/upload3/ePoint/436/jojo_event.pdf",
+        "verifiedAt": "2026-12-27",
+        "confidence": "medium",
+        "quote": "限時販售・不限消費金額・報手機・直接買 透光立牌 快閃購279元/款",
+        "note": "價格、品名與期間讀自活動文件（沒有文字層的 PDF，只有 1 頁）；文件上的期間沒寫年份，清單文字寫快閃購活動期間 2026/10/29-2026/12/31，兩邊一致。文件寫的 15:00 是 10/29 的開賣時刻，已過。會員與報手機號碼的條件出自清單文字。"
+      }
     }
   ]
 }

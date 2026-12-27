@@ -3,17 +3,17 @@
   "paused": false,
   "run": {
     "date": "2026-12-27",
-    "runs": 1,
-    "requests": 46,
-    "images": 22,
+    "runs": 2,
+    "requests": 60,
+    "images": 24,
     "brandImages": {
-      "seven-eleven": 6,
+      "seven-eleven": 8,
       "mos": 16
     },
-    "minutes": 6,
+    "minutes": 8,
     "brandsOk": 6,
     "brandsFailed": 0,
-    "backlog": 13,
+    "backlog": 9,
     "pruned": 0
   },
   "brands": {
@@ -50,7 +50,7 @@
       "failStreak": 0,
       "recent": "1111",
       "listed": 87,
-      "backlog": 13,
+      "backlog": 9,
       "todoAsked": 8,
       "todoRead": 8,
       "review": false,
@@ -962,6 +962,41 @@
         "last": "2026-12-27",
         "cls": "skip",
         "why": "門市快閃購：官網文字只寫期間與報會員手機加價購，沒有寫加購價，主要條件看不到",
+        "read": "2026-12-27"
+      },
+      "food-g048-20250722001": {
+        "fp": "405be4cb02ba9beb",
+        "dh": null,
+        "first": "2026-12-27",
+        "last": "2026-12-27",
+        "cls": "skip",
+        "why": "米食的品牌介紹頁，沒有優惠內容，也沒有活動期間",
+        "read": "2026-12-27"
+      },
+      "food-g001-20250224001": {
+        "fp": "ef937d42c259ee7d",
+        "dh": null,
+        "first": "2026-12-27",
+        "last": "2026-12-27",
+        "cls": "skip",
+        "why": "不含豬肉與酒精的商品品項表，沒有優惠內容，也沒有活動期間",
+        "read": "2026-12-27"
+      },
+      "food-g042-20260427002": {
+        "fp": "8b6fbf46b079fa67",
+        "dh": null,
+        "first": "2026-12-27",
+        "last": "2026-12-27",
+        "cls": "skip",
+        "why": "現打果昔的販售門市清單，沒有優惠內容，也沒有活動期間",
+        "read": "2026-12-27"
+      },
+      "ep-436": {
+        "fp": "9154ee7ccd237ef7",
+        "dh": "0c3013aaf758a3b1",
+        "first": "2026-12-27",
+        "last": "2026-12-27",
+        "cls": "promo",
         "read": "2026-12-27"
       }
     },
@@ -2009,6 +2044,12 @@
       "kind": "image",
       "h": "faf1e57a337fbc18",
       "reads": 2
+    },
+    "seven-eleven-20261029-ep-436": {
+      "at": "2026-12-27",
+      "kind": "image",
+      "h": "c17dfa3c8b4888fa",
+      "reads": 1
     }
   }
 }
