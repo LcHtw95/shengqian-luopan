@@ -1,5 +1,5 @@
 {
- "today": "2026-12-26",
+ "today": "2026-12-27",
  "sources": [
   {
    "key": "accounts-main",
@@ -263,7 +263,7 @@
  "promos": {
   "enabled": true,
   "files": 6,
-  "published": 29,
+  "published": 32,
   "held": 6,
   "withdrawn": 0,
   "expired": 2,
