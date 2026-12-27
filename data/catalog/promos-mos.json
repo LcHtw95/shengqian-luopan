@@ -38,7 +38,7 @@
       "hold": {
         "reason": "image-unclear",
         "since": "2026-12-24",
-        "note": "型錄共 11 張圖。第 1 輪只讀了封面的三段：春節好禮 2027.1.8~2.10、購買春節DM禮品單筆滿 300 元贈斗方春聯 1 組（2 入）、贈完為止；封面另寫型錄活動日期 2026/12/16~2027/2/28。第 3 輪（2026-12-24）重新取回，圖片額度只夠切封面一張，其餘 10 張沒有切段、不能讀。適用條件可能寫在沒讀到的頁面，繼續保留，期間欄位留空。"
+        "note": "2026-12-27 重新取回：型錄共 11 張圖，一項最多切 8 段，這次只切了前 2 張（共 6 段），其餘 9 張沒有切段、不能讀，內容不完整。先前從封面讀到春節好禮 2027.1.8~2.10、買春節型錄禮品單筆滿 300 元送斗方春聯 1 組（2 入）、送完為止；適用條件可能寫在沒讀到的頁面，繼續保留，期間欄位留空。"
       },
       "source": {
         "url": "https://www.mos.com.tw/news/news.aspx?id=1094",
@@ -103,7 +103,7 @@
         "type": "merchant",
         "method": "image",
         "image": "https://www.mos.com.tw/Upload/images/202612/202612%20MOS%E6%AD%B2%E6%9C%AB%E6%84%9F%E6%81%A9%E5%AD%A3_%E6%B5%B7%E5%A0%B1V2.jpg",
-        "verifiedAt": "2026-12-26",
+        "verifiedAt": "2026-12-27",
         "confidence": "medium",
         "quote": "MOS歲末感恩季 2026/12/1-12/31 雞塊小弟造型抱枕 優惠價$350/個(原價$499)",
         "note": "引句抄自活動圖。原價：抱枕 499、購物袋 699、收納袋四件組 450、保冷袋 249、吊飾 199、堅果 140、米飯濃湯 120 起。同圖還有摺疊旅行收納袋 250、行李吊牌任選 3 個 200、行李束帶加吊牌 200，以及 SOU·SOU 三組（700、500、300 元），沒有寫進摘要與條件。圖上寫全時段供應。"
@@ -152,7 +152,7 @@
         "type": "merchant",
         "method": "image",
         "image": "https://www.mos.com.tw/Upload/images/202612/202612-MF%E8%81%96%E8%AA%95%E6%AD%A1%E8%81%9A%E7%B6%B2%E8%B7%AF%E5%9C%96_EDM.jpg",
-        "verifiedAt": "2026-12-25",
+        "verifiedAt": "2026-12-27",
         "confidence": "medium",
         "quote": "2026.12.1~2027.1.3 MOS熱狗第二件半價 優惠價$75(原價$100)",
         "note": "引句抄自活動圖。供應時間寫 10:30AM後。"
@@ -204,7 +204,7 @@
         "type": "merchant",
         "method": "image",
         "image": "https://www.mos.com.tw/Upload/images/202612/202612-MF%E8%81%96%E8%AA%95%E6%AD%A1%E8%81%9A%E7%B6%B2%E8%B7%AF%E5%9C%96_EDM.jpg",
-        "verifiedAt": "2026-12-25",
+        "verifiedAt": "2026-12-27",
         "confidence": "medium",
         "quote": "2026.12.16~2027.1.3 新咕咕雞堡/黃金塔塔鱈魚堡+冰紅茶(L) 優惠價$79(原價$95)",
         "note": "引句抄自活動圖。供應時間寫 5:00AM~10:30AM；注意事項寫未販售早餐門市不供應這兩款。"
@@ -257,7 +257,7 @@
         "type": "merchant",
         "method": "image",
         "image": "https://www.mos.com.tw/Upload/images/202612/202612-MF%E8%81%96%E8%AA%95%E6%AD%A1%E8%81%9A%E7%B6%B2%E8%B7%AF%E5%9C%96_EDM.jpg",
-        "verifiedAt": "2026-12-25",
+        "verifiedAt": "2026-12-27",
         "confidence": "medium",
         "quote": "2026.12.16~2027.1.3 摩斯炸蝦堡+摩斯雞塊(6塊)+方塊薯餅(3個)+冰紅茶(L) 優惠價$189",
         "note": "引句抄自活動圖。供應時間寫 10:30AM後，原價 220 元。"
@@ -307,7 +307,7 @@
         "type": "merchant",
         "method": "image",
         "image": "https://www.mos.com.tw/Upload/images/202612/202612-MF%E8%81%96%E8%AA%95%E6%AD%A1%E8%81%9A%E7%B6%B2%E8%B7%AF%E5%9C%96_EDM.jpg",
-        "verifiedAt": "2026-12-25",
+        "verifiedAt": "2026-12-27",
         "confidence": "medium",
         "quote": "2026.12.16~2027.1.3 紅心芭樂蒟蒻冰茶/蘇打 2杯優惠價$99(原價$150)",
         "note": "引句抄自活動圖。供應時間寫 10:30AM後。"
@@ -363,7 +363,7 @@
         "type": "merchant",
         "method": "image",
         "image": "https://www.mos.com.tw/Upload/images/202612/202612-MF%E8%81%96%E8%AA%95%E6%AD%A1%E8%81%9A%E7%B6%B2%E8%B7%AF%E5%9C%96_EDM.jpg",
-        "verifiedAt": "2026-12-25",
+        "verifiedAt": "2026-12-27",
         "confidence": "medium",
         "quote": "2026.12.23~12.27 超級大麥海洋珍珠堡+摩斯鱈魚堡 優惠價$359(原價$420)",
         "note": "引句抄自活動圖。供應時間寫 10:30AM後。圖上寫「將月曆中的活動起始日填入代碼 1225??，使用APP或自助點餐機輸入」；兩種管道都能用，所以不是只有 App 才有。"
@@ -469,7 +469,7 @@
         "type": "merchant",
         "method": "image",
         "image": "https://www.mos.com.tw/Upload/images/202610/202610-%E5%BA%A7%E4%BD%8D%E9%BB%9E%E9%A4%90_EDM.jpg",
-        "verifiedAt": "2026-12-25",
+        "verifiedAt": "2026-12-27",
         "confidence": "medium",
         "quote": "活動時間:2026.10.1~12.31 座位點餐專屬優惠 月亮薯條+摩斯經典奶茶 $99 原價$125",
         "note": "引句與期間抄自活動圖。圖上共列點心 6 組、早餐 3 組、套餐 3 組，這裡只舉兩組；摩斯鱈魚堡套餐含月亮薯條、摩斯雞塊 4 個與大杯冰紅茶。登入會員另送優惠券的回饋發到會員訊息匣，沒有收。"
