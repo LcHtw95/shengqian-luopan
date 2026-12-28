@@ -4,12 +4,12 @@
   "run": {
     "date": "2026-12-29",
     "runs": 1,
-    "requests": 5,
-    "images": 1,
+    "requests": 7,
+    "images": 5,
     "brandImages": {
-      "seven-eleven": 1
+      "seven-eleven": 5
     },
-    "minutes": 1,
+    "minutes": 10,
     "brandsOk": 1,
     "brandsFailed": 5,
     "backlog": 0,
@@ -566,10 +566,10 @@
       },
       "event-e040-20261130001": {
         "fp": "1ca99551ee8c81e8",
-        "dh": null,
+        "dh": "b7e0947df76a0b96",
         "first": "2026-12-24",
         "last": "2026-12-29",
-        "cls": "hold",
+        "cls": "promo",
         "read": "2026-12-29"
       },
       "event-e045-20261123001": {
@@ -1020,7 +1020,7 @@
         "first": "2026-12-28",
         "last": "2026-12-29",
         "cls": "promo",
-        "read": "2026-12-28"
+        "read": "2026-12-29"
       },
       "ep-434": {
         "fp": "d5cb2d21c5d3e20e",
@@ -1082,7 +1082,7 @@
         "first": "2026-12-28",
         "last": "2026-12-29",
         "cls": "promo",
-        "read": "2026-12-28"
+        "read": "2026-12-29"
       },
       "ep-418": {
         "fp": "909e3a3c97ab6756",
@@ -2152,10 +2152,10 @@
       "reads": 1
     },
     "seven-eleven-20270101-ep-488": {
-      "at": "2026-12-28",
+      "at": "2026-12-29",
       "kind": "image",
       "h": "084a50ec117df925",
-      "reads": 1
+      "reads": 2
     },
     "pxmart-20261218-bb-16140e": {
       "at": "2026-12-28",
@@ -2170,9 +2170,15 @@
       "reads": 1
     },
     "seven-eleven-20261028-ep-440": {
-      "at": "2026-12-28",
+      "at": "2026-12-29",
       "kind": "image",
       "h": "a25be099daf69fa1",
+      "reads": 2
+    },
+    "seven-eleven-20261028-event-e040-20261130001": {
+      "at": "2026-12-29",
+      "kind": "text",
+      "h": "5e66f3e07bdd3f8c",
       "reads": 1
     }
   }
