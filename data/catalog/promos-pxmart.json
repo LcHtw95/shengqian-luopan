@@ -40,7 +40,7 @@
       "hold": {
         "reason": "image-unclear",
         "since": "2026-12-24",
-        "note": "門檻、折抵金額與期間出自檔期頁文字，沒有疑問。生活誌第 42、43 頁邊緣的直排注意事項這次切得比較大（1083x1537），讀得出限實體店鋪單筆交易、預購等不適用，但仍有幾個字認不出來，不適用項目列不完整，所以繼續保留。"
+        "note": "2026-12-28 重新取回並切了生活誌第 42、43 頁：巧克力糖單筆滿 259 元現折 30 元、可累折、不含預購、限巧克力糖果系列，以及「香醇製造所」「咔滋生產線」兩區不參與，都讀得到。頁緣直排的注意事項字太小，這次仍認不出完整的不適用項目，繼續保留。"
       },
       "source": {
         "url": "https://www.pxmart.com.tw/campaign/life-will/edm",
@@ -478,18 +478,14 @@
       "firstSeenAt": "2026-12-25",
       "withdrawnAt": null,
       "supersedes": null,
-      "hold": {
-        "reason": "image-unclear",
-        "since": "2026-12-25",
-        "note": "兩份讀圖表都漏記衛生紙「3層」的數字，和紀錄的品名對不上。價格與期間兩遍讀到的相同。照規定先保留，之後重新讀兩遍再決定。"
-      },
+      "hold": null,
       "source": {
         "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/%E5%A4%A9%E5%A4%A9%E7%9C%81%E6%9B%B4%E5%A4%9A",
         "title": "本檔最殺 - 天天省更多 | 來全聯 方便又省錢",
         "type": "merchant",
         "method": "image",
         "image": "https://www.pxmart.com.tw/Api/Images/uploads/1301x488_EDLP_02_6deb015600.webp",
-        "verifiedAt": "2026-12-25",
+        "verifiedAt": "2026-12-28",
         "confidence": "medium",
         "quote": "天天省更多 2026/12/18-12/30 白吐司/麥香吐司/厚片白吐司850g/條45元",
         "note": "頁面文字的活動日期是空的，期間抄自第一張活動圖（1301x488_EDLP_01），品項與價格抄自第二張。圖上「會員免年費」是宣傳語，沒有寫限會員。同圖衛生棉滿額折抵沒有寫清楚適用範圍，沒有收。"
@@ -498,7 +494,7 @@
     {
       "id": "pxmart-20261218-bb-16140e-coffee",
       "sourceKey": "bb-16140e",
-      "title": "週一到週五現煮咖啡降 10 元",
+      "title": "週一到週五現煮咖啡每杯 35 元起",
       "summary": "OFF COFFEE 精品美式每杯 35 元（原價 45 元），小農拿鐵每杯 45 元（原價 55 元）。",
       "mechanic": "price-off",
       "items": [
@@ -538,18 +534,14 @@
       "firstSeenAt": "2026-12-25",
       "withdrawnAt": null,
       "supersedes": null,
-      "hold": {
-        "reason": "image-unclear",
-        "since": "2026-12-25",
-        "note": "標題寫了圖上沒有的數字（降 10 元），和讀圖表對不上；而且第一遍的讀圖表原本漏了咖啡這一格，是看過第二遍才補的，不算獨立讀兩遍。照規定先保留，之後重新讀兩遍再決定。"
-      },
+      "hold": null,
       "source": {
         "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/%E5%A4%A9%E5%A4%A9%E7%9C%81%E6%9B%B4%E5%A4%9A",
         "title": "本檔最殺 - 天天省更多 | 來全聯 方便又省錢",
         "type": "merchant",
         "method": "image",
         "image": "https://www.pxmart.com.tw/Api/Images/uploads/1301x488_EDLP_02_6deb015600.webp",
-        "verifiedAt": "2026-12-25",
+        "verifiedAt": "2026-12-28",
         "confidence": "medium",
         "quote": "週一~週五 OFF COFFEE 精品美式 原價45元 35元/杯 小農拿鐵 原價55元 45元/杯",
         "note": "期間抄自第一張活動圖（1301x488_EDLP_01），價格與星期抄自第二張。"

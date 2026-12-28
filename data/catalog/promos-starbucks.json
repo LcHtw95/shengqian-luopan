@@ -3,6 +3,59 @@
   "channelId": "starbucks",
   "promos": [
     {
+      "id": "starbucks-20261229-n5573",
+      "sourceKey": "n5573",
+      "title": "下午時段指定大杯飲料送可麗露或鬆餅",
+      "summary": "下午點大杯以上的指定茶那堤或經典巧克力，送經典可麗露或比利時鬆餅一個。",
+      "mechanic": "gift",
+      "items": [
+        "福吉茶那堤",
+        "經典紅茶那堤",
+        "伯爵茶那堤",
+        "玫瑰蜜香茶那堤",
+        "經典巧克力"
+      ],
+      "validFrom": "2026-12-29",
+      "validUntil": "2027-01-24",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/29(二) -2027/1/24(日)",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": "每天 13:00 到 18:00",
+      "howLimit": "車道、外送外賣、預訂與行動預點不適用",
+      "conditions": [
+        "限大杯以上的指定飲料；贈品二選一，以門市現貨為主，送完就沒有，而且不累計贈送",
+        "不能和其他折扣、優惠、回饋兌換或行銷活動合併使用",
+        "換燕麥奶或杏仁奶、加料、少冰去冰補滿這類客製化要另外付費"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "excludes",
+        "note": "機場管制區內門市與星巴克典藏 DREAM PLAZA 台北門市不適用",
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-28",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5573",
+        "title": "冬日下午茶套餐",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-28",
+        "confidence": "high",
+        "quote": "點購大杯(含)以上指定品項* 送經典可麗露或比利時鬆餅（乙個）",
+        "note": "清單與內頁的期間、時段一致。同頁有一張活動圖，這次沒有切圖讀，內容以頁面文字為準。不合併使用的項目官方另列了兌換星禮程回饋與優惠，條件裡寫成「回饋兌換」（這是不能併用的項目，不是參加資格，所以沒有標成限會員）。贈品（經典可麗露、比利時鬆餅）寫在摘要，品項欄只列指定飲料。"
+      }
+    },
+    {
       "id": "starbucks-20261202-n5542",
       "sourceKey": "n5542",
       "title": "可頌加蛋糕套餐組合價 199 元",
