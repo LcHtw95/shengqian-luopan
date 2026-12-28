@@ -3,18 +3,18 @@
   "paused": false,
   "run": {
     "date": "2026-12-28",
-    "runs": 1,
-    "requests": 47,
-    "images": 17,
+    "runs": 2,
+    "requests": 57,
+    "images": 19,
     "brandImages": {
-      "seven-eleven": 8,
+      "seven-eleven": 10,
       "mos": 5,
       "pxmart": 4
     },
-    "minutes": 5,
+    "minutes": 7,
     "brandsOk": 6,
     "brandsFailed": 0,
-    "backlog": 6,
+    "backlog": 0,
     "pruned": 0
   },
   "brands": {
@@ -47,13 +47,13 @@
     "seven-eleven": {
       "checkedAt": "2026-12-28",
       "reconciledAt": "2026-12-28",
-      "status": "quota",
+      "status": "ok",
       "failStreak": 0,
       "recent": "11111",
       "listed": 87,
-      "backlog": 6,
-      "todoAsked": 8,
-      "todoRead": 8,
+      "backlog": 0,
+      "todoAsked": 6,
+      "todoRead": 6,
       "review": false,
       "paused": false
     },
@@ -1040,6 +1040,59 @@
         "last": "2026-12-28",
         "cls": "skip",
         "why": "活動文件第 1 頁只標「6 點加金額」的加購價，沒有寫明快閃購期間不集點時的價格，主要條件看不到",
+        "read": "2026-12-28"
+      },
+      "ep-460": {
+        "fp": "09eb92c5490fb604",
+        "dh": null,
+        "first": "2026-12-28",
+        "last": "2026-12-28",
+        "cls": "skip",
+        "why": "門市快閃購：官網文字只寫期間與報會員手機加價購，沒有寫加購價，主要條件看不到",
+        "read": "2026-12-28"
+      },
+      "ep-459": {
+        "fp": "1cb3c237d95bd6d4",
+        "dh": null,
+        "first": "2026-12-28",
+        "last": "2026-12-28",
+        "cls": "skip",
+        "why": "門市快閃購：官網文字只寫期間與報會員手機加價購，沒有寫加購價，主要條件看不到",
+        "read": "2026-12-28"
+      },
+      "ep-458": {
+        "fp": "83e1c6d61e940a8d",
+        "dh": null,
+        "first": "2026-12-28",
+        "last": "2026-12-28",
+        "cls": "skip",
+        "why": "門市快閃購：官網文字只寫期間與報會員手機加價購，沒有寫加購價，主要條件看不到",
+        "read": "2026-12-28"
+      },
+      "ep-457": {
+        "fp": "6de6cfbfef2c10ec",
+        "dh": null,
+        "first": "2026-12-28",
+        "last": "2026-12-28",
+        "cls": "skip",
+        "why": "門市快閃購：官網文字只寫期間與報會員手機加價購，沒有寫加購價，主要條件看不到",
+        "read": "2026-12-28"
+      },
+      "ep-440": {
+        "fp": "f3298dfacc491384",
+        "dh": "2080ccf7fefe41c7",
+        "first": "2026-12-28",
+        "last": "2026-12-28",
+        "cls": "promo",
+        "read": "2026-12-28"
+      },
+      "ep-418": {
+        "fp": "909e3a3c97ab6756",
+        "dh": null,
+        "first": "2026-12-28",
+        "last": "2026-12-28",
+        "cls": "skip",
+        "why": "門市快閃購期間已在 2026/11/03 結束，之後只剩要集點的加價購",
         "read": "2026-12-28"
       }
     },
@@ -2116,6 +2169,12 @@
       "at": "2026-12-28",
       "kind": "image",
       "h": "2794d00e6f38fdd5",
+      "reads": 1
+    },
+    "seven-eleven-20261028-ep-440": {
+      "at": "2026-12-28",
+      "kind": "image",
+      "h": "a25be099daf69fa1",
       "reads": 1
     }
   }
