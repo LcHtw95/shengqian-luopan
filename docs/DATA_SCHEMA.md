@@ -309,7 +309,7 @@
 - `storeScope.type`：`all`（官方寫全門市）、`excludes`（官方寫了有門市不適用，不論有沒有給名單）、`listed`（官方列了適用門市）、`unstated`（官方沒寫）。`excludes`、`listed` 時 `note` 必填（≤60 字），其餘必須是 `null`。
 - `firstSeenAt`：本站第一次寫下這一期內容的日期，之後不改。官方沒寫年份時，年份以它為基準推算。
 - `withdrawnAt`：下架的那一天，有值就不上架。`supersedes`：這一筆取代了哪一個 id（延長或更正時用）。
-- `hold`：`{ "reason", "since", "note" }`，有值就不上架。`note` ≤200 字，只寫最新狀況（每次整句換掉，不往後接）。`reason` 是 `date-ambiguous`（期間解析不出唯一答案）、`image-unclear`（圖上的數字看不清楚）、`source-conflict`（官方兩處寫的對不起來）、`text-mismatch`（抄的字在抓回的內容裡找不到）、`manual`（站主手動保留，自動流程不得設、不得解）。保留中的紀錄，`validUntil` 與 `period.text` 可以先填 `null`。
+- `hold`：`{ "reason", "since", "note" }`，有值就不上架。`note` ≤200 字，只寫最新狀況（每次整句換掉，不往後接）。`reason` 是 `date-ambiguous`（期間解析不出唯一答案）、`image-unclear`（圖上的數字看不清楚）、`source-conflict`（官方兩處寫的對不起來）、`text-mismatch`（抄的字在抓回的內容裡找不到）、`manual`（站主手動保留，自動流程不得設、不得解）。保留中的紀錄，`validUntil` 與 `period.text` 可以先填 `null`；超過 `limits.holdMaxDays`（7）天還沒解除的，由 `--apply` 移除並記成不收錄（`manual` 除外）。
 - 只能用 App 的活動不在收錄範圍：紀錄有 `needsApp` 這個鍵時只能是 `false`（`true`、`"true"`、`1` 都擋下）。紀錄層沒有 `verified` 這個欄位，不論值是什麼都擋下。
 - 日期欄位（`validFrom`、`validUntil`、`onDates`、`firstSeenAt`、`withdrawnAt`、`hold.since`、`source.verifiedAt`）必須是真的存在的那一天，`2026-11-31`、`2027-02-30` 不算。
 

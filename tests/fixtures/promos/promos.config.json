@@ -25,7 +25,7 @@
     "rereadAfterDays": 7,
     "confirmPerRun": 6,
     "heldPerRun": 5,
-    "holdMaxDays": 14,
+    "holdMaxDays": 7,
     "pruneAfterDays": 14,
     "perBrandPublished": 8,
     "totalPublished": 60,

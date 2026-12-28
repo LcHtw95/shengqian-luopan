@@ -68,7 +68,7 @@ test('P50 H1 到 H12 各一個觸發案例，都只讓對應的那一項不成�
     H2: [(x) => { x.state.brands.louisa.reconciledAt = '2026-12-22'; }, /louisa：上次對照成功是 2026-12-22（2 天前）/],
     H3: [(x) => { x.state.brands.pxmart.status = 'shrunk'; }, /pxmart：shrunk/],
     H4: [(x) => { x.prs = [{ number: 41, title: `${PR_TITLE_PREFIX} 2026-12-24`, createdAt: '2026-12-24T03:40:00Z', url: 'https://github.com/o/r/pull/41', isCrossRepository: false }]; }, /#41 開著超過 3 小時沒有合併（檢查沒過或有衝突）：https:\/\/github\.com\/o\/r\/pull\/41/],
-    H5: [(x) => { x.docs.starbucks.push(rec('starbucks-20261220-n9', 'starbucks', { validFrom: null, validUntil: null, hold: { reason: 'image-unclear', since: '2026-12-20', note: 'x' } })); }, /有 1 筆[\s\S]*starbucks-20261220-n9（image-unclear，從 2026-12-20 起）/],
+    H5: [(x) => { x.docs.starbucks.push(rec('starbucks-20261215-n9', 'starbucks', { validFrom: null, validUntil: null, hold: { reason: 'image-unclear', since: '2026-12-15', note: 'x' } })); }, /有 1 筆（超過 7 天就該由每日更新移除，代表排程或清理沒有在跑）[\s\S]*starbucks-20261215-n9（image-unclear，從 2026-12-15 起）/],
     H6: [(x) => { x.docs.cosmed[0].source.verifiedAt = '2026-12-13'; }, /cosmed-20261201-id1（上次查核 2026-12-13）/],
     H7: [(x) => { x.state.brands.mos.recent = '1010011'; }, /mos：最近 7 個有執行的日子只有 4 天對照成功（1010011）。建議把它在 promos\.config\.json 改成 off/],
     H8: [(x) => { x.site.body = x.site.body.replace(`"builtFor":"${TODAY}"`, '"builtFor":"2026-12-23"'); }, /正式站是 2026-12-23 建置的，不是今天/],
@@ -102,6 +102,24 @@ test('H4 不理外人從分叉開的請求，也不把標題貼進議題', () =>
   assert.match(readFileSync(join(root, '.github/workflows/promos-daily.yml'), 'utf8'), /gh pr list [^\n]*--json number,title,createdAt,url,isCrossRepository/);
 });
 
+test('H5 期限內的保留只列提醒、不開議題；門檻從設定檔讀', () => {
+  const held = (id, since, over = {}) => rec(id, 'starbucks', { hold: { reason: 'image-unclear', since, note: 'x' }, ...over });
+  const run = (mutate) => { const x = good(); x.cfg = structuredClone(CFG); mutate(x); return checkHealth(x); };
+  const h5 = (r) => r.checks.find((c) => c.id === 'H5');
+  const fill = (x) => x.docs.starbucks.push(held('starbucks-20261224-a1', TODAY), held('starbucks-20261217-a2', '2026-12-17'),
+    held('starbucks-20261201-a3', '2026-12-20', { validUntil: '2026-12-22' }), held('starbucks-20261201-a4', '2026-12-20', { withdrawnAt: '2026-12-22' }));
+  const r = run(fill);
+  assert.equal(r.ok, true, '還在期限內：全部正常，議題可以關');
+  assert.deepEqual(h5(r).notes, ['另有 2 筆保留中、排程會自動重讀，超過 7 天還讀不準會自動移除：starbucks-20261224-a1（image-unclear，從 2026-12-24 起）、starbucks-20261217-a2（image-unclear，從 2026-12-17 起）']);
+  assert.match(healthMarkdown(r, { today: TODAY, enabled: true, siteUrl: SITE }), /### H5　正常：[^\n]*\n- （提醒）另有 2 筆保留中/);
+  // 設定檔改成 5 天：保留 7 天的那筆就超過 5 加 1 天了，另一筆仍是提醒
+  const short = run((x) => { x.cfg.limits.holdMaxDays = 5; fill(x); });
+  assert.deepEqual(failing(short), ['H5']);
+  assert.match(linesOf(short, 'H5'), /^保留超過 6 天、程式卻還沒移除的紀錄有 1 筆（超過 5 天[^\n]*\n　starbucks-20261217-a2（/);
+  assert.match(h5(short).notes.join(), /^另有 1 筆保留中、[^：]*超過 5 天[^：]*：starbucks-20261224-a1/);
+  assert.deepEqual(failing(run((x) => { x.cfg.limits.holdMaxDays = 14; x.docs.starbucks.push(held('starbucks-20261209-a5', '2026-12-09')); })), []);
+});
+
 test('議題已經開著時，新出現的狀況要另外留言；同樣的狀況、保留與待辦不重複通知', () => {
   const md = (x) => healthMarkdown(checkHealth(x), { today: x.today, enabled: true, siteUrl: SITE });
   const note = (x, prev) => healthComment(checkHealth(x), { today: x.today, prev });
@@ -131,7 +149,7 @@ test('議題已經開著時，新出現的狀況要另外留言；同樣的狀�
   for (const re of [/H1　/, /H3　mos：structure/, /H3　louisa：shrunk/, /H9　cosmed/]) assert.match(c2, re);
   // 只多了保留（H5）：不留言，但議題內文有
   const h = structuredClone(b);
-  h.docs.starbucks.push(rec('starbucks-20261220-n9', 'starbucks', { validFrom: null, validUntil: null, hold: { reason: 'image-unclear', since: '2026-12-20', note: 'x' } }));
+  h.docs.starbucks.push(rec('starbucks-20261215-n9', 'starbucks', { validFrom: null, validUntil: null, hold: { reason: 'image-unclear', since: '2026-12-15', note: 'x' } }));
   assert.equal(note(h, day2), null);
   assert.match(md(h), /H5　不成立/);
   // H6：已經有一筆超過 10 天，又多一筆 → 只留新的那一筆；同樣的兩筆不再留
@@ -173,9 +191,9 @@ test('P50 各項的邊界：當天就報與隔天才報、還沒結束的保留�
   const pr = (title, createdAt) => ({ number: 7, title, createdAt, url: '', isCrossRepository: false });
   assert.deepEqual(failing(check((x) => { x.prs = [pr('每週資料複查', '2026-12-20T00:00:00Z'), pr('店家活動更新 2026-12-24（補跑）', '2026-12-24T07:10:00Z')]; })), []);
   assert.deepEqual(failing(check((x) => { x.prs = [pr('店家活動更新 2026-12-23', '2026-12-23T03:30:00Z')]; })), ['H4']);
-  // H5：剛保留 3 天的不算；已經結束的不算；已經下架的不算
-  const held = (over) => rec('starbucks-20261201-n9', 'starbucks', { hold: { reason: 'date-ambiguous', since: '2026-12-20', note: 'x' }, ...over });
-  assert.deepEqual(failing(check((x) => { x.docs.starbucks.push(held({ hold: { reason: 'date-ambiguous', since: '2026-12-21', note: 'x' } })); })), []);
+  // H5：剛好 8 天（holdMaxDays 加 1）的不算；已經結束的不算；已經下架的不算；9 天還在就是清理沒有發生
+  const held = (over) => rec('starbucks-20261201-n9', 'starbucks', { hold: { reason: 'date-ambiguous', since: '2026-12-15', note: 'x' }, ...over });
+  assert.deepEqual(failing(check((x) => { x.docs.starbucks.push(held({ hold: { reason: 'date-ambiguous', since: '2026-12-16', note: 'x' } })); })), []);
   assert.deepEqual(failing(check((x) => { x.docs.starbucks.push(held({ validUntil: '2026-12-22' })); })), []);
   assert.deepEqual(failing(check((x) => { x.docs.starbucks.push(held({ withdrawnAt: '2026-12-22' })); })), []);
   assert.deepEqual(failing(check((x) => { x.docs.starbucks.push(held({})); })), ['H5']);
@@ -188,10 +206,10 @@ test('P50 各項的邊界：當天就報與隔天才報、還沒結束的保留�
   assert.match(h5(onlyManual).notes.join('\n'), /另有 1 筆人工保留[\s\S]*starbucks-20261101-n8（manual，從 2026-11-20 起）/);
   const both = check((x) => { x.docs.starbucks.push(manual, held({})); });
   assert.deepEqual(failing(both), ['H5']);
-  assert.match(linesOf(both, 'H5'), /有 1 筆：\n　starbucks-20261201-n9（date-ambiguous/);
+  assert.match(linesOf(both, 'H5'), /有 1 筆（[^\n]*）：\n　starbucks-20261201-n9（date-ambiguous/);
   assert.ok(!/manual/.test(linesOf(both, 'H5')) && /manual/.test(h5(both).notes.join('\n')));
   assert.ok(check(() => {}).checks.every((c) => Array.isArray(c.notes) && c.notes.length === 0));
-  assert.match(healthMarkdown(both, { today: TODAY, enabled: true, siteUrl: SITE }), /### H5　不成立：[^\n]*\n- 保留超過 3 天[\s\S]*\n- （提醒）另有 1 筆人工保留/);
+  assert.match(healthMarkdown(both, { today: TODAY, enabled: true, siteUrl: SITE }), /### H5　不成立：[^\n]*\n- 保留超過 8 天[\s\S]*\n- （提醒）另有 1 筆人工保留/);
   // H6：剛好 10 天不算；已經結束、保留中的不算
   assert.deepEqual(failing(check((x) => { x.docs.cosmed[0].source.verifiedAt = '2026-12-14'; })), []);
   assert.deepEqual(failing(check((x) => { x.docs.cosmed[2].source.verifiedAt = '2026-11-01'; })), []);

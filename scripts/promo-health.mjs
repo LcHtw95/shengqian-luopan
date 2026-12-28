@@ -38,7 +38,7 @@ const STATUS_TEXT = {
 };
 export const PR_TITLE_PREFIX = '店家活動更新';
 const PR_MAX_HOURS = 3;
-const HELD_MAX_DAYS = 3;
+const MANUAL_NOTE_DAYS = 3; // 人工保留超過這個天數才列成提醒
 const VERIFIED_MAX_DAYS = 10;
 const AUDIT_SIZE = 5;
 const AUDIT_IMAGES = 3;
@@ -92,19 +92,30 @@ export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Da
     .filter((p) => p?.isCrossRepository === false && Number.isInteger(p.number) && typeof p?.title === 'string' && p.title.startsWith(PR_TITLE_PREFIX) && Number.isFinite(Date.parse(p.createdAt)) && nowMs - Date.parse(p.createdAt) > PR_MAX_HOURS * 3600000)
     .map((p) => [String(p.number), `#${p.number} 開著超過 ${PR_MAX_HOURS} 小時沒有合併（檢查沒過或有衝突）${/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(p.url || '') ? `：${p.url}` : ''}`]));
 
-  // H5、H6。人工保留（hold.reason 是 manual）是站主自己的決定，程式不清理、也不要求補齊：
-  // 不算進 H5（不然議題永遠關不掉，真正的狀況會被淹沒），只另外列成一行提醒
-  const held = [];
+  // H5、H6。保留中的紀錄由排程自動重讀，超過 limits.holdMaxDays 天由每日更新的 --apply 移除，不需要人處理。
+  // 所以 H5 只在自動處理失靈時才不成立：清理該發生的那一天又多過了一天，紀錄卻還在。期限內的只列成提醒。
+  // 人工保留（hold.reason 是 manual）是站主自己的決定，程式不清理、也不要求補齊：
+  // 不算進 H5（不然議題永遠關不掉，真正的狀況會被淹沒），也只另外列成一行提醒
+  const holdMax = cfg.limits.holdMaxDays;
+  const stuck = [];
+  const waiting = [];
   const manual = [];
   const old = [];
   for (const id of autos) {
     for (const r of docs[id] || []) {
-      if (r.hold && !r.withdrawnAt && notEnded(r, today) && isDate(r.hold.since) && daysBetween(r.hold.since, today) > HELD_MAX_DAYS) (r.hold.reason === 'manual' ? manual : held).push(`${r.id}（${r.hold.reason}，從 ${r.hold.since} 起）`);
+      if (r.hold && !r.withdrawnAt && notEnded(r, today) && isDate(r.hold.since)) {
+        const days = daysBetween(r.hold.since, today);
+        const text = `${r.id}（${r.hold.reason}，從 ${r.hold.since} 起）`;
+        if (r.hold.reason === 'manual') { if (days > MANUAL_NOTE_DAYS) manual.push(text); }
+        else (days > holdMax + 1 ? stuck : waiting).push(text);
+      }
       if (isLive(r, today) && daysBetween(r.source.verifiedAt, today) > VERIFIED_MAX_DAYS) old.push([r.id, `　${r.id}（上次查核 ${r.source.verifiedAt}）`]);
     }
   }
-  add('H5', `沒有保留超過 ${HELD_MAX_DAYS} 天的紀錄`, held.length ? [`保留超過 ${HELD_MAX_DAYS} 天、還沒補齊的紀錄有 ${held.length} 筆：`, ...held.map((x) => `　${x}`)] : [],
-    manual.length ? [`另有 ${manual.length} 筆人工保留（站主自己設的，不算在這一項裡；要解除請改品牌檔）：${manual.join('、')}`] : []);
+  add('H5', '保留中的紀錄有自動清理', stuck.length ? [`保留超過 ${holdMax + 1} 天、程式卻還沒移除的紀錄有 ${stuck.length} 筆（超過 ${holdMax} 天就該由每日更新移除，代表排程或清理沒有在跑）：`, ...stuck.map((x) => `　${x}`)] : [], [
+    ...(waiting.length ? [`另有 ${waiting.length} 筆保留中、排程會自動重讀，超過 ${holdMax} 天還讀不準會自動移除：${waiting.join('、')}`] : []),
+    ...(manual.length ? [`另有 ${manual.length} 筆人工保留（站主自己設的，不算在這一項裡；要解除請改品牌檔）：${manual.join('、')}`] : []),
+  ]);
   add('H6', `已上架的紀錄都在 ${VERIFIED_MAX_DAYS} 天內查核過`, old.length ? [`已上架而超過 ${VERIFIED_MAX_DAYS} 天沒有重新查核的紀錄有 ${old.length} 筆（重讀排不到，或內頁一直讀不到）：`, ...old] : []);
 
   // H7
@@ -162,7 +173,7 @@ export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Da
   return { ok: checks.every((c) => c.ok), checks };
 }
 
-/** 平常就可能開著很多天、不急著處理的項目：照樣列在議題裡，但不為它另外留言。 */
+/** 不急著處理的項目：照樣列在議題裡，但不為它另外留言（H5 的原因是排程沒跑時，H1 會另外通知）。 */
 export const QUIET_CHECKS = ['H5', 'H10'];
 const MARK = 'promo-health-keys';
 /** 這次不成立的代號（不含 QUIET_CHECKS）。 */

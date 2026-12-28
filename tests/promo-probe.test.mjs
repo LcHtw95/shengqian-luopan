@@ -876,14 +876,14 @@ test('P48 重讀省工：內容雜湊相同 → 程式把查核日改成今天�
   assert.deepEqual(early.probe.brands.starbucks.reread, []);
 });
 
-test('P48 清理：過期 14 天以上的紀錄移除、保留 15 天補不齊的移除並記成不收錄、人工保留不動', async () => {
+test('P48 清理：過期 14 天以上的紀錄移除、保留超過 holdMaxDays（7）天補不齊的移除並記成不收錄、人工保留不動', async () => {
   const ended = rec('starbucks-20261101-n5001', 'n5001', { validFrom: '2026-11-01', validUntil: '2026-12-09', firstSeenAt: '2026-11-01', source: { verifiedAt: '2026-12-01' } });
   const withdrawn = rec('starbucks-20261101-n5002', 'n5002', { validUntil: '2027-01-31', withdrawnAt: '2026-12-08', firstSeenAt: '2026-11-01', source: { verifiedAt: '2026-12-01' } });
   const recent = rec('starbucks-20261101-n5003', 'n5003', { validFrom: '2026-11-01', validUntil: '2026-12-10', firstSeenAt: '2026-11-01', source: { verifiedAt: '2026-12-01' } });
-  const heldOld = rec('starbucks-20261209-n5004', 'n5004', { validFrom: null, validUntil: null, firstSeenAt: '2026-12-09', hold: { reason: 'image-unclear', since: '2026-12-09', note: '數字看不清楚' }, source: { verifiedAt: '2026-12-09' } });
+  const heldOld = rec('starbucks-20261216-n5004', 'n5004', { validFrom: null, validUntil: null, firstSeenAt: '2026-12-16', hold: { reason: 'image-unclear', since: '2026-12-16', note: '數字看不清楚' }, source: { verifiedAt: '2026-12-16' } });
   const heldManual = rec('starbucks-20261101-n5005', 'n5005', { validFrom: null, validUntil: null, firstSeenAt: '2026-11-01', hold: { reason: 'manual', since: '2026-11-01', note: '站主保留' }, source: { verifiedAt: '2026-11-01' } });
   const heldManualOld = rec('starbucks-20261101-n5007', 'n5007', { validUntil: '2026-11-30', withdrawnAt: '2026-11-30', firstSeenAt: '2026-11-01', hold: { reason: 'manual', since: '2026-11-01', note: '站主保留' }, source: { verifiedAt: '2026-11-01' } });
-  const heldNew = rec('starbucks-20261210-n5006', 'n5006', { validFrom: null, validUntil: null, firstSeenAt: '2026-12-10', hold: { reason: 'date-ambiguous', since: '2026-12-10', note: '兩個結束日' }, source: { verifiedAt: '2026-12-10' } });
+  const heldNew = rec('starbucks-20261217-n5006', 'n5006', { validFrom: null, validUntil: null, firstSeenAt: '2026-12-17', hold: { reason: 'date-ambiguous', since: '2026-12-17', note: '兩個結束日' }, source: { verifiedAt: '2026-12-17' } });
   const att = (r) => ({ at: r.source.verifiedAt, kind: 'text', h: promoAttestHash(r), reads: 1 });
   const seenOf = (cls, last) => ({ fp: 'cccccccccccccccc', dh: null, first: '2026-11-01', last, cls });
   const state = { ...emptyPromoState(),
@@ -2073,6 +2073,12 @@ test('P51 手冊、附錄與欄位說明跟著程式走：固定句子逐字相�
   assert.ok(schema.includes(PROMO_CARD_UNSTATED.payLimit));
   for (const part of [book.slice(0, book.indexOf('## 附錄：')), appendix]) for (const w of ['--images', '--links=', 'composed.txt', '內嵌資料的品項期間', '沒有讀到', 'complete']) assert.ok(part.includes(w), w);
   assert.ok(book.includes('| H11 |') && book.includes('| H12 |'));
+  // 保留中的紀錄怎麼重讀：正文與附錄都要有，而且天數和設定檔一致；不再叫站主去看官方頁面
+  const max = JSON.parse(readFileSync(join(root, 'promos.config.json'), 'utf8')).limits.holdMaxDays;
+  assert.equal(max, 7);
+  for (const part of [flow, prompt]) for (const w of ['從頭判斷保留的理由還成不成立', '互相矛盾的兩處說的是不是同一個活動', '分不出是不是同一個活動，就繼續保留', '圖片額度先給 confirm 與 held，再給 new', '不用開議題、不用等人', `保留超過 \`holdMaxDays\`（${max}）天，程式會自動移除並記成不收錄`]) assert.ok(part.includes(w), w);
+  assert.ok(book.includes(`保留超過 ${max} 天（\`holdMaxDays\`）補不齊`) && book.includes(`沒有保留超過 ${max + 1} 天（\`holdMaxDays\` 加 1）`) && schema.includes(`\`limits.holdMaxDays\`（${max}）天`));
+  assert.doesNotMatch(book, /保留超過 (?:3|14) 天|人工看一下官方頁面/);
   assert.ok(!/"ack": \[\]/.test(schema));
   assert.ok(!book.includes('目前不認「2026-12-18'));
   for (const k of ['initialization', 'imagesPerItem', 'linksPerItem', 'heldRetryDays']) assert.ok(book.includes(k) && schema.includes(k), k);
