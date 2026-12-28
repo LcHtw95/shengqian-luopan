@@ -19,6 +19,7 @@ npm run geo        # 向 Overpass 取得店點、把關後寫回 data/geo/（平
 node scripts/fetch-places.mjs --from-dir=<存了各批原始回應的資料夾> --out=/tmp/geo-try --report=/tmp/geo-try/report.md  # 不連線，重播已存的 Overpass 回應（校正對照表用）
 npm run promos:probe -- --today         # 店家活動今天還要不要對照（不連網）；其他用法見 docs/PROMOS_RUNBOOK.md
 npm run promos:precheck                 # 店家活動送出前的整串檢查，和資料合併請求的檢查同一組；比較基準用 PROMO_BASE 指定，預設 origin/main
+node scripts/promo-audit.mjs            # 每週抽查這次要核對哪幾筆（讀 GitHub 上的抽查議題，不連品牌官網）
 node scripts/promo-switch.mjs --set=on  # 打開店家活動的總開關（off 是關掉）；只改 promos.config.json 的 enabled
 npm run build      # 產生 dist/（先跑過 npm run merge，店家活動才有資料）
 npm run check      # 檢查 dist/ 的連結、必要標記、內容安全政策、無外部資源與追蹤碼

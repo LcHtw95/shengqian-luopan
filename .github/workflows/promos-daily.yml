@@ -1,7 +1,8 @@
 # 店家活動的兩個每日工作（都不讀任何品牌官網）：
 #   台灣 00:12 rebuild：觸發一次重新部署，讓昨天結束的活動從靜態頁消失。店家活動的總開關關著時什麼都不做。
 #   台灣 16:37 health：看門狗。檢查今天有沒有寫回、正式站今天有沒有重建；有狀況就開（或更新）promo-health 議題，
-#                      全部正常而議題還開著就關掉。只動自己開的那一張（認標題），不碰同標籤的其他議題。每週一另外更新 promo-audit 議題的抽查樣本。
+#                      全部正常而議題還開著就關掉。只動自己開的那一張（認標題），不碰同標籤的其他議題。每週一另外更新 promo-audit 議題的抽查樣本
+#                      （由排程代理「省錢羅盤每週抽查」核對並留言），週二到週日檢查那則留言在不在。
 # 誰來觸發：站外的排程派工在上面的時間用 workflow_dispatch 帶 auto=yes 觸發（指令見 docs/AUTO_UPDATE.md）。
 #   下面的 schedule 是備援，GitHub 常晚幾小時才執行：重建晚到時，當天已有戳記就不再提交；看門狗晚到隔天就略過不檢查。
 # 人手動執行（auto 留在 no）預設跑 health；要手動重建就在 job 填 rebuild（當天已經重建過也會再觸發一次）。每一項檢查代表什麼見 docs/PROMOS_RUNBOOK.md。
@@ -123,6 +124,27 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh pr list --state open --limit 100 --json number,title,createdAt,url,isCrossRepository > "$RUNNER_TEMP/promo-prs.json"
+      - name: 讀抽查議題與上面的留言（H13 用；讀不到只會列成提醒，不影響其他檢查）
+        if: steps.due.outputs.late != 'yes'
+        continue-on-error: true
+        timeout-minutes: 3            # 卡住也當成讀不到，不讓後面的檢查一起等
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # 只認機器人自己開的那一張。留言任何人都能留：只取作者、時間與第一行，由 promo-health.mjs 判斷是不是 repo 擁有者留的。
+          # 每一步先存檔，全部成功才放到定位；中途失敗就沒有這個檔，H13 列成「無法檢查」
+          cd "$RUNNER_TEMP"
+          rm -f promo-audit-in.json
+          gh api "repos/$GH_REPO/issues?state=open&labels=promo-audit&per_page=100" > promo-audit-issues.json
+          jq '[.[] | select(.user.login == "github-actions[bot]" and (has("pull_request") | not)) | {number, body: (.body // "")}] | max_by(.number)' promo-audit-issues.json > promo-audit-issue.json
+          n=$(jq -r '.number // empty' promo-audit-issue.json)
+          : > promo-audit-comments.json
+          if [ -n "$n" ]; then
+            gh api --paginate "repos/$GH_REPO/issues/$n/comments?per_page=100" --jq '.[] | {author_association, login: .user.login, created_at, first: ((.body // "") | split("\n")[0] // "" | .[0:200])}' > promo-audit-comments.json
+          fi
+          jq -n --slurpfile issue promo-audit-issue.json --slurpfile comments promo-audit-comments.json '{issue: $issue[0], comments: $comments}' > promo-audit-in.tmp
+          mv promo-audit-in.tmp promo-audit-in.json
       - id: issue
         name: 讀現在開著的看門狗議題（和今天的結果比，才知道哪些是新出現的）
         if: steps.due.outputs.late != 'yes'
@@ -136,12 +158,12 @@ jobs:
           if [ -n "$n" ]; then gh issue view "$n" --json body --jq '.body' > "$RUNNER_TEMP/promo-health-prev.md"; fi
           echo "number=$n" >> "$GITHUB_OUTPUT"
       - id: health
-        name: 檢查 H1 到 H12
+        name: 檢查 H1 到 H13
         if: steps.due.outputs.late != 'yes'
         env:
           SITE_URL: ${{ vars.SITE_URL }}
           BUILD_DATE: ${{ steps.due.outputs.today }}
-        run: node scripts/promo-health.mjs --prs="$RUNNER_TEMP/promo-prs.json" --prev="$RUNNER_TEMP/promo-health-prev.md" --comment-out="$RUNNER_TEMP/promo-health-comment.md" --out="$RUNNER_TEMP/promo-health.md" --audit-out="$RUNNER_TEMP/promo-audit.md"
+        run: node scripts/promo-health.mjs --prs="$RUNNER_TEMP/promo-prs.json" --prev="$RUNNER_TEMP/promo-health-prev.md" --comment-out="$RUNNER_TEMP/promo-health-comment.md" --out="$RUNNER_TEMP/promo-health.md" --audit-out="$RUNNER_TEMP/promo-audit.md" --audit-in="$RUNNER_TEMP/promo-audit-in.json"
       - name: 開立、更新或關閉看門狗議題
         if: steps.due.outputs.late != 'yes'
         env:
@@ -164,8 +186,18 @@ jobs:
         if: steps.health.outputs.audit == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
+          TITLE: 店家活動每週抽查（每週一更新樣本，排程自動核對）
         run: |
-          gh label create promo-audit --description "店家活動每週抽查（請站主對照官方頁）" --color 0E8A16 2>/dev/null || true
+          # 議題用標籤找，不靠標題；標題與標籤說明每次照這裡的寫法更新
+          gh label create promo-audit --description "店家活動每週抽查（排程自動核對官方頁並留言）" --color 0E8A16 --force 2>/dev/null || true
           n=$(gh issue list --label promo-audit --state open --json number --jq '.[0].number // empty')
-          if [ -n "$n" ]; then gh issue edit "$n" --body-file "$RUNNER_TEMP/promo-audit.md"
-          else gh issue create --title "店家活動每週抽查（每週一更新樣本，結果請留言）" --label promo-audit --body-file "$RUNNER_TEMP/promo-audit.md"; fi
+          if [ -n "$n" ]; then
+            # 備援的排程常在同一天晚上再跑一次，那時抽查已經做完；如果更正過紀錄，重抽會換掉幾筆，和結果留言對不起來。
+            # 所以內文第一行（樣本日期）已經是今天的，就不再覆蓋
+            gh issue view "$n" --json body --jq '.body' > "$RUNNER_TEMP/promo-audit-now.md"
+            if [ "$(head -n 1 "$RUNNER_TEMP/promo-audit-now.md" | tr -d '\r')" = "$(head -n 1 "$RUNNER_TEMP/promo-audit.md")" ]; then
+              echo "議題 #$n 今天已經更新過樣本，不再覆蓋"
+              exit 0
+            fi
+            gh issue edit "$n" --title "$TITLE" --body-file "$RUNNER_TEMP/promo-audit.md"
+          else gh issue create --title "$TITLE" --label promo-audit --body-file "$RUNNER_TEMP/promo-audit.md"; fi

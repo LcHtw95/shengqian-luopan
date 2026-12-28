@@ -1153,8 +1153,10 @@ export function runApply({ root = ROOT, env = process.env, outDir, review = null
     };
 
     // 規則 6（清理）：以快照與現況兩邊都看，重複執行時移除數才會一樣
+    // 快照裡保留逾期、但這次重讀讀準而解除保留的（同一個 id 現在沒有 hold）不移除：逾期只清還在保留的
     const gone = new Map();
-    for (const r of [...snapDoc.promos, ...doc.promos]) { const why = prunable(r, today, limits); if (why) gone.set(r.id, { why, key: r.sourceKey }); }
+    const freed = new Set(doc.promos.filter((r) => !isHeld(r)).map((r) => r.id));
+    for (const r of [...snapDoc.promos, ...doc.promos]) { const why = prunable(r, today, limits); if (why && !(why === 'held' && freed.has(r.id))) gone.set(r.id, { why, key: r.sourceKey }); }
     doc.promos = doc.promos.filter((r) => !gone.has(r.id));
     pruned += gone.size;
 

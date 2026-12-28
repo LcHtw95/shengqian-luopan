@@ -1,12 +1,14 @@
 #!/usr/bin/env node
-// 省錢羅盤｜店家活動的看門狗（H1 到 H12）與每週一的抽查樣本（規格 7.7）
+// 省錢羅盤｜店家活動的看門狗（H1 到 H13）與每週一的抽查樣本（規格 7.7）
 //
-//   node scripts/promo-health.mjs [--prs=<檔>] [--prev=<檔>] [--out=<檔>] [--comment-out=<檔>] [--audit-out=<檔>]
+//   node scripts/promo-health.mjs [--prs=<檔>] [--prev=<檔>] [--out=<檔>] [--comment-out=<檔>] [--audit-out=<檔>] [--audit-in=<檔>]
 //     --prs        開著的合併請求清單（gh pr list --state open --json number,title,createdAt,url,isCrossRepository 的輸出），給 H4 用
 //     --prev       現在開著的看門狗議題的內文（沒有就不給）。和它比，挑出這次新出現的狀況
 //     --out        看門狗議題的內文寫到這個檔（預設 promo-health.md）
 //     --comment-out  有新出現的狀況時，要另外留言的內容寫到這個檔（預設 promo-health-comment.md；沒有就不寫）
 //     --audit-out  每週一的抽查樣本寫到這個檔（預設 promo-audit.md；不是週一不寫）
+//     --audit-in   現在開著的抽查議題與上面的留言，給 H13 用（流程先用 gh api 抓好，形狀見 readAuditIn）。
+//                  沒給、檔案不存在或讀不懂時，H13 只列一行「無法檢查」的提醒，不算不成立
 //
 // 讀主線的設定檔、狀態檔與品牌檔，再對「本站自己的正式網址」發一個請求（H8）。
 // 這支程式不發任何請求到品牌官網：唯一會連的主機是 scripts/site-url.mjs 算出來的本站網址，
@@ -37,13 +39,29 @@ const STATUS_TEXT = {
   quota: '當天的請求或圖片額度用完', ok: '正常',
 };
 export const PR_TITLE_PREFIX = '店家活動更新';
+/** 每週抽查的更正請求（手冊附錄二）：卡住時一樣由 H4 報。 */
+export const AUDIT_PR_PREFIX = '店家活動資料：每週抽查更正';
+/** 每週抽查的排程名稱（H13 的說明用；和手冊附錄二一致）。 */
+export const AUDIT_JOB = '省錢羅盤每週抽查（派工）';
 const PR_MAX_HOURS = 3;
-const HELD_MAX_DAYS = 3;
+const MANUAL_NOTE_DAYS = 3; // 人工保留超過這個天數才列成提醒
 const VERIFIED_MAX_DAYS = 10;
 const AUDIT_SIZE = 5;
 const AUDIT_IMAGES = 3;
 
-const isLive = (r, today) => { if (r.hold || r.withdrawnAt) return false; const d = effectiveUntil(r); return d === null || (d !== NO_DAY && d >= today); };
+/** 抽查結果留言的第一行。date 是樣本日期（議題內文第一行的那一天），不是留言的日子。 */
+export const auditMark = (date) => `<!-- promo-audit-result: ${date} -->`;
+const firstLine = (text) => String(text ?? '').split('\n')[0].trim();
+/** 抽查議題的內文 → { date, ids }：樣本日期與要核對的紀錄 id。其他文字一律不取；讀不出日期時 date 是 null。 */
+export function parseAuditIssue(body) {
+  const date = (firstLine(body).match(/^店家活動每週抽查｜(\d{4}-\d{2}-\d{2})（台灣日期）$/) || [])[1] ?? null;
+  const ids = [...String(body ?? '').matchAll(/^- \[[ xX]\] `([a-z0-9][a-z0-9-]{2,119})`/gm)].map((m) => m[1]);
+  return { date: isDate(date) ? date : null, ids: [...new Set(ids)] };
+}
+/** 這則留言是不是某個樣本日期的抽查結果。repo 是公開的，任何人都能留言：只認 repo 擁有者帳號留的。comment：{ author_association, first } */
+export const isAuditResult = (comment, date) => comment?.author_association === 'OWNER' && firstLine(comment.first) === auditMark(date);
+
+export const isLive = (r, today) => { if (r.hold || r.withdrawnAt) return false; const d = effectiveUntil(r); return d === null || (d !== NO_DAY && d >= today); };
 const notEnded = (r, today) => { const d = effectiveUntil(r); return d === null || d === NO_DAY || d >= today; };
 const periodOf = (r) => (r.ongoing ? `${r.validFrom || '即日'} 起（官方沒寫結束日）` : `${r.validFrom || '即日起'} 到 ${r.validUntil || '（沒寫）'}`);
 
@@ -52,12 +70,13 @@ const periodOf = (r) => (r.ongoing ? `${r.validFrom || '即日'} 起（官方沒
  *   cfg、state：設定檔與主線狀態檔；docs：{ 通路 id: 活動紀錄陣列 }；today：台灣日期
  *   prs：開著的合併請求 [{ number, title, createdAt, url }]；nowMs：現在時間（毫秒）
  *   site：讀正式站的結果 { url, status, body, error }（H8）
+ *   audit：抽查議題與留言 { issue: { number, body } 或 null, comments: [{ author_association, login, created_at, first }] }（H13）；讀不到給 null
  *   history：[昨天的狀態檔, 前天的狀態檔]（主線在那一天結束時的內容；讀不到給 null）
  * 回傳 { ok, checks: [{ id, ok, title, lines, notes, keys }] }。lines 不是空的就是這一項不成立；
  * keys 和 lines 一一對應，是那一行的代號（例如 H3:mos:shrunk），不含日期與筆數，用來判斷是不是新出現的狀況；
  * notes 是不影響開關議題的提醒（例如站主自己設的人工保留），議題開著的時候一併列出。
  */
-export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Date.now(), site = null, history = [] }) {
+export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Date.now(), site = null, history = [], audit = null }) {
   const autos = cfg.brands.filter((b) => b.tier === 'auto').map((b) => b.channel);
   const brand = (id) => state.brands?.[id] || null;
   const checks = [];
@@ -89,22 +108,33 @@ export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Da
   // H4。只看本專案自己的分支：repo 是公開的，外人從分叉開一個同樣標題的請求不算。
   // 標題也不印出來（議題由機器人帳號發，不能替別人貼文字或連結），只印編號與本專案的請求網址
   add('H4', '沒有卡住的店家活動合併請求', prs
-    .filter((p) => p?.isCrossRepository === false && Number.isInteger(p.number) && typeof p?.title === 'string' && p.title.startsWith(PR_TITLE_PREFIX) && Number.isFinite(Date.parse(p.createdAt)) && nowMs - Date.parse(p.createdAt) > PR_MAX_HOURS * 3600000)
+    .filter((p) => p?.isCrossRepository === false && Number.isInteger(p.number) && typeof p?.title === 'string' && [PR_TITLE_PREFIX, AUDIT_PR_PREFIX].some((t) => p.title.startsWith(t)) && Number.isFinite(Date.parse(p.createdAt)) && nowMs - Date.parse(p.createdAt) > PR_MAX_HOURS * 3600000)
     .map((p) => [String(p.number), `#${p.number} 開著超過 ${PR_MAX_HOURS} 小時沒有合併（檢查沒過或有衝突）${/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(p.url || '') ? `：${p.url}` : ''}`]));
 
-  // H5、H6。人工保留（hold.reason 是 manual）是站主自己的決定，程式不清理、也不要求補齊：
-  // 不算進 H5（不然議題永遠關不掉，真正的狀況會被淹沒），只另外列成一行提醒
-  const held = [];
+  // H5、H6。保留中的紀錄由排程自動重讀，超過 limits.holdMaxDays 天由每日更新的 --apply 移除，不需要人處理。
+  // 所以 H5 只在自動處理失靈時才不成立：清理該發生的那一天又多過了一天，紀錄卻還在。期限內的只列成提醒。
+  // 人工保留（hold.reason 是 manual）是站主自己的決定，程式不清理、也不要求補齊：
+  // 不算進 H5（不然議題永遠關不掉，真正的狀況會被淹沒），也只另外列成一行提醒
+  const holdMax = cfg.limits.holdMaxDays;
+  const stuck = [];
+  const waiting = [];
   const manual = [];
   const old = [];
   for (const id of autos) {
     for (const r of docs[id] || []) {
-      if (r.hold && !r.withdrawnAt && notEnded(r, today) && isDate(r.hold.since) && daysBetween(r.hold.since, today) > HELD_MAX_DAYS) (r.hold.reason === 'manual' ? manual : held).push(`${r.id}（${r.hold.reason}，從 ${r.hold.since} 起）`);
+      if (r.hold && !r.withdrawnAt && notEnded(r, today) && isDate(r.hold.since)) {
+        const days = daysBetween(r.hold.since, today);
+        const text = `${r.id}（${r.hold.reason}，從 ${r.hold.since} 起）`;
+        if (r.hold.reason === 'manual') { if (days > MANUAL_NOTE_DAYS) manual.push(text); }
+        else (days > holdMax + 1 ? stuck : waiting).push(text);
+      }
       if (isLive(r, today) && daysBetween(r.source.verifiedAt, today) > VERIFIED_MAX_DAYS) old.push([r.id, `　${r.id}（上次查核 ${r.source.verifiedAt}）`]);
     }
   }
-  add('H5', `沒有保留超過 ${HELD_MAX_DAYS} 天的紀錄`, held.length ? [`保留超過 ${HELD_MAX_DAYS} 天、還沒補齊的紀錄有 ${held.length} 筆：`, ...held.map((x) => `　${x}`)] : [],
-    manual.length ? [`另有 ${manual.length} 筆人工保留（站主自己設的，不算在這一項裡；要解除請改品牌檔）：${manual.join('、')}`] : []);
+  add('H5', '沒有逾期還沒清理的保留紀錄', stuck.length ? [`保留超過 ${holdMax + 1} 天、程式卻還沒移除的紀錄有 ${stuck.length} 筆（超過 ${holdMax} 天就該由每日更新移除，代表排程或清理沒有在跑）：`, ...stuck.map((x) => `　${x}`)] : [], [
+    ...(waiting.length ? [`另有 ${waiting.length} 筆保留中、排程會自動重讀，超過 ${holdMax} 天還讀不準會自動移除：${waiting.join('、')}`] : []),
+    ...(manual.length ? [`另有 ${manual.length} 筆人工保留（站主自己設的，不算在這一項裡；要解除請改品牌檔）：${manual.join('、')}`] : []),
+  ]);
   add('H6', `已上架的紀錄都在 ${VERIFIED_MAX_DAYS} 天內查核過`, old.length ? [`已上架而超過 ${VERIFIED_MAX_DAYS} 天沒有重新查核的紀錄有 ${old.length} 筆（重讀排不到，或內頁一直讀不到）：`, ...old] : []);
 
   // H7
@@ -159,10 +189,25 @@ export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Da
     .filter((r) => EDM.test(r.sourceKey) && r.sourceKey < nowEdm && isLive(r, today))
     .map((r) => [r.id, `${r.id}：檔期頁已經換成 ${nowEdm}，這筆的官方連結點過去是別檔的內容。請對照官網，已經換檔就把 withdrawnAt 設成今天。`]) : []);
 
+  // H13：每週一的抽查樣本由排程代理核對並留言。週一當天不查（代理排在看門狗之後）；沒有抽查議題、樣本是空的也不查
+  const h13 = [];
+  const h13Notes = [];
+  if (isoWeekday(today) !== 1) {
+    const monday = addDays(today, 1 - isoWeekday(today));
+    const sample = audit?.issue ? parseAuditIssue(audit.issue.body) : null;
+    if (!audit) h13Notes.push('這次讀不到抽查議題或上面的留言，無法檢查這週的抽查有沒有結果；不算不成立，明天會再檢查。');
+    else if (sample && !sample.date) h13Notes.push(`抽查議題 #${audit.issue.number} 的內文第一行讀不出樣本日期，無法檢查；下週一更新樣本時會整份覆蓋。`);
+    else if (sample?.ids.length && !audit.comments.some((c) => isAuditResult(c, monday))) {
+      if (sample.date === monday) h13.push(['missing', `抽查議題 #${audit.issue.number} 還沒有這週（樣本日期 ${monday}）的核對結果，代表每週抽查的排程沒有跑，或中途停下了。請看排程「${AUDIT_JOB}」的執行紀錄，也可以手動觸發它補做；結果留言出現後，下一次檢查（每天 16:37）這一項就恢復正常。由別的帳號留的言不算。`]);
+      else h13.push(['stale-sample', `抽查議題 #${audit.issue.number} 的樣本還是 ${sample.date} 的，這週一（${monday}）沒有換成新的，代表看門狗週一沒有跑完，所以這週沒有東西可以核對。請看 promos-daily.yml 那天的執行紀錄；樣本只在週一更新，下週一會重新抽。`]);
+    }
+  }
+  add('H13', '每週抽查有結果', h13, h13Notes);
+
   return { ok: checks.every((c) => c.ok), checks };
 }
 
-/** 平常就可能開著很多天、不急著處理的項目：照樣列在議題裡，但不為它另外留言。 */
+/** 不急著處理的項目：照樣列在議題裡，但不為它另外留言（H5 的原因是排程沒跑時，H1 會另外通知）。 */
 export const QUIET_CHECKS = ['H5', 'H10'];
 const MARK = 'promo-health-keys';
 /** 這次不成立的代號（不含 QUIET_CHECKS）。 */
@@ -230,8 +275,8 @@ export function auditMarkdown(sample, { today }) {
   const lines = [
     `店家活動每週抽查｜${today}（台灣日期）`,
     '',
-    sample.length ? `請點開官方連結，核對下面 ${sample.length} 筆的期間、價格與主要條件，把結果留言在這張議題。` : '目前沒有已上架的紀錄，這週沒有東西可以抽查。',
-    '連續兩週發現圖片來源有錯，請把 promos.config.json 的 imageSources 改成 off（那個改動不會自動合併）。',
+    sample.length ? `下面 ${sample.length} 筆由排程代理在每週一下午自動對照官方頁面，結果會留言在這張議題。站主想自己抽看，直接點官方連結就可以。` : '目前沒有已上架的紀錄，這週沒有東西可以抽查。',
+    '連續兩週發現圖片來源有錯時，代理會另外開一張標籤 promo-review 的議題，請站主決定要不要把 promos.config.json 的 imageSources 改成 off；代理不會自己改設定。',
     '',
   ];
   for (const r of sample) {
@@ -244,6 +289,15 @@ export function auditMarkdown(sample, { today }) {
 }
 
 // ---------- 讀檔、讀正式站、讀前幾天的狀態檔 ----------
+
+/** 讀 --audit-in 的檔：{ issue: { number, body } 或 null, comments: [...] }。沒有檔、不是 JSON、形狀不對都回 null（H13 列成無法檢查）。 */
+export function readAuditIn(file) {
+  try {
+    const d = JSON.parse(readFileSync(file, 'utf8'));
+    const issueOk = d?.issue === null || (Number.isInteger(d?.issue?.number) && typeof d.issue.body === 'string');
+    return issueOk && Array.isArray(d.comments) ? { issue: d.issue, comments: d.comments } : null;
+  } catch { return null; }
+}
 
 const run = (cmd, args, opts = {}) => new Promise((done) => {
   execFile(cmd, args, { maxBuffer: 16 * 1024 * 1024, ...opts }, (err, stdout, stderr) => done({ code: err ? (typeof err.code === 'number' ? err.code : 1) : 0, stdout: String(stdout || ''), stderr: String(stderr || '') }));
@@ -295,7 +349,7 @@ export function loadDocs(root, cfg) {
  * 整個流程（讀檔 → 檢查 → 產生議題內文）。deps 可以換掉對外的部分（測試用）：
  *   fetchSite(url) → { url, status, body, error }；stateOn(date) → 狀態檔或 null；now() → 毫秒
  */
-export async function runHealth({ root = ROOT, env = process.env, prs = [], prev = null, deps = {} } = {}) {
+export async function runHealth({ root = ROOT, env = process.env, prs = [], prev = null, audit = null, deps = {} } = {}) {
   const cfg = loadPromoConfig(root, env);
   if (!cfg) throw new Error('缺少 promos.config.json');
   const state = loadPromoState(root, env);
@@ -306,7 +360,7 @@ export async function runHealth({ root = ROOT, env = process.env, prs = [], prev
   const site = await (deps.fetchSite || curlSite)(target);
   const past = deps.stateOn || ((date) => stateOn(root, date));
   const history = [await past(addDays(today, -1)), await past(addDays(today, -2))];
-  const result = checkHealth({ cfg, state, docs, today, prs, nowMs: now, site, history });
+  const result = checkHealth({ cfg, state, docs, today, prs, nowMs: now, site, history, audit });
   const sample = auditSample({ cfg, docs, today });
   // 印給人看的摘要：第一行是結論
   const output = [result.ok ? '要關議題' : '要開議題'];
@@ -327,7 +381,7 @@ export async function runHealth({ root = ROOT, env = process.env, prs = [], prev
 async function main(argv) {
   const args = {};
   for (const a of argv) {
-    const m = a.match(/^--(prs|prev|out|comment-out|audit-out)=(.+)$/);
+    const m = a.match(/^--(prs|prev|out|comment-out|audit-out|audit-in)=(.+)$/);
     if (!m) throw new Error(`看不懂的參數：${a}`);
     args[m[1]] = m[2];
   }
@@ -338,7 +392,7 @@ async function main(argv) {
   }
   // 議題還沒開時，流程會給一個空的檔案
   const prevText = args.prev && existsSync(args.prev) ? readFileSync(args.prev, 'utf8') : '';
-  const r = await runHealth({ prs, prev: prevText.trim() ? prevText : null });
+  const r = await runHealth({ prs, prev: prevText.trim() ? prevText : null, audit: args['audit-in'] ? readAuditIn(args['audit-in']) : null });
   writeFileSync(args.out || 'promo-health.md', r.markdown);
   if (r.comment) writeFileSync(args['comment-out'] || 'promo-health-comment.md', r.comment);
   if (r.auditMarkdown) writeFileSync(args['audit-out'] || 'promo-audit.md', r.auditMarkdown);

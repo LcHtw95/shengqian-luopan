@@ -9,7 +9,7 @@
     "maxRedirects": 3, "maxBytes": 5242880, "maxPdfBytes": 20971520, "tileHeight": 1600,
     "newItemsPerBrand": 8, "newItemsPerRun": 16,
     "rereadPerRun": 10, "rereadAfterDays": 7, "confirmPerRun": 6, "heldPerRun": 5,
-    "holdMaxDays": 14, "pruneAfterDays": 14,
+    "holdMaxDays": 7, "pruneAfterDays": 14,
     "perBrandPublished": 8, "totalPublished": 60, "maxPeriodDays": 120, "maxRecordsPerFile": 40,
     "imagesPerItem": 8, "linksPerItem": 2, "heldRetryDays": 3
   },
