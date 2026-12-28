@@ -84,7 +84,7 @@ const fold = (v) => v.normalize('NFKC').replace(HIDDEN, '');
  * 給人看的文字裡不該有的東西（V11）：外站的網址與網域、社群帳號、要人加好友、電話或帳號那樣的長數字、
  * 標籤用的角括號、看不見或會把文字反過來排的字元。官方內頁如果被動了手腳，這些最容易把人帶到別的地方去；
  * 要給讀者的連結一律放在 source.url 與 storeScope.listUrl（主機有白名單）。回傳原因的陣列。
- * 這是擋常見寫法的清單，不是完整的防線：換個說法總是寫得出來。真正的防線是主機白名單、原文比對、當天重讀與人工抽查。
+ * 這是擋常見寫法的清單，不是完整的防線：換個說法總是寫得出來。真正的防線是主機白名單、原文比對、當天重讀與每週抽查。
  */
 const DOMAIN = /[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\s?\.\s?(?:com|net|org|tw|cc|io|me|co|info|biz|shop|store|app|xyz|top|site|online|link|vip|club|live|page|gg|ly|cn|hk|jp|us|tv|dev|ai|gl|be|id|im|la|to|ws|asia|click|icu|fun|pro|win|bid|work|today)(?![a-z0-9])/i;
 // 清單以外的結尾：後面接斜線的一律算網址；短的英文字結尾只認中間沒有空白的（「Dr. Men」不是網址）

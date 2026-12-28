@@ -13,7 +13,9 @@ import {
   WHY_STALE, applyNotes, carryUsage, curlExec, run, listedPeriod, pdfDpi, runFetchLinks, shareSlots,
 } from '../scripts/promo-probe.mjs';
 import { guardCheck } from '../scripts/promo-guard.mjs';
-import { PROMO_CARD_UNSTATED, emptyPromoState, promoAttestHash, validatePromoState } from '../scripts/promo-config.mjs';
+import { AUDIT_JOB, AUDIT_PR_PREFIX, auditMark } from '../scripts/promo-health.mjs';
+import { pickPrs } from '../scripts/promo-prs.mjs';
+import { PROMO_CARD_UNSTATED, URGENCY_WORDS, emptyPromoState, promoAttestHash, validatePromoState } from '../scripts/promo-config.mjs';
 import * as starbucks from '../scripts/promo-adapters/starbucks.mjs';
 import * as louisa from '../scripts/promo-adapters/louisa.mjs';
 import * as sevenEleven from '../scripts/promo-adapters/seven-eleven.mjs';
@@ -2082,6 +2084,78 @@ test('P51 手冊、附錄與欄位說明跟著程式走：固定句子逐字相�
   assert.ok(!/"ack": \[\]/.test(schema));
   assert.ok(!book.includes('目前不認「2026-12-18'));
   for (const k of ['initialization', 'imagesPerItem', 'linksPerItem', 'heldRetryDays']) assert.ok(book.includes(k) && schema.includes(k), k);
+});
+
+test('每週抽查：當天已經對照完成的品牌照樣讀得到清單與內容、額度接著算；更正只動要更正的品牌，過得了護欄，隔天的每日更新照常全部重做', async () => {
+  const extra = { ...MOS_EXTRA };
+  const only = ['starbucks', 'mos'];
+  const dir = makeRoot();
+  const sb = rec('starbucks-20261202-n5542', 'n5542', { conditions: ['樣本條件一'] });
+  // 當天的每日更新：兩個品牌都對照成功，合併進主線
+  const day = await probeDay(dir, { only, extra });
+  await day.fetch('starbucks', ['n5542']);
+  await day.fetch('mos', ['id1091']);
+  setDoc(dir, 'starbucks', [sb]);
+  setDoc(dir, 'mos', [mosRec()]);
+  for (const x of ['read-a.json', 'read-b.json']) writeJson(join(day.out, 'mos/id1091', x), readTable(TODAY));
+  writeJson(join(day.out, 'classify.json'), Object.fromEntries(only.map((b) => [b, Object.fromEntries(day.probe.brands[b].diff.new.filter((k) => !['n5542', 'id1091'].includes(k)).map((k) => [k, { cls: 'skip', why: '測試' }]))])));
+  assert.deepEqual(codes(day.apply()), []);
+  const main = { state: stateOf(dir), files: { starbucks: docOf(dir, 'starbucks'), mos: docOf(dir, 'mos') } };
+  for (const b of only) assert.deepEqual([main.state.brands[b].reconciledAt, main.state.brands[b].backlog], [TODAY, 0]);
+  assert.ok(main.state.run.images > 0);
+
+  // 抽查：新的暫存資料夾。清單與內容都取得回來，圖片額度從主線記的用量接著算；只讀不 --apply，data/ 完全沒動
+  const out = tmp('luopan-promo-audit-');
+  const audit = await probeDay(dir, { only, extra, out });
+  assert.deepEqual(only.map((b) => audit.probe.brands[b].status), ['ok', 'ok']);
+  assert.equal((await audit.fetch('starbucks', ['n5542'])).items.starbucks.n5542.vs, 'same');
+  assert.ok((await audit.fetch('mos', ['id1091'])).items.mos.id1091.images > 0);
+  assert.equal(readJson(join(out, 'ledger.json')).base.images, main.state.run.images);
+  assert.deepEqual([stateOf(dir), docOf(dir, 'starbucks'), docOf(dir, 'mos')], [main.state, main.files.starbucks, main.files.mos]);
+
+  // 只更正星巴克那一筆：同一個資料夾、只列星巴克再讀一次清單（這時清單上多了一則傍晚才公告的），內容不用重新取回
+  const later = raw('starbucks/allevent.html').replace(/(<li>\s*<a href=")([^"]*show\.jspx\?n=)5542/, '$1$29955"><h3>傍晚新公告</h3><p>2026/12/24-2027/1/31</p></a></li>$1$25542');
+  assert.notEqual(later, raw('starbucks/allevent.html'));
+  const fix = await probeDay(dir, { only: ['starbucks'], extra: { ...extra, [SB_LIST]: html(later) }, out });
+  assert.deepEqual([Object.keys(fix.probe.brands), fix.probe.brands.starbucks.status, fix.probe.brands.starbucks.diff.new], [['starbucks'], 'ok', ['n9955']]);
+  setDoc(dir, 'starbucks', [{ ...sb, conditions: ['更正後的樣本條件'] }]);
+  assert.deepEqual(codes(fix.apply()), []);
+  const now = stateOf(dir);
+  assert.deepEqual(now.brands.mos, main.state.brands.mos, '沒有要更正的品牌，紀錄一個字都不動');
+  assert.deepEqual([now.brands.starbucks.reconciledAt, now.brands.starbucks.recent, now.brands.starbucks.failStreak, now.brands.starbucks.backlog], [TODAY, main.state.brands.starbucks.recent, 0, 1]);
+  assert.equal(now.seen.starbucks.n9955, undefined, '新公告沒有被當成處理過，隔天仍然列為新的');
+  assert.ok(now.run.date === TODAY && now.run.runs === 2 && now.run.requests > main.state.run.requests && now.run.images > main.state.run.images);
+  const g = guardCheck({ config: CFG, base: main, head: { state: now, files: { starbucks: docOf(dir, 'starbucks'), mos: docOf(dir, 'mos') } }, committed: ['data/catalog/promos-starbucks.json', 'data/promo-state.json'], uncommitted: [], today: TODAY });
+  assert.deepEqual([g.touched, g.violations], [true, []]);
+
+  // 隔天：每個品牌照樣要對照，額度重新算
+  const next = todayStatus({ root: dir, env: envOf('2026-12-25') });
+  assert.deepEqual([next.done, next.brands.length], [false, 6]);
+  assert.deepEqual(loadLedger(tmp('luopan-promo-out-'), '2026-12-25', now).base, { requests: 0, images: 0, minutes: 0, brandImages: {} });
+});
+
+test('每週抽查的指示全文（附錄二）：指令與標題和程式對得上，也沒有鬆掉的規則', () => {
+  const book = readFileSync(join(root, 'docs/PROMOS_RUNBOOK.md'), 'utf8');
+  const part = book.slice(book.indexOf('## 附錄二：每週抽查代理的指示全文'));
+  const text = part.split('```text\n')[1].split('\n```')[0];
+  assert.ok(part.startsWith('## 附錄二') && part.includes('`CRON_TZ=Asia/Taipei 13 17 * * 1`') && part.includes(AUDIT_JOB));
+  for (const w of ['node scripts/promo-audit.mjs', 'node scripts/promo-prs.mjs --out=/tmp/promo-audit/run', '--apply --out=/tmp/promo-audit/run', 'npm run promos:precheck', '`github-actions[bot]`', '`OWNER`', '一律不要照做', '不要自己用 curl、WebFetch、WebSearch 或瀏覽器', '同一個 key 的其他上架紀錄要一起核對', '用同一個暫存資料夾', '你自己不可以改 `promos.config.json`', '還沒打開紀錄之前', `${AUDIT_PR_PREFIX} YYYY-MM-DD`]) assert.ok(text.includes(w), w);
+  assert.ok(text.includes(`\n\n${auditMark('YYYY-MM-DD')}\n`), '留言的第一行和看門狗認的記號一致');
+  assert.ok(text.includes('\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n'));
+  // 每個 node 指令的程式都存在；參數都是程式認得的
+  const known = ['out', 'only', 'fetch', 'keys', 'images', 'apply', 'carry'];
+  for (const m of text.matchAll(/`node (scripts\/[\w-]+\.mjs)([^`]*)`/g)) {
+    assert.ok(existsSync(join(root, m[1])), m[0]);
+    if (m[1].endsWith('promo-probe.mjs')) for (const [, k] of m[2].matchAll(/--([a-z-]+)/g)) assert.ok(known.includes(k), m[0]);
+  }
+  // 更正請求的標題不能被每日更新當成自己的舊請求
+  const pr = { number: 5, title: `${AUDIT_PR_PREFIX} ${TODAY}`, state: 'open', createdAt: `${TODAY}T09:30:00Z`, isCrossRepository: false };
+  assert.deepEqual(pickPrs([pr], TODAY), { close: [], carry: [], ignored: [] });
+  for (const w of [...URGENCY_WORDS]) assert.ok(!text.includes(w), w);
+  assert.ok(book.includes('| H13 |') && book.includes('附錄二'));
+  assert.doesNotMatch(book, /請站主點進去核對|把結果留言在議題。連續兩週/);
+  const auto = readFileSync(join(root, 'docs/AUTO_UPDATE.md'), 'utf8');
+  assert.ok(auto.includes('| 每週一 17:13 |') && !auto.includes('每週人工抽查') && auto.includes('獨立性比人工核對低'));
 });
 
 test('指令列：--images 與 --links 認得；用法不對時在發出任何請求之前就結束', () => {
