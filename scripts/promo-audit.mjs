@@ -26,7 +26,15 @@ const NO_READ = ['http-403', 'http-429', 'robots-denied', 'redirect-out', 'proxy
 /** 每日更新的補跑 15:07 開始、最多 30 分鐘；在這之前而今天還沒做完，就不要和它搶額度與狀態檔。 */
 const DAILY_DONE_BY = '16:00';
 /** 結果留言裡給下一週看的那一行（格式見手冊附錄二）。 */
-const IMAGE_RESULT = /^圖片來源結果：(有不一致|沒有不一致|沒有查到任何一筆)/m;
+const IMAGE_RESULT = /^圖片來源結果：(有不一致|沒有不一致|沒有查到任何一筆|這週樣本沒有圖片來源)(.*)$/m;
+/** 那一行裡的紀錄 id 與原因：只取合格的 id 與三種固定的原因，其他字不取。 */
+const IMAGE_CAUSE = /`([a-z0-9][a-z0-9-]{2,119})`(?:：(本站讀錯|官網後來改了|分不出來))?/g;
+export function imageResult(body) {
+  const m = String(body ?? '').match(IMAGE_RESULT);
+  if (!m) return null;
+  const ids = m[1] === '有不一致' ? [...m[2].matchAll(IMAGE_CAUSE)].map(([, id, why]) => `${id}（${why || '沒有寫原因'}）`) : [];
+  return `${m[1]}${ids.length ? `：${ids.join('、')}` : ''}`;
+}
 
 export class ReadError extends Error {}
 
@@ -95,7 +103,7 @@ export function planAudit({ cfg, state, docs, audit, today, hhmm }) {
       return `  ${id}：--fetch=${id} --keys=${[...new Set(of.map((x) => x.key))].join(',')}${pics.length ? ` --images=${pics.join(',')}` : ''}`;
     }),
     `可以當場更正的品牌：${fixable.join('、') || '沒有'}${fixable.length < brands.length ? '（其他品牌今天的每日更新沒有對照成功，或正由站主收起來，這次只回報不更正）' : ''}`,
-    `上週（樣本日期 ${addDays(date, -7)}）的圖片來源結果：${last ? (last.body.match(IMAGE_RESULT) || [])[1] || '留言裡讀不出來' : '沒有紀錄'}`,
+    `上週（樣本日期 ${addDays(date, -7)}）的圖片來源結果：${last ? imageResult(last.body) || '留言裡讀不出來' : '沒有紀錄'}`,
     ...stale,
   ];
   return { verdict: '要核對', lines, sample };

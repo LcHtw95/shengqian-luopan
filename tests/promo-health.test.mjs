@@ -156,7 +156,7 @@ test('H13 每週抽查有結果：只認 repo 擁有者留的、帶這週樣本�
 test('H13 的資料由流程抓（假的 gh 實際跑）：只取機器人那一張議題與留言的第一行；失敗時沒有檔、不讓整個工作失敗', () => {
   const wf = readFileSync(join(root, '.github/workflows/promos-daily.yml'), 'utf8');
   const step = wf.slice(wf.indexOf('- name: 讀抽查議題與上面的留言'), wf.indexOf('      - id: issue\n'));
-  assert.match(step, /\n {8}continue-on-error: true\n/);
+  assert.match(step, /\n {8}continue-on-error: true\n {8}timeout-minutes: 3 /, '卡住也當成讀不到');
   assert.match(wf, /--audit-in="\$RUNNER_TEMP\/promo-audit-in\.json"/);
   assert.match(wf, new RegExp(`TITLE: 店家活動每週抽查（每週一更新樣本，排程自動核對）\n`));
   assert.doesNotMatch(wf, /請站主對照官方頁|結果請留言/);
@@ -472,6 +472,34 @@ test('P50 H10 用的歷史：從 git 讀主線在某個台灣日期結束時的�
   assert.equal((await stateOn(dir, '2026-12-23')).brands.mos.backlog, 5, '取那一天最後一次提交');
   assert.equal(await stateOn(dir, '2026-12-21'), null, '那一天還沒有狀態檔');
   assert.equal(await stateOn(tmp('luopan-promo-health-nogit-'), '2026-12-23'), null);
+});
+
+test('抽查議題的內文一天只更新一次（假的 gh 實際跑）：備援當晚再跑，不換掉已經列出的樣本', () => {
+  const wf = readFileSync(join(root, '.github/workflows/promos-daily.yml'), 'utf8');
+  const step = wf.slice(wf.indexOf('- name: 每週一更新抽查樣本'));
+  const script = step.slice(step.indexOf('run: |\n') + 7).replace(/^ {10}/gm, '');
+  const dir = tmp('luopan-promo-audit-once-');
+  mkdirSync(join(dir, 'bin'));
+  writeFileSync(join(dir, 'bin/gh'), `#!/bin/bash
+case "$1 $2" in
+  "issue list") echo "$N";;
+  "issue view") [ -z "$FAIL" ] || exit 1; cat "$NOW";;
+  "issue edit"|"issue create") echo "$2" >> "$CALLS";;
+esac
+`, { mode: 0o755 });
+  const f = { CALLS: join(dir, 'calls'), NOW: join(dir, 'now') };
+  const go = (now, { N = '27', FAIL = '' } = {}) => {
+    writeFileSync(f.CALLS, '');
+    writeFileSync(f.NOW, now);
+    writeFileSync(join(dir, 'promo-audit.md'), auditMarkdown([], { today: MONDAY }));
+    const r = spawnSync('bash', ['-e', '-c', script], { env: { ...process.env, ...f, N, FAIL, TITLE: 't', PATH: `${join(dir, 'bin')}:${process.env.PATH}`, RUNNER_TEMP: dir }, encoding: 'utf8' });
+    return [r.status, readFileSync(f.CALLS, 'utf8').trim()];
+  };
+  assert.deepEqual(go('', { N: '' }), [0, 'create']);
+  assert.deepEqual(go(auditIn(WEEK).issue.body), [0, 'edit'], '上週的樣本：換成今天的');
+  assert.deepEqual(go(auditIn(MONDAY).issue.body), [0, ''], '今天已經更新過：不動');
+  assert.deepEqual(go(auditIn(MONDAY).issue.body.replaceAll('\n', '\r\n')), [0, ''], '換行符號不同也認得');
+  assert.deepEqual(go('', { FAIL: '1' }), [1, ''], '讀不到現有內文：不覆蓋，這一步失敗');
 });
 
 test('看門狗的議題流程實際跑一遍（假的 gh）：只認自己那張標題，排程代理用同一個標籤開的議題不覆蓋、不關閉、不拿來比對', () => {

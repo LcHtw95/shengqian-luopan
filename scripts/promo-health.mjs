@@ -131,7 +131,7 @@ export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Da
       if (isLive(r, today) && daysBetween(r.source.verifiedAt, today) > VERIFIED_MAX_DAYS) old.push([r.id, `　${r.id}（上次查核 ${r.source.verifiedAt}）`]);
     }
   }
-  add('H5', '保留中的紀錄有自動清理', stuck.length ? [`保留超過 ${holdMax + 1} 天、程式卻還沒移除的紀錄有 ${stuck.length} 筆（超過 ${holdMax} 天就該由每日更新移除，代表排程或清理沒有在跑）：`, ...stuck.map((x) => `　${x}`)] : [], [
+  add('H5', '沒有逾期還沒清理的保留紀錄', stuck.length ? [`保留超過 ${holdMax + 1} 天、程式卻還沒移除的紀錄有 ${stuck.length} 筆（超過 ${holdMax} 天就該由每日更新移除，代表排程或清理沒有在跑）：`, ...stuck.map((x) => `　${x}`)] : [], [
     ...(waiting.length ? [`另有 ${waiting.length} 筆保留中、排程會自動重讀，超過 ${holdMax} 天還讀不準會自動移除：${waiting.join('、')}`] : []),
     ...(manual.length ? [`另有 ${manual.length} 筆人工保留（站主自己設的，不算在這一項裡；要解除請改品牌檔）：${manual.join('、')}`] : []),
   ]);
@@ -198,7 +198,7 @@ export function checkHealth({ cfg, state, docs = {}, today, prs = [], nowMs = Da
     if (!audit) h13Notes.push('這次讀不到抽查議題或上面的留言，無法檢查這週的抽查有沒有結果；不算不成立，明天會再檢查。');
     else if (sample && !sample.date) h13Notes.push(`抽查議題 #${audit.issue.number} 的內文第一行讀不出樣本日期，無法檢查；下週一更新樣本時會整份覆蓋。`);
     else if (sample?.ids.length && !audit.comments.some((c) => isAuditResult(c, monday))) {
-      if (sample.date === monday) h13.push(['missing', `抽查議題 #${audit.issue.number} 還沒有這週（樣本日期 ${monday}）的核對結果，代表每週抽查的排程沒有跑，或中途停下了。請看排程「${AUDIT_JOB}」的執行紀錄，也可以手動觸發它補做；結果留言出現後，下一次檢查這一項就恢復正常。由別的帳號留的言不算。`]);
+      if (sample.date === monday) h13.push(['missing', `抽查議題 #${audit.issue.number} 還沒有這週（樣本日期 ${monday}）的核對結果，代表每週抽查的排程沒有跑，或中途停下了。請看排程「${AUDIT_JOB}」的執行紀錄，也可以手動觸發它補做；結果留言出現後，下一次檢查（每天 16:37）這一項就恢復正常。由別的帳號留的言不算。`]);
       else h13.push(['stale-sample', `抽查議題 #${audit.issue.number} 的樣本還是 ${sample.date} 的，這週一（${monday}）沒有換成新的，代表看門狗週一沒有跑完，所以這週沒有東西可以核對。請看 promos-daily.yml 那天的執行紀錄；樣本只在週一更新，下週一會重新抽。`]);
     }
   }

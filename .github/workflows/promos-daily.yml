@@ -127,6 +127,7 @@ jobs:
       - name: 讀抽查議題與上面的留言（H13 用；讀不到只會列成提醒，不影響其他檢查）
         if: steps.due.outputs.late != 'yes'
         continue-on-error: true
+        timeout-minutes: 3            # 卡住也當成讀不到，不讓後面的檢查一起等
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -190,5 +191,13 @@ jobs:
           # 議題用標籤找，不靠標題；標題與標籤說明每次照這裡的寫法更新
           gh label create promo-audit --description "店家活動每週抽查（排程自動核對官方頁並留言）" --color 0E8A16 --force 2>/dev/null || true
           n=$(gh issue list --label promo-audit --state open --json number --jq '.[0].number // empty')
-          if [ -n "$n" ]; then gh issue edit "$n" --title "$TITLE" --body-file "$RUNNER_TEMP/promo-audit.md"
+          if [ -n "$n" ]; then
+            # 備援的排程常在同一天晚上再跑一次，那時抽查已經做完；如果更正過紀錄，重抽會換掉幾筆，和結果留言對不起來。
+            # 所以內文第一行（樣本日期）已經是今天的，就不再覆蓋
+            gh issue view "$n" --json body --jq '.body' > "$RUNNER_TEMP/promo-audit-now.md"
+            if [ "$(head -n 1 "$RUNNER_TEMP/promo-audit-now.md" | tr -d '\r')" = "$(head -n 1 "$RUNNER_TEMP/promo-audit.md")" ]; then
+              echo "議題 #$n 今天已經更新過樣本，不再覆蓋"
+              exit 0
+            fi
+            gh issue edit "$n" --title "$TITLE" --body-file "$RUNNER_TEMP/promo-audit.md"
           else gh issue create --title "$TITLE" --label promo-audit --body-file "$RUNNER_TEMP/promo-audit.md"; fi

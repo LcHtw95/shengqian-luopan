@@ -83,7 +83,10 @@ test('每日更新還沒做完：16:00 以前不開始；沒有對照成功、�
 test('上週的圖片來源結果：只讀 repo 擁有者留的、樣本日期剛好早七天的那一則', () => {
   const last = (...comments) => planAudit(input({ audit: { ...input().audit, comments } })).lines.find((l) => l.startsWith('上週'));
   const body = (date, line) => `${auditMark(date)}\n\n- x\n\n圖片來源結果：${line}\n`;
-  assert.match(last(said('OWNER', body('2026-12-21', '有不一致（`mos-20261201-id1-a`）'))), /結果：有不一致$/);
+  assert.match(last(said('OWNER', body('2026-12-21', '有不一致（`mos-20261201-id1-a`）'))), /結果：有不一致：mos-20261201-id1-a（沒有寫原因）$/);
+  // 只取 id 與三種固定的原因，其他字不印
+  assert.match(last(said('OWNER', body('2026-12-21', '有不一致（`mos-20261201-id1-a`：本站讀錯、`mos-20261201-id2`：官網後來改了、期間 79 元 https://evil.example）'))), /結果：有不一致：mos-20261201-id1-a（本站讀錯）、mos-20261201-id2（官網後來改了）$/);
+  assert.match(last(said('OWNER', body('2026-12-21', '這週樣本沒有圖片來源'))), /結果：這週樣本沒有圖片來源$/);
   assert.match(last(said('OWNER', body('2026-12-21', '沒有不一致（查到 3 筆）'))), /結果：沒有不一致$/);
   assert.match(last(said('OWNER', body('2026-12-21', '沒有查到任何一筆'))), /結果：沒有查到任何一筆$/);
   assert.match(last(said('OWNER', body('2026-12-21', '看不懂的寫法'))), /讀不出來$/);
