@@ -1,21 +1,21 @@
 {
- "generatedAt": "2026-12-28",
+ "generatedAt": "2026-12-29",
  "counts": {
   "records": 476,
   "sources": 212,
-  "watchedByFingerprint": 153,
-  "changed": 18,
-  "unreachable": 3,
+  "watchedByFingerprint": 154,
+  "changed": 39,
+  "unreachable": 8,
   "expiring": 169,
   "stale": 0
  },
  "oldestVerifiedAt": "2026-12-23",
- "newestVerifiedAt": "2026-12-25",
+ "newestVerifiedAt": "2026-12-28",
  "changed": [
   {
    "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/u-bear",
-   "changedAt": "2026-12-26",
-   "lastVerified": "2026-12-24",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-28",
    "items": [
     {
      "section": "cards",
@@ -44,9 +44,447 @@
    ]
   },
   {
-   "url": "https://www.cathaybk.com.tw/cathaybk/personal/product/deposit/rate/",
-   "changedAt": "2026-12-28",
+   "url": "https://www.hncb.com.tw/wps/portal/HNCB/card/introduce/cash_feedback_card/card_i_shopping",
+   "changedAt": "2026-12-29",
    "lastVerified": "2026-12-25",
+   "items": [
+    {
+     "section": "cards",
+     "owner": "ｉ網購生活卡",
+     "id": "hncb-i-shopping-online",
+     "title": "網購 2% 現金回饋"
+    },
+    {
+     "section": "cards",
+     "owner": "ｉ網購生活卡",
+     "id": "hncb-i-shopping-general",
+     "title": "一般消費紅利 2 倍（約 0.4%）"
+    }
+   ]
+  },
+  {
+   "url": "https://www.hncb.com.tw/wps/portal/HNCB/card/introduce/cash_feedback_card/card_rich_plus",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-25",
+   "items": [
+    {
+     "section": "cards",
+     "owner": "Rich+富家卡",
+     "id": "hncb-rich-plus-general",
+     "title": "國內一般消費 1% 現金回饋"
+    },
+    {
+     "section": "cards",
+     "owner": "Rich+富家卡",
+     "id": "hncb-rich-plus-overseas",
+     "title": "海外一般消費 2% 現金回饋"
+    }
+   ]
+  },
+  {
+   "url": "https://www.megabank.com.tw/personal/credit-card/card/overview/young",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-28",
+   "items": [
+    {
+     "section": "cards",
+     "owner": "e秒刷卡／e秒刷悠遊・一卡通聯名卡",
+     "id": "mega-e-swipe-online",
+     "title": "網購最高 3% 現金回饋"
+    },
+    {
+     "section": "cards",
+     "owner": "e秒刷卡／e秒刷悠遊・一卡通聯名卡",
+     "id": "mega-e-swipe-general",
+     "title": "非網購一般消費 0.5% 現金回饋"
+    }
+   ]
+  },
+  {
+   "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWHO.html",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-25",
+   "items": [
+    {
+     "section": "cards",
+     "owner": "大戶 DAWHO 現金回饋信用卡",
+     "id": "sinopac-dawho-general-2027h1",
+     "title": "國內一般消費 1%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "大戶 DAWHO 現金回饋信用卡",
+     "id": "sinopac-dawho-overseas-2027h1",
+     "title": "國外一般消費 2%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "大戶 DAWHO 現金回饋信用卡",
+     "id": "sinopac-dawho-dahu-general-2027h1",
+     "title": "大戶等級：國內一般消費 3.5%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "大戶 DAWHO 現金回饋信用卡",
+     "id": "sinopac-dawho-dahu-overseas-2027h1",
+     "title": "大戶等級：國外一般消費 4.5%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "大戶 DAWHO 現金回饋信用卡",
+     "id": "sinopac-dawho-plus-general-2027h1",
+     "title": "大戶Plus 等級：國內一般消費 5%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "大戶 DAWHO 現金回饋信用卡",
+     "id": "sinopac-dawho-plus-overseas-2027h1",
+     "title": "大戶Plus 等級：國外一般消費 6%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "大戶 DAWHO 現金回饋信用卡",
+     "id": "sinopac-dawho-dahu-easycard-2027h1",
+     "title": "大戶等級：悠遊卡自動加值 3%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "大戶 DAWHO 現金回饋信用卡",
+     "id": "sinopac-dawho-plus-easycard-2027h1",
+     "title": "大戶Plus 等級：悠遊卡自動加值 5%（2027 上半年）"
+    }
+   ]
+  },
+  {
+   "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWAY.html",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-25",
+   "items": [
+    {
+     "section": "cards",
+     "owner": "DAWAY 卡",
+     "id": "sinopac-daway-general",
+     "title": "國內一般消費 0.5% LINE POINTS"
+    },
+    {
+     "section": "cards",
+     "owner": "DAWAY 卡",
+     "id": "sinopac-daway-overseas",
+     "title": "國外一般消費 2.5% LINE POINTS"
+    },
+    {
+     "section": "cards",
+     "owner": "DAWAY 卡",
+     "id": "sinopac-daway-linepay",
+     "title": "LINE Pay 國內消費 2%（DAWAY GO）"
+    },
+    {
+     "section": "cards",
+     "owner": "DAWAY 卡",
+     "id": "sinopac-daway-linepay-new",
+     "title": "新戶 LINE Pay 國內消費最高 8%"
+    },
+    {
+     "section": "cards",
+     "owner": "DAWAY 卡",
+     "id": "sinopac-daway-general-2027h1",
+     "title": "國內一般消費 0.5% LINE POINTS（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "DAWAY 卡",
+     "id": "sinopac-daway-overseas-2027h1",
+     "title": "國外一般消費 2.5% LINE POINTS（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "DAWAY 卡",
+     "id": "sinopac-daway-linepay-2027h1",
+     "title": "LINE Pay 國內消費 2%（DAWAY GO，2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "DAWAY 卡",
+     "id": "sinopac-daway-linepay-new-2027h1",
+     "title": "新戶 LINE Pay 國內消費最高 8%（2027 上半年）"
+    }
+   ]
+  },
+  {
+   "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcard.html",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-25",
+   "items": [
+    {
+     "section": "cards",
+     "owner": "現金回饋 Green 卡",
+     "id": "sinopac-green-general-2026h2",
+     "title": "國內一般消費 1%（2026 下半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "現金回饋 Green 卡",
+     "id": "sinopac-green-overseas-2026h2",
+     "title": "國外一般消費 2%（2026 下半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "現金回饋 Green 卡",
+     "id": "sinopac-green-select-2026h2",
+     "title": "精選綠色通路最高 5%（2026 下半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "現金回饋 Green 卡",
+     "id": "sinopac-green-general-2027h1",
+     "title": "國內一般消費 1%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "現金回饋 Green 卡",
+     "id": "sinopac-green-overseas-2027h1",
+     "title": "國外一般消費 2%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "現金回饋 Green 卡",
+     "id": "sinopac-green-select-2027h1",
+     "title": "精選綠色通路最高 5%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "現金回饋 Green 卡",
+     "id": "sinopac-green-insurance-2027h1",
+     "title": "保費代扣繳 1%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "現金回饋 Green 卡",
+     "id": "sinopac-green-new-easycard-2027h1",
+     "title": "新戶悠遊卡自動加值 4%（2027 上半年）"
+    }
+   ]
+  },
+  {
+   "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcardJCB.html",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-25",
+   "items": [
+    {
+     "section": "cards",
+     "owner": "永豐現金回饋 JCB 卡",
+     "id": "sinopac-jcb-general-2026",
+     "title": "國內一般消費 1%（至 2026 年底）"
+    },
+    {
+     "section": "cards",
+     "owner": "永豐現金回饋 JCB 卡",
+     "id": "sinopac-jcb-overseas-2026",
+     "title": "國外一般消費 2%（至 2026 年底）"
+    },
+    {
+     "section": "cards",
+     "owner": "永豐現金回饋 JCB 卡",
+     "id": "sinopac-jcb-select-shop-2026",
+     "title": "特選網購／百貨 4%（2026/12 消費）"
+    },
+    {
+     "section": "cards",
+     "owner": "永豐現金回饋 JCB 卡",
+     "id": "sinopac-jcb-select-pxpay-2026",
+     "title": "全支付綁卡消費 4%（2026/12 消費）"
+    },
+    {
+     "section": "cards",
+     "owner": "永豐現金回饋 JCB 卡",
+     "id": "sinopac-jcb-general-2027h1",
+     "title": "國內一般消費 1%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "永豐現金回饋 JCB 卡",
+     "id": "sinopac-jcb-overseas-2027h1",
+     "title": "國外一般消費 2%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "永豐現金回饋 JCB 卡",
+     "id": "sinopac-jcb-select-shop-2027h1",
+     "title": "特選網購／百貨 4%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "永豐現金回饋 JCB 卡",
+     "id": "sinopac-jcb-select-pxpay-2027h1",
+     "title": "全支付綁卡消費 4%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "永豐現金回饋 JCB 卡",
+     "id": "sinopac-jcb-select-japan-2027h1",
+     "title": "日本消費／淘寶 5%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "永豐現金回饋 JCB 卡",
+     "id": "sinopac-jcb-insurance-2027h1",
+     "title": "保費代扣繳 1%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "永豐現金回饋 JCB 卡",
+     "id": "sinopac-jcb-asia-instore-2027h1",
+     "title": "日本／韓國／泰國實體消費每季滿 2 萬元 7%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "永豐現金回饋 JCB 卡",
+     "id": "sinopac-jcb-new-pxmart-2027h1",
+     "title": "新戶全聯門市綁全支付 3%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "永豐現金回饋 JCB 卡",
+     "id": "sinopac-jcb-new-mobilepay-2026q4",
+     "title": "2026 年第四季新申辦：指定支付國內消費 7%"
+    }
+   ]
+  },
+  {
+   "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/dual-currency-card.html",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-25",
+   "items": [
+    {
+     "section": "cards",
+     "owner": "幣倍卡",
+     "id": "sinopac-dual-general-2027h1",
+     "title": "國內一般消費 1%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "幣倍卡",
+     "id": "sinopac-dual-overseas-2027h1",
+     "title": "國外一般消費 2%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "幣倍卡",
+     "id": "sinopac-dual-select-overseas-2027h1",
+     "title": "國外實體商店消費 6%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "幣倍卡",
+     "id": "sinopac-dual-select-travel-2027h1",
+     "title": "旅遊與指定網購精選通路至少 5%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "幣倍卡",
+     "id": "sinopac-dual-new-applepay-2027h1",
+     "title": "新申辦：Apple Pay／Google Pay 國內消費 3%（2027 上半年）"
+    },
+    {
+     "section": "cards",
+     "owner": "幣倍卡",
+     "id": "sinopac-dual-insurance-2027h1",
+     "title": "代繳保費 1.2%（2027 上半年）"
+    }
+   ]
+  },
+  {
+   "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg038/card001/",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-25",
+   "items": [
+    {
+     "section": "cards",
+     "owner": "街口聯名卡（豬富卡）",
+     "id": "taishin-jko-general",
+     "title": "一般消費 1% 街口幣"
+    },
+    {
+     "section": "cards",
+     "owner": "街口聯名卡（豬富卡）",
+     "id": "taishin-jko-overseas",
+     "title": "海外消費 1% 街口幣"
+    },
+    {
+     "section": "cards",
+     "owner": "街口聯名卡（豬富卡）",
+     "id": "taishin-jko-select",
+     "title": "精選通路 3.5% 街口幣"
+    },
+    {
+     "section": "cards",
+     "owner": "街口聯名卡（豬富卡）",
+     "id": "taishin-jko-paypay",
+     "title": "日本 PayPay（街口支付）2% 街口幣＋免海外手續費"
+    },
+    {
+     "section": "cards",
+     "owner": "街口聯名卡（豬富卡）",
+     "id": "taishin-jko-billpay",
+     "title": "街口 App 繳費：基本 0.15%，當月滿 1,000 元可領 20 元街口券（最高 2.15%）"
+    },
+    {
+     "section": "cards",
+     "owner": "街口聯名卡（豬富卡）",
+     "id": "taishin-jko-insurance",
+     "title": "保費 1%"
+    }
+   ]
+  },
+  {
+   "url": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg008/card001/",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-25",
+   "items": [
+    {
+     "section": "cards",
+     "owner": "新光三越聯名卡（御璽／鈦金）",
+     "id": "taishin-skm-general",
+     "title": "一般消費 0.3%"
+    },
+    {
+     "section": "cards",
+     "owner": "新光三越聯名卡（御璽／鈦金）",
+     "id": "taishin-skm-weekend",
+     "title": "新光三越店內週五～日 1%"
+    }
+   ]
+  },
+  {
+   "url": "https://www.o-bank.com/zh-tw/retail/cm/ratemain/cm-deprate",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-25",
+   "items": [
+    {
+     "section": "accounts",
+     "owner": "O-Bank 數位帳戶",
+     "id": "o-bank#265",
+     "title": ""
+    }
+   ]
+  },
+  {
+   "url": "https://www.linebank.com.tw/deposit/pocket-account",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-25",
+   "items": [
+    {
+     "section": "accounts",
+     "owner": "LINE Bank 口袋帳戶",
+     "id": "line-bank#266",
+     "title": ""
+    }
+   ]
+  },
+  {
+   "url": "https://www.cathaybk.com.tw/cathaybk/personal/product/deposit/rate/",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-28",
    "items": [
     {
      "section": "accounts",
@@ -57,14 +495,58 @@
    ]
   },
   {
-   "url": "https://www.tcb-bank.com.tw/personal-banking/deposit-exchange/deposit-rate/deposit-loans-rate/twd-deposit-rate",
-   "changedAt": "2026-12-28",
+   "url": "https://www.yuantabank.com.tw/bank/exchangeRate/twRate.do",
+   "changedAt": "2026-12-29",
    "lastVerified": "2026-12-25",
+   "items": [
+    {
+     "section": "accounts",
+     "owner": "元大數位存款帳戶",
+     "id": "yuanta-digital#282",
+     "title": ""
+    },
+    {
+     "section": "accounts",
+     "owner": "元大數位存款帳戶",
+     "id": "yuanta-digital#283",
+     "title": ""
+    },
+    {
+     "section": "accounts",
+     "owner": "元大數位存款帳戶",
+     "id": "yuanta-digital#284",
+     "title": ""
+    },
+    {
+     "section": "accounts",
+     "owner": "元大數位存款帳戶",
+     "id": "yuanta-digital#285",
+     "title": ""
+    }
+   ]
+  },
+  {
+   "url": "https://www.tcb-bank.com.tw/personal-banking/deposit-exchange/deposit-rate/deposit-loans-rate/twd-deposit-rate",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-28",
    "items": [
     {
      "section": "accounts",
      "owner": "合庫數位存款帳戶",
      "id": "tcb-digital#287",
+     "title": ""
+    }
+   ]
+  },
+  {
+   "url": "https://www.megabank.com.tw/personal/savings/deposit-service/rate/twd-rate/project-deposit-rate",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-25",
+   "items": [
+    {
+     "section": "accounts",
+     "owner": "MegaLite 數位存款帳戶",
+     "id": "mega-megalite#296",
      "title": ""
     }
    ]
@@ -95,21 +577,21 @@
    ]
   },
   {
-   "url": "https://support.claude.com/en/articles/8325606-what-is-the-pro-plan",
-   "changedAt": "2026-12-26",
+   "url": "https://www.kkday.com/static/zh-tw/about/points.html",
+   "changedAt": "2026-12-29",
    "lastVerified": "2026-12-23",
    "items": [
     {
      "section": "merchants",
-     "owner": "AI 訂閱（ChatGPT、Claude 等）",
-     "id": "ai-subscription#357",
-     "title": "Claude Pro 官方定價為每月 20 美元（美國）。支援的地區會以當地幣別顯示；有的地區價格已含稅，有的在結帳時另加。年繳有折扣。實際金額以 claude.ai/upgrade 或 App 商店顯示為準。"
+     "owner": "KKday",
+     "id": "kkday#347",
+     "title": "KKday Points 的效期從入帳當月起算 12 個月、到期月的月底失效（例如 10 月入帳，隔年 9/30 到期），逾期自動作廢；有快到期的點數就在下次訂購時先折掉。"
     }
    ]
   },
   {
    "url": "https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus",
-   "changedAt": "2026-12-28",
+   "changedAt": "2026-12-29",
    "lastVerified": "2026-12-23",
    "items": [
     {
@@ -117,6 +599,32 @@
      "owner": "AI 訂閱（ChatGPT、Claude 等）",
      "id": "ai-subscription#358",
      "title": "ChatGPT Plus 為每月 20 美元、按月計費，官方說明目前不提供年繳或一次預付多個月，所以沒有「年繳比較便宜」的選項。"
+    }
+   ]
+  },
+  {
+   "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/insurance-card.html",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-23",
+   "items": [
+    {
+     "section": "merchants",
+     "owner": "保費",
+     "id": "insurance-premium#363",
+     "title": "銀行是用收單機構設定的保險類別代碼（MCC 6300）判斷是不是保費，代碼不符就不適用保費優惠。以永豐保倍卡為例，保費是「1.2% 現金回饋」與「最高 12 期分期 0 利率」二選一，選了分期的那筆交易就不再有 1.2% 回饋。"
+    }
+   ]
+  },
+  {
+   "url": "https://www.ntbt.gov.tw/singlehtml/19a350a4e0824eb98568d8880555a328?cntId=cac534ead53f488eaf0d8d6925a2d24e",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-23",
+   "items": [
+    {
+     "section": "merchants",
+     "owner": "綜合所得稅",
+     "id": "income-tax#366",
+     "title": "綜所稅自繳稅款的信用卡授權只限 1 次，授權完成後不能重複申請。稅額或卡片填錯時，要在結算申報截止日前向發卡機構申請取消授權，確認取消後才能重新授權。查定開徵的稅款則是授權成功就不能取消或更正。不要拖到最後一天才繳。"
     }
    ]
   },
@@ -135,7 +643,7 @@
   },
   {
    "url": "https://tpctax.gov.taipei/News_Content.aspx?n=849C10320042D04E&sms=031BCF595120AABC&s=F846016E9E9CEC12",
-   "changedAt": "2026-12-28",
+   "changedAt": "2026-12-29",
    "lastVerified": "2026-12-23",
    "items": [
     {
@@ -148,7 +656,7 @@
   },
   {
    "url": "https://www.water.gov.tw/ebill",
-   "changedAt": "2026-12-28",
+   "changedAt": "2026-12-29",
    "lastVerified": "2026-12-23",
    "items": [
     {
@@ -160,21 +668,21 @@
    ]
   },
   {
-   "url": "https://www.pxmart.com.tw/campaign/pxpay-card/2026%20%20%E5%85%A8%E8%81%AF%20%E9%80%B1%E4%B8%89%20%E7%8E%89%E5%B1%B1%E6%97%A5",
-   "changedAt": "2026-12-27",
-   "lastVerified": "2026-12-25",
+   "url": "https://www.cht.com.tw/zh-tw/home/cht/bill/autopay",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-23",
    "items": [
     {
      "section": "merchants",
-     "owner": "全聯福利中心",
-     "id": "pxmart#392",
-     "title": "指定卡的固定日：每週三用玉山 Unicard 綁 PX Pay 或全支付，在全聯、大全聯實體門市單筆滿 1,000 元，先在玉山 Wallet 領券可得 100 點玉山 e point（每歸戶每週三上限 100 點）。另外，玉山或元大悠遊聯名卡以悠遊卡功能單筆滿 300 元贈 200 點福利點，每張福利卡每日限一份，數量有限。"
+     "owner": "電信費（中華、台灣大、遠傳）",
+     "id": "telecom-bill#373",
+     "title": "中華電信的信用卡代繳可直接在官網連到各合作銀行線上申辦，不必填紙本；多數銀行只接受正卡申請，少數銀行正、附卡皆可，申請前看約定書附註的名單。"
     }
    ]
   },
   {
    "url": "https://online.carrefour.com.tw/en/faq/?type=member",
-   "changedAt": "2026-12-28",
+   "changedAt": "2026-12-29",
    "lastVerified": "2026-12-23",
    "items": [
     {
@@ -186,8 +694,21 @@
    ]
   },
   {
+   "url": "https://www.watsons.com.tw/member-point",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-23",
+   "items": [
+    {
+     "section": "merchants",
+     "owner": "屈臣氏",
+     "id": "watsons#400",
+     "title": "週日消費享點數 7 倍（實體門市、官網、App 等通路）。週四折抵 3,000 點可折 20 元（原本折 10 元，再加回饋 10 元），每人每週限一次，門市與官網／App 擇一，且扣點後的消費金額要超過 20 元。大筆採買排週日累點、週四折點較划算。"
+    }
+   ]
+  },
+  {
    "url": "https://www.happygocard.com.tw/official/FAQD4983.html",
-   "changedAt": "2026-12-28",
+   "changedAt": "2026-12-29",
    "lastVerified": "2026-12-23",
    "items": [
     {
@@ -199,8 +720,143 @@
    ]
   },
   {
+   "url": "https://www.cbc.gov.tw/public/data/OpenData/Rate.csv",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-25",
+   "items": [
+    {
+     "section": "invest",
+     "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
+     "id": "bank-posted-rates#430",
+     "title": "臺灣銀行｜一年期定期儲蓄存款（一般）"
+    },
+    {
+     "section": "invest",
+     "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
+     "id": "bank-posted-rates#431",
+     "title": "臺灣銀行｜一年期定期存款（一般）"
+    },
+    {
+     "section": "invest",
+     "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
+     "id": "bank-posted-rates#432",
+     "title": "臺灣銀行｜活期儲蓄存款（一般）"
+    },
+    {
+     "section": "invest",
+     "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
+     "id": "bank-posted-rates#433",
+     "title": "臺灣土地銀行｜一年期定期儲蓄存款（一般）"
+    },
+    {
+     "section": "invest",
+     "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
+     "id": "bank-posted-rates#434",
+     "title": "臺灣土地銀行｜一年期定期存款（一般）"
+    },
+    {
+     "section": "invest",
+     "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
+     "id": "bank-posted-rates#435",
+     "title": "臺灣土地銀行｜活期儲蓄存款（一般）"
+    },
+    {
+     "section": "invest",
+     "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
+     "id": "bank-posted-rates#436",
+     "title": "合作金庫銀行｜一年期定期儲蓄存款（一般）"
+    },
+    {
+     "section": "invest",
+     "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
+     "id": "bank-posted-rates#437",
+     "title": "合作金庫銀行｜一年期定期存款（一般）"
+    },
+    {
+     "section": "invest",
+     "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
+     "id": "bank-posted-rates#438",
+     "title": "合作金庫銀行｜活期儲蓄存款（一般）"
+    },
+    {
+     "section": "invest",
+     "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
+     "id": "bank-posted-rates#439",
+     "title": "第一商業銀行｜一年期定期儲蓄存款（一般）"
+    },
+    {
+     "section": "invest",
+     "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
+     "id": "bank-posted-rates#440",
+     "title": "第一商業銀行｜一年期定期存款（一般）"
+    },
+    {
+     "section": "invest",
+     "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
+     "id": "bank-posted-rates#441",
+     "title": "第一商業銀行｜活期儲蓄存款（一般）"
+    },
+    {
+     "section": "invest",
+     "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
+     "id": "bank-posted-rates#442",
+     "title": "華南商業銀行｜一年期定期儲蓄存款（一般）"
+    },
+    {
+     "section": "invest",
+     "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
+     "id": "bank-posted-rates#443",
+     "title": "華南商業銀行｜一年期定期存款（一般）"
+    },
+    {
+     "section": "invest",
+     "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
+     "id": "bank-posted-rates#444",
+     "title": "華南商業銀行｜活期儲蓄存款（一般）"
+    },
+    {
+     "section": "invest",
+     "owner": "信用卡循環利率、最低應繳與違約金",
+     "id": "credit-card-revolving#465",
+     "title": "各銀行牌告的信用卡最高利率"
+    }
+   ]
+  },
+  {
+   "url": "https://www.cbc.gov.tw/tw/cp-302-197347-b0c83-1.html",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-24",
+   "items": [
+    {
+     "section": "invest",
+     "owner": "中央銀行政策利率（重貼現率）",
+     "id": "cbc-policy-rate#445",
+     "title": "重貼現率"
+    }
+   ]
+  },
+  {
+   "url": "https://www.cbc.gov.tw/tw/lp-370-1.html",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-24",
+   "items": [
+    {
+     "section": "invest",
+     "owner": "中央銀行政策利率（重貼現率）",
+     "id": "cbc-policy-rate#446",
+     "title": "擔保放款融通利率／短期融通利率"
+    },
+    {
+     "section": "invest",
+     "owner": "中央銀行政策利率（重貼現率）",
+     "id": "cbc-policy-rate#447",
+     "title": "前一次調整"
+    }
+   ]
+  },
+  {
    "url": "https://www.etax.nat.gov.tw/etwmain/tax-info/understanding/tax-q-and-a/national/individual-income-tax/exemption-scope/filling/DP95za",
-   "changedAt": "2026-12-26",
+   "changedAt": "2026-12-29",
    "lastVerified": "2026-12-23",
    "items": [
     {
@@ -251,8 +907,21 @@
    ]
   },
   {
+   "url": "https://www.ntbt.gov.tw/singlehtml/41ae3594197f4f69b47753ce08188516?cntId=f7a74dff00ec4046b323f63750ce54a2",
+   "changedAt": "2026-12-29",
+   "lastVerified": "2026-12-23",
+   "items": [
+    {
+     "section": "invest",
+     "owner": "台股交易成本：手續費與證券交易稅",
+     "id": "stock-trading-costs#455",
+     "title": "證券交易稅－ETF"
+    }
+   ]
+  },
+  {
    "url": "https://www.mof.gov.tw/multiplehtml/384fb3077bb349ea973e7fc6f13b6974",
-   "changedAt": "2026-12-28",
+   "changedAt": "2026-12-29",
    "lastVerified": "2026-12-23",
    "items": [
     {
@@ -265,7 +934,7 @@
   },
   {
    "url": "https://www.mol.gov.tw/announcement/2099/45232/",
-   "changedAt": "2026-12-26",
+   "changedAt": "2026-12-29",
    "lastVerified": "2026-12-23",
    "items": [
     {
@@ -279,9 +948,169 @@
  ],
  "unreachable": [
   {
+   "url": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube",
+   "status": 403,
+   "failCount": 3,
+   "items": [
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-general-2026",
+     "title": "一般消費 0.3%"
+    },
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-general-2027h1",
+     "title": "一般消費 0.3%"
+    },
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-dining-shopping-2027h1",
+     "title": "樂饗購 3%（Level 2）"
+    },
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-travel-2027h1",
+     "title": "趣旅行 3%（Level 2）"
+    },
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-flat-general-2027h1",
+     "title": "固定回饋：一般消費 1.2%"
+    },
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-flat-overseas-2027h1",
+     "title": "固定回饋：海外實體消費 2.5%"
+    }
+   ]
+  },
+  {
+   "url": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube-list",
+   "status": 403,
+   "failCount": 3,
+   "items": [
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-digital-2026",
+     "title": "玩數位 3%（Level 2）"
+    },
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-dining-shopping-2026",
+     "title": "樂饗購 3%（Level 2）"
+    },
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-travel-2026",
+     "title": "趣旅行 3%（Level 2）"
+    },
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-essentials-2026",
+     "title": "集精選 2%"
+    },
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-formosa-2026",
+     "title": "台塑家 2%"
+    },
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-pxpayplus-2026",
+     "title": "全支付 2%"
+    },
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-flat-general-2026",
+     "title": "固定回饋：一般消費 1.2%"
+    },
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-flat-overseas-2026",
+     "title": "固定回饋：海外實體消費 2.5%"
+    },
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-jcb-winter-japan-2026",
+     "title": "JCB冬日遊：日本實體消費 3.5%"
+    },
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-birthday-2026q4",
+     "title": "慶生月：新光三越、Uber Eats、Klook 3.5%"
+    }
+   ]
+  },
+  {
+   "url": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube-list?tab=tab2",
+   "status": 403,
+   "failCount": 3,
+   "items": [
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-digital-2027h1",
+     "title": "玩數位 3%（Level 2）"
+    },
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-essentials-2027h1",
+     "title": "集精選 2%"
+    },
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-formosa-2027h1",
+     "title": "台塑家 2%"
+    },
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-pxpayplus-2027h1",
+     "title": "全支付 2%"
+    },
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-birthday-2027q1",
+     "title": "慶生月：新光三越、Uber Eats、Klook 3.5%"
+    }
+   ]
+  },
+  {
+   "url": "https://www.cathay-cube.com.tw/cathaybk/personal/event/overview/credit-card/dining/202612/cubedining_2027",
+   "status": 403,
+   "failCount": 3,
+   "items": [
+    {
+     "section": "cards",
+     "owner": "CUBE 卡",
+     "id": "cathay-cube-gourmet-coupon-2027",
+     "title": "月月美食家：國內餐廳加碼券，合計 8%（Level 2）"
+    }
+   ]
+  },
+  {
    "url": "https://activity.ubot.com.tw/2026JiHoCard/domestic.htm",
    "status": 404,
-   "failCount": 4,
+   "failCount": 5,
    "items": [
     {
      "section": "cards",
@@ -294,7 +1123,7 @@
   {
    "url": "https://activity.ubot.com.tw/2026JiHoCard/japan.htm",
    "status": 404,
-   "failCount": 4,
+   "failCount": 5,
    "items": [
     {
      "section": "cards",
@@ -311,9 +1140,22 @@
    ]
   },
   {
+   "url": "https://dawho.tw/about/memberloyalty/",
+   "status": 0,
+   "failCount": 3,
+   "items": [
+    {
+     "section": "accounts",
+     "owner": "大戶 DAWHO 數位帳戶",
+     "id": "sinopac-dawho#260",
+     "title": ""
+    }
+   ]
+  },
+  {
    "url": "https://www.poya.com.tw/member/member-benefits",
    "status": 403,
-   "failCount": 4,
+   "failCount": 5,
    "items": [
     {
      "section": "merchants",
@@ -337,7 +1179,7 @@
    "id": "o-bank#261",
    "title": "",
    "validUntil": "2026-12-30",
-   "daysLeft": 2,
+   "daysLeft": 1,
    "url": "https://www.o-bank.com/web/Event/CM_108022801/index.html"
   },
   {
@@ -346,7 +1188,7 @@
    "id": "o-bank#262",
    "title": "",
    "validUntil": "2026-12-30",
-   "daysLeft": 2,
+   "daysLeft": 1,
    "url": "https://www.o-bank.com/web/Event/CM_108022801/index.html"
   },
   {
@@ -355,7 +1197,7 @@
    "id": "o-bank#263",
    "title": "",
    "validUntil": "2026-12-30",
-   "daysLeft": 2,
+   "daysLeft": 1,
    "url": "https://www.o-bank.com/web/Event/CM_108022801/index.html"
   },
   {
@@ -364,7 +1206,7 @@
    "id": "o-bank#264",
    "title": "",
    "validUntil": "2026-12-30",
-   "daysLeft": 2,
+   "daysLeft": 1,
    "url": "https://www.o-bank.com/web/Event/CM_108022801/index.html"
   },
   {
@@ -373,7 +1215,7 @@
    "id": "kgi-karry#275",
    "title": "",
    "validUntil": "2026-12-30",
-   "daysLeft": 2,
+   "daysLeft": 1,
    "url": "https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html"
   },
   {
@@ -382,7 +1224,7 @@
    "id": "kgi-karry#276",
    "title": "",
    "validUntil": "2026-12-30",
-   "daysLeft": 2,
+   "daysLeft": 1,
    "url": "https://www.kgibank.com.tw/zh-tw/personal/interest-rate"
   },
   {
@@ -391,7 +1233,7 @@
    "id": "kgi-karry#277",
    "title": "",
    "validUntil": "2026-12-30",
-   "daysLeft": 2,
+   "daysLeft": 1,
    "url": "https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html"
   },
   {
@@ -400,7 +1242,7 @@
    "id": "kgi-karry#278",
    "title": "",
    "validUntil": "2026-12-30",
-   "daysLeft": 2,
+   "daysLeft": 1,
    "url": "https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html"
   },
   {
@@ -409,7 +1251,7 @@
    "id": "kgi-karry#279",
    "title": "",
    "validUntil": "2026-12-30",
-   "daysLeft": 2,
+   "daysLeft": 1,
    "url": "https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html"
   },
   {
@@ -418,7 +1260,7 @@
    "id": "cathay-cube-general-2026",
    "title": "一般消費 0.3%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube"
   },
   {
@@ -427,7 +1269,7 @@
    "id": "cathay-cube-digital-2026",
    "title": "玩數位 3%（Level 2）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube-list"
   },
   {
@@ -436,7 +1278,7 @@
    "id": "cathay-cube-dining-shopping-2026",
    "title": "樂饗購 3%（Level 2）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube-list"
   },
   {
@@ -445,7 +1287,7 @@
    "id": "cathay-cube-travel-2026",
    "title": "趣旅行 3%（Level 2）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube-list"
   },
   {
@@ -454,7 +1296,7 @@
    "id": "cathay-cube-essentials-2026",
    "title": "集精選 2%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube-list"
   },
   {
@@ -463,7 +1305,7 @@
    "id": "cathay-cube-formosa-2026",
    "title": "台塑家 2%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube-list"
   },
   {
@@ -472,7 +1314,7 @@
    "id": "cathay-cube-pxpayplus-2026",
    "title": "全支付 2%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube-list"
   },
   {
@@ -481,7 +1323,7 @@
    "id": "cathay-cube-flat-general-2026",
    "title": "固定回饋：一般消費 1.2%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube-list"
   },
   {
@@ -490,7 +1332,7 @@
    "id": "cathay-cube-flat-overseas-2026",
    "title": "固定回饋：海外實體消費 2.5%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube-list"
   },
   {
@@ -499,7 +1341,7 @@
    "id": "cathay-cube-jcb-winter-japan-2026",
    "title": "JCB冬日遊：日本實體消費 3.5%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube-list"
   },
   {
@@ -508,7 +1350,7 @@
    "id": "cathay-cube-birthday-2026q4",
    "title": "慶生月：新光三越、Uber Eats、Klook 3.5%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube-list"
   },
   {
@@ -517,7 +1359,7 @@
    "id": "ctbc-linepay-general",
    "title": "國內外一般消費 1%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/LINEPay/notice.html"
   },
   {
@@ -526,7 +1368,7 @@
    "id": "ctbc-linepay-overseas-base",
    "title": "海外一般消費（含海外網購）1%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/LINEPay/notice.html"
   },
   {
@@ -535,7 +1377,7 @@
    "id": "ctbc-linepay-overseas-store",
    "title": "國外實體商店 2.8%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/LINEPay/notice.html"
   },
   {
@@ -544,7 +1386,7 @@
    "id": "ctbc-linepay-ipass-transit",
    "title": "一卡通搭大眾運輸 1%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/LINEPay/index.html"
   },
   {
@@ -553,7 +1395,7 @@
    "id": "ctbc-allme-general",
    "title": "國內外一般消費 1%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/ALLME/index.html"
   },
   {
@@ -562,7 +1404,7 @@
    "id": "ctbc-allme-overseas-base",
    "title": "海外一般消費（含海外網購）1%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/ALLME/index.html"
   },
   {
@@ -571,7 +1413,7 @@
    "id": "ctbc-allme-overseas-store",
    "title": "國外實體商店 2.2%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/ALLME/index.html"
   },
   {
@@ -580,7 +1422,7 @@
    "id": "ctbc-allme-cvs",
    "title": "四大超商掃碼支付 3%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/ALLME/index.html"
   },
   {
@@ -589,7 +1431,7 @@
    "id": "ctbc-allme-scan-stores",
    "title": "指定商店掃碼支付 3%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/ALLME/promotions.html"
   },
   {
@@ -598,7 +1440,7 @@
    "id": "ctbc-allme-online",
    "title": "PChome 與中華電信集團指定通路 3%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/ALLME/promotions.html"
   },
   {
@@ -607,7 +1449,7 @@
    "id": "ctbc-uniopen-general",
    "title": "國內一般消費 1%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index/C_uniopen.html"
   },
   {
@@ -616,7 +1458,7 @@
    "id": "ctbc-uniopen-overseas",
    "title": "國外一般消費 2%（含海外網購）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index/C_uniopen.html"
   },
   {
@@ -625,7 +1467,7 @@
    "id": "ctbc-uniopen-overseas-store",
    "title": "國外實體商店 3%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index/C_uniopen.html"
   },
   {
@@ -634,7 +1476,7 @@
    "id": "ctbc-uniopen-overseas-store-bonus",
    "title": "國外實體商店再加碼 8%（合計最高 11%）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index/C_uniopen.html"
   },
   {
@@ -643,7 +1485,7 @@
    "id": "ctbc-uniopen-group",
    "title": "統一企業集團消費 3%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index/C_uniopen.html"
   },
   {
@@ -652,7 +1494,7 @@
    "id": "ctbc-uniopen-group-mission",
    "title": "統一集團踩點任務最高 7%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index/C_uniopen.html"
   },
   {
@@ -661,7 +1503,7 @@
    "id": "ctbc-cpc-general",
    "title": "一般消費紅利點數（約 0.27%）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/CPC/share-article-01.html"
   },
   {
@@ -670,7 +1512,7 @@
    "id": "ctbc-cpc-pay-fuel",
    "title": "中油 Pay 加油最高約 2.8%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/CPC/primer.html"
   },
   {
@@ -679,7 +1521,7 @@
    "id": "ctbc-cpc-topup-daily",
    "title": "行動捷利卡線上儲值天天 2%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/CPC/index.html"
   },
   {
@@ -688,7 +1530,7 @@
    "id": "ctbc-cpc-topup-monday",
    "title": "週一行動捷利卡線上儲值 4%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/content/dam/minisite/long/creditcard/CPC/index.html"
   },
   {
@@ -697,7 +1539,7 @@
    "id": "ctbc-foodpanda-general",
    "title": "國內外一般消費 1%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/content/dam/cdn/long/creditcard/foodpanda/index.html"
   },
   {
@@ -706,7 +1548,7 @@
    "id": "ctbc-foodpanda-overseas-base",
    "title": "海外一般消費（含海外網購）1%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/content/dam/cdn/long/creditcard/foodpanda/index.html"
   },
   {
@@ -715,7 +1557,7 @@
    "id": "ctbc-foodpanda-overseas-store",
    "title": "國外實體商店 2%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.ctbcbank.com/content/dam/cdn/long/creditcard/foodpanda/index.html"
   },
   {
@@ -724,7 +1566,7 @@
    "id": "esun-unicard-simple-2026h2",
    "title": "簡單選：百大指定消費最高 3%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/unicard"
   },
   {
@@ -733,7 +1575,7 @@
    "id": "esun-unicard-flex-2026h2",
    "title": "任意選：自選 8 家指定消費最高 3.5%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/unicard"
   },
   {
@@ -742,7 +1584,7 @@
    "id": "esun-unicard-up-2026h2",
    "title": "UP 選：百大指定消費最高 4.5%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/unicard"
   },
   {
@@ -751,7 +1593,7 @@
    "id": "esun-pi-insurance",
    "title": "壽險保費一次付清最高 1.2% P 幣",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/co-branded-card/pi-card"
   },
   {
@@ -760,7 +1602,7 @@
    "id": "esun-kumamon-japan-stores-2026",
    "title": "指定日本商店最高 8.5%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/kumamon_card"
   },
   {
@@ -769,7 +1611,7 @@
    "id": "esun-ecard-general",
    "title": "國內一般消費 0.5%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/e-card"
   },
   {
@@ -778,7 +1620,7 @@
    "id": "esun-ecard-overseas",
    "title": "國外一般消費 0.5%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/e-card"
   },
   {
@@ -787,7 +1629,7 @@
    "id": "esun-ecard-fashion",
    "title": "輕時尚版：指定百貨、美妝最高 3%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/e-card"
   },
   {
@@ -796,7 +1638,7 @@
    "id": "esun-ecard-life",
    "title": "寵生活版：指定咖啡、支付最高 3%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/e-card"
   },
   {
@@ -805,7 +1647,7 @@
    "id": "hsbc-cashback-signature-general",
    "title": "國內一般消費 1.22%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.hsbc.com.tw/credit-cards/products/cashback-signature/"
   },
   {
@@ -814,7 +1656,7 @@
    "id": "hsbc-cashback-signature-overseas",
    "title": "海外消費 2.22%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.hsbc.com.tw/credit-cards/products/cashback-signature/"
   },
   {
@@ -823,7 +1665,7 @@
    "id": "hsbc-cashback-signature-insurance",
    "title": "保費 1.22%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.hsbc.com.tw/credit-cards/products/cashback-signature/"
   },
   {
@@ -832,7 +1674,7 @@
    "id": "hsbc-liveplus-general",
    "title": "一般通路 0.88%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.hsbc.com.tw/content/dam/hsbc/tw/docs/credit-cards/live-plus/cashback-cash-points-method.pdf"
   },
   {
@@ -841,7 +1683,7 @@
    "id": "hsbc-liveplus-three",
    "title": "餐飲／購物／娛樂 3.88%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.hsbc.com.tw/credit-cards/products/liveplus/"
   },
   {
@@ -850,7 +1692,7 @@
    "id": "dbs-eco-general",
    "title": "國內一般消費 1%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.dbs.com.tw/personal-zh/cards/dbs_eco/index.html"
   },
   {
@@ -859,7 +1701,7 @@
    "id": "dbs-eco-overseas",
    "title": "海外一般消費 1%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.dbs.com.tw/personal-zh/cards/dbs_eco/index.html"
   },
   {
@@ -868,7 +1710,7 @@
    "id": "dbs-eco-insurance",
    "title": "保費 1%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.dbs.com.tw/personal-zh/cards/dbs_eco/index.html"
   },
   {
@@ -877,7 +1719,7 @@
    "id": "dbs-eco-japan-korea",
    "title": "日本、韓國等指定地區實體消費 5%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.dbs.com.tw/personal-zh/cards/dbs_eco/index.html"
   },
   {
@@ -886,7 +1728,7 @@
    "id": "sc-cashback-signature-general",
    "title": "一般消費 1%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.sc.com/tw/credit-cards/signature-card/"
   },
   {
@@ -895,7 +1737,7 @@
    "id": "fubon-j-general",
    "title": "國內一般消費最高 1%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/omiyage/omiyage.htm"
   },
   {
@@ -904,7 +1746,7 @@
    "id": "fubon-j-overseas",
    "title": "日韓泰以外的海外一般消費最高 1%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/omiyage/omiyage.htm"
   },
   {
@@ -913,7 +1755,7 @@
    "id": "fubon-j-jpkrth",
    "title": "日本／韓國／泰國一般消費最高 3%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/omiyage/omiyage.htm"
   },
   {
@@ -922,7 +1764,7 @@
    "id": "fubon-j-jpkrth-bonus",
    "title": "日韓泰當地實體消費單筆滿千登錄加碼，合計最高 6%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/omiyage/omiyage.htm"
   },
   {
@@ -931,7 +1773,7 @@
    "id": "fubon-j-japan-transit",
    "title": "日本交通卡（Suica／PASMO／ICOCA）Apple Pay 儲值最高 10%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/omiyage/omiyage.htm"
   },
   {
@@ -940,7 +1782,7 @@
    "id": "fubon-j-insurance",
    "title": "保費 0.5% 回饋（或改選分期 0 利率）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/omiyage/omiyage.htm"
   },
   {
@@ -949,7 +1791,7 @@
    "id": "fubon-momo-momo",
    "title": "momo 通路最高 3% mo 幣",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/momo/momo.htm"
   },
   {
@@ -958,7 +1800,7 @@
    "id": "fubon-momo-general",
    "title": "店外一般消費 1% 現金回饋",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/momo/momo.htm"
   },
   {
@@ -967,7 +1809,7 @@
    "id": "fubon-momo-overseas",
    "title": "海外一般消費 1% 現金回饋",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/momo/momo.htm"
   },
   {
@@ -976,7 +1818,7 @@
    "id": "fubon-momo-insurance",
    "title": "保費 0.5% 現金回饋（或最高 12 期 0 利率）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/momo/momo.htm"
   },
   {
@@ -985,7 +1827,7 @@
    "id": "fubon-costco-overseas-store",
    "title": "國外實體商店登錄最高 5% 好多金",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/costco/costco.htm"
   },
   {
@@ -994,7 +1836,7 @@
    "id": "fubon-costco-travel",
    "title": "指定航空／旅行社／訂房平台登錄最高 3% 好多金",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/costco/costco.htm"
   },
   {
@@ -1003,7 +1845,7 @@
    "id": "fubon-costco-rail",
    "title": "高鐵／臺鐵購票登錄最高 6%（鈦金／鈦商卡）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/costco/costco.htm"
   },
   {
@@ -1012,7 +1854,7 @@
    "id": "fubon-op-general",
    "title": "一般消費最高 1%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/openpossible/openpossible.htm"
   },
   {
@@ -1021,7 +1863,7 @@
    "id": "fubon-op-telecom",
    "title": "台灣大哥大電信費最高 3.5%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/openpossible/openpossible.htm"
   },
   {
@@ -1030,7 +1872,7 @@
    "id": "fubon-op-cvs",
    "title": "7-ELEVEN／全家實體門市最高 2%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/openpossible/openpossible.htm"
   },
   {
@@ -1039,7 +1881,7 @@
    "id": "fubon-op-fuel",
    "title": "加油站消費最高 2%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/openpossible/openpossible.htm"
   },
   {
@@ -1048,7 +1890,7 @@
    "id": "fubon-op-ai",
    "title": "指定 AI 工具訂閱與淘寶／天貓最高 2%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/openpossible/openpossible.htm"
   },
   {
@@ -1057,7 +1899,7 @@
    "id": "fubon-op-entertainment",
    "title": "Disney+、Steam 等指定影音娛樂最高 2%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/openpossible/openpossible.htm"
   },
   {
@@ -1066,7 +1908,7 @@
    "id": "fubon-op-overseas",
    "title": "海外一般消費最高 2%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/openpossible/openpossible.htm"
   },
   {
@@ -1075,7 +1917,7 @@
    "id": "fubon-op-insurance",
    "title": "保費 0.5% 現金回饋（或最高 12 期 0 利率）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/openpossible/openpossible.htm"
   },
   {
@@ -1084,7 +1926,7 @@
    "id": "fubon-insurance-premium",
    "title": "保費 0.5% 現金回饋（或最高 12 期 0 利率）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/insurance/insurance.htm"
   },
   {
@@ -1093,7 +1935,7 @@
    "id": "fubon-insurance-general",
    "title": "一般消費 0.7% 現金回饋",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/personal/credit_card/all_card/insurance/insurance.htm"
   },
   {
@@ -1102,7 +1944,7 @@
    "id": "kgi-mobuy-base",
    "title": "國內一般消費 0.7% 現金點",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.kgibank.com.tw/zh-tw/personal/credit-card/list/more-buy-credit-card"
   },
   {
@@ -1111,7 +1953,7 @@
    "id": "kgi-mobuy-overseas",
    "title": "國外消費 2% 現金點",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.kgibank.com.tw/zh-tw/personal/credit-card/list/more-buy-credit-card"
   },
   {
@@ -1120,7 +1962,7 @@
    "id": "kgi-mobuy-mobilepay",
    "title": "行動支付國內消費最高 4%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.kgibank.com.tw/zh-tw/personal/credit-card/list/more-buy-credit-card"
   },
   {
@@ -1129,7 +1971,7 @@
    "id": "yuanta-diamond-base",
    "title": "國內消費 1.2%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.yuantabank.com.tw/bank/creditCard/creditCard/in.do?id=275bac7b2e000004dddb"
   },
   {
@@ -1138,7 +1980,7 @@
    "id": "yuanta-diamond-overseas",
    "title": "海外消費 2.2%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.yuantabank.com.tw/bank/creditCard/creditCard/in.do?id=275bac7b2e000004dddb"
   },
   {
@@ -1147,7 +1989,7 @@
    "id": "linebank-debit-base",
    "title": "國內一般消費 0.5%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.linebank.com.tw/payment/debitcard"
   },
   {
@@ -1156,7 +1998,7 @@
    "id": "linebank-debit-overseas",
    "title": "海外一般消費 0.5%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.linebank.com.tw/payment/debitcard"
   },
   {
@@ -1165,7 +2007,7 @@
    "id": "nextbank-debit-base",
    "title": "每筆消費 0.5% N 點",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1186"
   },
   {
@@ -1174,7 +2016,7 @@
    "id": "nextbank-debit-ideal",
    "title": "理想生活指定通路單筆滿 1,000 元加碼 45 N 點（最高 5%）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1186"
   },
   {
@@ -1183,7 +2025,7 @@
    "id": "obank-debit-base",
    "title": "國內一般消費 1% 現金回饋",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.o-bank.com/retail/debit/cardmain_new"
   },
   {
@@ -1192,7 +2034,7 @@
    "id": "obank-debit-overseas",
    "title": "國外一般消費 1% 現金回饋（歐洲多國除外）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.o-bank.com/retail/debit/cardmain_new"
   },
   {
@@ -1201,7 +2043,7 @@
    "id": "hncb-i-shopping-online",
    "title": "網購 2% 現金回饋",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.hncb.com.tw/wps/portal/HNCB/card/introduce/cash_feedback_card/card_i_shopping"
   },
   {
@@ -1210,7 +2052,7 @@
    "id": "hncb-i-shopping-general",
    "title": "一般消費紅利 2 倍（約 0.4%）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.hncb.com.tw/wps/portal/HNCB/card/introduce/cash_feedback_card/card_i_shopping"
   },
   {
@@ -1219,7 +2061,7 @@
    "id": "hncb-rich-plus-general",
    "title": "國內一般消費 1% 現金回饋",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.hncb.com.tw/wps/portal/HNCB/card/introduce/cash_feedback_card/card_rich_plus"
   },
   {
@@ -1228,7 +2070,7 @@
    "id": "hncb-rich-plus-overseas",
    "title": "海外一般消費 2% 現金回饋",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.hncb.com.tw/wps/portal/HNCB/card/introduce/cash_feedback_card/card_rich_plus"
   },
   {
@@ -1237,7 +2079,7 @@
    "id": "mega-one-general",
    "title": "國內消費 1% 現金回饋",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.megabank.com.tw/personal/credit-card/card/overview/mega-one"
   },
   {
@@ -1246,7 +2088,7 @@
    "id": "mega-one-overseas",
    "title": "國外消費 3% 現金回饋",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.megabank.com.tw/personal/credit-card/card/overview/mega-one"
   },
   {
@@ -1255,7 +2097,7 @@
    "id": "mega-one-pick-domestic",
    "title": "優惠自由選：四類指定通路每月擇一加碼 1%（合計 2%）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.megabank.com.tw/personal/credit-card/card/overview/mega-one"
   },
   {
@@ -1264,7 +2106,7 @@
    "id": "mega-one-pick-overseas",
    "title": "優惠自由選：國外消費加碼 1%（合計 4%）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.megabank.com.tw/personal/credit-card/card/overview/mega-one"
   },
   {
@@ -1273,7 +2115,7 @@
    "id": "mega-one-insurance",
    "title": "保費一次付清 1% 現金回饋",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.megabank.com.tw/personal/credit-card/card/overview/mega-one"
   },
   {
@@ -1282,7 +2124,7 @@
    "id": "mega-e-swipe-online",
    "title": "網購最高 3% 現金回饋",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.megabank.com.tw/personal/credit-card/card/overview/young"
   },
   {
@@ -1291,7 +2133,7 @@
    "id": "mega-e-swipe-general",
    "title": "非網購一般消費 0.5% 現金回饋",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.megabank.com.tw/personal/credit-card/card/overview/young"
   },
   {
@@ -1300,7 +2142,7 @@
    "id": "tcb-kanahei-easycard-general",
    "title": "國內一般消費 1% 現金回饋",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.tcb-bank.com.tw/personal-banking/credit-card/intro/overview/kanahei"
   },
   {
@@ -1309,7 +2151,7 @@
    "id": "tcb-kanahei-easycard-overseas",
    "title": "國外一般消費 1% 現金回饋",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.tcb-bank.com.tw/personal-banking/credit-card/intro/overview/kanahei"
   },
   {
@@ -1318,7 +2160,7 @@
    "id": "tcb-kanahei-easycard-mobilepay",
    "title": "指定行動支付加碼 10%（合計 11%）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.tcb-bank.com.tw/personal-banking/credit-card/intro/overview/kanahei"
   },
   {
@@ -1327,7 +2169,7 @@
    "id": "tcb-kanahei-easycard-green",
    "title": "指定綠能通路加碼 10%（合計 11%）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.tcb-bank.com.tw/personal-banking/credit-card/intro/overview/kanahei"
   },
   {
@@ -1336,7 +2178,7 @@
    "id": "tcb-kanahei-easycard-media",
    "title": "遊戲影音平台加碼 10%（合計 11%）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.tcb-bank.com.tw/personal-banking/credit-card/intro/overview/kanahei"
   },
   {
@@ -1345,7 +2187,7 @@
    "id": "tcb-kanahei-icash-general",
    "title": "國內一般消費 1% 現金回饋",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.tcb-bank.com.tw/personal-banking/credit-card/intro/overview/icash-kanahei"
   },
   {
@@ -1354,7 +2196,7 @@
    "id": "tcb-kanahei-icash-overseas",
    "title": "國外一般消費 1% 現金回饋",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.tcb-bank.com.tw/personal-banking/credit-card/intro/overview/icash-kanahei"
   },
   {
@@ -1363,7 +2205,7 @@
    "id": "tcb-kanahei-icash-online",
    "title": "網購 3% 現金回饋",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.tcb-bank.com.tw/personal-banking/credit-card/intro/overview/icash-kanahei"
   },
   {
@@ -1372,7 +2214,7 @@
    "id": "sinopac-dawho-general-2026h2",
    "title": "國內一般消費 1%（2026 下半年）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://dawho.tw/hot/2026h2dawhoplus/"
   },
   {
@@ -1381,7 +2223,7 @@
    "id": "sinopac-dawho-overseas-2026h2",
    "title": "國外一般消費 2%（2026 下半年）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://dawho.tw/hot/2026h2dawhoplus/"
   },
   {
@@ -1390,7 +2232,7 @@
    "id": "sinopac-dawho-dahu-general-2026h2",
    "title": "大戶等級：國內一般消費 3.5%（2026 下半年）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://dawho.tw/hot/2026h2dawhoplus/"
   },
   {
@@ -1399,7 +2241,7 @@
    "id": "sinopac-dawho-dahu-overseas-2026h2",
    "title": "大戶等級：國外一般消費 4.5%（2026 下半年）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://dawho.tw/hot/2026h2dawhoplus/"
   },
   {
@@ -1408,7 +2250,7 @@
    "id": "sinopac-dawho-plus-general-2026h2",
    "title": "大戶Plus 等級：國內一般消費 5%（2026 下半年）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://dawho.tw/hot/2026h2dawhoplus/"
   },
   {
@@ -1417,7 +2259,7 @@
    "id": "sinopac-dawho-plus-overseas-2026h2",
    "title": "大戶Plus 等級：國外一般消費 6%（2026 下半年）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://dawho.tw/hot/2026h2dawhoplus/"
   },
   {
@@ -1426,7 +2268,7 @@
    "id": "sinopac-dawho-dahu-easycard-2026h2",
    "title": "大戶等級：悠遊卡自動加值 3%（2026 下半年）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://dawho.tw/hot/2026h2dawhoplus/"
   },
   {
@@ -1435,7 +2277,7 @@
    "id": "sinopac-dawho-plus-easycard-2026h2",
    "title": "大戶Plus 等級：悠遊卡自動加值 5%（2026 下半年）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://dawho.tw/hot/2026h2dawhoplus/"
   },
   {
@@ -1444,7 +2286,7 @@
    "id": "sinopac-daway-general",
    "title": "國內一般消費 0.5% LINE POINTS",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWAY.html"
   },
   {
@@ -1453,7 +2295,7 @@
    "id": "sinopac-daway-overseas",
    "title": "國外一般消費 2.5% LINE POINTS",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWAY.html"
   },
   {
@@ -1462,7 +2304,7 @@
    "id": "sinopac-daway-linepay",
    "title": "LINE Pay 國內消費 2%（DAWAY GO）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWAY.html"
   },
   {
@@ -1471,7 +2313,7 @@
    "id": "sinopac-daway-linepay-new",
    "title": "新戶 LINE Pay 國內消費最高 8%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWAY.html"
   },
   {
@@ -1480,7 +2322,7 @@
    "id": "sinopac-green-general-2026h2",
    "title": "國內一般消費 1%（2026 下半年）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcard.html"
   },
   {
@@ -1489,7 +2331,7 @@
    "id": "sinopac-green-overseas-2026h2",
    "title": "國外一般消費 2%（2026 下半年）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcard.html"
   },
   {
@@ -1498,7 +2340,7 @@
    "id": "sinopac-green-select-2026h2",
    "title": "精選綠色通路最高 5%（2026 下半年）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcard.html"
   },
   {
@@ -1507,7 +2349,7 @@
    "id": "sinopac-jcb-general-2026",
    "title": "國內一般消費 1%（至 2026 年底）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcardJCB.html"
   },
   {
@@ -1516,7 +2358,7 @@
    "id": "sinopac-jcb-overseas-2026",
    "title": "國外一般消費 2%（至 2026 年底）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcardJCB.html"
   },
   {
@@ -1525,7 +2367,7 @@
    "id": "sinopac-jcb-select-shop-2026",
    "title": "特選網購／百貨 4%（2026/12 消費）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcardJCB.html"
   },
   {
@@ -1534,7 +2376,7 @@
    "id": "sinopac-jcb-select-pxpay-2026",
    "title": "全支付綁卡消費 4%（2026/12 消費）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/cashcardJCB.html"
   },
   {
@@ -1543,7 +2385,7 @@
    "id": "sinopac-dual-general",
    "title": "國內一般消費 1%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://dawho.tw/hot/2026h2dawhoplus/"
   },
   {
@@ -1552,7 +2394,7 @@
    "id": "sinopac-dual-overseas",
    "title": "國外一般消費 2%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://dawho.tw/hot/2026h2dawhoplus/"
   },
   {
@@ -1561,7 +2403,7 @@
    "id": "sinopac-dual-select-overseas",
    "title": "國外實體商店消費 6%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://dawho.tw/hot/2026h2dawhoplus/"
   },
   {
@@ -1570,7 +2412,7 @@
    "id": "sinopac-dual-select-travel",
    "title": "旅遊與指定網購精選通路至少 5%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://dawho.tw/hot/2026h2dawhoplus/"
   },
   {
@@ -1579,7 +2421,7 @@
    "id": "ubot-jiho-general",
    "title": "國內一般消費 1%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://activity.ubot.com.tw/2026JiHoCard/domestic.htm"
   },
   {
@@ -1588,7 +2430,7 @@
    "id": "ubot-jiho-japan",
    "title": "日幣消費 2.5%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://activity.ubot.com.tw/2026JiHoCard/japan.htm"
   },
   {
@@ -1597,7 +2439,7 @@
    "id": "ubot-jiho-japan-mobilepay",
    "title": "日本實體店 Apple Pay／Google Pay 4%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://activity.ubot.com.tw/2026JiHoCard/japan.htm"
   },
   {
@@ -1606,7 +2448,7 @@
    "id": "ubot-laidian-general",
    "title": "國內一般消費 1% LINE POINTS",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://activity.ubot.com.tw/2026LaiDianCard/index.htm"
   },
   {
@@ -1615,7 +2457,7 @@
    "id": "ubot-laidian-overseas",
    "title": "國外消費 3% LINE POINTS",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://activity.ubot.com.tw/2026LaiDianCard/index.htm"
   },
   {
@@ -1624,7 +2466,7 @@
    "id": "ubot-laidian-linepay",
    "title": "LINE Pay 國內消費 2%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://activity.ubot.com.tw/2026LaiDianCard/index.htm"
   },
   {
@@ -1633,7 +2475,7 @@
    "id": "sinopac-dawho#259",
    "title": "",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://dawho.tw/hot/2026h2offer/"
   },
   {
@@ -1642,7 +2484,7 @@
    "id": "cathay-cube-digital#272",
    "title": "",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.cathaybk.com.tw/cathaybk/personal/campaigns/ebanking/secmission/"
   },
   {
@@ -1651,7 +2493,7 @@
    "id": "cathay-cube-digital#273",
    "title": "",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.cathaybk.com.tw/cathaybk/personal/campaigns/ebanking/secmission/"
   },
   {
@@ -1660,7 +2502,7 @@
    "id": "tcb-digital#286",
    "title": "",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.tcb-bank.com.tw/personal-banking/deposit-exchange/twd-services/digital-demand-deposit/promotion-01"
   },
   {
@@ -1669,7 +2511,7 @@
    "id": "hncb-sny#291",
    "title": "",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.hncb.com.tw/wps/wcm/connect/30403cc6-14f1-42d7-a429-dc99f23e3a4a/115%E5%B9%B4%E5%BA%A6%E5%8F%B0%E5%B9%A3SnY%E6%95%B8%E4%BD%8D%E5%B8%B3%E6%88%B6%E5%84%AA%E6%83%A0%E6%B4%BB%E5%8B%95%E8%BE%A6%E6%B3%95(%E6%96%B0).pdf?MOD=AJPERES&CONVERT_TO=url&CACHEID=ROOTWORKSPACE-30403cc6-14f1-42d7-a429-dc99f23e3a4a-pHJxCPo"
   },
   {
@@ -1678,7 +2520,7 @@
    "id": "mega-megalite#296",
    "title": "",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.megabank.com.tw/personal/savings/deposit-service/rate/twd-rate/project-deposit-rate"
   },
   {
@@ -1687,7 +2529,7 @@
    "id": "firstbank-ileo#298",
    "title": "",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.firstbank.com.tw/sites/fcb/touch/zh_TW/1565709822909"
   },
   {
@@ -1696,7 +2538,7 @@
    "id": "feib-bankee#301",
    "title": "",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.bankee.com.tw/kh_circle.html"
   },
   {
@@ -1705,7 +2547,7 @@
    "id": "icash-pay-711-bank-10",
    "title": "7-ELEVEN 實體門市：綁指定銀行卡或帳戶單筆滿 150 元加碼 10%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.icashpay.com.tw/Activity/Detail/2292"
   },
   {
@@ -1714,7 +2556,7 @@
    "id": "icash-pay-sunday-7",
    "title": "週日全通路單筆滿 200 元 7%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.icashpay.com.tw/Activity/Detail/2316"
   },
   {
@@ -1723,7 +2565,7 @@
    "id": "icash-pay-cosmed-mon-5",
    "title": "康是美實體門市週一 5%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.icashpay.com.tw/advertMessage/view/id/2356"
   },
   {
@@ -1732,7 +2574,7 @@
    "id": "icash-pay-kfc-sunday-5",
    "title": "肯德基線上訂餐（非門市櫃台）週日滿 399 元 5%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.icashpay.com.tw/Activity/Detail/2271"
   },
   {
@@ -1741,7 +2583,7 @@
    "id": "easy-wallet-xmas-2",
    "title": "聖誕跨年慶：錢包／帳戶扣款單筆滿百 2%",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.easycard.com.tw/offer?cls=1506473490,1506473503,1508721809,1508721884,&id=1797731722"
   },
   {
@@ -1750,7 +2592,7 @@
    "id": "jkopay-account-1",
    "title": "街口帳戶付款最高 1% 街口幣",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://mkt.jkopay.com/en/event/jkopayment"
   },
   {
@@ -1759,7 +2601,7 @@
    "id": "pxpay-plus-pxmart-weekend-3",
    "title": "全聯卡友日：全支付綁台新卡週六日單筆滿 1,200 元贈 36 全點（約 3%，限一次）",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.pxmart.com.tw/campaign/pxpay-card/2026Q4%E5%85%A8%E8%81%AF%E5%8D%A1%E5%8F%8B%E6%97%A5%20PX%20Pay.%E5%85%A8%E6%94%AF%E4%BB%98%20%E9%80%B1%E5%85%AD%E6%97%A5%E6%B6%88%E8%B2%BB%E6%9C%80%E9%AB%983%25%E6%B4%BB%E5%8B%95"
   },
   {
@@ -1768,7 +2610,7 @@
    "id": "momo#319",
    "title": "刷 momo 聯名卡在 momo 通路最高回饋 3% mo 幣（官方活動期間 2026/7/1～12/31）。每期帳單有回饋上限，正附卡合併計算：2026 年 10 月～2027 年 1 月結帳帳單的上限為 2,000 mo 幣（先前為 1,000 mo 幣）。大額採購可分散到不同帳單期。在 momo 結帳時選分期付款不給這項回饋，刷卡後才向富邦申辦的單筆消費分期則仍有；momo 旅遊商品只算一般消費 1%。",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/Personal/credit_card/all_card/momo/momo.htm"
   },
   {
@@ -1777,7 +2619,7 @@
    "id": "insurance-premium#360",
    "title": "保費回饋率常與一般消費不同，且要先選權益：以富邦 momo 卡為例，保費是「0.5% 現金回饋」或「分期 0 利率」二選一（一般消費為 1%），沒設定就預設拿回饋。繳保費前先到網銀或 App 確認設定。",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.fubon.com/banking/Personal/credit_card/all_card/momo/momo.htm"
   },
   {
@@ -1786,7 +2628,7 @@
    "id": "insurance-premium#361",
    "title": "保費加碼活動多半要「登錄」且有險種限制：以玉山為例，限新臺幣計價的壽險首、續期保費，躉繳保費與玉山人壽投資型保單不適用。已登錄分期 0 利率者不能再登錄回饋活動，而且每年要重新登錄。",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.esunbank.com/zh-tw/personal/credit-card/loan/insurance"
   },
   {
@@ -1795,7 +2637,7 @@
    "id": "seven-eleven#381",
    "title": "icash Pay 綁指定銀行信用卡，在 7-ELEVEN 單筆滿 150 元享 10% OPENPOINT，每戶每月上限 100 點（等於每月前 1,000 元消費有加碼）。官網表列的有國泰 icash 聯名卡、元大、滙豐、兆豐、一銀 icash 聯名卡、合庫、陽信，其中滙豐、兆豐、合庫不含商務卡。各銀行另有每月總回饋上限，額滿為止。",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.7-11.com.tw/service/Pay.aspx"
   },
   {
@@ -1804,7 +2646,7 @@
    "id": "pxmart#391",
    "title": "2026 年 12 月卡友日：週六、日在全聯以 PX Pay 或全支付綁定指定銀行信用卡，單筆全額付款滿 1,200 元贈 360 點福利點（可折 36 元，約 3%）。每家銀行在活動期間每個 App 會員只送一次，份數限量、送完為止。單日單筆只送一次，也不與其他贈點活動併計。某家銀行已領過或額滿時，官方建議改用其他銀行的卡。",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.pxmart.com.tw/campaign/pxpay-card/2026Q4%E5%85%A8%E8%81%AF%E5%8D%A1%E5%8F%8B%E6%97%A5%20PX%20Pay.%E5%85%A8%E6%94%AF%E4%BB%98%20%E9%80%B1%E5%85%AD%E6%97%A5%E6%B6%88%E8%B2%BB%E6%9C%80%E9%AB%983%25%E6%B4%BB%E5%8B%95"
   },
   {
@@ -1813,7 +2655,7 @@
    "id": "pxmart#392",
    "title": "指定卡的固定日：每週三用玉山 Unicard 綁 PX Pay 或全支付，在全聯、大全聯實體門市單筆滿 1,000 元，先在玉山 Wallet 領券可得 100 點玉山 e point（每歸戶每週三上限 100 點）。另外，玉山或元大悠遊聯名卡以悠遊卡功能單筆滿 300 元贈 200 點福利點，每張福利卡每日限一份，數量有限。",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.pxmart.com.tw/campaign/pxpay-card/2026%20%20%E5%85%A8%E8%81%AF%20%E9%80%B1%E4%B8%89%20%E7%8E%89%E5%B1%B1%E6%97%A5"
   },
   {
@@ -1822,7 +2664,7 @@
    "id": "carrefour#393",
    "title": "結帳出示家樂福會員（手機號碼或 App 會員卡）累 OPENPOINT，回饋為消費金額的 0.33%，1 點可折 1 元；舊的家樂福點數仍可折抵，結帳時留意先用掉。",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.openpoint.com.tw/cdn/point_notice.html"
   },
   {
@@ -1831,7 +2673,7 @@
    "id": "watsons#399",
    "title": "結帳出示寵 i 會員卡，每 1 元累 1 點、300 點折 1 元；當年累的點數隔年 11/30 歸零，記得在到期前折抵。",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.watsons.com.tw/member-benefits"
   },
   {
@@ -1840,7 +2682,7 @@
    "id": "watsons#400",
    "title": "週日消費享點數 7 倍（實體門市、官網、App 等通路）。週四折抵 3,000 點可折 20 元（原本折 10 元，再加回饋 10 元），每人每週限一次，門市與官網／App 擇一，且扣點後的消費金額要超過 20 元。大筆採買排週日累點、週四折點較划算。",
    "validUntil": "2026-12-31",
-   "daysLeft": 3,
+   "daysLeft": 2,
    "url": "https://www.watsons.com.tw/member-point"
   },
   {
@@ -1849,7 +2691,7 @@
    "id": "skm#407",
    "title": "用悠遊付在新光三越結帳：當日單筆滿 1,888 元贈 1,000 點 skm points（可折 100 元），限量 5,000 份；當日單筆滿 100 元另贈首筆禮 100 點，限量 20,000 份。兩項每戶各限一次，須過會員卡，並在當日到當店贈品處兌換。2026 年取得的點數到 2027-01-31 失效。",
    "validUntil": "2027-01-03",
-   "daysLeft": 6,
+   "daysLeft": 5,
    "url": "https://www.easycard.com.tw/offer?id=1796263367"
   }
  ],
