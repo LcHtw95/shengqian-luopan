@@ -466,6 +466,66 @@
         "quote": "活動時間 2026/10/28-12/31 15cm絨毛吊飾單入盲盒 當筆加價購 349元/款 4入套組加價購 1399元/組",
         "note": "價格、品名與期間讀自活動文件（沒有文字層的 PDF）第 1 頁；清單文字寫會員當筆購活動期間 2026/10/28-2026/12/31，兩邊一致。會員、報手機號碼、不併用與數量有限的條件出自清單文字。同一則的門市快閃購與集點加價購品項沒有收（第 1 頁沒有它們的價格）。"
       }
+    },
+    {
+      "id": "seven-eleven-20270101-ep-489",
+      "sourceKey": "ep-489",
+      "title": "MIGHTEEZ 貼紙與徽章等會員加價購 150 元起",
+      "summary": "uniopen 會員在門市消費並報會員手機號碼，可加購 MIGHTEEZ 系列六種文具小物，每款 150 元到 420 元。",
+      "mechanic": "add-on",
+      "items": [
+        "造型貼紙",
+        "立體泡棉貼紙",
+        "金屬徽章",
+        "卡帶造型便條紙",
+        "PVC 小卡套",
+        "圖案封箱膠帶"
+      ],
+      "validFrom": "2027-01-01",
+      "validUntil": "2027-01-10",
+      "ongoing": false,
+      "period": {
+        "text": "2027.01.01 15:00~01.15",
+        "basis": "stated",
+        "alt": {
+          "text": "2027/1/1~1/10",
+          "where": "活動文件頁尾的預購DM日期"
+        }
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": "開賣第一天 15:00 之後",
+      "howLimit": "結帳時要報會員手機號碼",
+      "conditions": [
+        "要是 uniopen 會員，在門市有消費（金額不限）並在結帳時報會員手機號碼，才能加購",
+        "文件頁首與頁尾寫的結束日不同，本站取較早的一天；到期日之後還有沒有賣請先問門市",
+        "每款價格（元）：造型貼紙 250、泡棉貼紙 150、徽章 220、便條紙 230、小卡套 420、膠帶 265",
+        "官方寫明是預購到貨，數量有限，以系統當時還能預購的量為準",
+        "不能和其他優惠合併使用"
+      ],
+      "needsMembership": true,
+      "memberNote": "uniopen 會員",
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-30",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.7-11.com.tw/upload3/ePoint/489/mighteez_event.pdf",
+        "title": "MIGHTEEZ門市快閃購",
+        "type": "merchant",
+        "method": "image",
+        "image": "https://www.7-11.com.tw/upload3/ePoint/489/mighteez_event.pdf",
+        "verifiedAt": "2026-12-30",
+        "confidence": "medium",
+        "quote": "門市快閃購 2027.01.01 15:00~01.15 限時販售/報手機直接買 造型貼紙 快閃購250元/款",
+        "note": "價格、品名與期間讀自活動文件（沒有文字層的 PDF）第 1、2 頁。頁首橫幅寫門市快閃購 2027.01.01 15:00~01.15，清單文字也寫 2027/01/01-2027/01/15；兩頁頁尾另標「A3限量預購DM 2027/1/1~1/10」，分不出是不是預購截止日，起訖日取兩邊都涵蓋的 1/1 到 1/10。會員、報手機號碼與不併用的條件出自清單文字。文件寫的 15:00 是 1/1 的開賣時刻，寫在時段欄。"
+      }
     }
   ]
 }
