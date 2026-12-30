@@ -3,6 +3,57 @@
   "channelId": "starbucks",
   "promos": [
     {
+      "id": "starbucks-20261229-n5576",
+      "sourceKey": "n5576",
+      "title": "太妃核果風味系列飲料加送一份蜜糖碎片",
+      "summary": "點太妃核果風味系列飲料，上面的太妃蜜糖碎片給兩份，送完為止。",
+      "mechanic": "gift",
+      "items": [
+        "太妃核果風味那堤",
+        "太妃核果風味冷萃咖啡",
+        "太妃核果風味氮氣冷萃咖啡"
+      ],
+      "validFrom": "2026-12-29",
+      "validUntil": "2027-01-19",
+      "ongoing": false,
+      "period": {
+        "text": "2026/12/29(二) - 2027/1/19(二)",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": null,
+      "onDates": null,
+      "timeText": null,
+      "howLimit": null,
+      "conditions": [
+        "碎片數量有限，送完就沒有，去之前可以先問門市還有沒有",
+        "適用的是太妃核果風味那堤（含特選）、冷萃咖啡與氮氣冷萃咖啡",
+        "官方沒有寫哪些門市參加"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": null,
+      "storeScope": {
+        "type": "unstated",
+        "note": null,
+        "listUrl": null
+      },
+      "firstSeenAt": "2026-12-30",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5576",
+        "title": "驚喜加倍 雙倍太妃蜜糖碎片贈完為止",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2026-12-30",
+        "confidence": "high",
+        "quote": "即日起點購太妃系列核果風味系列飲品*，提供雙份太妃蜜糖碎片，贈完為止。",
+        "note": "內文寫即日起，起訖日出自同一頁標題下方的日期。頁面上另有一張活動圖，這次沒有切段讀圖；內容、期間與條件都出自頁面文字。"
+      }
+    },
+    {
       "id": "starbucks-20261229-n5573",
       "sourceKey": "n5573",
       "title": "下午時段指定大杯飲料送可麗露或鬆餅",
