@@ -1,5 +1,5 @@
 {
- "today": "2026-12-30",
+ "today": "2026-12-31",
  "sources": [
   {
    "key": "accounts-main",
@@ -7,8 +7,8 @@
    "verified": true,
    "polished": true,
    "status": "ok",
-   "kept": 19,
-   "dropped": 0
+   "kept": 15,
+   "dropped": 4
   },
   {
    "key": "accounts-more",
@@ -16,8 +16,8 @@
    "verified": true,
    "polished": true,
    "status": "ok",
-   "kept": 31,
-   "dropped": 0
+   "kept": 26,
+   "dropped": 5
   },
   {
    "key": "cards-cathay",
@@ -137,7 +137,17 @@
    "dropped": 0
   }
  ],
- "dropped": [],
+ "dropped": [
+  "account o-bank：級距已過期（2026-12-30）",
+  "account o-bank：級距已過期（2026-12-30）",
+  "account o-bank：級距已過期（2026-12-30）",
+  "account o-bank：級距已過期（2026-12-30）",
+  "account kgi-karry：級距已過期（2026-12-30）",
+  "account kgi-karry：級距已過期（2026-12-30）",
+  "account kgi-karry：級距已過期（2026-12-30）",
+  "account kgi-karry：級距已過期（2026-12-30）",
+  "account kgi-karry：級距已過期（2026-12-30）"
+ ],
  "inferredDurations": [],
  "blockedHosts": [
   "24h.pchome.com.tw",
@@ -263,15 +273,15 @@
  "promos": {
   "enabled": true,
   "files": 6,
-  "published": 29,
-  "held": 3,
+  "published": 22,
+  "held": 2,
   "withdrawn": 0,
-  "expired": 12,
+  "expired": 21,
   "early": 0,
-  "overflow": 0,
+  "overflow": 1,
   "staleContent": 0,
   "imageOff": 0,
-  "unconfirmed": 0,
+  "unconfirmed": 1,
   "brandHidden": 0,
   "staleBrands": [],
   "suspectBrands": [],

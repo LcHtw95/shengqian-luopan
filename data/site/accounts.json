@@ -153,90 +153,6 @@
   "officialUrl": "https://www.o-bank.com/web/Event/CM_108022801/index.html",
   "tiers": [
    {
-    "rate": 12,
-    "from": 0,
-    "upTo": 100000,
-    "audience": "new",
-    "group": "新戶優利",
-    "condition": "限活動期間首次申請且成功開戶的個人新戶（未曾持有王道任一存款帳戶）。自開戶成功的次一營業日起只給 1 個月，依帳戶日終餘額分級計息。同時開立一般存款帳戶與王道好證證券存款帳戶者不適用；低碳生活卡、交通減碳卡帳戶也不適用，且不能與其他臺幣活儲專案併用。專案設有總額度，可能提前結束。",
-    "durationMonths": 1,
-    "validFrom": "2026-07-01",
-    "validUntil": "2026-12-30",
-    "source": {
-     "url": "https://www.o-bank.com/web/Event/CM_108022801/index.html",
-     "title": "王道銀行 限時新戶好禮",
-     "type": "official",
-     "method": "page",
-     "verifiedAt": "2026-12-25",
-     "confidence": "high",
-     "quote": "活動期間內首次申請且成功開戶，可依以下優惠利率表享1個月【新台幣優利活儲年利率最高12%】。",
-     "note": "頁面載活動期間 2026/07/01-2026/12/30；級距表 1-100,000 為 12%。整理註記：2026-12-25 重讀活動頁與存款優惠整合頁（cm_integration_page），新戶活儲與階梯活儲的期限都還是 2026/12/30，未見 2027 年方案；跨行免手續費次數取自同一活動頁的帳戶特色說明，該頁未載適用期限與跨行提款門檻。"
-    }
-   },
-   {
-    "rate": 2.1,
-    "from": 100001,
-    "upTo": 200000,
-    "audience": "new",
-    "group": "新戶優利",
-    "condition": "新戶 1 個月優利的第二級距（10 萬 1 元至 20 萬的部分）；資格、期間與不適用情形都和 12% 那一級相同。20 萬 1 元以上依活儲牌告利率。",
-    "durationMonths": 1,
-    "validFrom": "2026-07-01",
-    "validUntil": "2026-12-30",
-    "source": {
-     "url": "https://www.o-bank.com/web/Event/CM_108022801/index.html",
-     "title": "王道銀行 限時新戶好禮",
-     "type": "official",
-     "method": "page",
-     "verifiedAt": "2026-12-25",
-     "confidence": "high",
-     "quote": "100,001-200,000 2.1%",
-     "note": "引句為級距表同一列（金額／年利率），活動期間 2026/07/01-2026/12/30。"
-    }
-   },
-   {
-    "rate": 2.1,
-    "from": 0,
-    "upTo": 500000,
-    "audience": "condition",
-    "group": "階梯活儲",
-    "condition": "王道自然人客戶於 2026-08-10～2026-12-30 20:00 首次自他行單筆轉（匯）入 5 萬元以上到臺幣活儲帳戶，該帳戶自次一營業日起 6 個月適用（限一次）。帳號末兩碼為 99 的證券交割帳戶不適用；不可與其他臺幣活儲優利專案併用。專案設有總額度，可能提前結束。",
-    "durationMonths": 6,
-    "validFrom": "2026-08-10",
-    "validUntil": "2026-12-30",
-    "source": {
-     "url": "https://www.o-bank.com/web/Event/CM_108022801/index.html",
-     "title": "王道銀行 6個月新台幣階梯活儲",
-     "type": "official",
-     "method": "page",
-     "verifiedAt": "2026-12-25",
-     "confidence": "high",
-     "quote": "該帳戶自次一營業日起算六個月適用本專案優惠利率(限適用乙次)。",
-     "note": "同頁級距表：1-500,000 的部分 2.1%、500,001-1,000,000 的部分 1.5%、1,000,001 以上為活儲牌告利率；活動期間 2026/08/10-2026/12/30 20:00 止（此為啟動資格的期限，符合後優利可延續 6 個月）。"
-    }
-   },
-   {
-    "rate": 1.5,
-    "from": 500001,
-    "upTo": 1000000,
-    "audience": "condition",
-    "group": "階梯活儲",
-    "condition": "6 個月階梯活儲的第二級距（50 萬 1 元至 100 萬的部分）；資格、期間與不適用情形都和 2.1%（50 萬元以內）那一級相同。100 萬 1 元以上依活儲牌告利率。",
-    "durationMonths": 6,
-    "validFrom": "2026-08-10",
-    "validUntil": "2026-12-30",
-    "source": {
-     "url": "https://www.o-bank.com/web/Event/CM_108022801/index.html",
-     "title": "王道銀行 6個月新台幣階梯活儲",
-     "type": "official",
-     "method": "page",
-     "verifiedAt": "2026-12-25",
-     "confidence": "high",
-     "quote": "500,001 -1,000,000 1.5%",
-     "note": "引句為級距表同一列（金額／年利率）；活動期間 2026/08/10-2026/12/30 20:00 止。"
-    }
-   },
-   {
     "rate": 1,
     "from": 0,
     "upTo": null,
@@ -269,6 +185,20 @@
    "階梯活儲的 2026-12-30 20:00 是「取得資格」的期限，取得後優利可延續 6 個月；新一期權益尚未公告（截至 2026-12-25）。",
    "跨行轉帳免手續費次數出自官方活動頁的帳戶特色說明，頁面沒有寫適用期限；跨行提款優惠另有官方活動頁，只公告到 2026-12-31。使用前請以官網收費說明為準。",
    "2026-12-30（含）前開戶的新戶，12% 只算 10 萬元以內，為期 1 個月；存滿 20 萬、放 30 天，官方試算利息約 1,150 元。"
+  ],
+  "expired": [
+   {
+    "validUntil": "2026-12-30"
+   },
+   {
+    "validUntil": "2026-12-30"
+   },
+   {
+    "validUntil": "2026-12-30"
+   },
+   {
+    "validUntil": "2026-12-30"
+   }
   ]
  },
  {
@@ -524,101 +454,6 @@
   "officialUrl": "https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html",
   "tiers": [
    {
-    "rate": 8.8,
-    "from": 0,
-    "upTo": 50000,
-    "audience": "new",
-    "condition": "限活動期間新開戶、且原本沒有凱基存款帳戶者。每月須完成六項任務之一才啟動優惠（例如每月自他行單筆轉入 2 萬元以上、每月成功自動扣繳一筆信用卡費、每月換匯累積 5,000 元等）。日終餘額未滿 1 萬元當日不計息。",
-    "validFrom": "2026-07-01",
-    "validUntil": "2026-12-30",
-    "source": {
-     "url": "https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html",
-     "title": "Karry｜凱基銀行數位帳戶",
-     "type": "official",
-     "method": "page",
-     "verifiedAt": "2026-12-25",
-     "confidence": "high",
-     "quote": "年利率 8.8％ 優惠僅限新戶且適用金額為 5 萬元（含）以內之額度。",
-     "note": "2026-12-25 重讀活動頁與凱基存款活動列表，活動與優惠期間仍為 115/7/1～115/12/30，沒有 2027 年方案。既有戶的階梯利率出自凱基官網「老朋友也有禮」活動頁（digital-deposit-d2od3），期間同為 115/7/1～115/12/30，寫在注意事項。"
-    }
-   },
-   {
-    "rate": 0.93,
-    "from": 50000,
-    "upTo": 300000,
-    "audience": "new",
-    "condition": "限活動期間新開戶、且原本沒有凱基存款帳戶者。每月須完成六項任務之一才啟動優惠（例如每月自他行單筆轉入 2 萬元以上、每月成功自動扣繳一筆信用卡費、每月換匯累積 5,000 元等）。日終餘額未滿 1 萬元當日不計息。此級距依牌告利率計息。",
-    "validFrom": "2026-07-01",
-    "validUntil": "2026-12-30",
-    "source": {
-     "url": "https://www.kgibank.com.tw/zh-tw/personal/interest-rate",
-     "title": "凱基銀行 臺幣存款利率",
-     "type": "official",
-     "method": "page",
-     "verifiedAt": "2026-12-25",
-     "confidence": "medium",
-     "quote": "活期儲蓄存款 - 0.93",
-     "note": "查詢期間 2026/12/24（2026-12-25 重讀時官網顯示）；引句為活期類利率表同一列（項目／固定利率／機動利率）。活動頁的階梯圖把 5–30 萬級距標為「牌告」，圖上數字仍是 0.805%，並註明牌告利率以最新公告為準；官方牌告利率頁 2026/12/24 的活期儲蓄存款為 0.93%，改以牌告利率頁為準，兩頁數字不同故信心列 medium。"
-    }
-   },
-   {
-    "rate": 1.28,
-    "from": 300000,
-    "upTo": 1000000,
-    "audience": "new",
-    "condition": "限活動期間新開戶、且原本沒有凱基存款帳戶者。每月須完成六項任務之一才啟動優惠（例如每月自他行單筆轉入 2 萬元以上、每月成功自動扣繳一筆信用卡費、每月換匯累積 5,000 元等）。日終餘額未滿 1 萬元當日不計息。",
-    "validFrom": "2026-07-01",
-    "validUntil": "2026-12-30",
-    "source": {
-     "url": "https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html",
-     "title": "Karry｜凱基銀行數位帳戶",
-     "type": "official",
-     "method": "page",
-     "verifiedAt": "2026-12-25",
-     "confidence": "high",
-     "quote": "1.28% 加碼 30 – 100 萬",
-     "note": "引句為頁面階梯利率圖表相鄰欄位的文字（利率／類型／金額級距）。"
-    }
-   },
-   {
-    "rate": 1.78,
-    "from": 1000000,
-    "upTo": 2000000,
-    "audience": "new",
-    "condition": "限活動期間新開戶、且原本沒有凱基存款帳戶者。每月須完成六項任務之一才啟動優惠（例如每月自他行單筆轉入 2 萬元以上、每月成功自動扣繳一筆信用卡費、每月換匯累積 5,000 元等）。日終餘額未滿 1 萬元當日不計息。",
-    "validFrom": "2026-07-01",
-    "validUntil": "2026-12-30",
-    "source": {
-     "url": "https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html",
-     "title": "Karry｜凱基銀行數位帳戶",
-     "type": "official",
-     "method": "page",
-     "verifiedAt": "2026-12-25",
-     "confidence": "high",
-     "quote": "1.78% 加碼 100 – 200 萬",
-     "note": "引句為頁面階梯利率圖表相鄰欄位的文字（利率／類型／金額級距）。"
-    }
-   },
-   {
-    "rate": 1.98,
-    "from": 2000000,
-    "upTo": 3000000,
-    "audience": "new",
-    "condition": "限活動期間新開戶、且原本沒有凱基存款帳戶者。每月須完成六項任務之一才啟動優惠（例如每月自他行單筆轉入 2 萬元以上、每月成功自動扣繳一筆信用卡費、每月換匯累積 5,000 元等）。日終餘額未滿 1 萬元當日不計息。",
-    "validFrom": "2026-07-01",
-    "validUntil": "2026-12-30",
-    "source": {
-     "url": "https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html",
-     "title": "Karry｜凱基銀行數位帳戶",
-     "type": "official",
-     "method": "page",
-     "verifiedAt": "2026-12-25",
-     "confidence": "high",
-     "quote": "1.98% 加碼 200 – 300 萬",
-     "note": "引句為頁面階梯利率圖表相鄰欄位的文字（利率／類型／金額級距）。"
-    }
-   },
-   {
     "rate": 0.93,
     "from": 0,
     "upTo": null,
@@ -651,6 +486,23 @@
    "開戶前 6 個月內曾結清凱基存款帳戶者不適用；不可與其他臺外幣優惠利率併用。",
    "2026 年下半年活動（到 2026-12-30）中，既有數位帳戶（2026-07-01 前已持有，或之後以凱基臨櫃帳戶驗證首次申辦）每月完成任一指定任務，也有階梯利率：30 萬元內依牌告，30–100 萬元 1.28%、100–200 萬元 1.78%、200–300 萬元 1.98%；沒有 8.8% 級距，換匯任務門檻為每月累計 2 萬元。",
    "官方對 2026 年下半年活動（到 2026-12-30）的試算：5 萬元存滿半年且每月達標，利息約 2,195 元。"
+  ],
+  "expired": [
+   {
+    "validUntil": "2026-12-30"
+   },
+   {
+    "validUntil": "2026-12-30"
+   },
+   {
+    "validUntil": "2026-12-30"
+   },
+   {
+    "validUntil": "2026-12-30"
+   },
+   {
+    "validUntil": "2026-12-30"
+   }
   ]
  },
  {
