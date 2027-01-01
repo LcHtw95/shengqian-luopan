@@ -2504,9 +2504,9 @@
    "officialUrl": "https://activity.ubot.com.tw/2026LaiDianCard/index.htm",
    "notes": [
     "本卡資料尚未直接向官方頁面確認，申辦前請以聯邦銀行官網公告為準。",
-    "2026 年的活動另包含新戶國內加碼 4%（核卡次月起 6 個月、每月上限 300 點）、偶數日指定通路、指定 IP 商店／售票／影城加碼 5% 等項目，內容尚未逐項確認，本站未列出；2027 年的內容請以官網公告為準。",
-    "2026 年下半年的權益期間為 2026/7/1–12/31（尚未直接向官方頁面確認）；截至 2026/12/25 尚未查到 2027 年權益的官方公告，是否延續請以官網為準。",
-    "本卡發行的國際組織（卡別）尚未確認，請以官網為準。"
+    "本卡發行的國際組織（卡別）尚未確認，請以官網為準。",
+    "2027 年上半年的權益期間為 2027/1/1–6/30（尚未直接向官方頁面確認）。",
+    "2027 年上半年另有新戶 LINE Pay 加碼 6%（核卡次月起 6 個月、每月上限 600 點）、偶數日 LINE Pay 指定通路加碼 5%（每月上限 100 點）與韓國旅遊加碼（到 2027/3/31）等項目，內容尚未逐項確認，本站未列出。"
    ],
    "rewards": [
     {
@@ -2543,6 +2543,43 @@
       "verifiedAt": "2026-12-23",
       "confidence": "medium",
       "note": "聯邦銀行官方網域在本環境無法讀取（card.ubot.com.tw 回 502、activity.ubot.com.tw 被擋），僅由限定官方網域的搜尋摘要取得；查核時以另一組查詢複查，數字與期間一致，仍待人工複核。 【整理備註】發行卡別未能核對，卡片的 networks 留空。"
+     }
+    },
+    {
+     "id": "ubot-laidian-general-2027h1",
+     "title": "國內一般消費 1% LINE POINTS",
+     "channels": [
+      "cat-general"
+     ],
+     "excludeChannels": [],
+     "rate": 1,
+     "baseRate": 1,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "回饋無上限（尚未直接向官方頁面確認）"
+     },
+     "minSpend": null,
+     "requirements": [
+      "須申請電子化帳單",
+      "卡片須綁定台灣 LINE Pay 帳號才能取得 LINE POINTS"
+     ],
+     "needRegistration": false,
+     "paymentNote": null,
+     "exclusions": null,
+     "audience": "condition",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-06-30",
+     "source": {
+      "url": "https://card.ubot.com.tw/CardDetail/cardDetail201",
+      "title": "聯邦賴點卡 - 聯邦銀行信用卡",
+      "type": "official",
+      "method": "search",
+      "verifiedAt": "2027-01-01",
+      "confidence": "medium",
+      "note": "2027-01-01 官方頁面從查核環境讀不到，依限定官方網域的搜尋結果摘要整理，尚未直接對照頁面全文。摘要載明活動期間 116/1/1-116/6/30；須申辦電子化帳單並綁定 LINE Pay 才能取得 LINE POINTS。",
+      "quote": "國內基本回饋1%無上限"
      }
     },
     {
@@ -2583,6 +2620,44 @@
      }
     },
     {
+     "id": "ubot-laidian-overseas-2027h1",
+     "title": "國外消費 3% LINE POINTS",
+     "channels": [
+      "cat-overseas"
+     ],
+     "excludeChannels": [],
+     "rate": 3,
+     "baseRate": 3,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "回饋無上限（尚未直接向官方頁面確認）"
+     },
+     "minSpend": null,
+     "requirements": [
+      "須申請電子化帳單",
+      "卡片須綁定台灣 LINE Pay 帳號才能取得 LINE POINTS",
+      "帳單「消費地金額及幣別」以外幣請款之一般消費"
+     ],
+     "needRegistration": false,
+     "paymentNote": null,
+     "exclusions": null,
+     "audience": "condition",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-06-30",
+     "source": {
+      "url": "https://card.ubot.com.tw/CardDetail/cardDetail201",
+      "title": "聯邦賴點卡 - 聯邦銀行信用卡",
+      "type": "official",
+      "method": "search",
+      "verifiedAt": "2027-01-01",
+      "confidence": "medium",
+      "note": "2027-01-01 官方頁面從查核環境讀不到，依限定官方網域的搜尋結果摘要整理，尚未直接對照頁面全文。摘要載明活動期間 116/1/1-116/6/30；以外幣請款的一般消費適用。",
+      "quote": "國外消費3%無上限"
+     }
+    },
+    {
      "id": "ubot-laidian-linepay",
      "title": "LINE Pay 國內消費 2%",
      "channels": [
@@ -2618,6 +2693,45 @@
       "verifiedAt": "2026-12-23",
       "confidence": "medium",
       "note": "聯邦銀行官方網域在本環境無法讀取（card.ubot.com.tw 回 502、activity.ubot.com.tw 被擋），僅由限定官方網域的搜尋摘要取得；查核時以另一組查詢複查，數字與期間一致，仍待人工複核。"
+     }
+    },
+    {
+     "id": "ubot-laidian-linepay-2027h1",
+     "title": "LINE Pay 國內消費 2%",
+     "channels": [
+      "linepay"
+     ],
+     "excludeChannels": [],
+     "rate": 2,
+     "baseRate": 1,
+     "cap": {
+      "type": "reward",
+      "scope": "bonus",
+      "amount": 600,
+      "period": "month",
+      "text": "加碼 1% 每月歸戶上限 600 點；基本 1% 無上限"
+     },
+     "minSpend": 100,
+     "requirements": [
+      "LINE Pay 綁定賴點卡的國內一般消費（不含保費），單筆滿 100 元",
+      "須設定聯邦銀行帳戶自動扣繳卡費並完成活動登錄，才有加碼 1%",
+      "須申辦電子化帳單並綁定 LINE Pay 才能取得 LINE POINTS"
+     ],
+     "needRegistration": true,
+     "paymentNote": "限以 LINE Pay 綁定賴點卡支付",
+     "exclusions": null,
+     "audience": "condition",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-06-30",
+     "source": {
+      "url": "https://card.ubot.com.tw/CardDetail/cardDetail201",
+      "title": "聯邦賴點卡 - 聯邦銀行信用卡",
+      "type": "official",
+      "method": "search",
+      "verifiedAt": "2027-01-01",
+      "confidence": "medium",
+      "note": "2027-01-01 官方頁面從查核環境讀不到，依限定官方網域的搜尋結果摘要整理，尚未直接對照頁面全文。摘要載明活動期間 116/1/1-116/6/30；合計 2%＝國內基本 1%＋國內 LINE Pay 加碼 1%。",
+      "quote": "綁定聯邦帳戶自扣並完成活動登錄，單筆消費滿100元享加碼1%回饋，每月歸戶上限600點"
      }
     }
    ]

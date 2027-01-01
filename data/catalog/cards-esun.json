@@ -1191,9 +1191,10 @@
    "officialUrl": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/e-card",
    "notes": [
     "不發行實體卡，核卡後在玉山 Wallet 開卡並綁定行動支付使用；同一人可同時申請兩個版本。",
-    "2026 年的權益活動期間到 2026/12/31；2027 年的內容本站尚未收錄，請以官網為準。",
-    "另有環保、有機指定類別（里仁、棉花田、iRent、GoShare、WeMo 等）登錄最高 5%，加碼每期上限 250 點，本站未對應通路。",
-    "官方卡片頁未載明發卡國際組織。"
+    "官方卡片頁未載明發卡國際組織。",
+    "2027 年的權益活動期間為 2027/1/1～2027/12/31，回饋內容與 2026 年下半年相同。",
+    "另有環保、有機指定類別（里仁、棉花田、聖德科斯、主婦聯盟、iRent、GoShare、WeMo、Gogoro 電池資費等）登錄最高 5%，加碼每期上限 250 點，本站未對應通路。",
+    "2027/1/4～3/31 正卡人新申辦玉山帳戶自動扣繳卡費並登錄，新增一般消費另享 5% 刷卡金（上限 150 元；2027/1/3 已是自動扣繳用戶者不適用），本站未列入試算。"
    ],
    "rewards": [
     {
@@ -1232,6 +1233,41 @@
      }
     },
     {
+     "id": "esun-ecard-general-2027",
+     "title": "國內一般消費 0.5%",
+     "channels": [
+      "cat-general"
+     ],
+     "rate": 0.5,
+     "baseRate": 0.5,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "官方注意事項載明每期回饋無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "需同時申請帳單 e 化與玉山銀行臺幣帳戶自動扣繳卡費"
+     ],
+     "needRegistration": false,
+     "paymentNote": null,
+     "exclusions": "特店分期交易不享基本回饋。",
+     "audience": "condition",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-12-31",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/e-card",
+      "title": "玉山數位e卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2027-01-01",
+      "confidence": "high",
+      "quote": "國內外一般消費享0.5%玉山e point回饋，需同時申請帳單e化及玉山銀行臺幣帳戶自動扣繳卡費。",
+      "note": "2027-01-01 直接讀官方卡片頁：該段活動期間 2027/1/1~2027/12/31，內容與 2026 年下半年相同。"
+     }
+    },
+    {
      "id": "esun-ecard-overseas",
      "title": "國外一般消費 0.5%",
      "channels": [
@@ -1265,6 +1301,42 @@
       "confidence": "high",
       "quote": "國內外一般消費享0.5%玉山e point回饋，需同時申請帳單e化及玉山銀行臺幣帳戶自動扣繳卡費。",
       "note": "上限出自同頁注意事項「國內外一般消費享0.5%玉山e point回饋，每期回饋無上限」。活動期間 2026/7/1~2026/12/31，官方尚未公告 2027 年權益（2026-12-24 查過官網信用卡類公告列表，2026-12-25 再讀卡片頁，仍只列到 2026/12/31，沒有新一期公告）。"
+     }
+    },
+    {
+     "id": "esun-ecard-overseas-2027",
+     "title": "國外一般消費 0.5%",
+     "channels": [
+      "cat-overseas"
+     ],
+     "rate": 0.5,
+     "baseRate": 0.5,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "官方注意事項載明每期回饋無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "需同時申請帳單 e 化與玉山銀行臺幣帳戶自動扣繳卡費",
+      "海外消費另有國外交易服務費，實際淨回饋需扣除"
+     ],
+     "needRegistration": false,
+     "paymentNote": null,
+     "exclusions": "特店分期交易不享基本回饋。",
+     "audience": "condition",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-12-31",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/e-card",
+      "title": "玉山數位e卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2027-01-01",
+      "confidence": "high",
+      "quote": "國內外一般消費享0.5%玉山e point回饋，需同時申請帳單e化及玉山銀行臺幣帳戶自動扣繳卡費。",
+      "note": "2027-01-01 直接讀官方卡片頁：該段活動期間 2027/1/1~2027/12/31，內容與 2026 年下半年相同。"
      }
     },
     {
@@ -1310,6 +1382,48 @@
      }
     },
     {
+     "id": "esun-ecard-fashion-2027",
+     "title": "輕時尚版：指定百貨、美妝最高 3%",
+     "channels": [
+      "skm",
+      "feds",
+      "sogo",
+      "watsons",
+      "poya",
+      "cosmed"
+     ],
+     "rate": 3,
+     "baseRate": 0.5,
+     "cap": {
+      "type": "reward",
+      "scope": "bonus",
+      "amount": 250,
+      "period": "statement",
+      "text": "加碼 2.5% 部分每歸戶每期上限 250 點（約等於每期 1 萬元指定消費）"
+     },
+     "minSpend": null,
+     "requirements": [
+      "限輕時尚版卡片",
+      "需同時申請帳單 e 化與玉山銀行臺幣帳戶自動扣繳卡費"
+     ],
+     "needRegistration": false,
+     "paymentNote": "原則上只限實體門市，且須以玉山 Wallet（不含電子支付）、Apple Pay、Google Pay、Samsung Pay、Garmin Pay、Fitbit Pay 付款；例外是官方標明可用的 skm Pay、HAPPY GO Pay（遠百、SOGO）、屈臣氏官網與 App、寶雅線上購物與寶雅 Pay。",
+     "exclusions": "康是美不含線上購物；新光三越、遠百、SOGO 的網路購物未列入；門市不支援上述行動支付時不計。",
+     "audience": "condition",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-12-31",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/e-card",
+      "title": "玉山數位e卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2027-01-01",
+      "confidence": "high",
+      "quote": "指定百貨/美妝通路消費最高享3%玉山e point回饋(含基本回饋0.5%+指定百貨/美妝加碼2.5%)。",
+      "note": "2027-01-01 直接讀官方卡片頁：該段活動期間 2027/1/1~2027/12/31，內容與 2026 年下半年相同。加碼 2.5% 歸戶每期回饋上限 250 點；指定通路仍為新光三越、遠東百貨、SOGO、屈臣氏、寶雅、康是美。"
+     }
+    },
+    {
      "id": "esun-ecard-life",
      "title": "寵生活版：指定咖啡、支付最高 3%",
      "channels": [
@@ -1346,6 +1460,45 @@
       "confidence": "high",
       "quote": "指定咖啡/支付通路消費最高享3%玉山e point回饋(含基本回饋0.5%+指定咖啡/支付加碼2.5%)。",
       "note": "上限出自同頁「加碼2.5%歸戶每期回饋上限250點」；門市與付款方式限制出自同頁注意事項。活動期間 2026/7/1~2026/12/31，官方尚未公告 2027 年權益（2026-12-24 查過官網信用卡類公告列表，2026-12-25 再讀卡片頁，仍只列到 2026/12/31，沒有新一期公告）。"
+     }
+    },
+    {
+     "id": "esun-ecard-life-2027",
+     "title": "寵生活版：指定咖啡、支付最高 3%",
+     "channels": [
+      "louisa",
+      "starbucks"
+     ],
+     "rate": 3,
+     "baseRate": 0.5,
+     "cap": {
+      "type": "reward",
+      "scope": "bonus",
+      "amount": 250,
+      "period": "statement",
+      "text": "加碼 2.5% 部分每歸戶每期上限 250 點（約等於每期 1 萬元指定消費）"
+     },
+     "minSpend": null,
+     "requirements": [
+      "限寵生活版卡片",
+      "官方清單另含 cama、全盈+PAY、悠遊付、icash Pay",
+      "需同時申請帳單 e 化與玉山銀行臺幣帳戶自動扣繳卡費"
+     ],
+     "needRegistration": false,
+     "paymentNote": "咖啡通路原則上只限實體門市，且須以玉山 Wallet（不含電子支付）、Apple Pay、Google Pay、Samsung Pay、Garmin Pay、Fitbit Pay 付款；例外是官方標明可用的星巴克線上儲值、cama 官網與 cama pay。",
+     "exclusions": "只限開立該店發票的門市，百貨、車站、大賣場內的門市不適用；門市不支援上述行動支付時不計。",
+     "audience": "condition",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-12-31",
+     "source": {
+      "url": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/e-card",
+      "title": "玉山數位e卡 - 玉山銀行",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2027-01-01",
+      "confidence": "high",
+      "quote": "指定咖啡/支付通路消費最高享3%玉山e point回饋(含基本回饋0.5%+指定咖啡/支付加碼2.5%)。",
+      "note": "2027-01-01 直接讀官方卡片頁：該段活動期間 2027/1/1~2027/12/31，內容與 2026 年下半年相同。加碼 2.5% 歸戶每期回饋上限 250 點；指定通路仍為 cama、路易莎、星巴克與全盈+PAY、悠遊付、icash Pay。"
      }
     }
    ]

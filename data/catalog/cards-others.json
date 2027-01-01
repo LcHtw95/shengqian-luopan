@@ -8,13 +8,13 @@
    "networks": [],
    "annualFee": "魔BUY悠遊鈦金卡正卡 3,000 元、附卡 1,500 元（首年免年費；年刷 12 次或滿 6 萬元，或申辦並持續使用電子帳單，可免次年年費）。魔BUY鈦金卡牌告正卡 500 元、附卡 300 元，官方載明享免年費優惠。",
    "rewardCurrency": "現金點（1 點＝1 元，滿 500 點可換 500 元刷卡金）",
-   "summary": "行動支付取向的信用卡：指定行動支付加碼需每月登錄；2026 年權益到 2026-12-31，2027 年權益請以官網公告為準",
+   "summary": "行動支付取向的信用卡：13 種指定行動支付國內消費登錄後最高 4%；2027 年權益公告到 2027/12/31",
    "officialUrl": "https://www.kgibank.com.tw/zh-tw/personal/credit-card/list/more-buy-credit-card",
    "notes": [
-    "2026 年的行動支付加碼（到 2026-12-31）需每月登錄，未登錄只有 0.7% 基本回饋。",
-    "2026 年的加碼 3.3% 每月上限 300 點，約等於每月行動支付消費 9,090 元；超過的部分只有 0.7% 基本回饋。",
-    "2026 年的回饋活動到 2026-12-31；截至 2026-12-28，官方頁面尚未公告 2027 年權益。",
-    "官方頁面未以文字載明發卡組織。"
+    "官方頁面未以文字載明發卡組織。",
+    "行動支付加碼需每月登錄，未登錄只有 0.7% 基本回饋。",
+    "加碼 3.3% 每月上限 300 點，約等於每月行動支付消費 9,090 元；超過的部分只有 0.7% 基本回饋。",
+    "2027 年的回饋活動期間為 2027/1/1～2027/12/31，指定行動支付增為 13 種（新增 iPASS MONEY）。"
    ],
    "rewards": [
     {
@@ -52,6 +52,40 @@
      }
     },
     {
+     "id": "kgi-mobuy-base-2027",
+     "title": "國內一般消費 0.7% 現金點",
+     "channels": [
+      "cat-general"
+     ],
+     "excludeChannels": [],
+     "rate": 0.7,
+     "baseRate": null,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "官方載明國內一般消費現金點每年回饋無上限"
+     },
+     "minSpend": null,
+     "requirements": [],
+     "needRegistration": false,
+     "paymentNote": null,
+     "exclusions": "不屬於該行「一般消費」的項目不回饋，明細見官網公告。",
+     "audience": "all",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-12-31",
+     "source": {
+      "url": "https://www.kgibank.com.tw/zh-tw/personal/credit-card/list/more-buy-credit-card",
+      "title": "凱基銀行｜魔 BUY 信用卡",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2027-01-01",
+      "confidence": "high",
+      "quote": "國內一般消費回饋0.7%現金點",
+      "note": "2027-01-01 直接讀官方卡片頁：活動日期 116/1/1~116/12/31；國內一般消費現金點每年回饋無上限。"
+     }
+    },
+    {
      "id": "kgi-mobuy-overseas",
      "title": "國外消費 2% 現金點",
      "channels": [
@@ -84,6 +118,42 @@
       "verifiedAt": "2026-12-28",
       "confidence": "high",
       "quote": "國外消費(含國外網站購物)回饋2%現金點"
+     }
+    },
+    {
+     "id": "kgi-mobuy-overseas-2027",
+     "title": "國外消費 2% 現金點",
+     "channels": [
+      "cat-overseas"
+     ],
+     "excludeChannels": [],
+     "rate": 2,
+     "baseRate": null,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "官方載明國外消費現金點每年回饋無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "交易地點在國外（含國外網站）或以非新臺幣計價的一般消費"
+     ],
+     "needRegistration": false,
+     "paymentNote": null,
+     "exclusions": null,
+     "audience": "all",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-12-31",
+     "source": {
+      "url": "https://www.kgibank.com.tw/zh-tw/personal/credit-card/list/more-buy-credit-card",
+      "title": "凱基銀行｜魔 BUY 信用卡",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2027-01-01",
+      "confidence": "high",
+      "quote": "國外消費(含國外網站購物)回饋2%現金點",
+      "note": "2027-01-01 直接讀官方卡片頁：活動日期 116/1/1~116/12/31。"
      }
     },
     {
@@ -128,6 +198,49 @@
       "quote": "最高4%現金點回饋：含魔BUY卡國內基本回饋0.7%+行動支付加碼3.3%合計",
       "note": "加碼上限原文：「行動支付加碼3.3%回饋每月上限300點」。2026-12-24 重新讀取官方頁面確認，活動期間仍為 115/1/1~115/12/31。"
      }
+    },
+    {
+     "id": "kgi-mobuy-mobilepay-2027",
+     "title": "行動支付國內消費最高 4%",
+     "channels": [
+      "cat-mobilepay",
+      "linepay",
+      "jkopay",
+      "pxpay-plus",
+      "apple-pay"
+     ],
+     "excludeChannels": [],
+     "rate": 4,
+     "baseRate": 0.7,
+     "cap": {
+      "type": "reward",
+      "scope": "bonus",
+      "amount": 300,
+      "period": "month",
+      "text": "加碼 3.3% 的部分每月上限 300 點（每月 1 日至月底），0.7% 基本回饋不受此限"
+     },
+     "minSpend": 3000,
+     "requirements": [
+      "每月都要登錄活動",
+      "當月以指定行動支付刷國內一般消費累積滿 3,000 元",
+      "指定行動支付共 13 種：Apple Pay、Google Pay、LINE Pay、街口、全支付、悠遊付、iPASS MONEY、全盈+PAY、icash Pay、OPEN 錢包、橘子支付、歐付寶、Pi 拍錢包"
+     ],
+     "needRegistration": true,
+     "paymentNote": "只認官方列出的 12 種指定行動支付；Samsung Pay、台灣 Pay 等未列入。Google Pay 僅限代碼化交易；需 3D 驗證，或在 Google Play 手動輸入卡號的交易不算。",
+     "exclusions": "回饋以折抵後的實際入帳金額計算；不屬於該行一般消費的項目不回饋。",
+     "audience": "condition",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-12-31",
+     "source": {
+      "url": "https://www.kgibank.com.tw/zh-tw/personal/credit-card/list/more-buy-credit-card",
+      "title": "凱基銀行｜魔 BUY 信用卡",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2027-01-01",
+      "confidence": "high",
+      "quote": "最高4%現金點回饋：含魔BUY卡國內基本回饋0.7%+行動支付加碼3.3%合計",
+      "note": "2027-01-01 直接讀官方卡片頁：活動日期 116/1/1~116/12/31；行動支付加碼 3.3% 每月上限 300 點（每月 1 日～月底）。2027 年指定行動支付增為 13 種（新增 iPASS MONEY）。"
+     }
     }
    ]
   },
@@ -141,12 +254,12 @@
    ],
    "annualFee": "正卡 1,800 元、附卡 900 元；申辦信用卡電子帳單或以元大帳戶自動扣繳卡費期間免年費。",
    "rewardCurrency": "鑽金紅利（1 點＝現金回饋 1 元）",
-   "summary": "國內外消費都回饋鑽金紅利、1 點折 1 元的信用卡；2026 年回饋活動到 2026-12-31，2027 年回饋比率請以官網公告為準",
+   "summary": "國內外消費都回饋鑽金紅利、1 點折 1 元的信用卡；2027 年回饋活動公告到 2027/12/31",
    "officialUrl": "https://www.yuantabank.com.tw/bank/creditCard/creditCard/in.do?id=275bac7b2e000004dddb",
    "notes": [
-    "2026 年的回饋活動期限到 2026-12-31（官方以民國 115 年標示）；截至 2026-12-25，官方頁面尚未公告 2027 年的回饋比率。",
     "元大銀行 2026-10-29 公告，2027-01-01 起調整信用卡權益：停辦海外上網分享器租借（2026-12-01 起已不受理新預約），市區停車優惠不再適用詮營停車場；公告沒有提到鑽金卡現金回饋的比率。",
-    "2026 年的免費市區停車、道路救援禮遇需前月帳單新增一般消費達 12,888 元，禮遇期限到 2026-12-31；2027 年的適用條件請以官網公告為準。"
+    "2027 年的回饋活動期限為 2027/1/1～2027/12/31（官方以民國 116 年標示），回饋比率與 2026 年相同。",
+    "免費市區停車、道路救援禮遇需前月帳單新增一般消費達 12,888 元，禮遇期限到 2027/12/31。"
    ],
    "rewards": [
     {
@@ -186,6 +299,42 @@
      }
     },
     {
+     "id": "yuanta-diamond-base-2027",
+     "title": "國內消費 1.2%",
+     "channels": [
+      "cat-general"
+     ],
+     "excludeChannels": [],
+     "rate": 1.2,
+     "baseRate": null,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "官方載明無消費門檻、回饋無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "限新增一般消費；排除項目請見官方注意事項"
+     ],
+     "needRegistration": false,
+     "paymentNote": null,
+     "exclusions": null,
+     "audience": "all",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-12-31",
+     "source": {
+      "url": "https://www.yuantabank.com.tw/bank/creditCard/creditCard/in.do?id=275bac7b2e000004dddb",
+      "title": "元大銀行｜鑽金卡",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2027-01-01",
+      "confidence": "high",
+      "quote": "活動期限116/1/1至116/12/31止",
+      "note": "2027-01-01 直接讀官方卡片頁：新增一般消費國內 1.2%、海外 2.2% 鑽金紅利，無消費門檻、回饋無上限。"
+     }
+    },
+    {
      "id": "yuanta-diamond-overseas",
      "title": "海外消費 2.2%",
      "channels": [
@@ -217,6 +366,40 @@
       "confidence": "high",
       "quote": "海外消費2.2%現金回饋",
       "note": "同頁載明「無消費門檻，回饋無上限」「活動期限115/1/1至115/12/31止」；頁面文字未說明海外消費的認定方式。"
+     }
+    },
+    {
+     "id": "yuanta-diamond-overseas-2027",
+     "title": "海外消費 2.2%",
+     "channels": [
+      "cat-overseas"
+     ],
+     "excludeChannels": [],
+     "rate": 2.2,
+     "baseRate": null,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "官方載明無消費門檻、回饋無上限"
+     },
+     "minSpend": null,
+     "requirements": [],
+     "needRegistration": false,
+     "paymentNote": null,
+     "exclusions": null,
+     "audience": "all",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-12-31",
+     "source": {
+      "url": "https://www.yuantabank.com.tw/bank/creditCard/creditCard/in.do?id=275bac7b2e000004dddb",
+      "title": "元大銀行｜鑽金卡",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2027-01-01",
+      "confidence": "high",
+      "quote": "活動期限116/1/1至116/12/31止",
+      "note": "2027-01-01 直接讀官方卡片頁：新增一般消費國內 1.2%、海外 2.2% 鑽金紅利，無消費門檻、回饋無上限。"
      }
     }
    ]
@@ -777,7 +960,7 @@
     "7-ELEVEN 用 OPEN 錢包／icash Pay、全家用全盈+PAY 付款不計入基本回饋。",
     "官方產品頁另列有「天天滿額最高 4.3%」「日泰 2.5%」等活動，活動期間本站尚未確認，也未收錄，請以官網與 App 公告為準。",
     "官方產品頁已列出 2027 年 Trip.com 折扣活動，標題寫機票 2%、訂房 5%、機場接送 8%，須從指定連結結帳；期間與條件請看官方公告。",
-    "基本回饋公告期間到 2026-12-31；截至 2026-12-28，官方尚未公告 2027 年的基本回饋。"
+    "基本回饋的上一期公告期間到 2026-12-31。新一期權益尚未公告（截至 2027-01-01 官方頁面讀不到，以官方網域搜尋也沒有查到 2027 年基本回饋的公告），請以官網與 App 公告為準。"
    ],
    "rewards": [
     {
@@ -858,13 +1041,14 @@
    "networks": [],
    "annualFee": "簽帳金融卡，官方活動頁未提到年費。",
    "rewardCurrency": "將來 N 點（折抵方式依將來銀行點數服務條款）",
-   "summary": "簽帳金融卡：消費回饋將來 N 點；2026 下半年活動到 2026-12-31，2027 年活動請以官網公告為準",
+   "summary": "簽帳金融卡：消費回饋將來 N 點；2027 年上半年基本回饋 0.5%，完成指定存款或投資任務另有加碼",
    "officialUrl": "https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1186",
    "notes": [
     "這是簽帳金融卡，刷卡直接從帳戶扣款。",
-    "2026 下半年活動（到 2026-12-31）的加碼是「單筆滿 1,000 元給固定 45 N 點」，每月最多 5 筆；沒在當月登錄就沒有，不能補登。",
-    "2026 下半年活動到 2026-12-31；截至 2026-12-28，官方尚未公告 2027 年將將卡活動。",
-    "官方活動頁未載明發卡組織。"
+    "官方活動頁未載明發卡組織。",
+    "2027 年上半年（2027/1/1～6/30）的基本回饋是每筆 0.5% N 點、無上限。",
+    "同一活動另有指定任務加碼：前一個月完成任一項任務（新臺幣活存月平均餘額 30 萬元、美元活存月平均餘額 5,000 美元，或投資帳戶月平均資產 10 萬元並完成投資屬性測驗），當月國內消費加碼 1%、海外消費加碼 2%，無上限。門檻較高，本站未列入試算。",
+    "2026 下半年的「理想生活指定通路單筆滿 1,000 元加碼 45 N 點」已在 2026/12/31 結束；截至 2027/1/1，官網沒有看到 2027 年延續的公告。"
    ],
    "rewards": [
     {
@@ -905,6 +1089,47 @@
       "confidence": "high",
       "quote": "每筆消費金額享 0.5% N點基本回饋，回饋無上限",
       "note": "2026-12-24 複查：活動頁內容未變（活動時間 2026/07/01~2026/12/31）；官網「優惠活動資訊」列表與「最新優惠」頁未見 2027 年將將卡活動，新一期尚未公告。 2026-12-25 複查：活動頁內容未變，優惠活動列表（最新一則為 2026/12/18）未見 2027 年將將卡活動。"
+     }
+    },
+    {
+     "id": "nextbank-debit-base-2027h1",
+     "title": "每筆消費 0.5% N 點",
+     "channels": [
+      "cat-general",
+      "cat-overseas"
+     ],
+     "excludeChannels": [
+      "cat-tax",
+      "cat-utility"
+     ],
+     "rate": 0.5,
+     "baseRate": null,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "官方載明回饋無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "點數逐筆計算並四捨五入，單筆不到 100 元拿不到點",
+      "消費日須在 2027/6/30 前，且商店須在 2027/7/15 前完成請款"
+     ],
+     "needRegistration": false,
+     "paymentNote": null,
+     "exclusions": "繳費、繳稅平台，一卡通（iPASS）自動加值，代扣公用事業費，投資與賭博類交易，以及小額支付平台特約商店都不回饋。",
+     "audience": "all",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-06-30",
+     "source": {
+      "url": "https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1288",
+      "title": "【卡片】完成任務 享國內1.5%、海外2.5%回饋無上限！｜將來銀行官網活動公告",
+      "type": "official",
+      "method": "page",
+      "verifiedAt": "2027-01-01",
+      "confidence": "high",
+      "quote": "每筆消費金額享 0.5% N點基本回饋，回饋無上限",
+      "note": "2027-01-01 直接讀官方活動公告：將將卡活動期間 2027年01月01日至2027年06月30日。同一公告另有指定任務加碼（國內 1%、海外 2%），未列為獨立回饋。2026 下半年的理想生活指定通路加碼，在官網優惠活動列表沒有看到 2027 年的公告。"
      }
     },
     {
