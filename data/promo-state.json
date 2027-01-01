@@ -3,15 +3,15 @@
   "paused": false,
   "run": {
     "date": "2027-01-01",
-    "runs": 1,
-    "requests": 62,
-    "images": 21,
+    "runs": 2,
+    "requests": 75,
+    "images": 27,
     "brandImages": {
-      "mos": 14,
+      "mos": 20,
       "pxmart": 4,
       "cosmed": 3
     },
-    "minutes": 7,
+    "minutes": 8,
     "brandsOk": 5,
     "brandsFailed": 1,
     "backlog": 4,
@@ -60,13 +60,13 @@
     "mos": {
       "checkedAt": "2027-01-01",
       "reconciledAt": "2027-01-01",
-      "status": "ok",
+      "status": "quota",
       "failStreak": 0,
       "recent": "1111111",
       "listed": 8,
       "backlog": 4,
-      "todoAsked": 6,
-      "todoRead": 6,
+      "todoAsked": 4,
+      "todoRead": 2,
       "review": true,
       "paused": false,
       "vanished": [
