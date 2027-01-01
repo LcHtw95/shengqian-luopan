@@ -3,6 +3,114 @@
   "channelId": "starbucks",
   "promos": [
     {
+      "id": "starbucks-20270101-n5571-mon",
+      "sourceKey": "n5571",
+      "title": "聯名卡週一飲料買一送一",
+      "summary": "每週一用 uniopen 聯名卡在門市買兩杯大杯以上、容量冰熱口味都相同的飲料，其中一杯免費。",
+      "mechanic": "bogo",
+      "items": [],
+      "validFrom": "2027-01-01",
+      "validUntil": "2027-06-30",
+      "ongoing": false,
+      "period": {
+        "text": "2027/01/01(五)-6/30(三)",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": [
+        1
+      ],
+      "onDates": null,
+      "timeText": null,
+      "howLimit": "車道、外送外賣、預訂與行動預點不適用",
+      "conditions": [
+        "要用中國信託 uniopen 聯名卡單筆全額付款，不能含其他折抵金額或優惠券",
+        "實體卡、Apple Pay 這類感應支付、卡片附加的 icash 2.0（含自動加值）都可以",
+        "綁在隨行卡或星巴克 App 付款，或用 LINE Pay、icash Pay 這類行動錢包付款，都不算",
+        "兩杯的容量、冰熱、口味要完全相同，品項看各門市現貨；每人每次最多買二送二，要當場一次領完",
+        "雲朵冰搖濃縮咖啡（含太妃核果風味冷萃與氮氣冷萃咖啡）、冰淇淋飲品、罐裝飲料、典藏系列、手沖、虹吸式咖啡、含酒精飲料不算",
+        "不能和其他折扣、優惠、回饋兌換或行銷活動合併使用；換植物奶、加料這類客製化要另外付費"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": "限中國信託 uniopen 聯名卡單筆全額支付",
+      "storeScope": {
+        "type": "excludes",
+        "note": "官方名單列出 54 家不參加：多為機場、高鐵與台鐵車站、國道休息站、觀光景點的門市，以及 DREAM PLAZA 台北",
+        "listUrl": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=4982"
+      },
+      "firstSeenAt": "2027-01-01",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5571",
+        "title": "uniopen 聯名卡｜每週一飲料好友分享、每週二指定飲料糕點組合享8折優惠",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2027-01-01",
+        "confidence": "high",
+        "quote": "購買兩杯大杯(含)以上容量/冰熱/口味皆一致的飲料，其中一杯由星巴克招待。",
+        "note": "清單與內頁的期間字串是「2027/01/01(五)-6/30(三) 每週一、二」，期間抄前半段，星期填在星期欄位。同一則公告有兩個活動，拆成兩筆，這一筆是活動一（每週一）。這是同一個聯名卡活動的新一期（上一期的內頁編號是 5404，到 2026/12/31）。可用的付款方式官方寫的是聯名卡實體卡、感應式支付（Apple Pay、Google Pay、Samsung Pay）與卡片附加的 icash 2.0（含自動加值）；不適用綁定隨行卡或星巴克 App 支付、行動錢包（icash Pay、OPEN 錢包、LINE Pay、台灣行動支付等），條件只舉 LINE Pay、icash Pay 兩個例子。不合併使用的項目官方另列了兌換星禮程回饋與優惠，條件裡寫成「回饋兌換」（這是不能併用的項目，不是參加資格，所以沒有標成限會員）；條件裡的 App 指的是不能用的付款方式，不是要用 App 才能參加。排除品項裡的太妃核果風味冷萃咖啡、太妃核果風味氮氣冷萃咖啡是官方括號裡列在雲朵冰搖濃縮咖啡底下的品項。內頁連到「不參與好友分享活動門市名單公告」（內頁編號 4982），2027-01-01 用連結功能讀過：寫「即日起」，列出 54 個門市簡稱。"
+      }
+    },
+    {
+      "id": "starbucks-20270101-n5571-tue",
+      "sourceKey": "n5571",
+      "title": "聯名卡週二咖啡配餐點組合 8 折",
+      "summary": "每週二用 uniopen 聯名卡買大杯美式咖啡配松露厚牛雙起司可頌 219 元，或配杜拜巧克力千層蛋糕 284 元。",
+      "mechanic": "bundle",
+      "items": [
+        "大杯美式咖啡",
+        "松露厚牛雙起司可頌",
+        "杜拜巧克力千層蛋糕"
+      ],
+      "validFrom": "2027-01-01",
+      "validUntil": "2027-06-30",
+      "ongoing": false,
+      "period": {
+        "text": "2027/01/01(五)-6/30(三)",
+        "basis": "stated",
+        "alt": null
+      },
+      "weekdays": [
+        2
+      ],
+      "onDates": null,
+      "timeText": null,
+      "howLimit": "車道、外送外賣、預訂與行動預點不適用",
+      "conditions": [
+        "要用中國信託 uniopen 聯名卡單筆全額付款，不能含其他折抵金額或優惠券",
+        "實體卡、Apple Pay 這類感應支付、卡片附加的 icash 2.0（含自動加值）都可以",
+        "綁在隨行卡或星巴克 App 付款，或用 LINE Pay、icash Pay 這類行動錢包付款，都不算",
+        "飲料冰熱都可以，可加價換大杯那堤",
+        "餐點由門市每天限量供應，賣完就沒有",
+        "不能和其他折扣、優惠、回饋兌換或行銷活動合併使用；換植物奶、加料這類客製化要另外付費"
+      ],
+      "needsMembership": null,
+      "memberNote": null,
+      "payLimit": "限中國信託 uniopen 聯名卡單筆全額支付",
+      "storeScope": {
+        "type": "excludes",
+        "note": "官方寫部分指定門市不適用，沒有列出組合優惠不適用的門市",
+        "listUrl": null
+      },
+      "firstSeenAt": "2027-01-01",
+      "withdrawnAt": null,
+      "supersedes": null,
+      "hold": null,
+      "source": {
+        "url": "https://www.starbucks.com.tw/stores/allevent/show.jspx?n=5571",
+        "title": "uniopen 聯名卡｜每週一飲料好友分享、每週二指定飲料糕點組合享8折優惠",
+        "type": "merchant",
+        "method": "page",
+        "verifiedAt": "2027-01-01",
+        "confidence": "high",
+        "quote": "組合一：大杯美式咖啡 + 松露厚牛雙起司可頌，優惠價 219 元",
+        "note": "清單與內頁的期間字串是「2027/01/01(五)-6/30(三) 每週一、二」，期間抄前半段，星期填在星期欄位。同一則公告有兩個活動，拆成兩筆，這一筆是活動二（每週二）；組合二是大杯美式咖啡加杜拜巧克力千層蛋糕，優惠價 284 元。這是同一個聯名卡活動的新一期（上一期的內頁編號是 5404）。付款方式的寫法與活動一相同：不適用綁定隨行卡或星巴克 App 支付、行動錢包（icash Pay、OPEN 錢包、LINE Pay、台灣行動支付等），條件只舉兩個例子；條件裡的 App 指的是不能用的付款方式。不合併使用的項目官方另列了兌換星禮程回饋與優惠，不是參加資格，所以沒有標成限會員。官方寫部分指定門市不適用，名單只針對好友分享。"
+      }
+    },
+    {
       "id": "starbucks-20261229-n5576",
       "sourceKey": "n5576",
       "title": "太妃核果風味系列飲料加送一份蜜糖碎片",
@@ -407,7 +515,7 @@
         "title": "星巴克珍食計畫｜晚間7點後指定糕點七折，為環境永續一起努力",
         "type": "merchant",
         "method": "page",
-        "verifiedAt": "2026-12-25",
+        "verifiedAt": "2027-01-01",
         "confidence": "high",
         "quote": "當日凌晨即過賞味期限者，將於當日晚間七點後以七折販售",
         "note": "清單與內頁都寫 2023年1月1日起、每日19:00過後，沒有結束日。官方另列不和兌換星禮程回饋合併使用，那是不能併用的項目，不是參加資格。"
@@ -457,7 +565,7 @@
         "title": "內用飲料續杯5折優惠",
         "type": "merchant",
         "method": "page",
-        "verifiedAt": "2026-12-25",
+        "verifiedAt": "2027-01-01",
         "confidence": "high",
         "quote": "憑購買任一原價飲料之憑證，可於原門市享當天飲料 續杯5折優惠乙次",
         "ack": [
