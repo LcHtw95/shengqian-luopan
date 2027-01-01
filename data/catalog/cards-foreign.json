@@ -535,15 +535,15 @@
    ],
    "annualFee": "正卡年費 3,000 元，首年免年費；當年刷滿 12 次、累積消費滿 3 萬元或全年使用電子帳單，三者擇一即免次年年費。附卡免年費。",
    "rewardCurrency": "現金積點（1 點＝1 元，以 300 點為單位折抵帳單，效期 18 個月）",
-   "summary": "以國內外消費累積現金積點、日韓與歐美等地實體刷卡加碼為主；2026 年活動到 2026-12-31，2027 年的回饋率請以官網公告為準",
+   "summary": "以國內外消費累積現金積點、日韓與歐美等地實體刷卡加碼為主；2027 年活動到 2027-12-31（尚未直接對照官方頁面全文）",
    "officialUrl": "https://www.dbs.com.tw/personal-zh/cards/dbs_eco/index.html",
    "notes": [
     "2026 年的 5% 適用日本、韓國、泰國、新加坡、美洲、歐洲的實體商店面對面刷卡，須以非新台幣交易且帳單列有國外交易手續費。",
     "2026 年的加碼不含在當地為 Suica、PASMO 等電子票證儲值。",
-    "一般消費 1% 與指定地區 5% 的活動期間是 2026-01-01 至 2026-12-31；2027 年是否延續，截至 2026-12-25 官方尚未公告，請以官網為準。",
     "官方 2026-09-01 公告現金積點等回饋獎勵計畫延到 2027-06-30、點數兌換內容不變；這份公告沒有提到 2027 年的刷卡回饋率。",
-    "Tesla、Gogoro 等 eco 消費最高 10% 的活動期間是 2026-07-01 至 2026-12-31，2027 年是否延續請以官網為準；這項與其他需登錄的限時活動，本站都未收錄。",
-    "依 2026 年的活動辦法，便利商店、連鎖速食店等以信用卡小額支付平台入帳的刷卡消費不算一般消費，拿不到 1%；超商以街口支付付款則可享 1%。"
+    "依 2026 年的活動辦法，便利商店、連鎖速食店等以信用卡小額支付平台入帳的刷卡消費不算一般消費，拿不到 1%；超商以街口支付付款則可享 1%。",
+    "2027 年的一般消費 1% 與指定地區 5%，活動期間是 2027-01-01 至 2027-12-31；這一期的內容尚未直接對照官方頁面全文，請以官網為準。",
+    "官方另有 2027/1/1～2/28 的海外消費登錄加碼（海外實體消費累積滿 2 萬元且國內一般消費累積滿 1 萬元，官方稱每月最高 10%）等限時活動，本站都未收錄。"
    ],
    "rewards": [
     {
@@ -592,6 +592,51 @@
      }
     },
     {
+     "id": "dbs-eco-general-2027",
+     "title": "國內一般消費 1%",
+     "channels": [
+      "cat-general"
+     ],
+     "excludeChannels": [
+      "cat-telecom",
+      "cat-utility",
+      "cat-tuition",
+      "cat-medical",
+      "parking",
+      "transit",
+      "pxpay-plus",
+      "cat-tax"
+     ],
+     "rate": 1,
+     "baseRate": 1,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "官方明載無上限、無門檻"
+     },
+     "minSpend": null,
+     "requirements": [
+      "入帳日須在活動期間內"
+     ],
+     "needRegistration": false,
+     "paymentNote": null,
+     "exclusions": "不含經信用卡小額支付平台入帳的消費（如便利商店、連鎖速食店）、各繳費平台代扣繳、電信費與水電瓦斯等公用事業費、學雜費、醫療院所費用、停車費、悠遊卡／一卡通自動加值、全支付與 PX Pay、全聯線上交易、稅款與政府規費、eTag 儲值、特約商店分期",
+     "audience": "all",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-12-31",
+     "source": {
+      "url": "https://www.dbs.com.tw/personal-zh/cards/dbs_eco/index.html",
+      "title": "星展eco永續卡｜星展銀行（台灣）",
+      "type": "official",
+      "method": "search",
+      "verifiedAt": "2027-01-01",
+      "confidence": "medium",
+      "quote": "國內／國外一般消費、保險費代扣繳、超商街口支付，享現金積點 1% 回饋無上限",
+      "note": "2027-01-01 官方頁面從查核環境讀不到，依限定官方網域的搜尋結果摘要整理，尚未直接對照頁面全文。摘要載明活動期間 2027/01/01～2027/12/31。"
+     }
+    },
+    {
      "id": "dbs-eco-overseas",
      "title": "海外一般消費 1%",
      "channels": [
@@ -637,6 +682,51 @@
      }
     },
     {
+     "id": "dbs-eco-overseas-2027",
+     "title": "海外一般消費 1%",
+     "channels": [
+      "cat-overseas"
+     ],
+     "excludeChannels": [
+      "cat-telecom",
+      "cat-utility",
+      "cat-tuition",
+      "cat-medical",
+      "parking",
+      "transit",
+      "pxpay-plus",
+      "cat-tax"
+     ],
+     "rate": 1,
+     "baseRate": 1,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "官方明載無上限、無門檻"
+     },
+     "minSpend": null,
+     "requirements": [
+      "入帳日須在活動期間內"
+     ],
+     "needRegistration": false,
+     "paymentNote": null,
+     "exclusions": "不含經信用卡小額支付平台入帳的消費（如便利商店、連鎖速食店）、各繳費平台代扣繳、電信費與水電瓦斯等公用事業費、學雜費、醫療院所費用、停車費、悠遊卡／一卡通自動加值、全支付與 PX Pay、全聯線上交易、稅款與政府規費、eTag 儲值、特約商店分期",
+     "audience": "all",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-12-31",
+     "source": {
+      "url": "https://www.dbs.com.tw/personal-zh/cards/dbs_eco/index.html",
+      "title": "星展eco永續卡｜星展銀行（台灣）",
+      "type": "official",
+      "method": "search",
+      "verifiedAt": "2027-01-01",
+      "confidence": "medium",
+      "quote": "國內／國外一般消費、保險費代扣繳、超商街口支付，享現金積點 1% 回饋無上限",
+      "note": "2027-01-01 官方頁面從查核環境讀不到，依限定官方網域的搜尋結果摘要整理，尚未直接對照頁面全文。摘要載明活動期間 2027/01/01～2027/12/31。"
+     }
+    },
+    {
      "id": "dbs-eco-insurance",
      "title": "保費 1%",
      "channels": [
@@ -672,6 +762,44 @@
       "confidence": "high",
       "quote": "星展 eco 永續卡提供國內外一般消費1%現金積點回饋，無上限、無門檻，所有一般消費皆適用（含保費代扣繳）",
       "note": "同頁注意事項載明活動期間 2026-01-01 至 2026-12-31；2027 年權益本次未見公告。"
+     }
+    },
+    {
+     "id": "dbs-eco-insurance-2027",
+     "title": "保費 1%",
+     "channels": [
+      "insurance-premium"
+     ],
+     "excludeChannels": [],
+     "rate": 1,
+     "baseRate": 1,
+     "cap": {
+      "type": "none",
+      "amount": null,
+      "period": null,
+      "text": "官方明載無上限"
+     },
+     "minSpend": null,
+     "requirements": [
+      "保費代扣繳視為一般消費",
+      "官方問答舉例以台灣保險公司的台幣保單為準",
+      "入帳日須在活動期間內"
+     ],
+     "needRegistration": false,
+     "paymentNote": null,
+     "exclusions": null,
+     "audience": "all",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-12-31",
+     "source": {
+      "url": "https://www.dbs.com.tw/personal-zh/cards/dbs_eco/index.html",
+      "title": "星展eco永續卡｜星展銀行（台灣）",
+      "type": "official",
+      "method": "search",
+      "verifiedAt": "2027-01-01",
+      "confidence": "medium",
+      "quote": "國內／國外一般消費、保險費代扣繳、超商街口支付，享現金積點 1% 回饋無上限",
+      "note": "2027-01-01 官方頁面從查核環境讀不到，依限定官方網域的搜尋結果摘要整理，尚未直接對照頁面全文。摘要載明活動期間 2027/01/01～2027/12/31。"
      }
     },
     {
@@ -711,6 +839,45 @@
       "confidence": "high",
       "quote": "國外指定地區4%加碼回饋每期帳單回饋上限為600點",
       "note": "產品頁載明活動期間 2026-01-01 至 2026-12-31；2027 年權益本次未見公告。cap 以「可享加碼的消費金額」表示（600 點 ÷ 4%）。"
+     }
+    },
+    {
+     "id": "dbs-eco-japan-korea-2027",
+     "title": "日本、韓國等指定地區實體消費 5%",
+     "channels": [
+      "japan",
+      "korea"
+     ],
+     "excludeChannels": [],
+     "rate": 5,
+     "baseRate": 1,
+     "cap": {
+      "type": "spend",
+      "amount": 15000,
+      "period": "statement",
+      "text": "加碼 4% 每期帳單上限 600 點，約等於當期 15,000 元指定地區實體消費可拿滿 5%；超過部分仍有 1%"
+     },
+     "minSpend": null,
+     "requirements": [
+      "在日本、韓國、泰國、新加坡、美洲或歐洲的實體商店面對面刷卡，且商店國別登錄為指定地區",
+      "交易幣別非新台幣，且帳單列有國外交易手續費",
+      "入帳日須在活動期間內"
+     ],
+     "needRegistration": false,
+     "paymentNote": "限實體卡或 Apple Pay／Samsung Pay 在當地實體門市感應",
+     "exclusions": "當地電子票證儲值（如 Suica、PASMO）與郵輪上消費儲值不適用加碼",
+     "audience": "all",
+     "validFrom": "2027-01-01",
+     "validUntil": "2027-12-31",
+     "source": {
+      "url": "https://www.dbs.com.tw/personal-zh/cards/dbs_eco/index.html",
+      "title": "星展eco永續卡｜星展銀行（台灣）",
+      "type": "official",
+      "method": "search",
+      "verifiedAt": "2027-01-01",
+      "confidence": "medium",
+      "quote": "國外指定地區 4% 加碼回饋每期帳單上限為 600 點",
+      "note": "2027-01-01 官方頁面從查核環境讀不到，依限定官方網域的搜尋結果摘要整理，尚未直接對照頁面全文。摘要載明指定地區（日本、韓國、泰國、新加坡、美洲、歐洲）實體商店最高 5% 的活動期間為 2027/01/01～2027/12/31，須以實體卡或 Apple Pay／Samsung Pay 刷卡、非新臺幣交易且帳單列有國外交易手續費。"
      }
     }
    ]

@@ -6,6 +6,7 @@
     "cathay-cube-general-2027h1": { "excludeChannels": ["cat-convenience", "pxmart"], "reason": "排除條款載明不含超商、全聯／大全聯" },
     "cathay-cube-flat-general-2027h1": { "excludeChannels": ["cat-convenience", "pxmart"], "reason": "排除條款載明一般消費排除超商、全聯" },
     "ctbc-linepay-general": { "excludeChannels": ["cat-convenience"], "reason": "中國信託不回饋交易項目含四大超商一般刷卡（同一份清單，見 ALL ME 卡排除條款）" },
+    "ctbc-linepay-general-2027": { "excludeChannels": ["cat-convenience"], "reason": "中國信託不回饋交易項目含四大超商一般刷卡（同一份清單，見 ALL ME 卡排除條款）；沿用上一期同一項回饋的覆寫" },
     "ctbc-allme-general": { "excludeChannels": ["cat-convenience"], "reason": "排除條款載明四大超商一般刷卡屬不回饋項目" },
     "ctbc-foodpanda-general": { "excludeChannels": ["cat-convenience"], "reason": "中國信託不回饋交易項目含四大超商一般刷卡（同一份清單）" },
     "ctbc-cpc-general": { "excludeChannels": ["cat-convenience"], "reason": "中國信託不回饋交易項目含四大超商一般刷卡（同一份清單）" },
