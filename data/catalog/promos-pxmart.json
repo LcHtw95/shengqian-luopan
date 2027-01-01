@@ -3,114 +3,6 @@
   "channelId": "pxmart",
   "promos": [
     {
-      "id": "pxmart-20261218-edm-20261218-choco",
-      "sourceKey": "edm-20261218",
-      "title": "巧克力糖單筆滿 259 元折 30 元",
-      "summary": "巧克力糖果類商品，單筆買滿 259 元可折 30 元。",
-      "mechanic": "price-off",
-      "items": [],
-      "validFrom": "2026-12-18",
-      "validUntil": "2026-12-30",
-      "ongoing": false,
-      "period": {
-        "text": "2026-12-18 ~ 2026-12-30",
-        "basis": "stated",
-        "alt": null
-      },
-      "weekdays": null,
-      "onDates": null,
-      "timeText": null,
-      "howLimit": null,
-      "conditions": [
-        "限巧克力糖果類商品，預購不算；官方註明可累計折抵",
-        "型錄上「香醇製造所」「咔滋生產線」兩區的商品不參與",
-        "單筆結帳金額要滿 259 元"
-      ],
-      "needsMembership": null,
-      "memberNote": null,
-      "payLimit": null,
-      "storeScope": {
-        "type": "unstated",
-        "note": null,
-        "listUrl": null
-      },
-      "firstSeenAt": "2026-12-24",
-      "withdrawnAt": null,
-      "supersedes": null,
-      "hold": {
-        "reason": "image-unclear",
-        "since": "2026-12-24",
-        "note": "2026-12-31 重新取回：檔期頁已經換成 2026/12/31-2027/01/14 的新一檔，12/18 到 12/30 那一期的生活誌不在頁面上了，頁緣的不適用項目無從再讀；這筆的期間也已經結束，維持保留。"
-      },
-      "source": {
-        "url": "https://www.pxmart.com.tw/campaign/life-will/edm",
-        "title": "電子版生活誌 | 來全聯 方便又省錢",
-        "type": "merchant",
-        "method": "page",
-        "verifiedAt": "2026-12-24",
-        "confidence": "medium",
-        "quote": "聖誕巧克力大賞 巧克力糖 滿259折30元",
-        "note": "期間與折抵門檻出自檔期頁的文字（本期主打）。條件出自生活誌 PDF 第 42、43 頁程式切出來的圖：巧克力糖單筆滿 259 元現折 30 元，可累折、不含預購、限巧克力糖果系列；「香醇製造所」與「咔滋生產線」兩區註明不參與。頁緣直排的不適用項目讀不完整，所以保留。"
-      }
-    },
-    {
-      "id": "pxmart-20261218-bb-20261218-7236c8",
-      "sourceKey": "bb-20261218-7236c8",
-      "title": "食品與日用品共 11 項特價",
-      "summary": "洗衣精補充包、鮮奶泡芙、牛奶麵包、鯛魚腹片、酸菜雞、土雞腿切塊等 11 項商品特價。",
-      "mechanic": "price-off",
-      "items": [
-        "一匙靈抗菌EX極效抗病毒洗衣精補充包",
-        "小農鮮奶泡芙６入",
-        "牛奶麵包",
-        "台灣鯛魚腹片",
-        "老重慶酸菜雞",
-        "雲林土雞骨腿切塊"
-      ],
-      "validFrom": "2026-12-18",
-      "validUntil": "2026-12-24",
-      "ongoing": false,
-      "period": {
-        "text": "2026/12/18-2026/12/24",
-        "basis": "stated",
-        "alt": {
-          "text": "2026-12-18 ~ 2026-12-30",
-          "where": "頁面上方的活動日期"
-        }
-      },
-      "weekdays": null,
-      "onDates": null,
-      "timeText": null,
-      "howLimit": null,
-      "conditions": [],
-      "needsMembership": null,
-      "memberNote": null,
-      "payLimit": null,
-      "storeScope": {
-        "type": "unstated",
-        "note": null,
-        "listUrl": null
-      },
-      "firstSeenAt": "2026-12-24",
-      "withdrawnAt": null,
-      "supersedes": null,
-      "hold": {
-        "reason": "source-conflict",
-        "since": "2026-12-24",
-        "note": "2026-12-30 重新取回：這個分頁仍是新一期，內嵌資料的品項期間是 2026/12/25-2026/12/30（14 項），頁面上方寫活動日期 2026-12-18 ~ 2026-12-30。這筆記的 2026/12/18-2026/12/24 那一期已經不在頁面上，無從核對，維持保留；新一期另有一筆紀錄。"
-      },
-      "source": {
-        "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/%E6%9C%AC%E6%AA%94%E5%BF%85%E8%B2%B7",
-        "title": "本檔最殺 - 本檔必買 | 來全聯 方便又省錢",
-        "type": "merchant",
-        "method": "page",
-        "verifiedAt": "2026-12-24",
-        "confidence": "medium",
-        "quote": "小農鮮奶泡芙６入／２７０ｇ｜特價｜盒｜89元｜2026/12/18-2026/12/24",
-        "note": "商品與價格出自頁面內嵌資料整理出來的文字。"
-      }
-    },
-    {
       "id": "pxmart-20261218-bb-20261218-7796b5",
       "sourceKey": "bb-20261218-7796b5",
       "title": "抗漲專區 85 個品項特價",
@@ -478,7 +370,11 @@
       "firstSeenAt": "2026-12-25",
       "withdrawnAt": null,
       "supersedes": null,
-      "hold": null,
+      "hold": {
+        "reason": "image-unclear",
+        "since": "2027-01-01",
+        "note": "2027-01-01 隔日複核：頁面已換成新一檔，第一張活動圖印的期間是 2026/12/31-2027/1/14，和這筆記的 2026/12/18-12/30 對不上。這筆是上一檔、已過最後適用日；新一檔另有紀錄。"
+      },
       "source": {
         "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/%E5%A4%A9%E5%A4%A9%E7%9C%81%E6%9B%B4%E5%A4%9A",
         "title": "本檔最殺 - 天天省更多 | 來全聯 方便又省錢",
@@ -534,7 +430,11 @@
       "firstSeenAt": "2026-12-25",
       "withdrawnAt": null,
       "supersedes": null,
-      "hold": null,
+      "hold": {
+        "reason": "image-unclear",
+        "since": "2027-01-01",
+        "note": "2027-01-01 隔日複核：頁面已換成新一檔，第一張活動圖印的期間是 2026/12/31-2027/1/14，和這筆記的 2026/12/18-12/30 對不上。這筆是上一檔、已過最後適用日；新一檔另有紀錄。"
+      },
       "source": {
         "url": "https://www.pxmart.com.tw/campaign/life-will/best-buy/%E5%A4%A9%E5%A4%A9%E7%9C%81%E6%9B%B4%E5%A4%9A",
         "title": "本檔最殺 - 天天省更多 | 來全聯 方便又省錢",
@@ -922,7 +822,7 @@
         "type": "merchant",
         "method": "image",
         "image": "https://www.pxmart.com.tw/Api/Images/uploads/1301_02_66427304d2.webp",
-        "verifiedAt": "2026-12-31",
+        "verifiedAt": "2027-01-01",
         "confidence": "medium",
         "quote": "天天省更多 2026/12/31-2027/1/14 白吐司/麥香吐司/厚片白吐司850g/條45元",
         "note": "頁面文字的活動日期是空的，期間抄自第一張活動圖（1301_01），品項與價格抄自第二張（1301_02）。頁面上還留著上一檔的品項圖（1301x488_EDLP_02）：鹽烤夏威夷果兩張標價不同（538 元與 548 元）、衛生棉折抵的寫法也不同，這兩樣沒有收；其餘品項兩張相同。圖上「會員免年費」是宣傳語，沒有寫限會員。"
@@ -978,7 +878,7 @@
         "type": "merchant",
         "method": "image",
         "image": "https://www.pxmart.com.tw/Api/Images/uploads/1301_02_66427304d2.webp",
-        "verifiedAt": "2026-12-31",
+        "verifiedAt": "2027-01-01",
         "confidence": "medium",
         "quote": "週一~週五 OFF COFFEE 精品美式 原價45元 35元/杯 小農拿鐵 原價55元 45元/杯",
         "note": "期間抄自第一張活動圖（1301_01），價格與星期抄自第二張（1301_02）；頁面上留著的上一檔品項圖，咖啡的價格與星期寫的相同。"
