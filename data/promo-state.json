@@ -3,16 +3,17 @@
   "paused": false,
   "run": {
     "date": "2027-01-02",
-    "runs": 1,
-    "requests": 44,
-    "images": 12,
+    "runs": 2,
+    "requests": 57,
+    "images": 22,
     "brandImages": {
-      "mos": 12
+      "mos": 12,
+      "seven-eleven": 10
     },
-    "minutes": 3,
+    "minutes": 5,
     "brandsOk": 6,
     "brandsFailed": 0,
-    "backlog": 5,
+    "backlog": 0,
     "pruned": 1
   },
   "brands": {
@@ -49,9 +50,9 @@
       "failStreak": 0,
       "recent": "1111101",
       "listed": 35,
-      "backlog": 5,
-      "todoAsked": 8,
-      "todoRead": 8,
+      "backlog": 0,
+      "todoAsked": 5,
+      "todoRead": 5,
       "review": false,
       "paused": false
     },
@@ -1294,6 +1295,50 @@
         "last": "2027-01-02",
         "cls": "skip",
         "why": "門市快閃購加價購，官網沒寫加購價；其餘是集點兌換",
+        "read": "2027-01-02"
+      },
+      "ep-496": {
+        "fp": "1ee6260744585d0e",
+        "dh": null,
+        "first": "2027-01-02",
+        "last": "2027-01-02",
+        "cls": "skip",
+        "why": "活動文件第 1 頁的價格都標成 6 點加金額的集點卡加價購，門市快閃購不用點數的價格官方沒有寫",
+        "read": "2027-01-02"
+      },
+      "ep-494": {
+        "fp": "bfb852eba27ee7d4",
+        "dh": null,
+        "first": "2027-01-02",
+        "last": "2027-01-02",
+        "cls": "skip",
+        "why": "活動文件第 1 頁的價格都標成 6 點加金額的集點卡加價購，門市快閃購不用點數的價格官方沒有寫",
+        "read": "2027-01-02"
+      },
+      "ep-492": {
+        "fp": "ce1e41d17b4c8c2f",
+        "dh": null,
+        "first": "2027-01-02",
+        "last": "2027-01-02",
+        "cls": "skip",
+        "why": "活動文件第 1 頁的價格都標成 6 點加金額的集點卡加價購，門市快閃購不用點數的價格官方沒有寫",
+        "read": "2027-01-02"
+      },
+      "ep-491": {
+        "fp": "9128b8397b09827e",
+        "dh": "722bf813cdea31a2",
+        "first": "2027-01-02",
+        "last": "2027-01-02",
+        "cls": "promo",
+        "read": "2027-01-02"
+      },
+      "ep-490": {
+        "fp": "d2ab748d3e598b84",
+        "dh": null,
+        "first": "2027-01-02",
+        "last": "2027-01-02",
+        "cls": "skip",
+        "why": "活動文件第 1 頁的價格都標成 6 點加金額的集點卡加價購，門市快閃購不用點數的價格官方沒有寫",
         "read": "2027-01-02"
       }
     },
@@ -2683,6 +2728,12 @@
       "at": "2027-01-02",
       "kind": "image",
       "h": "fc321b9f90c600ba",
+      "reads": 1
+    },
+    "seven-eleven-20270107-ep-491": {
+      "at": "2027-01-02",
+      "kind": "image",
+      "h": "d866f6a2498b7171",
       "reads": 1
     }
   }
