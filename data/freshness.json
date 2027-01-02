@@ -1,16 +1,16 @@
 {
- "generatedAt": "2027-01-01",
+ "generatedAt": "2027-01-02",
  "counts": {
-  "records": 308,
-  "sources": 160,
-  "watchedByFingerprint": 107,
-  "changed": 69,
+  "records": 375,
+  "sources": 180,
+  "watchedByFingerprint": 125,
+  "changed": 70,
   "unreachable": 6,
   "expiring": 1,
   "stale": 0
  },
  "oldestVerifiedAt": "2026-12-23",
- "newestVerifiedAt": "2026-12-28",
+ "newestVerifiedAt": "2027-01-01",
  "changed": [
   {
    "url": "https://www.ctbcbank.com/content/dam/cdn/long/creditcard/foodpanda/rewards.html",
@@ -681,19 +681,19 @@
   },
   {
    "url": "https://richart.tw/TSDIB_RichartWeb/discount/discount-details?discount=40",
-   "changedAt": "2027-01-01",
+   "changedAt": "2027-01-02",
    "lastVerified": "2026-12-25",
    "items": [
     {
      "section": "accounts",
      "owner": "Richart 數位帳戶",
-     "id": "taishin-richart#121",
+     "id": "taishin-richart#182",
      "title": ""
     },
     {
      "section": "accounts",
      "owner": "Richart 數位帳戶",
-     "id": "taishin-richart#122",
+     "id": "taishin-richart#183",
      "title": ""
     }
    ]
@@ -706,7 +706,7 @@
     {
      "section": "accounts",
      "owner": "O-Bank 數位帳戶",
-     "id": "o-bank#125",
+     "id": "o-bank#186",
      "title": ""
     }
    ]
@@ -719,20 +719,20 @@
     {
      "section": "accounts",
      "owner": "LINE Bank 口袋帳戶",
-     "id": "line-bank#126",
+     "id": "line-bank#187",
      "title": ""
     }
    ]
   },
   {
    "url": "https://www.cathaybk.com.tw/cathaybk/personal/product/deposit/rate/",
-   "changedAt": "2027-01-01",
+   "changedAt": "2027-01-02",
    "lastVerified": "2026-12-28",
    "items": [
     {
      "section": "accounts",
      "owner": "CUBE App 數位開戶臺幣帳戶（首綁證券交割優利活存）",
-     "id": "cathay-cube-digital#132",
+     "id": "cathay-cube-digital#193",
      "title": ""
     }
    ]
@@ -745,7 +745,7 @@
     {
      "section": "accounts",
      "owner": "元大數位存款帳戶",
-     "id": "yuanta-digital#134",
+     "id": "yuanta-digital#200",
      "title": ""
     }
    ]
@@ -758,38 +758,38 @@
     {
      "section": "accounts",
      "owner": "元大數位存款帳戶",
-     "id": "yuanta-digital#135",
+     "id": "yuanta-digital#201",
      "title": ""
     },
     {
      "section": "accounts",
      "owner": "元大數位存款帳戶",
-     "id": "yuanta-digital#136",
+     "id": "yuanta-digital#202",
      "title": ""
     },
     {
      "section": "accounts",
      "owner": "元大數位存款帳戶",
-     "id": "yuanta-digital#137",
+     "id": "yuanta-digital#203",
      "title": ""
     },
     {
      "section": "accounts",
      "owner": "元大數位存款帳戶",
-     "id": "yuanta-digital#138",
+     "id": "yuanta-digital#204",
      "title": ""
     }
    ]
   },
   {
    "url": "https://www.tcb-bank.com.tw/personal-banking/deposit-exchange/deposit-rate/deposit-loans-rate/twd-deposit-rate",
-   "changedAt": "2027-01-01",
+   "changedAt": "2027-01-02",
    "lastVerified": "2026-12-28",
    "items": [
     {
      "section": "accounts",
      "owner": "合庫數位存款帳戶",
-     "id": "tcb-digital#139",
+     "id": "tcb-digital#206",
      "title": ""
     }
    ]
@@ -802,13 +802,13 @@
     {
      "section": "accounts",
      "owner": "富邦數位帳戶",
-     "id": "fubon-digital#140",
+     "id": "fubon-digital#207",
      "title": ""
     },
     {
      "section": "accounts",
      "owner": "富邦數位帳戶",
-     "id": "fubon-digital#141",
+     "id": "fubon-digital#208",
      "title": ""
     }
    ]
@@ -821,7 +821,32 @@
     {
      "section": "accounts",
      "owner": "富邦數位帳戶",
-     "id": "fubon-digital#142",
+     "id": "fubon-digital#209",
+     "title": ""
+    }
+   ]
+  },
+  {
+   "url": "https://www.hncb.com.tw/wps/wcm/connect/551b296b-76db-4a75-9ca2-6947cc496c24/%E9%99%84%E4%BB%B6%E4%B8%80%E3%80%81116%E5%B9%B4%E5%BA%A6%E5%8F%B0%E5%B9%A3SnY%E6%95%B8%E4%BD%8D%E5%B8%B3%E6%88%B6%E5%84%AA%E6%83%A0%E6%B4%BB%E5%8B%95%E8%BE%A6%E6%B3%95.pdf?MOD=AJPERES&CONVERT_TO=url&CACHEID=ROOTWORKSPACE-551b296b-76db-4a75-9ca2-6947cc496c24-q7KoZEl",
+   "changedAt": "2027-01-02",
+   "lastVerified": "2026-12-25",
+   "items": [
+    {
+     "section": "accounts",
+     "owner": "SnY 數位帳戶",
+     "id": "hncb-sny#210",
+     "title": ""
+    },
+    {
+     "section": "accounts",
+     "owner": "SnY 數位帳戶",
+     "id": "hncb-sny#211",
+     "title": ""
+    },
+    {
+     "section": "accounts",
+     "owner": "SnY 數位帳戶",
+     "id": "hncb-sny#212",
      "title": ""
     }
    ]
@@ -834,7 +859,7 @@
     {
      "section": "accounts",
      "owner": "MegaLite 數位存款帳戶",
-     "id": "mega-megalite#147",
+     "id": "mega-megalite#214",
      "title": ""
     }
    ]
@@ -872,7 +897,7 @@
     {
      "section": "merchants",
      "owner": "momo 購物網",
-     "id": "momo#159",
+     "id": "momo#226",
      "title": "先分清楚 mo 幣和 mo 點：兩者都是 1 點折 1 元，但 mo 幣可到外部合作通路兌換使用，mo 點只能在 momo 購物網折抵。活動頁寫的是哪一種，決定了你能用的地方。"
     }
    ]
@@ -885,19 +910,19 @@
     {
      "section": "merchants",
      "owner": "酷澎 Coupang",
-     "id": "coupang#166",
+     "id": "coupang#233",
      "title": "WOW 會員月費為 59 元，火箭速配與火箭跨境商品可不限次數免運、沒有最低訂購金額；火箭速配另有 30 天內免費退換貨。常買小額日用品的人較容易回本。"
     },
     {
      "section": "merchants",
      "owner": "酷澎 Coupang",
-     "id": "coupang#167",
+     "id": "coupang#234",
      "title": "非 WOW 會員要湊單：火箭速配需達最低訂購金額 490 元才能下單，火箭跨境單筆滿 690 元才免運（未滿收運費 195 元）。最新門檻以 App 顯示為準。"
     },
     {
      "section": "merchants",
      "owner": "酷澎 Coupang",
-     "id": "coupang#168",
+     "id": "coupang#235",
      "title": "WOW 會員若當期完全沒用到會員權益，可取消並全額退當月費用；已用過權益者也有一次立即取消並全額退款的機會，試用後不合用可以退。"
     }
    ]
@@ -910,43 +935,43 @@
     {
      "section": "merchants",
      "owner": "Agoda",
-     "id": "agoda#177",
+     "id": "agoda#244",
      "title": "Agoda 這類跨國訂房網站可能被發卡行視為國外交易：即使以新臺幣計價，只要收單行在國外，仍會加收國外交易服務費（以玉山為例為 1.5%）。比價時把這筆費用加進去，並優先用海外回饋高於 1.5% 的卡；是否被收以實際帳單為準。"
     },
     {
      "section": "merchants",
      "owner": "Booking.com",
-     "id": "booking#183",
+     "id": "booking#250",
      "title": "常用免費取消的人要注意：以玉山銀行為例，VISA 卡刷退時不會退回原交易的國外交易服務費，Mastercard 與 JCB 會退。預付後又取消的訂單，可能白付一筆手續費。"
     },
     {
      "section": "merchants",
      "owner": "Klook",
-     "id": "klook#186",
+     "id": "klook#253",
      "title": "結帳若被歸為國外交易，即使以新臺幣計價也會多 1.5% 左右的國外交易服務費（以玉山為例）。第一次用某張卡在 Klook 付款後，看帳單是否出現這筆費用，再決定之後刷哪張卡。"
     },
     {
      "section": "merchants",
      "owner": "Netflix",
-     "id": "netflix#190",
+     "id": "netflix#257",
      "title": "訂閱屬於每月自動扣款的網路交易；即使以新臺幣計價，只要收單行在國外，發卡行仍可能加收國外交易服務費（以玉山為例 1.5%）。看信用卡帳單有沒有這筆費用，有的話改刷海外或串流類別有加碼的卡。"
     },
     {
      "section": "merchants",
      "owner": "Spotify",
-     "id": "spotify#193",
+     "id": "spotify#260",
      "title": "每月自動扣款的訂閱，若收單行在國外，即使以新臺幣計價也可能被加收國外交易服務費（以玉山為例 1.5%）；看帳單確認後，再決定綁哪張卡。"
     },
     {
      "section": "merchants",
      "owner": "YouTube Premium",
-     "id": "youtube-premium#196",
+     "id": "youtube-premium#263",
      "title": "每月自動扣款的訂閱，若收單行在國外，即使以新臺幣計價也可能被加收國外交易服務費（以玉山為例 1.5%）；看帳單確認後再決定綁哪張卡。"
     },
     {
      "section": "merchants",
      "owner": "AI 訂閱（ChatGPT、Claude 等）",
-     "id": "ai-subscription#199",
+     "id": "ai-subscription#266",
      "title": "以外幣扣款的訂閱，一般會被發卡行加收國外交易服務費（以玉山為例，VISA／Mastercard／JCB 皆 1.5%）；用海外消費回饋高於 1.5% 的卡付款才不會倒貼。"
     }
    ]
@@ -959,13 +984,13 @@
     {
      "section": "merchants",
      "owner": "Klook",
-     "id": "klook#184",
+     "id": "klook#251",
      "title": "酷幣回饋比例依等級與商品而定：領航員約 0.10%–0.80%、黃金 0.28%–2.40%、白金 0.48%–4%；電子禮物卡等部分商品不回饋。"
     },
     {
      "section": "merchants",
      "owner": "Klook",
-     "id": "klook#185",
+     "id": "klook#252",
      "title": "酷幣自獲得日起 365 天後過期（活動加碼的酷幣可能更短），不能轉讓或換現金；有快到期的酷幣就在下次訂票時折掉。"
     }
    ]
@@ -978,7 +1003,7 @@
     {
      "section": "merchants",
      "owner": "KKday",
-     "id": "kkday#187",
+     "id": "kkday#254",
      "title": "KKday Points 的效期從入帳當月起算 12 個月、到期月的月底失效（例如 10 月入帳，隔年 9/30 到期），逾期自動作廢；有快到期的點數就在下次訂購時先折掉。"
     }
    ]
@@ -991,7 +1016,7 @@
     {
      "section": "merchants",
      "owner": "Spotify",
-     "id": "spotify#192",
+     "id": "spotify#259",
      "title": "Duo 與 Family 都限同住一個地址的成員使用，加入時可能需要驗證地址；Student 方案要通過大專院校在學身分驗證，優惠期結束且已畢業後會改為 Individual 價格。"
     }
    ]
@@ -1004,20 +1029,20 @@
     {
      "section": "merchants",
      "owner": "AI 訂閱（ChatGPT、Claude 等）",
-     "id": "ai-subscription#197",
+     "id": "ai-subscription#264",
      "title": "Claude Pro 官方定價為每月 20 美元（美國）。支援的地區會以當地幣別顯示；有的地區價格已含稅，有的在結帳時另加。年繳有折扣。實際金額以 claude.ai/upgrade 或 App 商店顯示為準。"
     }
    ]
   },
   {
    "url": "https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus",
-   "changedAt": "2027-01-01",
+   "changedAt": "2027-01-02",
    "lastVerified": "2026-12-23",
    "items": [
     {
      "section": "merchants",
      "owner": "AI 訂閱（ChatGPT、Claude 等）",
-     "id": "ai-subscription#198",
+     "id": "ai-subscription#265",
      "title": "ChatGPT Plus 為每月 20 美元、按月計費，官方說明目前不提供年繳或一次預付多個月，所以沒有「年繳比較便宜」的選項。"
     }
    ]
@@ -1030,7 +1055,7 @@
     {
      "section": "merchants",
      "owner": "保費",
-     "id": "insurance-premium#200",
+     "id": "insurance-premium#267",
      "title": "保費分期 0 利率通常只在信用卡可用額度內自動分期：以玉山 Unicard 扣繳玉山人壽保費分 12 期活動為例，超過額度的保費會一次入帳，未繳完的期數本金也會持續占用額度。另外，要在結帳日前 3 個營業日完成登錄。大額保費先確認額度夠不夠。"
     }
    ]
@@ -1043,7 +1068,7 @@
     {
      "section": "merchants",
      "owner": "保費",
-     "id": "insurance-premium#201",
+     "id": "insurance-premium#268",
      "title": "銀行是用收單機構設定的保險類別代碼（MCC 6300）判斷是不是保費，代碼不符就不適用保費優惠。以永豐保倍卡為例，保費是「1.2% 現金回饋」與「最高 12 期分期 0 利率」二選一，選了分期的那筆交易就不再有 1.2% 回饋。"
     }
    ]
@@ -1056,7 +1081,7 @@
     {
      "section": "merchants",
      "owner": "綜合所得稅",
-     "id": "income-tax#204",
+     "id": "income-tax#271",
      "title": "綜所稅自繳稅款的信用卡授權只限 1 次，授權完成後不能重複申請。稅額或卡片填錯時，要在結算申報截止日前向發卡機構申請取消授權，確認取消後才能重新授權。查定開徵的稅款則是授權成功就不能取消或更正。不要拖到最後一天才繳。"
     }
    ]
@@ -1069,33 +1094,33 @@
     {
      "section": "merchants",
      "owner": "牌照稅／房屋稅／地價稅",
-     "id": "local-tax#205",
+     "id": "local-tax#272",
      "title": "信用卡繳地方稅的官方管道是網路繳稅服務網站（paytax.nat.gov.tw）或電話語音（412-1366，服務代碼 166#），也可掃繳款書 QR Code 連到繳稅網站輸入卡號。查定開徵的地方稅不限用納稅義務人本人的信用卡。授權成功後不能取消或更正，送出前先核對稅單與金額。"
     }
    ]
   },
   {
    "url": "https://tpctax.gov.taipei/News_Content.aspx?n=849C10320042D04E&sms=031BCF595120AABC&s=F846016E9E9CEC12",
-   "changedAt": "2027-01-01",
+   "changedAt": "2027-01-02",
    "lastVerified": "2026-12-23",
    "items": [
     {
      "section": "merchants",
      "owner": "牌照稅／房屋稅／地價稅",
-     "id": "local-tax#207",
+     "id": "local-tax#274",
      "title": "也可用行動支付 App 掃繳款書 QR Code 繳納（例如台灣 Pay 等），或用活期存款帳戶、電子支付帳戶繳稅；有些銀行或支付業者的繳稅回饋會指定管道，照活動指定的方式繳才算。"
     }
    ]
   },
   {
    "url": "https://www.water.gov.tw/ebill",
-   "changedAt": "2027-01-01",
+   "changedAt": "2027-01-02",
    "lastVerified": "2026-12-23",
    "items": [
     {
      "section": "merchants",
      "owner": "水費電費瓦斯費",
-     "id": "utility-bill#210",
+     "id": "utility-bill#277",
      "title": "台灣自來水公司：申辦電子帳單後，每期水費減收 5 元，官方公告優惠至 2028 年（民國 117 年）12 月底。（臺北自來水事業處為另一套方案，住臺北市者請查北水處公告。）"
     }
    ]
@@ -1108,7 +1133,7 @@
     {
      "section": "merchants",
      "owner": "電信費（中華、台灣大、遠傳）",
-     "id": "telecom-bill#211",
+     "id": "telecom-bill#278",
      "title": "中華電信的信用卡代繳可直接在官網連到各合作銀行線上申辦，不必填紙本；多數銀行只接受正卡申請，少數銀行正、附卡皆可，申請前看約定書附註的名單。"
     }
    ]
@@ -1121,7 +1146,7 @@
     {
      "section": "merchants",
      "owner": "電信費（中華、台灣大、遠傳）",
-     "id": "telecom-bill#213",
+     "id": "telecom-bill#280",
      "title": "中華電信帳單也可用街口支付、全支付、icash Pay、橘子支付、一卡通 MONEY 等行動支付繳；支付業者或銀行有繳費回饋檔期時，可改用該管道，但要先確認是否排除電信費。"
     }
    ]
@@ -1134,7 +1159,7 @@
     {
      "section": "merchants",
      "owner": "7-ELEVEN",
-     "id": "seven-eleven#219",
+     "id": "seven-eleven#286",
      "title": "OPEN 錢包綁 uniopen 聯名卡，用「行動隨時取」線上支付，單筆滿 300 元享 10% OPENPOINT，每人活動期間合計上限 300 點（約等於 3,000 元消費）。活動總回饋點數有限，額滿就沒有，付款前先看官網公告。"
     }
    ]
@@ -1147,7 +1172,7 @@
     {
      "section": "merchants",
      "owner": "7-ELEVEN",
-     "id": "seven-eleven#221",
+     "id": "seven-eleven#288",
      "title": "手上有從未自動加值過的悠遊聯名卡，把第一次自動加值留在統一超商，可得 50 元悠遊付現金回饋券（25 元券 2 張），每卡限一次。卡片須已記名，並用同一身分證字號註冊悠遊付；不含悠遊 Debit 卡與悠遊金融卡。2027 年 1 月至 3 月每月限量 15,000 份，送完為止。"
     }
    ]
@@ -1160,20 +1185,20 @@
     {
      "section": "merchants",
      "owner": "7-ELEVEN",
-     "id": "seven-eleven#222",
+     "id": "seven-eleven#289",
      "title": "手上零散的銀行紅利或其他通路點數，可依 7-ELEVEN 官網的點數交換表轉成 OPENPOINT 再到門市折抵，例如台新 Point 20 點換 15 點、Hami Point 40 點換 30 點。"
     }
    ]
   },
   {
    "url": "https://online.carrefour.com.tw/en/faq/?type=member",
-   "changedAt": "2027-01-01",
+   "changedAt": "2027-01-02",
    "lastVerified": "2026-12-23",
    "items": [
     {
      "section": "merchants",
      "owner": "家樂福",
-     "id": "carrefour#228",
+     "id": "carrefour#295",
      "title": "想把在家樂福累的 OPENPOINT 拿到 7-ELEVEN、康是美、星巴克等聯盟通路用，要先在家樂福 App 完成 OPENPOINT 會員認證。"
     }
    ]
@@ -1186,7 +1211,7 @@
     {
      "section": "merchants",
      "owner": "新光三越",
-     "id": "skm#239",
+     "id": "skm#306",
      "title": "用悠遊付在新光三越結帳：當日單筆滿 1,888 元贈 1,000 點 skm points（可折 100 元），限量 5,000 份；當日單筆滿 100 元另贈首筆禮 100 點，限量 20,000 份。兩項每戶各限一次，須過會員卡，並在當日到當店贈品處兌換。2026 年取得的點數到 2027-01-31 失效。"
     }
    ]
@@ -1199,7 +1224,7 @@
     {
      "section": "merchants",
      "owner": "遠東 SOGO",
-     "id": "sogo#240",
+     "id": "sogo#307",
      "title": "結帳出示 HAPPY GO 卡或 App 累點，官方特約商頁載每消費滿 100 元累 1 點；折抵比例請以櫃位或 HAPPY GO App 當下顯示為準。"
     }
    ]
@@ -1212,7 +1237,7 @@
     {
      "section": "merchants",
      "owner": "麥當勞",
-     "id": "mcdonalds#241",
+     "id": "mcdonalds#308",
      "title": "點餐時先掃麥當勞 App 的會員 QR Code，每 1 元累 1 個 M Point；沒掃就拿不到，事後無法補登。餐廳消費、手機點餐與以 App 帳號登入的歡樂送都能累。"
     }
    ]
@@ -1225,7 +1250,7 @@
     {
      "section": "merchants",
      "owner": "麥當勞",
-     "id": "mcdonalds#242",
+     "id": "mcdonalds#309",
      "title": "M Point 滿 300 點起就能在 App 的「回饋優惠」兌換回饋券；點數在獲得後次年同月月底到期，且不能轉給其他帳號，快到期時先換掉。"
     }
    ]
@@ -1238,7 +1263,7 @@
     {
      "section": "merchants",
      "owner": "台灣高鐵",
-     "id": "thsr#246",
+     "id": "thsr#313",
      "title": "大專院校在學學生可買指定車次標準車廂對號座的大學生優惠票（5 折、75 折或 88 折），乘車要帶本人有效學生證正本備查。"
     }
    ]
@@ -1251,7 +1276,7 @@
     {
      "section": "merchants",
      "owner": "捷運公車（電子票證自動加值）",
-     "id": "transit#252",
+     "id": "transit#319",
      "title": "每月在雙北桃基通勤車資超過 1,200 元，就買基北北桃都會通定期票。票價 1,200 元，從第一次刷卡啟用當天起連續 30 日有效；購買設定後要在 30 日內啟用。"
     }
    ]
@@ -1264,7 +1289,7 @@
     {
      "section": "merchants",
      "owner": "捷運公車（電子票證自動加值）",
-     "id": "transit#253",
+     "id": "transit#320",
      "title": "常搭公共運輸的人，要先到悠遊卡公司網站的「公共運輸常客優惠回饋專區」登錄記名悠遊卡並同意個資聲明，才有資格領 TPASS 2.0 常客回饋金。每人最多登錄 5 張本人記名卡，每卡登錄一次即可。"
     }
    ]
@@ -1277,7 +1302,7 @@
     {
      "section": "merchants",
      "owner": "捷運公車（電子票證自動加值）",
-     "id": "transit#255",
+     "id": "transit#322",
      "title": "悠遊聯名卡具備自動加值功能；一般悠遊卡也能連結本人的悠遊付帳戶或指定銀行存款帳戶後自動加值。搭車免排隊加值，用聯名卡時車資還能計入信用卡帳單。"
     }
    ]
@@ -1290,97 +1315,97 @@
     {
      "section": "invest",
      "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
-     "id": "bank-posted-rates#262",
+     "id": "bank-posted-rates#329",
      "title": "臺灣銀行｜一年期定期儲蓄存款（一般）"
     },
     {
      "section": "invest",
      "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
-     "id": "bank-posted-rates#263",
+     "id": "bank-posted-rates#330",
      "title": "臺灣銀行｜一年期定期存款（一般）"
     },
     {
      "section": "invest",
      "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
-     "id": "bank-posted-rates#264",
+     "id": "bank-posted-rates#331",
      "title": "臺灣銀行｜活期儲蓄存款（一般）"
     },
     {
      "section": "invest",
      "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
-     "id": "bank-posted-rates#265",
+     "id": "bank-posted-rates#332",
      "title": "臺灣土地銀行｜一年期定期儲蓄存款（一般）"
     },
     {
      "section": "invest",
      "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
-     "id": "bank-posted-rates#266",
+     "id": "bank-posted-rates#333",
      "title": "臺灣土地銀行｜一年期定期存款（一般）"
     },
     {
      "section": "invest",
      "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
-     "id": "bank-posted-rates#267",
+     "id": "bank-posted-rates#334",
      "title": "臺灣土地銀行｜活期儲蓄存款（一般）"
     },
     {
      "section": "invest",
      "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
-     "id": "bank-posted-rates#268",
+     "id": "bank-posted-rates#335",
      "title": "合作金庫銀行｜一年期定期儲蓄存款（一般）"
     },
     {
      "section": "invest",
      "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
-     "id": "bank-posted-rates#269",
+     "id": "bank-posted-rates#336",
      "title": "合作金庫銀行｜一年期定期存款（一般）"
     },
     {
      "section": "invest",
      "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
-     "id": "bank-posted-rates#270",
+     "id": "bank-posted-rates#337",
      "title": "合作金庫銀行｜活期儲蓄存款（一般）"
     },
     {
      "section": "invest",
      "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
-     "id": "bank-posted-rates#271",
+     "id": "bank-posted-rates#338",
      "title": "第一商業銀行｜一年期定期儲蓄存款（一般）"
     },
     {
      "section": "invest",
      "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
-     "id": "bank-posted-rates#272",
+     "id": "bank-posted-rates#339",
      "title": "第一商業銀行｜一年期定期存款（一般）"
     },
     {
      "section": "invest",
      "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
-     "id": "bank-posted-rates#273",
+     "id": "bank-posted-rates#340",
      "title": "第一商業銀行｜活期儲蓄存款（一般）"
     },
     {
      "section": "invest",
      "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
-     "id": "bank-posted-rates#274",
+     "id": "bank-posted-rates#341",
      "title": "華南商業銀行｜一年期定期儲蓄存款（一般）"
     },
     {
      "section": "invest",
      "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
-     "id": "bank-posted-rates#275",
+     "id": "bank-posted-rates#342",
      "title": "華南商業銀行｜一年期定期存款（一般）"
     },
     {
      "section": "invest",
      "owner": "主要公股行庫新臺幣牌告利率（2026-12-21 起）",
-     "id": "bank-posted-rates#276",
+     "id": "bank-posted-rates#343",
      "title": "華南商業銀行｜活期儲蓄存款（一般）"
     },
     {
      "section": "invest",
      "owner": "信用卡循環利率、最低應繳與違約金",
-     "id": "credit-card-revolving#297",
+     "id": "credit-card-revolving#364",
      "title": "各銀行牌告的信用卡最高利率"
     }
    ]
@@ -1393,7 +1418,7 @@
     {
      "section": "invest",
      "owner": "中央銀行政策利率（重貼現率）",
-     "id": "cbc-policy-rate#277",
+     "id": "cbc-policy-rate#344",
      "title": "重貼現率"
     }
    ]
@@ -1406,13 +1431,13 @@
     {
      "section": "invest",
      "owner": "中央銀行政策利率（重貼現率）",
-     "id": "cbc-policy-rate#278",
+     "id": "cbc-policy-rate#345",
      "title": "擔保放款融通利率／短期融通利率"
     },
     {
      "section": "invest",
      "owner": "中央銀行政策利率（重貼現率）",
-     "id": "cbc-policy-rate#279",
+     "id": "cbc-policy-rate#346",
      "title": "前一次調整"
     }
    ]
@@ -1425,20 +1450,20 @@
     {
      "section": "invest",
      "owner": "利息所得：27 萬扣除額與二代健保補充保費",
-     "id": "interest-tax-nhi#280",
+     "id": "interest-tax-nhi#347",
      "title": "儲蓄投資特別扣除額"
     }
    ]
   },
   {
    "url": "https://www.etax.nat.gov.tw/etwmain/tax-info/understanding/tax-q-and-a/national/individual-income-tax/taxation-scope/which-income/YmDoYM2",
-   "changedAt": "2026-12-30",
+   "changedAt": "2027-01-02",
    "lastVerified": "2026-12-23",
    "items": [
     {
      "section": "invest",
      "owner": "股利所得的兩種課稅方式",
-     "id": "dividend-tax#283",
+     "id": "dividend-tax#350",
      "title": "合併計稅"
     }
    ]
@@ -1451,7 +1476,7 @@
     {
      "section": "invest",
      "owner": "股利所得的兩種課稅方式",
-     "id": "dividend-tax#284",
+     "id": "dividend-tax#351",
      "title": "分開計稅"
     }
    ]
@@ -1464,7 +1489,7 @@
     {
      "section": "invest",
      "owner": "台股交易成本：手續費與證券交易稅",
-     "id": "stock-trading-costs#286",
+     "id": "stock-trading-costs#353",
      "title": "證券交易稅－股票"
     }
    ]
@@ -1477,20 +1502,20 @@
     {
      "section": "invest",
      "owner": "台股交易成本：手續費與證券交易稅",
-     "id": "stock-trading-costs#287",
+     "id": "stock-trading-costs#354",
      "title": "證券交易稅－ETF"
     }
    ]
   },
   {
    "url": "https://www.mof.gov.tw/multiplehtml/384fb3077bb349ea973e7fc6f13b6974",
-   "changedAt": "2027-01-01",
+   "changedAt": "2027-01-02",
    "lastVerified": "2026-12-23",
    "items": [
     {
      "section": "invest",
      "owner": "台股交易成本：手續費與證券交易稅",
-     "id": "stock-trading-costs#290",
+     "id": "stock-trading-costs#357",
      "title": "債券 ETF 證交稅（2027 年起）"
     }
    ]
@@ -1503,7 +1528,7 @@
     {
      "section": "invest",
      "owner": "勞退自提 6%：薪水直接少課稅",
-     "id": "labor-pension-voluntary#302",
+     "id": "labor-pension-voluntary#369",
      "title": "自願提繳上限與租稅效果"
     }
    ]
@@ -1516,7 +1541,7 @@
     {
      "section": "invest",
      "owner": "勞退自提 6%：薪水直接少課稅",
-     "id": "labor-pension-voluntary#303",
+     "id": "labor-pension-voluntary#370",
      "title": "每年可自薪資所得扣除的上限"
     }
    ]
@@ -1526,7 +1551,7 @@
   {
    "url": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube",
    "status": 403,
-   "failCount": 6,
+   "failCount": 7,
    "items": [
     {
      "section": "cards",
@@ -1563,7 +1588,7 @@
   {
    "url": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube-list?tab=tab2",
    "status": 403,
-   "failCount": 6,
+   "failCount": 7,
    "items": [
     {
      "section": "cards",
@@ -1600,7 +1625,7 @@
   {
    "url": "https://www.cathay-cube.com.tw/cathaybk/personal/event/overview/credit-card/dining/202612/cubedining_2027",
    "status": 403,
-   "failCount": 6,
+   "failCount": 7,
    "items": [
     {
      "section": "cards",
@@ -1611,9 +1636,46 @@
    ]
   },
   {
-   "url": "https://www.feib.com.tw/upload/creditcard/YACard/page4.html",
+   "url": "https://www.feib.com.tw/upload/creditcard/YACard/page2.html",
    "status": 0,
    "failCount": 3,
+   "items": [
+    {
+     "section": "cards",
+     "owner": "樂家+ 卡",
+     "id": "feib-lejia-base",
+     "title": "一般消費 0.5% 現金回饋"
+    },
+    {
+     "section": "cards",
+     "owner": "樂家+ 卡",
+     "id": "feib-lejia-overseas",
+     "title": "海外消費最高 2.5%"
+    },
+    {
+     "section": "cards",
+     "owner": "樂家+ 卡",
+     "id": "feib-lejia-family",
+     "title": "大小安心刷：餐廳、IKEA、指定購物中心最高 4%"
+    },
+    {
+     "section": "cards",
+     "owner": "樂家+ 卡",
+     "id": "feib-lejia-life",
+     "title": "生活禮遇：指定超市、加油、叫車最高 4%"
+    },
+    {
+     "section": "cards",
+     "owner": "樂家+ 卡",
+     "id": "feib-lejia-pet",
+     "title": "指定寵物店與動物醫院最高 10%"
+    }
+   ]
+  },
+  {
+   "url": "https://www.feib.com.tw/upload/creditcard/YACard/page4.html",
+   "status": 0,
+   "failCount": 4,
    "items": [
     {
      "section": "cards",
@@ -1624,45 +1686,20 @@
    ]
   },
   {
-   "url": "https://www.hncb.com.tw/wps/wcm/connect/551b296b-76db-4a75-9ca2-6947cc496c24/%E9%99%84%E4%BB%B6%E4%B8%80%E3%80%81116%E5%B9%B4%E5%BA%A6%E5%8F%B0%E5%B9%A3SnY%E6%95%B8%E4%BD%8D%E5%B8%B3%E6%88%B6%E5%84%AA%E6%83%A0%E6%B4%BB%E5%8B%95%E8%BE%A6%E6%B3%95.pdf?MOD=AJPERES&CONVERT_TO=url&CACHEID=ROOTWORKSPACE-551b296b-76db-4a75-9ca2-6947cc496c24-q7KoZEl",
-   "status": 0,
-   "failCount": 3,
-   "items": [
-    {
-     "section": "accounts",
-     "owner": "SnY 數位帳戶",
-     "id": "hncb-sny#143",
-     "title": ""
-    },
-    {
-     "section": "accounts",
-     "owner": "SnY 數位帳戶",
-     "id": "hncb-sny#144",
-     "title": ""
-    },
-    {
-     "section": "accounts",
-     "owner": "SnY 數位帳戶",
-     "id": "hncb-sny#145",
-     "title": ""
-    }
-   ]
-  },
-  {
    "url": "https://www.poya.com.tw/member/member-benefits",
    "status": 403,
-   "failCount": 8,
+   "failCount": 9,
    "items": [
     {
      "section": "merchants",
      "owner": "寶雅",
-     "id": "poya#235",
+     "id": "poya#302",
      "title": "結帳出示 App 會員條碼或實體會員卡，1 元累 1 點、300 點折 1 元；只報電話或身分證號只能累點不能折抵。門市單筆最多折結帳金額的 30%，當年點數隔年 12/31 歸零。"
     },
     {
      "section": "merchants",
      "owner": "寶雅",
-     "id": "poya#236",
+     "id": "poya#303",
      "title": "生日當月 1 號 App 會發放 250 元生日折價券，門市或線上購物單筆滿 2,000 元可折，每卡每年一次；生日月有大筆採買再用。"
     }
    ]
@@ -1672,10 +1709,10 @@
   {
    "section": "merchants",
    "owner": "新光三越",
-   "id": "skm#239",
+   "id": "skm#306",
    "title": "用悠遊付在新光三越結帳：當日單筆滿 1,888 元贈 1,000 點 skm points（可折 100 元），限量 5,000 份；當日單筆滿 100 元另贈首筆禮 100 點，限量 20,000 份。兩項每戶各限一次，須過會員卡，並在當日到當店贈品處兌換。2026 年取得的點數到 2027-01-31 失效。",
    "validUntil": "2027-01-03",
-   "daysLeft": 2,
+   "daysLeft": 1,
    "url": "https://www.easycard.com.tw/offer?id=1796263367"
   }
  ],
